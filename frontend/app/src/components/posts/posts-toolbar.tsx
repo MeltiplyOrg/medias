@@ -31,7 +31,7 @@ import {
   platformFilterLabel,
 } from "@/components/workspace/platform-filter-select";
 import { effectMoveEasing, playEffect } from "@meltiply/ui/effects";
-import { RollingCount } from "@meltiply/ui/rolling-count";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { useI18n } from "@/lib/i18n";
 import type { PostGroupBy } from "./post-groups";
 import type { PostViewMode, PostStatusFilter, PostSortKey, BrandProfile } from "./types";
@@ -144,7 +144,7 @@ export const PostsToolbar = React.memo(function PostsToolbar({
   brandProfiles,
   unresolvedProfileIds,
 }: PostsToolbarProps) {
-  const { t, tStatus } = useI18n();
+  const { t, tStatus, language } = useI18n();
   const columnOptions = [
     { id: "status", label: t("Status") },
     { id: "channels", label: t("Channels") },
@@ -381,7 +381,7 @@ export const PostsToolbar = React.memo(function PostsToolbar({
             >
               <Minus className="size-3" />
             </Button>
-            <RollingCount value={columns} />
+            <MorphingText value={columns} locale={language} />
             <Button
               variant="ghost"
               size="icon"

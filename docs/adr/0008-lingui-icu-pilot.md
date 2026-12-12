@@ -17,7 +17,7 @@ The pilot surface is bulk-action copy on the Posts and Channels pages, the one a
 needs plurals, a select (single/partial/all outcome), nested plurals, verb agreement, and a React
 node (the animated count in the selection bar):
 
-- `bulk.selected` — plural with rich `<count>` tag rendered as `RollingCount`.
+- `bulk.selected` — plural with rich `<count>` tag rendered as `MorphingText`.
 - `posts.bulkDelete.confirm` / `channels.bulkDisconnect.confirm` — plural confirm titles.
 - `posts.bulkDelete.result` / `channels.bulkDisconnect.result` — `select` on outcome with nested
   plurals, reproducing the exact previous English strings.
@@ -35,7 +35,7 @@ compiler for the pilot), bridged from the existing `I18nProvider` language by
 [`lingui-pilot.tsx`](../../frontend/app/src/lib/lingui-pilot.tsx): the active locale activates the
 matching pilot catalog (lazy per locale), a missing id falls back to the English source message,
 pseudo-localization applies after formatting exactly as in `translate()`, and string call sites use
-`usePilotT()` while the selection bar uses Lingui `Trans` with a `RollingCount` element. No other
+`usePilotT()` while the selection bar uses Lingui `Trans` with a `MorphingText` element. No other
 surface changes.
 
 English-visible deltas are grammatical fixes only, at count 1 confirm titles ("Delete 1 post?",
@@ -79,7 +79,7 @@ expected to cut both the per-message cost and part of the 10.7 kB chunk, and are
 
 - `bun run i18n:check` passes at 100% coverage in all seven target locales, pilot namespace included.
 - `lingui-pilot.test.tsx` renders all seven messages in all eight locales (plural branch at 1 and
-  3, select branches), rich `RollingCount` interpolation, missing-id fallback to the English
+  3, select branches), rich `MorphingText` interpolation, missing-id fallback to the English
   source, pseudo-localization, and a live language switch; source constants are pinned to
   `en/pilot.json` so the two cannot drift.
 - `scripts/i18n` tests prove Shipi18n check and generation on ICU catalogs, including drift

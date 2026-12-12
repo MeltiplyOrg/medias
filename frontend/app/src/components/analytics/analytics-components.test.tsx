@@ -181,7 +181,13 @@ describe("analytics KPI cards", () => {
     render(<MetricCards totals={{ ...totals, views: 10_458_000 }} />);
     expect(screen.getByLabelText("Views: 10,458,000")).toBeInTheDocument();
     expect(screen.getByText("10.5M")).toBeInTheDocument();
-    expect(screen.getByTitle("10,458,000")).toBeInTheDocument();
+    const value = screen.getByTitle("10,458,000");
+    expect(value.firstElementChild).toHaveClass("hidden", "sm:inline");
+    expect(value.lastElementChild).toHaveClass("sm:hidden");
+    for (const root of value.querySelectorAll("[torph-root]")) {
+      expect(root).not.toHaveClass("hidden");
+      expect(root).not.toHaveClass("sm:hidden");
+    }
   });
 });
 

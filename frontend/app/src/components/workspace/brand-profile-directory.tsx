@@ -1,6 +1,6 @@
 import { ArrowRight, Pencil, Users } from "lucide-react";
 import { Button } from "@meltiply/ui/button";
-import { RollingCount } from "@meltiply/ui/rolling-count";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import {
   Card,
   CardContent,
@@ -26,7 +26,7 @@ export function BrandProfileDirectory({
   onViewChannels: (id: string) => void;
   onEdit?: (profile: BrandProfile) => void;
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   if (profiles.length === 0)
     return (
       <Empty className="border-0">
@@ -72,7 +72,11 @@ export function BrandProfileDirectory({
           <CardContent className="px-3 pb-2.5 text-xs text-ink-3">
             <Trans
               message="{count} connected accounts"
-              values={{ count: <RollingCount value={channelCounts.get(profile.id) ?? 0} /> }}
+              values={{
+                count: (
+                  <MorphingText value={channelCounts.get(profile.id) ?? 0} locale={language} />
+                ),
+              }}
             />
           </CardContent>
           <CardFooter className="justify-between border-t border-line-soft px-3 py-2">

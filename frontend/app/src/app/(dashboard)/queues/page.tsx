@@ -6,6 +6,7 @@ import { Empty, EmptyDescription, EmptyIcon, EmptyTitle } from "@meltiply/ui/emp
 import { Input } from "@meltiply/ui/input";
 import { Alert } from "@meltiply/ui/alert";
 import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { toast } from "@meltiply/ui/toast";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@meltiply/ui/select";
 import {
@@ -261,7 +262,11 @@ function QueueEditor({
           )}
           <CenterDialogFooter>
             <Button type="submit" disabled={busy || !name.trim()}>
-              {busy ? t("Saving…") : t("Save Queue")}
+              <MorphingText
+                value={busy ? t("Saving…") : t("Save Queue")}
+                locale={language}
+                morphDigits={false}
+              />
             </Button>
           </CenterDialogFooter>
         </form>

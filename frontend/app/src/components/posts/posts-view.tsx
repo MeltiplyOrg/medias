@@ -16,7 +16,7 @@ import {
   usePosts,
   POSTS_PAGE_SIZE,
 } from "@/lib/queries";
-import { RollingCount } from "@meltiply/ui/rolling-count";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { Trans, useI18n } from "@/lib/i18n";
 import {
   postsBulkDeleteConfirmMessage,
@@ -114,7 +114,7 @@ export function PostsView({
     isAdmin,
   } = useWorkspace();
   const scope = useSessionScope();
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const pt = usePilotT();
   const publishingTimeZone = usePublishingTimeZone();
   const searchParams = useSearchParams();
@@ -858,7 +858,7 @@ export function PostsView({
         ) : (
           <Trans
             message="Showing {count} posts across your Brand Profiles."
-            values={{ count: <RollingCount value={visiblePosts.length} /> }}
+            values={{ count: <MorphingText value={visiblePosts.length} locale={language} /> }}
           />
         )
       }

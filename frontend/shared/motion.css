@@ -355,33 +355,6 @@ html.theme-changing *::after {
 }
 
 @layer components {
-  [data-value-roll] {
-    position: relative;
-    display: inline-flex;
-    height: 1lh;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-
-  [data-value-roll] > [data-value-roll] {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  [data-value-roll] > [data-value-roll="out"] {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-
-  [data-value-roll][data-roll-state="pending"] > [data-value-roll="in"] {
-    opacity: 0;
-  }
-}
-
-@layer components {
   [data-control-morph] {
     display: none;
     /* Flex items default to `min-width: auto`, which would clamp the growing box to its content. */

@@ -1,6 +1,7 @@
 import { Info } from "lucide-react";
 import { Button } from "@meltiply/ui/button";
 import { Card } from "@meltiply/ui/card";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
 import { cn } from "@meltiply/ui/utils";
 import { useI18n } from "@/lib/i18n";
@@ -72,8 +73,23 @@ export function MetricCards({
                 title={exact}
                 aria-label={`${t(card.label)}: ${exact}`}
               >
-                <span className={compactOnPhone ? "hidden sm:inline" : undefined}>{exact}</span>
-                {compactOnPhone && <span className="sm:hidden">{compact}</span>}
+                {compactOnPhone ? (
+                  <span className="hidden sm:inline">
+                    <MorphingText value={value} locale={language} />
+                  </span>
+                ) : (
+                  <MorphingText value={value} locale={language} />
+                )}
+                {compactOnPhone && (
+                  <span className="sm:hidden">
+                    <MorphingText
+                      value={compact}
+                      locale={language}
+                      morphDigits={false}
+                      accessibleValue={exact}
+                    />
+                  </span>
+                )}
               </dd>
             </Card>
           );

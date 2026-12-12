@@ -3,7 +3,7 @@ import { CalendarDays, Edit3, Trash2, Plus, Info } from "lucide-react";
 import { Button } from "@meltiply/ui/button";
 import { Card } from "@meltiply/ui/card";
 import { Empty, EmptyDescription } from "@meltiply/ui/empty";
-import { RollingCount } from "@meltiply/ui/rolling-count";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { SelectionCheckbox } from "@meltiply/ui/input";
 import {
   CenterDialog,
@@ -73,7 +73,7 @@ export const CalendarDateDetailDialog = React.memo(function CalendarDateDetailDi
           <CenterDialogDescription>
             <Trans
               message="{count} post(s) scheduled or published on this date."
-              values={{ count: <RollingCount value={posts.length} /> }}
+              values={{ count: <MorphingText value={posts.length} locale={language} /> }}
             />
           </CenterDialogDescription>
         </CenterDialogHeader>

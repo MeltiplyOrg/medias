@@ -242,6 +242,56 @@ test("motion stays on the v14 line without deprecated animation APIs", () => {
   );
 });
 
+test("text morphing is owned by the shared torph adapter", () => {
+  const ownerPath = join(repositoryRoot, "frontend/shared/src/components/atoms/morphing-text.tsx");
+  assert.ok(existsSync(ownerPath), "MorphingText must remain the canonical shared owner");
+  const owner = readFileSync(ownerPath, "utf8");
+  assert.match(owner, /from "torph\/react"/);
+  assert.match(owner, /from "torph"/);
+
+  const manifest = JSON.parse(
+    readFileSync(join(repositoryRoot, "frontend/shared/package.json"), "utf8"),
+  );
+  assert.equal(manifest.exports["./morphing-text"], "./src/components/atoms/morphing-text.tsx");
+  assert.ok(!("./rolling-count" in manifest.exports), "rolling-count must stay deleted");
+  assert.ok(manifest.dependencies.torph, "frontend/shared must depend on torph");
+  assert.equal(
+    existsSync(join(repositoryRoot, "frontend/shared/src/components/atoms/rolling-count.tsx")),
+    false,
+    "the hand-rolled WAAPI implementation must stay deleted",
+  );
+
+  const offenders = [];
+  for (const root of ["frontend/app/src", "frontend/shared/src"]) {
+    for (const file of collectTypeScriptFiles(join(repositoryRoot, root))) {
+      const source = readFileSync(file, "utf8");
+      if (/\bRollingCount\b|rolling-count|data-value-roll/.test(source)) {
+        offenders.push(relative(repositoryRoot, file));
+      }
+      if (
+        file !== ownerPath &&
+        /from\s+["']torph(?:\/react)?["']/.test(source)
+      ) {
+        offenders.push(`${relative(repositoryRoot, file)} imports torph directly`);
+      }
+    }
+  }
+  for (const root of ["frontend/app/src", "frontend/shared"]) {
+    for (const entry of readdirSync(join(repositoryRoot, root), { recursive: true })) {
+      if (!entry.endsWith(".css")) continue;
+      const file = join(root, entry);
+      if (readFileSync(join(repositoryRoot, file), "utf8").includes("data-value-roll")) {
+        offenders.push(file);
+      }
+    }
+  }
+  assert.deepEqual(
+    offenders,
+    [],
+    `Text morphing must go through @meltiply/ui/morphing-text: ${offenders.join(", ")}`,
+  );
+});
+
 test("analytics charts have no vendored chart exemptions", () => {
   assert.equal(
     existsSync(join(repositoryRoot, "frontend/app/src/components/evilcharts")),

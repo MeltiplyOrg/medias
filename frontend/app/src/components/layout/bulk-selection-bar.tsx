@@ -1,7 +1,7 @@
 import { createPortal } from "react-dom";
 import { LoaderCircle, X, type LucideIcon } from "lucide-react";
 import { Button } from "@meltiply/ui/button";
-import { RollingCount } from "@meltiply/ui/rolling-count";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
 import { useI18n } from "@/lib/i18n";
 import { bulkSelectedMessage, PilotTrans } from "@/lib/lingui-pilot";
@@ -25,7 +25,7 @@ export function BulkSelectionBar({
   onAction,
   busy = false,
 }: BulkSelectionBarProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   if (count <= 0) return null;
   return createPortal(
     <div
@@ -44,7 +44,7 @@ export function BulkSelectionBar({
             id="bulk.selected"
             message={bulkSelectedMessage}
             values={{ count }}
-            components={{ count: <RollingCount value={count} /> }}
+            components={{ count: <MorphingText value={count} locale={language} /> }}
           />
         </span>
         <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-ink-inverse/20" />
