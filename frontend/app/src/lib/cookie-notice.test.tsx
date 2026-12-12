@@ -2,6 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
+import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { CookieNotice } from "@meltiply/ui/cookie-notice";
@@ -66,6 +67,12 @@ describe("cookie notification", () => {
     render(<CookieNotice />);
     fireEvent.click(screen.getByRole("button", { name: "Allow functional" }));
     expect(readCookieConsent()).toEqual({ functional: true });
+  });
+
+  it("uses backwards entry fill so the confirmation exit transition wins", () => {
+    const cookieCss = readFileSync("../shared/cookie-notice.css", "utf8");
+    expect(cookieCss).toContain("animation: cookie-enter 180ms ease-out backwards;");
+    expect(cookieCss).not.toMatch(/animation-fill-mode:\s*(?:both|forwards)\b/);
   });
 
   it("dismisses confirmation without returning focus to a reopen control", () => {
