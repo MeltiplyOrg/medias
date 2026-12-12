@@ -1,5 +1,5 @@
 import type { AccessClaims } from "@meltiply/auth";
-import { loadWorkspaceEntitlementOrDefault } from "@meltiply/database/entitlements";
+import { loadWorkspaceEntitlementsOrDefault } from "@meltiply/database/entitlements";
 import { isoDateTime, isoDateTimeOrNull, type DatabaseError } from "@meltiply/domain";
 import { Effect } from "effect";
 import { z } from "zod";
@@ -28,6 +28,7 @@ import {
   userColumns,
   userStatus,
   workspacePartsEffect,
+  workspacePartsEffectMany,
   type OperatorUserRow,
 } from "./operator-data";
 
@@ -136,10 +137,15 @@ function inspectUser(actor: AccessClaims, userId: string, requestId: string) {
       Effect.gen(function* () {
         const user = yield* loadOperatorUserEffect(client, userId);
         const memberships = yield* membershipsEffect(client, [user.id]);
-        const workspaces = [];
-        for (const m of memberships.get(user.id) ?? []) {
-          const parts = yield* workspacePartsEffect(client, m.org_id);
-          workspaces.push({
+        const userMemberships = memberships.get(user.id) ?? [];
+        const partsByOrg = yield* workspacePartsEffectMany(
+          client,
+          userMemberships.map((membership) => membership.org_id),
+        );
+        const workspaces = userMemberships.map((m) => {
+          const parts = partsByOrg.get(m.org_id);
+          if (!parts) throw new TypeError("Missing workspace parts mapping");
+          return {
             connected_channels: parts.channels,
             id: m.org_id,
             name: m.org_name,
@@ -150,8 +156,8 @@ function inspectUser(actor: AccessClaims, userId: string, requestId: string) {
             slug: m.org_slug,
             status: parts.record.status,
             usage: usageBody(parts.usage),
-          });
-        }
+          };
+        });
         return {
           after: { user_id: user.id, workspace_count: workspaces.length },
           result: {
@@ -190,10 +196,14 @@ function searchWorkspaces(
     actor,
     mapPage: (client, page, hasMore) =>
       Effect.gen(function* () {
-        const workspaces = [];
-        for (const row of page) {
-          const record = yield* loadWorkspaceEntitlementOrDefault(client, row.id);
-          workspaces.push({
+        const entitlements = yield* loadWorkspaceEntitlementsOrDefault(
+          client,
+          page.map((row) => row.id),
+        );
+        const workspaces = page.map((row) => {
+          const record = entitlements.get(row.id);
+          if (!record) throw new TypeError("Missing workspace entitlement mapping");
+          return {
             created_at: isoDateTime(row.created_at),
             id: row.id,
             member_count: Number(row.member_count),
@@ -201,8 +211,8 @@ function searchWorkspaces(
             plan_tier: record.planTier,
             slug: row.slug,
             status: record.status,
-          });
-        }
+          };
+        });
         const qHash = yield* Effect.promise(() => sha256Hex(query.q ?? ""));
         return {
           after: { count: workspaces.length, q_hash: qHash },

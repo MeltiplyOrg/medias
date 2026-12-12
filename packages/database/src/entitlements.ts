@@ -113,6 +113,30 @@ export function loadWorkspaceEntitlementOrDefault(
   );
 }
 
+export function loadWorkspaceEntitlementsOrDefault(
+  client: EffectTransactionClient,
+  organizationIds: readonly string[],
+): Effect.Effect<ReadonlyMap<string, WorkspaceEntitlementRecord>, DatabaseError> {
+  if (organizationIds.length === 0) return Effect.succeed(new Map());
+  return executeTypedQuery(
+    client,
+    typedSql
+      .selectFrom("workspace_entitlements")
+      .selectAll()
+      .where("org_id", "in", [...organizationIds]),
+  ).pipe(
+    Effect.map((rows) => {
+      const loaded = new Map(rows.map((row) => [row.org_id, mapWorkspaceEntitlementRow(row)]));
+      return new Map(
+        organizationIds.map((organizationId) => [
+          organizationId,
+          loaded.get(organizationId) ?? defaultWorkspaceEntitlementRecord(),
+        ]),
+      );
+    }),
+  );
+}
+
 export function ensureWorkspaceEntitlement(
   client: EffectTransactionClient,
   organizationId: string,

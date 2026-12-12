@@ -5,10 +5,11 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JwtIdentity } from "@meltiply/auth";
 import { DatabaseError } from "@meltiply/domain";
 
-const { withSystemTransactionEffect } = vi.hoisted(() => ({
+const { systemPoolFor, withSystemTransactionEffect } = vi.hoisted(() => ({
+  systemPoolFor: vi.fn(),
   withSystemTransactionEffect: vi.fn(),
 }));
-vi.mock("../src/database", () => ({ withSystemTransactionEffect }));
+vi.mock("../src/database", () => ({ systemPoolFor, withSystemTransactionEffect }));
 
 import {
   resolveActor as resolveActorWithRequestId,
@@ -161,6 +162,7 @@ const sharedWorkspace = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  systemPoolFor.mockReset();
   withSystemTransactionEffect.mockImplementation(
     implementationFor(effectClient({ workspace: sharedWorkspace })),
   );
@@ -226,6 +228,37 @@ describe("resolveActor", () => {
       String(sql).includes("INSERT INTO users"),
     );
     expect(upsert?.[1]).toEqual(["user_better_alpha", "alpha@example.com", "Alpha User", null]);
+  });
+
+  it("resolves an existing membership in one system query", async () => {
+    const query = vi.fn(async () => ({
+      rows: [
+        {
+          auth_user_id: identity.subject,
+          display_name: "Alpha User",
+          email: identity.email,
+          id: userId,
+          installation_owner: false,
+          suspended_at: null,
+          workspace_id: workspaceId,
+          workspace_name: "Alpha's workspace",
+          workspace_role: "admin",
+          workspace_slug: "alpha-workspace",
+        },
+      ],
+    }));
+    systemPoolFor.mockResolvedValue({ query });
+    const systemEnv = {
+      ...env,
+      DB_SYSTEM: { connectionString: "postgres://system.example/meltiply" } as Hyperdrive,
+    };
+
+    const actor = await resolveActor(systemEnv, identity, request());
+
+    expect(actor.userId).toBe(userId);
+    expect(actor.workspace.id).toBe(workspaceId);
+    expect(query).toHaveBeenCalledTimes(1);
+    expect(withSystemTransactionEffect).not.toHaveBeenCalled();
   });
 
   it("resolves the shared workspace with the authoritative membership role", async () => {

@@ -12,7 +12,7 @@ import {
   type InfiniteData,
 } from "@tanstack/react-query";
 import { Cause, Effect, Exit } from "effect";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import {
   ApiClientService,
@@ -459,18 +459,26 @@ function usePostProgress(scope: SessionScope, posts: readonly Post[], collection
   const pageCount =
     queryClient.getQueryData<InfiniteData<PostListResponse, number>>(collectionKey)?.pages.length ??
     0;
-  const hasScheduled = posts.some((post) =>
-    post.distributions.some((distribution) => distribution.status === "scheduled"),
+  const hasScheduled = useMemo(
+    () =>
+      posts.some((post) =>
+        post.distributions.some((distribution) => distribution.status === "scheduled"),
+      ),
+    [posts],
   );
   const now = useDueWorkClock(hasScheduled);
-  const ids = posts
-    .flatMap((post) =>
-      pollingInterval(post) !== false ||
-      post.distributions.some((distribution) => isDueScheduled(distribution, now))
-        ? [post.id]
-        : [],
-    )
-    .sort();
+  const ids = useMemo(
+    () =>
+      posts
+        .flatMap((post) =>
+          pollingInterval(post) !== false ||
+          post.distributions.some((distribution) => isDueScheduled(distribution, now))
+            ? [post.id]
+            : [],
+        )
+        .sort(),
+    [posts, now],
+  );
   const progress = useQuery({
     queryKey: ["post-progress", collectionKey],
     queryFn: async ({
@@ -811,11 +819,8 @@ export function useQueueCalendarPosts(scope: SessionScope, params: PostQueryPara
     getNextPageParam: (page) => (page.has_more ? page.offset + page.limit : undefined),
     enabled: scope.isSignedIn,
   });
-  const progressError = usePostProgress(
-    scope,
-    query.data?.pages.flatMap((page) => page.posts) ?? [],
-    collectionKey,
-  );
+  const posts = useMemo(() => query.data?.pages.flatMap((page) => page.posts) ?? [], [query.data]);
+  const progressError = usePostProgress(scope, posts, collectionKey);
   return { ...query, error: query.error ?? progressError };
 }
 
@@ -1117,12 +1122,20 @@ function useCalendarProgress(
   collectionKey: QueryKey,
 ) {
   const queryClient = useQueryClient();
-  const now = useDueWorkClock(events.some((event) => event.status === "scheduled"));
-  const ids = events
-    .flatMap((event) =>
-      pollingInterval(event) !== false || isDueScheduled(event, now) ? [event.id] : [],
-    )
-    .sort();
+  const hasScheduled = useMemo(
+    () => events.some((event) => event.status === "scheduled"),
+    [events],
+  );
+  const now = useDueWorkClock(hasScheduled);
+  const ids = useMemo(
+    () =>
+      events
+        .flatMap((event) =>
+          pollingInterval(event) !== false || isDueScheduled(event, now) ? [event.id] : [],
+        )
+        .sort(),
+    [events, now],
+  );
   const progress = useQuery({
     queryKey: ["calendar-progress", collectionKey],
     queryFn: async ({ signal }) => {

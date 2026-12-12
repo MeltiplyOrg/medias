@@ -1,13 +1,13 @@
 import { Effect } from "effect";
 import type { JwtIdentity } from "@meltiply/auth";
 import type { EffectTransactionClient } from "@meltiply/database";
-import { RFC4122_UUID_PATTERN, type DatabaseError } from "@meltiply/domain";
+import { DatabaseError, RFC4122_UUID_PATTERN } from "@meltiply/domain";
 
 import type { ResolvedActor } from "./actor-types";
 import { Database, type DatabaseBinding } from "./bindings";
 import { CoreApiError } from "./api-errors";
 import { normalizeWorkspaceRole } from "./authorization";
-import { lazyWithSystemTransactionEffect } from "./database-module";
+import { lazySystemPoolFor, lazyWithSystemTransactionEffect } from "./database-module";
 import { deploymentSettings, type DeploymentSettings, type DeploymentSettingsEnv } from "./env";
 import { acceptPendingInvitationEffect, ensurePersonalWorkspace } from "./workspace-provisioning";
 
@@ -173,6 +173,9 @@ export async function resolveActor(
     );
   }
 
+  const current = await existingMembershipActorFast(database, verified, requested || undefined);
+  if (current) return current;
+
   return Effect.runPromise(
     resolveActorInTransaction(verified, requested || undefined, requestId, settings).pipe(
       Effect.provideService(Database, database),
@@ -180,57 +183,93 @@ export async function resolveActor(
   );
 }
 
+interface ExistingMembershipRow extends InternalUserRow {
+  workspace_id: string;
+  workspace_name: string;
+  workspace_slug: string;
+  workspace_role: string;
+}
+
+const existingMembershipActorSql = `SELECT u.id, u.auth_user_id, u.email, u.display_name,
+             u.installation_owner, u.suspended_at,
+             o.id AS workspace_id, o.name AS workspace_name,
+             o.slug AS workspace_slug, membership.role AS workspace_role
+      FROM users u
+      JOIN org_members membership ON membership.user_id = u.id
+      JOIN organizations o ON o.id = membership.org_id
+      WHERE u.auth_user_id = $1 AND u.email = $2
+        AND u.display_name IS NOT DISTINCT FROM $3::text
+        AND ($4::uuid IS NULL OR o.id = $4)
+        AND (NOT u.installation_owner OR membership.role = 'admin')
+      ORDER BY membership.created_at ASC,
+              (o.slug = 'workspace-' || replace(u.id::text, '-', '')) DESC,
+              o.id ASC
+      LIMIT 1`;
+
+function existingMembershipActorValue(
+  current: ExistingMembershipRow | undefined,
+  verified: ReturnType<typeof verifiedIdentity>,
+): ResolvedActor | CoreApiError | null {
+  if (!current) return null;
+  if (current.suspended_at !== null) {
+    return new CoreApiError(403, "account_suspended", "This account is suspended.");
+  }
+  return resolvedActor(
+    current,
+    {
+      id: current.workspace_id,
+      name: current.workspace_name,
+      slug: current.workspace_slug,
+      role: current.workspace_role,
+    },
+    verified.impersonatedBy,
+  );
+}
+
+function existingMembershipActorParams(
+  verified: ReturnType<typeof verifiedIdentity>,
+  requested: string | undefined,
+) {
+  return [verified.authUserId, verified.email, verified.name?.trim() || null, requested ?? null];
+}
+
+async function existingMembershipActorFast(
+  database: DatabaseBinding,
+  verified: ReturnType<typeof verifiedIdentity>,
+  requested: string | undefined,
+): Promise<ResolvedActor | null> {
+  if (!database.system?.connectionString.trim()) return null;
+  try {
+    const pool = await lazySystemPoolFor(database);
+    const existing = await pool.query<ExistingMembershipRow>(
+      existingMembershipActorSql,
+      existingMembershipActorParams(verified, requested),
+    );
+    const actor = existingMembershipActorValue(existing.rows[0], verified);
+    if (actor instanceof CoreApiError) throw actor;
+    return actor;
+  } catch (cause) {
+    if (cause instanceof CoreApiError) throw cause;
+    throw new DatabaseError({ cause, message: "Database query failed" });
+  }
+}
+
 function existingMembershipActor(
   client: EffectTransactionClient,
   verified: ReturnType<typeof verifiedIdentity>,
   requested: string | undefined,
 ): Effect.Effect<ResolvedActor | null, CoreApiError | DatabaseError> {
-  return Effect.gen(function* () {
-    const existing = yield* client.query<
-      InternalUserRow & {
-        workspace_id: string;
-        workspace_name: string;
-        workspace_slug: string;
-        workspace_role: string;
-      }
-    >(
-      `SELECT u.id, u.auth_user_id, u.email, u.display_name,
-                u.installation_owner, u.suspended_at,
-                o.id AS workspace_id, o.name AS workspace_name,
-                o.slug AS workspace_slug, membership.role AS workspace_role
-         FROM users u
-         JOIN org_members membership ON membership.user_id = u.id
-         JOIN organizations o ON o.id = membership.org_id
-         WHERE u.auth_user_id = $1 AND u.email = $2
-           AND u.display_name IS NOT DISTINCT FROM $3::text
-           AND ($4::uuid IS NULL OR o.id = $4)
-           AND (NOT u.installation_owner OR membership.role = 'admin')
-         ORDER BY membership.created_at ASC,
-                 (o.slug = 'workspace-' || replace(u.id::text, '-', '')) DESC,
-                 o.id ASC
-         LIMIT 1`,
-      [verified.authUserId, verified.email, verified.name?.trim() || null, requested ?? null],
+  return client
+    .query<ExistingMembershipRow>(
+      existingMembershipActorSql,
+      existingMembershipActorParams(verified, requested),
+    )
+    .pipe(
+      Effect.flatMap((existing) => {
+        const actor = existingMembershipActorValue(existing.rows[0], verified);
+        return actor instanceof CoreApiError ? Effect.fail(actor) : Effect.succeed(actor);
+      }),
     );
-    const current = existing.rows[0];
-    if (current) {
-      if (current.suspended_at !== null) {
-        return yield* Effect.fail(
-          new CoreApiError(403, "account_suspended", "This account is suspended."),
-        );
-      }
-      return resolvedActor(
-        current,
-        {
-          id: current.workspace_id,
-          name: current.workspace_name,
-          slug: current.workspace_slug,
-          role: current.workspace_role,
-        },
-        verified.impersonatedBy,
-      );
-    }
-    return null;
-  });
 }
 
 // Auto-accepting an invitation during provisioning must never roll back the
