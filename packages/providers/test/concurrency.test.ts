@@ -16,7 +16,9 @@ describe("mapOrderedWithConcurrency", () => {
     const result = await mapOrderedWithConcurrency([0, 1, 2, 3, 4, 5], 3, async (item) => {
       running += 1;
       maximum = Math.max(maximum, running);
-      await new Promise((resolve) => setTimeout(resolve, 5 - item));
+      await new Promise((resolve) => {
+        setTimeout(resolve, 5 - item);
+      });
       running -= 1;
       return item * 2;
     });
@@ -33,7 +35,9 @@ describe("mapOrderedWithConcurrency", () => {
       mapOrderedWithConcurrency([0, 1, 2, 3, 4], 2, async (item) => {
         started.push(item);
         if (item === 0) throw failure;
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await new Promise((resolve) => {
+          setTimeout(resolve, 0);
+        });
         return item;
       }),
     ).rejects.toBe(failure);
@@ -46,7 +50,9 @@ describe("mapOrderedWithConcurrency", () => {
 
     await expect(
       mapOrderedWithConcurrency([0, 1], 2, async (item) => {
-        await new Promise((resolve) => setTimeout(resolve, item === 0 ? 10 : 0));
+        await new Promise((resolve) => {
+          setTimeout(resolve, item === 0 ? 10 : 0);
+        });
         throw item === 0 ? earliestInput : earlierCompletion;
       }),
     ).rejects.toBe(earliestInput);

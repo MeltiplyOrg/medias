@@ -27,10 +27,9 @@ import {
   usageBody,
   userColumns,
   userStatus,
-  workspacePartsEffect,
-  workspacePartsEffectMany,
   type OperatorUserRow,
 } from "./operator-data";
+import { workspacePartsEffect, workspacePartsEffectMany } from "./operator-workspace-parts";
 
 type OperatorUserDetailBody = z.output<typeof OperatorUserDetail>;
 type OperatorUserSearchResponseBody = z.output<typeof OperatorUserSearchResponse>;

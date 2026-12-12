@@ -2,7 +2,7 @@ import type { EffectTransactionClient } from "@meltiply/database";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { workspacePartsEffectMany } from "../src/operator-data";
+import { workspacePartsEffectMany } from "../src/operator-workspace-parts";
 
 const orgIds = Array.from(
   { length: 5 },
@@ -46,7 +46,7 @@ describe("workspacePartsEffectMany", () => {
     const query: EffectTransactionClient["query"] = <Row extends Record<string, unknown>>(
       sql: string,
     ) => {
-      let rows: Record<string, unknown>[] = [];
+      let rows: Record<string, string>[] = [];
       if (sql.includes("connection_status")) {
         rows = [
           {
