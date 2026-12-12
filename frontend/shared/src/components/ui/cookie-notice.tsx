@@ -215,13 +215,13 @@ export function CookieNotice({
             role={visible ? "region" : "status"}
             aria-label={visible ? title : undefined}
           >
-            <div data-cookie-badge data-state={state}>
-              <ToastIcon className="size-3.5" aria-hidden="true" />
-            </div>
-            <div data-cookie-content>
+            <div data-cookie-header>
+              <div data-cookie-badge data-state={state}>
+                <ToastIcon className="size-3.5" aria-hidden="true" />
+              </div>
               <div data-cookie-title>{title}</div>
-              {description}
             </div>
+            {description}
           </div>
         </section>
       )}

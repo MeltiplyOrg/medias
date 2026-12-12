@@ -6,9 +6,8 @@ interface ToasterProps {
     region?: string;
     dismiss?: string;
   };
-  nonce?: string;
 }
 
-export function Toaster({ labels, nonce }: ToasterProps): ReactElement {
-  return <DingToaster position="bottom-right" theme="system" labels={labels} nonce={nonce} />;
+export function Toaster({ labels }: ToasterProps): ReactElement {
+  return <DingToaster position="bottom-right" theme="system" labels={labels} />;
 }

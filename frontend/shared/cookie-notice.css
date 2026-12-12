@@ -185,8 +185,8 @@
 
 [data-cookie-viewport] {
   position: fixed;
-  right: max(12px, var(--safe-area-right));
-  bottom: max(12px, var(--safe-area-bottom));
+  right: max(16px, var(--safe-area-right));
+  bottom: max(16px, var(--safe-area-bottom));
   z-index: 1000;
   width: min(368px, calc(100vw - 24px));
   pointer-events: none;
@@ -194,16 +194,16 @@
 
 [data-cookie-card] {
   box-sizing: border-box;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
   width: 100%;
-  padding: 12px;
+  padding: 14px 16px 4px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-card);
   background: var(--surface);
   box-shadow: var(--shadow-overlay);
   pointer-events: auto;
+  animation: cookie-enter 180ms ease-out both;
   transition:
     opacity 180ms ease,
     transform 180ms ease;
@@ -229,10 +229,16 @@
   background: var(--green-tint);
 }
 
-[data-cookie-content] {
-  display: grid;
-  gap: 6px;
-  min-width: 0;
+[data-cookie-header] {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 8px;
+  order: 1;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 7px 6px 7px 10px;
+  margin-top: 14px;
 }
 
 [data-cookie-title] {
@@ -246,13 +252,36 @@
   pointer-events: none;
 }
 
+@keyframes cookie-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   [data-cookie-card] {
+    animation-name: cookie-enter-reduced;
     transition: opacity 180ms ease;
   }
 
   [data-cookie-viewport][data-exiting] [data-cookie-card] {
     transform: none;
+  }
+}
+
+@keyframes cookie-enter-reduced {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
   }
 }
 
