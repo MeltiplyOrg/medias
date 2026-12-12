@@ -1,4 +1,5 @@
 import { Button } from "@meltiply/ui/button";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import {
   CenterAlertDialog,
   CenterAlertDialogCancel,
@@ -12,7 +13,7 @@ import { useI18n } from "@/lib/i18n";
 import type { LeaveGuard } from "./use-leave-guard";
 
 export function LeaveDialog({ guard }: { guard: LeaveGuard }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { isSaving } = guard;
   return (
     <CenterAlertDialog
@@ -36,7 +37,11 @@ export function LeaveDialog({ guard }: { guard: LeaveGuard }) {
             {t("Discard and continue")}
           </Button>
           <Button type="button" disabled={isSaving} onClick={() => void guard.saveAndProceed()}>
-            {isSaving ? t("Saving…") : t("Save draft and continue")}
+            <MorphingText
+              value={isSaving ? t("Saving…") : t("Save draft and continue")}
+              locale={language}
+              morphDigits={false}
+            />
           </Button>
         </CenterAlertDialogFooter>
       </CenterAlertDialogContent>

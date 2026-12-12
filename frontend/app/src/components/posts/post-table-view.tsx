@@ -1,7 +1,7 @@
 import React, { Fragment, useMemo, useState } from "react";
 import { ChevronDown, Paperclip, Plus } from "lucide-react";
 import { Button } from "@meltiply/ui/button";
-import { RollingCount } from "@meltiply/ui/rolling-count";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { SelectionCheckbox } from "@meltiply/ui/input";
 import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
 import { Empty, EmptyDescription } from "@meltiply/ui/empty";
@@ -228,7 +228,7 @@ export const PostTableView = React.memo(function PostTableView({
   selectionDisabled,
   canSelect,
 }: PostTableViewProps) {
-  const { t, tStatus } = useI18n();
+  const { t, tStatus, language } = useI18n();
   const timeZone = usePublishingTimeZone();
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
   const scrollRef = useSmoothScrollContainer();
@@ -317,7 +317,7 @@ export const PostTableView = React.memo(function PostTableView({
                     <ChevronDown data-post-group-chevron="" className="size-3.5" />
                     {group.status ? <StatusBadge status={group.status} compact /> : label}
                     <span className="text-xs font-normal tabular-nums text-ink-3">
-                      <RollingCount value={group.posts.length} />
+                      <MorphingText value={group.posts.length} locale={language} />
                     </span>
                   </Button>
                 </TableCell>

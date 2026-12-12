@@ -13,7 +13,7 @@ import { ChannelAvatar } from "@/components/channels/channel-avatar";
 import { ChannelIdentityLines } from "@/components/channels/channel-identity-lines";
 import { formatUsername } from "@/lib/format";
 import { platformAccountName, platformAccountUnavailableReason } from "@/lib/platform-accounts";
-import { RollingCount } from "@meltiply/ui/rolling-count";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
 import { Check, Share2, Plus } from "lucide-react";
 import { platformDisplayName } from "@/lib/platforms";
@@ -41,7 +41,7 @@ export function DestinationSelector({
   onNavigate,
   onAddChannel,
 }: DestinationSelectorProps) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
 
   const handleAddChannel = useCallback(() => {
     if (onAddChannel) {
@@ -83,7 +83,7 @@ export function DestinationSelector({
             <span className="rounded-chip bg-hover-2 px-1.5 text-(length:--font-size-micro) text-ink-3">
               <Trans
                 message="{count} selected"
-                values={{ count: <RollingCount value={selectedCount} /> }}
+                values={{ count: <MorphingText value={selectedCount} locale={language} /> }}
               />
             </span>
           </div>

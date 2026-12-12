@@ -76,7 +76,7 @@ Bun monorepo. Cloudflare Workers provide the API and asynchronous publishing pip
 | -------------------- | --------------------------------------------------------------------------- |
 | `frontend/app`       | Authenticated React application                                             |
 | `frontend/public`    | Astro landing page and user documentation                                   |
-| `frontend/shared`    | Canonical UI controls, palette, icons, dialogs, feedback, animation recipes |
+| `frontend/shared`    | Canonical controls, palette, icons, dialogs, feedback, motion, MorphingText |
 | `workers/api`        | HTTP API and provider webhooks                                              |
 | `workers/automation` | Scheduled publishing and background jobs                                    |
 | `workers/state`      | OAuth coordination                                                          |

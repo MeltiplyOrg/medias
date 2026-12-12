@@ -2,6 +2,7 @@ import { errorMessage } from "@meltiply/domain";
 import { useState } from "react";
 import { Alert } from "@meltiply/ui/alert";
 import { Button } from "@meltiply/ui/button";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { Switch } from "@meltiply/ui/switch";
 import { toast } from "@meltiply/ui/toast";
 import { useWorkspace } from "@/context/workspace.context";
@@ -12,7 +13,7 @@ import { useReportingPolicy, useUpdateReportingPreferences } from "@/lib/queries
 import { ReportingDisclosure } from "./reporting-disclosure";
 
 export function ReportingSettings(): React.ReactElement {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { isInstallationOwner } = useWorkspace();
   const scope = useSessionScope();
   const policy = useReportingPolicy(scope);
@@ -118,7 +119,11 @@ export function ReportingSettings(): React.ReactElement {
       <ReportingDisclosure policy={stored ?? null} />
       {canChange && (
         <Button type="button" disabled={!dirty || save.isPending} onClick={() => void run()}>
-          {save.isPending ? t("Saving…") : t("Save reporting choices")}
+          <MorphingText
+            value={save.isPending ? t("Saving…") : t("Save reporting choices")}
+            locale={language}
+            morphDigits={false}
+          />
         </Button>
       )}
     </section>

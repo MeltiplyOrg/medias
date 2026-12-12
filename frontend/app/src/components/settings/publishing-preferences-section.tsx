@@ -9,6 +9,7 @@ import { QueueTimezonePicker } from "@/components/posts/queue-timezone-picker";
 import { toast } from "@meltiply/ui/toast";
 import { Alert } from "@meltiply/ui/alert";
 import { Button } from "@meltiply/ui/button";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { Input } from "@meltiply/ui/input";
 import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
 import { Switch } from "@meltiply/ui/switch";
@@ -187,7 +188,7 @@ function EmailNotificationField({
 }
 
 export function PublishingPreferencesSection(): React.ReactElement {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const scope = useSessionScope();
   const query = usePublishingPreferences(scope);
   const update = useUpdatePublishingPreferences(scope);
@@ -639,7 +640,11 @@ export function PublishingPreferencesSection(): React.ReactElement {
 
       <div className="flex justify-end border-t border-line pt-4">
         <Button type="button" disabled={saving} onClick={() => void save()}>
-          {saving ? t("Saving…") : t("Save preferences")}
+          <MorphingText
+            value={saving ? t("Saving…") : t("Save preferences")}
+            locale={language}
+            morphDigits={false}
+          />
         </Button>
       </div>
     </section>

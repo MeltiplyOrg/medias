@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { useLocation } from "@tanstack/react-router";
+import { announcedText } from "@/test/accessible-text";
 import { TestMemoryRouter } from "@/test/router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type * as I18nModule from "@/lib/i18n";
@@ -238,7 +239,7 @@ function selectionDock() {
 }
 
 async function expectSelection(text: string) {
-  await waitFor(() => expect(selectionDock()?.textContent).toBe(text));
+  await waitFor(() => expect(announcedText(selectionDock())).toBe(text));
 }
 
 beforeAll(() => {

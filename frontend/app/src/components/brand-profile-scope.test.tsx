@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { announcedText } from "@/test/accessible-text";
 import { TestMemoryRouter } from "@/test/router";
 import {
   afterEach,
@@ -378,7 +379,7 @@ const METRIC_LABELS = [
 
 async function settleSelection(text: string) {
   const region = screen.getByRole("region", { name: "Selection actions" });
-  await waitFor(() => expect(within(region).getByRole("status")).toHaveTextContent(text));
+  await waitFor(() => expect(announcedText(within(region).getByRole("status"))).toBe(text));
 }
 
 beforeAll(() => {

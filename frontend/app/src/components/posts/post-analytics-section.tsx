@@ -12,6 +12,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@meltiply/ui/card";
 import { Button } from "@meltiply/ui/button";
 import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { formatAnalyticsInteger } from "@/components/analytics/analytics-helpers";
 import { ChartTooltipPanel } from "@/components/analytics/chart-tooltip-panel";
 import { useSessionScope } from "@/hooks/use-session-scope";
@@ -193,7 +194,7 @@ export function PostAnalyticsSection({ analytics }: { analytics: PostAnalyticsSu
                   {labels.get(id) ?? id}
                 </dt>
                 <dd className="font-mono tabular-nums text-(length:--font-size-control) text-ink">
-                  {formatAnalyticsInteger(value, language)}
+                  <MorphingText value={value} locale={language} />
                 </dd>
               </div>
             ))}

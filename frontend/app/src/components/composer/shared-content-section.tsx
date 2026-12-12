@@ -1,6 +1,6 @@
 import type React from "react";
 import { Layers } from "lucide-react";
-import { RollingCount } from "@meltiply/ui/rolling-count";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { Textarea } from "@meltiply/ui/textarea";
 import { Trans, useI18n } from "@/lib/i18n";
 import { AttachmentSection } from "./attachment-section";
@@ -17,7 +17,7 @@ export function SharedContentSection({
   state: ComposerState;
   channels: ChannelDraftModel;
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const { sharedContent, setSharedContent } = state.content;
   const { ownerProfileId, postId } = state.identity;
   const limit = channels.sharedCaptionLimit;
@@ -42,7 +42,12 @@ export function SharedContentSection({
                 <Trans
                   message="Targeting {count} channel(s)"
                   values={{
-                    count: <RollingCount value={state.targets.selectedChannels.length} />,
+                    count: (
+                      <MorphingText
+                        value={state.targets.selectedChannels.length}
+                        locale={language}
+                      />
+                    ),
                   }}
                 />
               )}

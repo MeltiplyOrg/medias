@@ -15,7 +15,7 @@ import {
   Ban,
 } from "lucide-react";
 import { Button } from "@meltiply/ui/button";
-import { RollingCount } from "@meltiply/ui/rolling-count";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@meltiply/ui/tooltip";
 import { Input } from "@meltiply/ui/input";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
@@ -332,7 +332,11 @@ function ChannelOutcomeRow({
             disabled={reschedule.isPending || !rescheduleValue}
             onClick={applyReschedule}
           >
-            {reschedule.isPending ? t("Saving…") : t("Apply")}
+            <MorphingText
+              value={reschedule.isPending ? t("Saving…") : t("Apply")}
+              locale={language}
+              morphDigits={false}
+            />
           </Button>
         </div>
       )}
@@ -473,7 +477,7 @@ export function usePostDetailSurface({
               {t("Channels")}
             </dt>
             <dd className="flex min-h-control items-center text-ink">
-              <RollingCount value={post.channels.length} />
+              <MorphingText value={post.channels.length} locale={language} />
             </dd>
             {dateLabel && (
               <>
@@ -519,7 +523,7 @@ export function usePostDetailSurface({
               <h3 className="mb-2 flex items-center gap-2 text-(length:--font-size-ui) font-semibold">
                 {t("Attachments")}
                 <span className="text-xs font-normal text-ink-3">
-                  <RollingCount value={attachments.length} />
+                  <MorphingText value={attachments.length} locale={language} />
                 </span>
               </h3>
               <div className="flex items-center gap-2 overflow-x-auto">
@@ -569,7 +573,7 @@ export function usePostDetailSurface({
             <h3 className="mb-2 flex items-center gap-2 text-(length:--font-size-ui) font-semibold">
               {t("Channels")}
               <span className="text-xs font-normal text-ink-3">
-                <RollingCount value={post.channels.length} />
+                <MorphingText value={post.channels.length} locale={language} />
               </span>
             </h3>
             {post.channels.map((item) => (

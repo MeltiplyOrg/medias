@@ -28,7 +28,7 @@ import {
   type PlatformAccount,
 } from "@/types";
 import { Empty, EmptyIcon, EmptyTitle, EmptyDescription } from "@meltiply/ui/empty";
-import { RollingCount } from "@meltiply/ui/rolling-count";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@meltiply/ui/tabs";
 import { SegmentedControl } from "@meltiply/ui/segmented-control";
 import { BrandProfileDirectory } from "@/components/workspace/brand-profile-directory";
@@ -490,8 +490,8 @@ export function ChannelsView() {
         <Trans
           message="{count} connected accounts across {profiles} Brand Profiles."
           values={{
-            count: <RollingCount value={accounts.length} />,
-            profiles: <RollingCount value={brandProfiles.length} />,
+            count: <MorphingText value={accounts.length} locale={language} />,
+            profiles: <MorphingText value={brandProfiles.length} locale={language} />,
           }}
         />
       }
@@ -562,13 +562,13 @@ export function ChannelsView() {
           <TabsTrigger value="accounts">
             {t("Accounts")}
             <span className="rounded-chip bg-hover-2 px-1 text-(length:--font-size-micro) text-ink-3">
-              <RollingCount value={accounts.length} />
+              <MorphingText value={accounts.length} locale={language} />
             </span>
           </TabsTrigger>
           <TabsTrigger value="profiles">
             {t("Brand Profiles")}
             <span className="rounded-chip bg-hover-2 px-1 text-(length:--font-size-micro) text-ink-3">
-              <RollingCount value={brandProfiles.length} />
+              <MorphingText value={brandProfiles.length} locale={language} />
             </span>
           </TabsTrigger>
         </TabsList>
@@ -634,7 +634,7 @@ export function ChannelsView() {
             <span className="ml-auto text-xs tabular-nums text-ink-3">
               <Trans
                 message="{count} accounts"
-                values={{ count: <RollingCount value={totalMatchingAccounts} /> }}
+                values={{ count: <MorphingText value={totalMatchingAccounts} locale={language} /> }}
               />
             </span>
           </TopToolbar>

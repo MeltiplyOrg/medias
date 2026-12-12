@@ -54,6 +54,7 @@ import {
 import { Input } from "@meltiply/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@meltiply/ui/select";
 import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { StatusPill } from "@meltiply/ui/status-pill";
 import { Switch } from "@meltiply/ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@meltiply/ui/table";
@@ -571,7 +572,11 @@ export default function SettingsPage({
                   }
                   onClick={() => void runWorkspaceRename()}
                 >
-                  {renameWorkspace.isPending ? t("Saving…") : t("Save name")}
+                  <MorphingText
+                    value={renameWorkspace.isPending ? t("Saving…") : t("Save name")}
+                    locale={language}
+                    morphDigits={false}
+                  />
                 </Button>
               </div>
             </div>

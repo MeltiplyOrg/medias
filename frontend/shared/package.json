@@ -28,7 +28,7 @@
     "./tooltip": "./src/components/ui/tooltip.tsx",
     "./segmented-control": "./src/components/atoms/segmented-control.tsx",
     "./status-pill": "./src/components/atoms/status-pill.tsx",
-    "./rolling-count": "./src/components/atoms/rolling-count.tsx",
+    "./morphing-text": "./src/components/atoms/morphing-text.tsx",
     "./sliding-highlight": "./src/components/primitives/sliding-highlight.tsx",
     "./use-reduced-motion": "./src/components/primitives/use-reduced-motion.ts",
     "./public/brand-mark": "./src/components/public/brand-mark.astro",
@@ -70,7 +70,8 @@
     "lucide-react": "1.87.0",
     "motion": "~14.14.0",
     "skullet": "catalog:",
-    "tailwind-merge": "^3.5.0"
+    "tailwind-merge": "^3.5.0",
+    "torph": "0.2.0"
   },
   "devDependencies": {
     "@types/react": "^19",

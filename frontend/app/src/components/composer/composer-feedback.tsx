@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { AlertCircle, X } from "lucide-react";
 import { Alert } from "@meltiply/ui/alert";
 import { Button } from "@meltiply/ui/button";
+import { MorphingText } from "@meltiply/ui/morphing-text";
 import { userFacingErrorMessage } from "@/lib/frontend-errors";
 import { useI18n } from "@/lib/i18n";
 import type { ProfileCopyProgress } from "./profile-copies";
@@ -78,13 +79,20 @@ function ProfileProgressList({
       aria-label={t("Brand Profile progress")}
       aria-live="polite"
     >
-      {entries.map((progress) => (
-        <li key={progress.profileId}>
-          {profileNames.get(progress.profileId) ?? t("Unknown profile")}
-          {": "}
-          {phaseText(progress)}
-        </li>
-      ))}
+      {entries.map((progress) => {
+        const label = phaseText(progress);
+        return (
+          <li key={progress.profileId}>
+            {profileNames.get(progress.profileId) ?? t("Unknown profile")}
+            {": "}
+            {progress.phase === "failed" ? (
+              label
+            ) : (
+              <MorphingText value={label} locale={language} morphDigits={false} />
+            )}
+          </li>
+        );
+      })}
     </ul>
   );
 }
