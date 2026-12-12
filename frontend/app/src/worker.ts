@@ -1,9 +1,15 @@
 import { createRequestId, createTraceId, log } from "@meltiply/observability";
 
+import {
+  apiUpstreamRequest,
+  requestWithForwardedOrigin,
+  serveAssets,
+  standardErrorResponse,
+} from "./worker-upstream";
+
 const unsafeFieldCharactersPattern = /[^a-zA-Z0-9_.-]/g;
 const hashPattern = /^[0-9a-f]{8,64}$/i;
 const configurationKeyPattern = /^[A-Z][A-Z0-9_]{0,63}$/;
-const sessionCookiePattern = /^(?:__Secure-|__Host-)?better-auth\.session_token$/;
 const integerPattern = /^\d+$/;
 
 interface Env {
@@ -146,52 +152,6 @@ function relayAuthenticatedDiagnostic(
   executionCtx?.waitUntil(work);
 }
 
-function isPublicApiPath(pathname: string): boolean {
-  return pathname === "/api/v1" || pathname.startsWith("/api/v1/");
-}
-
-function stripBetterAuthCookies(cookieHeader: string | null): string | null {
-  if (!cookieHeader) return null;
-  const kept = cookieHeader
-    .split(";")
-    .map((part) => part.trim())
-    .filter((part) => {
-      if (part.length === 0) return false;
-      const name = part.split("=", 1)[0]?.trim() ?? "";
-      return !sessionCookiePattern.test(name);
-    });
-  return kept.length > 0 ? kept.join("; ") : null;
-}
-
-async function proxyApiRequest(request: Request, env: Env, url: URL): Promise<Response> {
-  const headers = new Headers(request.headers);
-  if (isPublicApiPath(url.pathname)) {
-    const stripped = stripBetterAuthCookies(headers.get("Cookie"));
-    if (stripped === null) {
-      headers.delete("Cookie");
-    } else {
-      headers.set("Cookie", stripped);
-    }
-  }
-
-  const init: RequestInit = {
-    body: request.body,
-    headers,
-    method: request.method,
-    redirect: "manual",
-    ...(request.body ? { duplex: "half" } : {}),
-  };
-
-  if (env.API_ORIGIN) {
-    const target = new URL(`${url.pathname}${url.search}`, env.API_ORIGIN);
-    return fetch(new Request(target, init));
-  }
-  if (env.API) {
-    return env.API.fetch(new Request(request.url, init));
-  }
-  throw new Error("API upstream is not configured");
-}
-
 export interface FrontendTelemetryContext {
   readonly environment: string;
   readonly request_id: string;
@@ -319,12 +279,18 @@ async function handleTelemetry(
   return new Response(null, { status: 204 });
 }
 
+async function proxyApiRequest(request: Request, env: Env, url: URL): Promise<Response> {
+  const upstream = apiUpstreamRequest(request, env, url);
+  return upstream.binding ? upstream.binding.fetch(upstream.request) : fetch(upstream.request);
+}
+
 export default {
   async fetch(
     request: Request,
     env: Env,
     executionCtx?: { waitUntil(promise: Promise<unknown>): void },
   ): Promise<Response> {
+    request = requestWithForwardedOrigin(request, env);
     const url = new URL(request.url);
     if (
       url.pathname === "/api" ||
@@ -347,7 +313,16 @@ export default {
       }
     }
     if (url.pathname === "/health") {
-      return Response.json({ service: "meltiply-frontend", status: "ok" });
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        return standardErrorResponse(405, "method_not_allowed", "The method is not allowed.");
+      }
+      const headers = { "Cache-Control": "no-store", "Content-Type": "application/json" };
+      if (request.method === "HEAD") return new Response(null, { headers, status: 200 });
+      const body =
+        env.ENVIRONMENT === "selfhost"
+          ? { status: "ok" }
+          : { service: "meltiply-frontend", status: "ok" };
+      return Response.json(body, { headers });
     }
     if (url.pathname === telemetryPath) {
       if (request.method !== "POST") return invalidTelemetryResponse(405);
@@ -359,7 +334,7 @@ export default {
       return handleTelemetry(request, env, executionCtx);
     }
     try {
-      return await env.ASSETS.fetch(request);
+      return await serveAssets(request, env, url);
     } catch {
       const requestId = createRequestId();
       const traceId = createTraceId();

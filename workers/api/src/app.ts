@@ -62,10 +62,13 @@ import { Effect, Context as Services, type Layer } from "effect";
 
 import { CurrentUserService, createCurrentUserServiceLive } from "./effect/services/current-user";
 import { runWorkerEffect } from "./effect/runtime";
-import { errorResponse, jsonResponse } from "./responses";
+import { entityTagMatches, errorResponse, jsonResponse } from "./responses";
+import { sha256Hex } from "./crypto";
 
 const invitationPathPattern = /^\/api\/v1\/workspace-invitations\/[^/]+$/;
 const oauthCallbackPathPattern = /^\/api\/v1\/platforms\/[^/]+\/callback$/;
+const forwardedOriginHeader = "x-meltiply-forwarded-origin";
+const operatorReadinessHeader = "x-meltiply-operator-readiness";
 
 type UserProfile = components["schemas"]["UserProfile"];
 
@@ -93,6 +96,13 @@ export interface ApiDependencies extends CoreRouteDependencies, OperatorRouteDep
 }
 
 const errorBodyProbeBytes = 8 * 1024;
+const readOnlyAuthHeadPaths = new Set([
+  "/api/auth/get-session",
+  "/api/auth/jwks",
+  "/api/auth/ok",
+  "/api/auth/setup-status",
+]);
+const requestIdsByRequest = new WeakMap<Request, string>();
 
 function observabilityRoute(c: Parameters<typeof matchedRoutes>[0]): string {
   const routes = matchedRoutes(c);
@@ -183,6 +193,64 @@ async function probeHyperdrive(
   }
 }
 
+async function probeReadinessComponents({
+  components,
+  database,
+  dependencies,
+  env,
+  requestId,
+  traceId,
+}: {
+  components: ReadinessComponent[];
+  database: DatabaseBinding;
+  dependencies: Pick<ApiDependencies, "probeDatabase">;
+  env: ApiWorkerEnv;
+  requestId: string;
+  traceId: string;
+}): Promise<void> {
+  const probeDatabase = (component: DatabaseComponent) =>
+    dependencies.probeDatabase
+      ? dependencies.probeDatabase(env, component)
+      : probeHyperdrive(database, component);
+  // ast-grep-ignore: no-unbounded-promise-all-map-ts -- readinessComponents() returns a fixed internal list (~10-12 entries by construction; only the two DB probes do network work).
+  await Promise.all(
+    components.map(async (component) => {
+      if (
+        (component.name !== "DB_SYSTEM" && component.name !== "DB_AUTHENTICATED") ||
+        component.status !== "ready"
+      ) {
+        return;
+      }
+      const binding = component.name === "DB_SYSTEM" ? database.system : database.authenticated;
+      if (!hasConnectionString(binding)) return;
+      try {
+        await probeDatabase(component.name);
+      } catch (cause) {
+        component.status = "unavailable";
+        log(
+          "error",
+          {
+            environment: env.ENVIRONMENT,
+            request_id: requestId,
+            route: "/api/v1/ready",
+            service: "api",
+            trace_id: traceId,
+            version: env.VERSION,
+          },
+          {
+            component: component.name,
+            error_code: "dependency_probe_failed",
+            event: "dependency_probe_failed",
+            ...errorDiagnostic(cause),
+            outcome: "unavailable",
+            retry_class: "platform_retry",
+          },
+        );
+      }
+    }),
+  );
+}
+
 function readinessCacheKey(env: ApiWorkerEnv, database: DatabaseBinding): string {
   return [
     env.ENVIRONMENT,
@@ -225,10 +293,84 @@ function authRateLimitAction(path: string): AuthRateLimitAction {
   return "generic";
 }
 
+function methodNotAllowed(c: Context<ApiWorkerEnvironment>): Response {
+  return errorResponse(
+    c.get("requestId"),
+    405,
+    "method_not_allowed",
+    "The method is not allowed.",
+    [],
+    {
+      Allow: "GET, HEAD",
+      "Cache-Control": "no-store",
+    },
+  );
+}
+
+function withoutBody(response: Response): Response {
+  return new Response(null, {
+    headers: response.headers,
+    status: response.status,
+    statusText: response.statusText,
+  });
+}
+
+async function normalizeBetterAuthResponse(
+  c: Context<ApiWorkerEnvironment>,
+  response: Response,
+): Promise<Response> {
+  let normalized = response;
+  if (normalized.status === 404) {
+    const body = await normalized.arrayBuffer();
+    if (body.byteLength === 0) {
+      normalized = errorResponse(c.get("requestId"), 404, "not_found", "The route was not found.");
+    } else {
+      normalized = new Response(body, {
+        headers: new Headers(normalized.headers),
+        status: normalized.status,
+        statusText: normalized.statusText,
+      });
+    }
+  } else if (
+    c.req.path === "/api/auth/jwks" &&
+    (c.req.method === "GET" || c.req.method === "HEAD") &&
+    normalized.ok
+  ) {
+    const body = await normalized.text();
+    const headers = new Headers(normalized.headers);
+    if (!headers.has("Cache-Control")) headers.set("Cache-Control", "public, max-age=300");
+    if (!headers.has("ETag")) headers.set("ETag", `"${await sha256Hex(body)}"`);
+    const etag = headers.get("ETag");
+    if (etag && entityTagMatches(c.req.header("If-None-Match") ?? undefined, etag)) {
+      return new Response(null, { headers, status: 304 });
+    }
+    normalized = new Response(body, {
+      headers,
+      status: normalized.status,
+      statusText: normalized.statusText,
+    });
+  }
+  return c.req.method === "HEAD" ? withoutBody(normalized) : normalized;
+}
+
 function upstreamTraceFields(trace: NonNullable<ReturnType<typeof parseTraceparent>>) {
   return {
     "meltiply.upstream_span_id": trace.spanId,
     "meltiply.upstream_trace_id": trace.traceId,
+  };
+}
+
+function readinessBody(
+  env: ApiWorkerEnv,
+  operatorReadiness: string | undefined,
+  components: ReadinessComponent[],
+  status: "ready" | "unavailable",
+) {
+  if (env.ENVIRONMENT === "selfhost" && operatorReadiness !== "true") return { status };
+  return {
+    components,
+    status,
+    ...(env.ENVIRONMENT === "selfhost" ? { version: env.VERSION } : {}),
   };
 }
 
@@ -238,6 +380,7 @@ async function traceRequestMiddleware(
 ) {
   const startedAt = performance.now();
   const requestId = createRequestId(c.req.header("X-Request-ID"));
+  requestIdsByRequest.set(c.req.raw, requestId);
   const incomingTrace = parseTraceparent(c.req.header("traceparent"));
   await withNativeSpan(
     `${c.req.method} ${observabilityRoute(c)}`,
@@ -347,6 +490,18 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
   const verifyAccessToken =
     dependencies.verifyAccessToken ??
     ((env: ApiWorkerEnv, token: string) => accessVerifierFor(env)(token));
+  app.use("*", async (c, next) => {
+    const forwardedOrigin = c.req.raw.headers.get(forwardedOriginHeader);
+    if (forwardedOrigin) {
+      const headers = new Headers(c.req.raw.headers);
+      headers.delete(forwardedOriginHeader);
+      if (c.env.ENVIRONMENT === "selfhost" && !headers.has("Origin")) {
+        headers.set("Origin", forwardedOrigin);
+      }
+      c.req.raw = new Request(c.req.raw, { headers });
+    }
+    await next();
+  });
   app.use("*", traceRequestMiddleware);
   app.use("*", async (c, next) => {
     c.set("bindings", (dependencies.bindings ?? apiBindings)(c.env));
@@ -393,7 +548,19 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
   };
   app.use("/api/v1/*", corsMiddlewareFor(false));
   app.use("/api/auth/*", corsMiddlewareFor(true));
-  app.use("/api/auth/*", bodyLimit({ maxSize: 16 * 1024 }));
+  app.use(
+    "/api/auth/*",
+    bodyLimit({
+      maxSize: 16 * 1024,
+      onError: (c) =>
+        errorResponse(
+          requestIdsByRequest.get(c.req.raw) ?? createRequestId(c.req.header("X-Request-ID")),
+          413,
+          "payload_too_large",
+          "The request body is too large.",
+        ),
+    }),
+  );
 
   app.use("/operator/v1/*", async (c, next) => {
     const expectedHost = c.env.OPERATOR_HOSTNAME?.trim().toLowerCase();
@@ -457,7 +624,11 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
       }
     }
     const auth = await resolveBetterAuth(c.env, c.var.bindings);
-    return auth.handler(c.req.raw);
+    const request =
+      c.req.method === "HEAD" && readOnlyAuthHeadPaths.has(c.req.path)
+        ? new Request(c.req.raw, { method: "GET" })
+        : c.req.raw;
+    return normalizeBetterAuthResponse(c, await auth.handler(request));
   });
 
   app.use(
@@ -487,6 +658,15 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
   );
 
   app.use("/api/v1/*", async (c: Context<ApiWorkerEnvironment, "/api/v1/*">, next) => {
+    const operationalPath = c.req.path === "/api/v1/health" || c.req.path === "/api/v1/ready";
+    if (
+      operationalPath &&
+      c.req.method !== "GET" &&
+      c.req.method !== "HEAD" &&
+      c.req.method !== "OPTIONS"
+    ) {
+      return methodNotAllowed(c);
+    }
     const publicPath =
       c.req.path === "/api/v1/health" ||
       c.req.path === "/api/v1/ready" ||
@@ -522,18 +702,21 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
 
   app.use("/api/v1/*", enforceWorkspaceCapabilities);
 
-  app.get("/api/v1/health", (c) =>
-    jsonResponse(
-      {
-        contract_version: CONTRACT_VERSION,
-        environment: c.env.ENVIRONMENT,
-        status: "ok",
-        version: c.env.VERSION,
-      },
-      200,
-      c.get("requestId"),
-    ),
-  );
+  app.get("/api/v1/health", (c) => {
+    const body =
+      c.env.ENVIRONMENT === "selfhost"
+        ? { status: "ok" }
+        : {
+            contract_version: CONTRACT_VERSION,
+            environment: c.env.ENVIRONMENT,
+            status: "ok",
+            version: c.env.VERSION,
+          };
+    const response = jsonResponse(body, 200, c.get("requestId"), {
+      "Cache-Control": "no-store",
+    });
+    return c.req.method === "HEAD" ? withoutBody(response) : response;
+  });
 
   app.get("/api/v1/ready", async (c) => {
     const database = Services.get(c.var.bindings, Database);
@@ -545,53 +728,25 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
       readinessCache.expiresAt > Date.now() &&
       components.every((component) => component.status === "ready")
     ) {
-      return jsonResponse(
-        { components: readinessCache.components, status: "ready" },
-        200,
-        c.get("requestId"),
+      const body = readinessBody(
+        c.env,
+        c.req.header(operatorReadinessHeader),
+        readinessCache.components,
+        "ready",
       );
+      const response = jsonResponse(body, 200, c.get("requestId"), {
+        "Cache-Control": "no-store",
+      });
+      return c.req.method === "HEAD" ? withoutBody(response) : response;
     }
-    const probeDatabase = (component: DatabaseComponent) =>
-      dependencies.probeDatabase
-        ? dependencies.probeDatabase(c.env, component)
-        : probeHyperdrive(database, component);
-    // ast-grep-ignore: no-unbounded-promise-all-map-ts -- readinessComponents() returns a fixed internal list (~10-12 entries by construction; only the two DB probes do network work).
-    await Promise.all(
-      components.map(async (component) => {
-        if (
-          (component.name !== "DB_SYSTEM" && component.name !== "DB_AUTHENTICATED") ||
-          component.status !== "ready"
-        ) {
-          return;
-        }
-        const binding = component.name === "DB_SYSTEM" ? database.system : database.authenticated;
-        if (!hasConnectionString(binding)) return;
-        try {
-          await probeDatabase(component.name);
-        } catch (cause) {
-          component.status = "unavailable";
-          log(
-            "error",
-            {
-              environment: c.env.ENVIRONMENT,
-              request_id: c.get("requestId"),
-              route: "/api/v1/ready",
-              service: "api",
-              trace_id: c.get("traceId"),
-              version: c.env.VERSION,
-            },
-            {
-              component: component.name,
-              error_code: "dependency_probe_failed",
-              event: "dependency_probe_failed",
-              ...errorDiagnostic(cause),
-              outcome: "unavailable",
-              retry_class: "platform_retry",
-            },
-          );
-        }
-      }),
-    );
+    await probeReadinessComponents({
+      components,
+      database,
+      dependencies,
+      env: c.env,
+      requestId: c.get("requestId"),
+      traceId: c.get("traceId"),
+    });
     const ready = components.every((component) => component.status === "ready");
     if (ready) {
       readinessCache = {
@@ -602,11 +757,16 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
     } else {
       readinessCache = undefined;
     }
-    return jsonResponse(
-      { components, status: ready ? "ready" : "unavailable" },
-      ready ? 200 : 503,
-      c.get("requestId"),
+    const body = readinessBody(
+      c.env,
+      c.req.header(operatorReadinessHeader),
+      components,
+      ready ? "ready" : "unavailable",
     );
+    const response = jsonResponse(body, ready ? 200 : 503, c.get("requestId"), {
+      "Cache-Control": "no-store",
+    });
+    return c.req.method === "HEAD" ? withoutBody(response) : response;
   });
 
   let flowObserveChain: Promise<void> = Promise.resolve();

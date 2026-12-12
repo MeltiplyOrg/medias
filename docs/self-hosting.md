@@ -21,20 +21,20 @@ record its limits.
 
 ## Services and differences
 
-| Service                 | Self-hosted implementation                                                                                        |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| App, API                | Production app assets and Workers; internal port 8080 behind Cloudflare Tunnel                                    |
-| Tunnel                  | Outbound-only Cloudflare Tunnel (`cloudflared`) from `CLOUDFLARED_TUNNEL_TOKEN`; zero exposed host ports          |
-| PostgreSQL / Hyperdrive | PostgreSQL 18, canonical migrations, distinct system and RLS roles; request-scoped direct connections             |
-| R2                      | Persistent local R2 binding and authenticated SigV4 upload/download endpoint, or an external S3-compatible origin |
-| Durable Objects         | SQLite-backed canonical OAuth coordinator                                                                         |
-| Workflows               | Persistent local binding running the canonical reply workflow                                                     |
-| Queues                  | SQLite WAL broker; commit-before-ack, delayed delivery, visibility leases, retries and dead-letter queues         |
-| Cron                    | Durable hourly/daily schedule ledger invoking canonical scheduled handlers; missed slots coalesce after downtime  |
-| Email                   | Optional real SMTP transport; verification follows the mail configuration described below                         |
-| Operator authentication | Private administrator-issued HMAC tokens, at most 15 minutes, instead of Cloudflare Access                        |
-| Media processing        | Existing FFmpeg/libvips processor in a private container; no Docker socket                                        |
-| TLS                     | Optional Caddy profile in the same Compose file                                                                   |
+| Service                 | Self-hosted implementation                                                                                                 |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| App, API                | Production app assets and Workers; internal untrusted port 8080 plus trusted ingress ports for Cloudflare Tunnel and Caddy |
+| Tunnel                  | Outbound-only Cloudflare Tunnel (`cloudflared`) from `CLOUDFLARED_TUNNEL_TOKEN`; zero exposed host ports                   |
+| PostgreSQL / Hyperdrive | PostgreSQL 18, canonical migrations, distinct system and RLS roles; request-scoped direct connections                      |
+| R2                      | Persistent local R2 binding and authenticated SigV4 upload/download endpoint, or an external S3-compatible origin          |
+| Durable Objects         | SQLite-backed canonical OAuth coordinator                                                                                  |
+| Workflows               | Persistent local binding running the canonical reply workflow                                                              |
+| Queues                  | SQLite WAL broker; commit-before-ack, delayed delivery, visibility leases, retries and dead-letter queues                  |
+| Cron                    | Durable hourly/daily schedule ledger invoking canonical scheduled handlers; missed slots coalesce after downtime           |
+| Email                   | Optional real SMTP transport; verification follows the mail configuration described below                                  |
+| Operator authentication | Private administrator-issued HMAC tokens, at most 15 minutes, instead of Cloudflare Access                                 |
+| Media processing        | Existing FFmpeg/libvips processor in a private container; no Docker socket                                                 |
+| TLS                     | Optional Caddy profile in the same Compose file                                                                            |
 
 This is a **single-host** deployment, not a replacement for Cloudflare's global
 network, managed durability, autoscaling, Access, or service SLAs. Run one runtime
@@ -366,8 +366,8 @@ factor material is encrypted, and replacing keys can make it unreadable.
 
 ## HTTPS and public callbacks
 
-Point your Cloudflare Tunnel public hostname at `http://runtime:8080` (or
-`http://127.0.0.1:8080` inside the shared runtime namespace) and set `APP_URL` and
+Point your Cloudflare Tunnel public hostname at `http://runtime:8081` (or
+`http://127.0.0.1:8081` inside the shared runtime namespace) and set `APP_URL` and
 `CLOUDFLARED_TUNNEL_TOKEN` in `.env.selfhost`:
 
 ```dotenv
@@ -384,9 +384,21 @@ docker compose --env-file .env.selfhost -f compose.selfhost.yml up -d --wait
 `APP_URL` must match the browser-visible URL because authentication, verification
 links, and signed storage capabilities depend on it. Register `<APP_URL>/api/v1/platforms/<platform>/callback`
 with each Provider. For direct-port installations without Cloudflare Tunnel, the
-optional `tls` Compose profile starts Caddy on ports 80/443 against `runtime:8080`.
-The runtime does not trust client-supplied forwarding headers; IP-based rate limits
-see the ingress peer address rather than spoofed client IPs.
+optional `tls` Compose profile starts Caddy on ports 80/443 against `runtime:8083`.
+Ports 8081 and 8083 trust forwarding only from their paired internal ingress:
+Cloudflare Tunnel supplies `CF-Connecting-IP`, while Caddy's real client is the
+rightmost `X-Forwarded-For` entry. Port 8080 remains untrusted and ignores
+client-supplied forwarding headers. Do not publish 8081 or 8083 on the host or to
+another network; exposing them would let clients choose their rate-limit identity.
+The public hostname must match `APP_URL`: other Host values are rejected so signed
+media URLs stay bound to the authority that signed them. HTTPS `APP_URL` values add
+HSTS. Plain HTTP is intended for local or private-network installation only and does
+not emit HSTS because browsers would otherwise pin an insecure deployment. The
+runtime compresses compressible HTML, CSS, JavaScript, JSON, and API responses for
+`gzip`/`br` clients; already-encoded and byte-range media responses are passed
+through unchanged. Public self-host `/api/v1/health` and `/api/v1/ready` endpoints
+expose only minimal status. Use `admin.mjs status` inside the runtime for component
+readiness and release details.
 
 ## Published images and CI
 

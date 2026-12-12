@@ -93,7 +93,7 @@ export function mergeTunnelIngress(existingConfig, hostname, serviceUrl) {
 
 export async function ensureTunnel(
   client,
-  { accountId, existingTunnelId, hostname, serviceUrl = "http://127.0.0.1:8080", tunnelName },
+  { accountId, existingTunnelId, hostname, serviceUrl = "http://127.0.0.1:8081", tunnelName },
 ) {
   const name = tunnelName || `meltiply-${hostname.replace(/[^a-z0-9-]+/gi, "-").toLowerCase()}`;
   let tunnel;

@@ -4,6 +4,8 @@ import { createHmac, randomUUID } from "node:crypto";
 import pg from "pg";
 import { z } from "zod";
 
+import { operatorReadinessHeader } from "./ingress.mjs";
+
 const commandSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("status") }).strict(),
   z
@@ -27,7 +29,14 @@ const commandSchema = z.discriminatedUnion("action", [
   z.object({ action: z.literal("dlq-release"), id: z.uuid() }).strict(),
 ]);
 
-export async function startControl(diagnostics, jobs, queuePolicies, secret, systemDatabaseUrl) {
+export async function startControl(
+  diagnostics,
+  jobs,
+  queuePolicies,
+  secret,
+  systemDatabaseUrl,
+  api,
+) {
   const socket = "/tmp/meltiply-admin.sock";
   await rm(socket, { force: true });
   const handleCommand = async (request, response) => {
@@ -39,9 +48,21 @@ export async function startControl(diagnostics, jobs, queuePolicies, secret, sys
       }
       const command = commandSchema.parse(JSON.parse(text));
       let result;
-      if (command.action === "status")
+      if (command.action === "status") {
         result = { queues: jobs.counts(), schedules: jobs.scheduleDeliveries() };
-      else if (command.action === "token") {
+        if (api) {
+          try {
+            const readinessResponse = await api.fetch(
+              new Request("http://127.0.0.1:8080/api/v1/ready", {
+                headers: { [operatorReadinessHeader]: "true" },
+              }),
+            );
+            result.readiness = await readinessResponse.json();
+          } catch {
+            result.readiness = { status: "unavailable" };
+          }
+        }
+      } else if (command.action === "token") {
         const now = Math.floor(Date.now() / 1000);
         const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString(
           "base64url",

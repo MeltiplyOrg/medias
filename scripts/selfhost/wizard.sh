@@ -413,7 +413,7 @@ else
   print_section "Step 1/8: Public Base URL & Cloudflare Tunnel"
   printf 'No host ports are exposed; all traffic travels outbound-only through Cloudflare Tunnel.\n'
   printf 'Portal: https://one.dash.cloudflare.com/ (Networks -> Tunnels)\n'
-  printf 'Point your public hostname to: http://runtime:8080 (or http://127.0.0.1:8080)\n'
+  printf 'Point your public hostname to: http://runtime:8081 (or http://127.0.0.1:8081)\n'
   printf 'Guide: docs/self-hosting.md#https-and-public-callbacks\n'
   prompt_plain "APP_URL" "Public base URL (e.g. https://dev.meltiply.com)" "" validate_http_origin
   prompt_secret "CLOUDFLARED_TUNNEL_TOKEN" "Cloudflare Tunnel token" true

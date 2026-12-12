@@ -1316,6 +1316,22 @@ describe("API Worker OpenAPI conformance", () => {
     validator = await ContractValidator.create();
   });
 
+  it("validates minimal self-host health and readiness responses", async () => {
+    const selfhostEnv = fakeEnv({ ...env, ENVIRONMENT: "selfhost" });
+
+    const health = await app.request("/api/v1/health", {}, selfhostEnv);
+    expect(health.status).toBe(200);
+    const healthBody = await health.json();
+    expect(healthBody).toEqual({ status: "ok" });
+    expect(validator.validateResponse("getHealth", 200, healthBody)).toBeUndefined();
+
+    const readiness = await app.request("/api/v1/ready", {}, selfhostEnv);
+    expect(readiness.status).toBe(503);
+    const readinessBody = await readiness.json();
+    expect(readinessBody).toEqual({ status: "unavailable" });
+    expect(validator.validateResponse("getReadiness", 503, readinessBody)).toBeUndefined();
+  });
+
   for (const testCase of cases) {
     it(`${testCase.method} ${testCase.path} implements ${testCase.operationId}`, async () => {
       const example = catalog.operations[testCase.operationId]!;

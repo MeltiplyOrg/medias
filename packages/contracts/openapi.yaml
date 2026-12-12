@@ -4297,18 +4297,20 @@ components:
     Health:
       type: object
       additionalProperties: false
-      required: [status, version, contract_version, environment]
+      required: [status]
       properties:
         status:
           type: string
           const: ok
         version:
           type: string
+          description: Application release. Omitted from minimal public self-host health responses.
         contract_version:
           type: string
-          description: Semantic version of the API contract implemented by this installation.
+          description: Semantic version of the API contract implemented by this installation. Omitted from minimal public self-host health responses.
         environment:
           type: string
+          description: Deployment environment. Omitted from minimal public self-host health responses.
     ReadinessComponent:
       type: object
       additionalProperties: false
@@ -4322,15 +4324,19 @@ components:
     Readiness:
       type: object
       additionalProperties: false
-      required: [status, components]
+      required: [status]
       properties:
         status:
           type: string
           enum: [ready, unavailable]
         components:
           type: array
+          description: Dependency detail. Omitted from minimal public self-host readiness responses.
           items:
             $ref: "#/components/schemas/ReadinessComponent"
+        version:
+          type: string
+          description: Application release included in operator self-host readiness detail.
     AuthUser:
       type: object
       additionalProperties: false

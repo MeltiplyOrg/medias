@@ -2758,10 +2758,12 @@ export interface components {
         Health: {
             /** @constant */
             status: "ok";
-            version: string;
-            /** @description Semantic version of the API contract implemented by this installation. */
-            contract_version: string;
-            environment: string;
+            /** @description Application release. Omitted from minimal public self-host health responses. */
+            version?: string;
+            /** @description Semantic version of the API contract implemented by this installation. Omitted from minimal public self-host health responses. */
+            contract_version?: string;
+            /** @description Deployment environment. Omitted from minimal public self-host health responses. */
+            environment?: string;
         };
         ReadinessComponent: {
             name: string;
@@ -2771,7 +2773,10 @@ export interface components {
         Readiness: {
             /** @enum {string} */
             status: "ready" | "unavailable";
-            components: components["schemas"]["ReadinessComponent"][];
+            /** @description Dependency detail. Omitted from minimal public self-host readiness responses. */
+            components?: components["schemas"]["ReadinessComponent"][];
+            /** @description Application release included in operator self-host readiness detail. */
+            version?: string;
         };
         AuthUser: {
             /** @description Better Auth user subject; maps one-to-one to users.auth_user_id. */

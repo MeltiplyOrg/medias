@@ -1043,4 +1043,37 @@ describe("shared credential and delivery budgets", () => {
       );
     expect(sends.map((result) => result.status)).toEqual(["ok", "ok", "ok", "ok", "ok", "limited"]);
   });
+
+  it.each(["sign-in", "change-password", "two-factor"] as const)(
+    "keeps %s IP budgets independent across distinct client IPs",
+    async (action) => {
+      const env = localTestEnv(recordingMailBinding());
+      const suffix = (Number.parseInt(crypto.randomUUID().slice(0, 2), 16) % 200) + 1;
+      const abusiveIp = `198.51.100.${suffix}`;
+      const independentIp = `198.51.100.${suffix + 1}`;
+      const request = (ip: string) =>
+        new Request(`${baseURL}/api/auth/sign-in/email`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "CF-Connecting-IP": ip,
+          },
+          body: JSON.stringify({
+            email: `${crypto.randomUUID()}@example.test`,
+            password: crypto.randomUUID(),
+          }),
+        });
+
+      for (let index = 0; index < 10; index += 1) {
+        await expect(
+          checkAuthRateLimit(databaseOf({ ...env }), action, request(abusiveIp)),
+        ).resolves.toMatchObject({ status: "ok" });
+      }
+      await expect(
+        checkAuthRateLimit(databaseOf({ ...env }), action, request(independentIp)),
+      ).resolves.toMatchObject({ status: "ok" });
+      const blocked = await checkAuthRateLimit(databaseOf({ ...env }), action, request(abusiveIp));
+      expect(blocked.status).toBe("limited");
+    },
+  );
 });
