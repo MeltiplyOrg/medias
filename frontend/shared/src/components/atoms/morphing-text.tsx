@@ -11,9 +11,14 @@ export interface MorphingTextProps {
   accessibleValue?: string;
 }
 
+function isNumericValue(value: string | number): value is number {
+  return typeof value === "number";
+}
+
 export function MorphingText({ value, locale, morphDigits, accessibleValue }: MorphingTextProps) {
-  const text = typeof value === "number" ? value.toLocaleString(locale) : value;
-  const digits = morphDigits ?? typeof value === "number";
+  const numeric = isNumericValue(value);
+  const text = numeric ? value.toLocaleString(locale) : value;
+  const digits = morphDigits ?? numeric;
 
   const morph = (
     <TextMorph locale={locale} plugins={digits ? digitPlugins : labelPlugins}>
