@@ -532,7 +532,10 @@ describe("operator management API", () => {
   });
 
   it("lists audit entries filtered by workspace with secrets scrubbed", async () => {
-    const searched = await operatorRequest("/operator/v1/users/search?q=beta@meltiply.local");
+    const probe = `audit-${crypto.randomUUID()}@example.local`;
+    const searched = await operatorRequest(
+      `/operator/v1/users/search?q=${encodeURIComponent(probe)}`,
+    );
     expect(searched.status).toBe(200);
     await searched.json();
 
@@ -566,7 +569,7 @@ describe("operator management API", () => {
       const raw = await operatorRequest("/operator/v1/audit?limit=100");
       expect(raw.status).toBe(200);
       const rawText = await raw.text();
-      expect(rawText).not.toContain("beta@meltiply.local");
+      expect(rawText).not.toContain(probe);
       const page = z
         .object({ entries: z.array(z.object({ action: z.string() })), has_more: z.boolean() })
         .parse(JSON.parse(rawText) as unknown);
