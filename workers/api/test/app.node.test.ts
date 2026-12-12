@@ -11,6 +11,7 @@ import { apiBindings, type ApiRuntimeEnv, type AutomationRelayStub } from "../sr
 import type { OAuthStatePromiseStub } from "../src/oauth-state-client";
 import { deploymentMode, requiresEmailVerification } from "../src/env";
 import { readinessComponents } from "../src/readiness";
+import { entityTagMatches } from "../src/responses";
 import { createNativeTracingRecorder } from "../test-support/native-tracing-recorder";
 import { logRecords } from "./log-records";
 
@@ -109,10 +110,29 @@ const fakeBetterAuth = {
     getSession: vi.fn(async () => null),
   },
   handler: vi.fn(async (request: Request) => {
-    return new Response(JSON.stringify({ status: "ok", url: request.url }), {
-      headers: { "Content-Type": "application/json" },
-      status: 200,
-    });
+    const url = new URL(request.url);
+    if (url.pathname === "/api/auth/jwks") {
+      return new Response(JSON.stringify({ keys: [{ kid: "test-key" }] }), {
+        headers: { "Content-Type": "application/json" },
+        status: 200,
+      });
+    }
+    if (url.pathname === "/api/auth/setup-status" && request.method !== "GET") {
+      return new Response(null, { status: 404 });
+    }
+    if (url.pathname === "/api/auth/coded-error") {
+      return Response.json(
+        { code: url.searchParams.get("code"), message: "Better Auth failure" },
+        { status: 404 },
+      );
+    }
+    return new Response(
+      JSON.stringify({ method: request.method, status: "ok", url: request.url }),
+      {
+        headers: { "Content-Type": "application/json" },
+        status: 200,
+      },
+    );
   }),
 };
 
@@ -124,6 +144,13 @@ const unavailable = (env: ApiRuntimeEnv) =>
     .map((component) => component.name);
 
 describe("API Worker foundation", () => {
+  it("compares entity tags with weak validator semantics", () => {
+    expect(entityTagMatches('W/"abc"', 'W/"abc"')).toBe(true);
+    expect(entityTagMatches('"abc"', 'W/"abc"')).toBe(true);
+    expect(entityTagMatches('W/"abc", "other"', '"abc"')).toBe(true);
+    expect(entityTagMatches('"other"', '"abc"')).toBe(false);
+  });
+
   it.each(["staging", "production"] as const)(
     "reports every required binding in %s readiness",
     (ENVIRONMENT) => {
@@ -165,6 +192,41 @@ describe("API Worker foundation", () => {
       });
     },
   );
+
+  it("minimizes public self-host health and marks it uncacheable", async () => {
+    const response = await createApiApp().fetch(
+      new Request("https://app.example.com/api/v1/health"),
+      { ...stagingEnv, ENVIRONMENT: "selfhost" },
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    await expect(response.json()).resolves.toEqual({ status: "ok" });
+  });
+
+  it("serves HEAD health without a body", async () => {
+    const response = await createApiApp().fetch(
+      new Request("https://app.example.com/api/v1/health", { method: "HEAD" }),
+      { ...stagingEnv, ENVIRONMENT: "selfhost" },
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(await response.text()).toBe("");
+  });
+
+  it("rejects unsupported health methods with the standard error envelope", async () => {
+    const response = await createApiApp().fetch(
+      new Request("https://app.example.com/api/v1/health", { method: "POST" }),
+      { ...stagingEnv, ENVIRONMENT: "selfhost" },
+    );
+
+    expect(response.status).toBe(405);
+    expect(response.headers.get("Allow")).toBe("GET, HEAD");
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "method_not_allowed", retryable: false },
+    });
+  });
 
   it("links a valid inbound traceparent on the native API server span", async () => {
     const upstream = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
@@ -377,6 +439,40 @@ describe("API Worker foundation", () => {
         }),
       );
     }
+  });
+
+  it("hides self-host readiness detail on the public host but exposes it on the operator channel", async () => {
+    const env = {
+      ...stagingEnv,
+      ENVIRONMENT: "selfhost" as const,
+      MAIL: undefined,
+      MAIL_FROM_ADDRESS: undefined,
+      REQUIRE_EMAIL_VERIFICATION: "false",
+    };
+    const app = createApiApp();
+
+    const publicResponse = await app.fetch(
+      new Request("https://app.example.com/api/v1/ready"),
+      env,
+    );
+    expect(publicResponse.status).toBe(200);
+    expect(publicResponse.headers.get("Cache-Control")).toBe("no-store");
+    const publicBody: unknown = await publicResponse.json();
+    expect(publicBody).toEqual({ status: "ready" });
+    expect(JSON.stringify(publicBody)).not.toContain("BETTER_AUTH_SECRET");
+
+    const operatorResponse = await app.fetch(
+      new Request("http://127.0.0.1:8080/api/v1/ready", {
+        headers: { "x-meltiply-operator-readiness": "true" },
+      }),
+      env,
+    );
+    expect(operatorResponse.status).toBe(200);
+    await expect(operatorResponse.json()).resolves.toMatchObject({
+      components: expect.arrayContaining([{ name: "BETTER_AUTH_SECRET", status: "ready" }]),
+      status: "ready",
+      version: "test",
+    });
   });
 
   it("reports mail ready without calling send on the binding", async () => {
@@ -715,6 +811,153 @@ describe("API Worker foundation", () => {
     await expect(response.json()).resolves.toMatchObject({
       error: { code: "rate_limited" },
     });
+  });
+
+  it("returns a non-retryable 413 envelope for oversized auth bodies", async () => {
+    const app = createApiApp({ betterAuth: fakeBetterAuth as never });
+    const env = {
+      ...stagingEnv,
+      DB_SYSTEM: { connectionString: "postgres://system" } as Hyperdrive,
+    };
+    const oversized = await app.fetch(
+      new Request("http://example.test/api/auth/setup-status", {
+        body: "x".repeat(16 * 1024 + 1),
+        method: "POST",
+      }),
+      env,
+    );
+
+    expect(oversized.status).toBe(413);
+    expect(oversized.headers.get("X-Request-ID")).toBeTruthy();
+    await expect(oversized.json()).resolves.toMatchObject({
+      error: { code: "payload_too_large", retryable: false },
+    });
+    const boundary = await app.fetch(
+      new Request("http://example.test/api/auth/setup-status", {
+        body: "x".repeat(16 * 1024),
+        method: "POST",
+      }),
+      env,
+    );
+    expect(boundary.status).toBe(404);
+    await expect(boundary.json()).resolves.toMatchObject({
+      error: { code: "not_found" },
+    });
+  });
+
+  it.each(["get-session", "jwks", "ok", "setup-status"] as const)(
+    "converts HEAD /api/auth/%s into GET upstream and strips the response body",
+    async (path) => {
+      const app = createApiApp({ betterAuth: fakeBetterAuth as never });
+      const callsBefore = fakeBetterAuth.handler.mock.calls.length;
+
+      const response = await app.fetch(
+        new Request(`http://example.test/api/auth/${path}`, { method: "HEAD" }),
+        stagingEnv,
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Content-Type")).toContain("application/json");
+      expect(await response.text()).toBe("");
+      expect(fakeBetterAuth.handler.mock.calls.length).toBe(callsBefore + 1);
+      expect(fakeBetterAuth.handler.mock.calls.at(-1)?.[0].method).toBe("GET");
+    },
+  );
+
+  it("passes HEAD unchanged for side-effecting auth routes", async () => {
+    const app = createApiApp({ betterAuth: fakeBetterAuth as never });
+    const callsBefore = fakeBetterAuth.handler.mock.calls.length;
+
+    const response = await app.fetch(
+      new Request("http://example.test/api/auth/verify-email?token=test-token", {
+        method: "HEAD",
+      }),
+      stagingEnv,
+    );
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("");
+    expect(fakeBetterAuth.handler.mock.calls.length).toBe(callsBefore + 1);
+    expect(fakeBetterAuth.handler.mock.calls.at(-1)?.[0].method).toBe("HEAD");
+  });
+
+  it.each(["USER_NOT_FOUND", "INVALID_TOKEN"] as const)(
+    "preserves the coded Better Auth %s 404 response",
+    async (code) => {
+      const app = createApiApp({ betterAuth: fakeBetterAuth as never });
+
+      const response = await app.fetch(
+        new Request(`http://example.test/api/auth/coded-error?code=${code}`),
+        stagingEnv,
+      );
+
+      expect(response.status).toBe(404);
+      await expect(response.json()).resolves.toEqual({ code, message: "Better Auth failure" });
+    },
+  );
+
+  it("returns the standard envelope for an unmatched auth method", async () => {
+    const app = createApiApp({ betterAuth: fakeBetterAuth as never });
+
+    const response = await app.fetch(
+      new Request("http://example.test/api/auth/setup-status", {
+        body: "{}",
+        method: "POST",
+      }),
+      stagingEnv,
+    );
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Content-Type")).toContain("application/json");
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "not_found", retryable: false },
+    });
+  });
+
+  it("restores forwarded origins in self-host so rejection uses the API error envelope", async () => {
+    const response = await createApiApp().fetch(
+      new Request("http://example.test/api/v1/health", {
+        headers: { "x-meltiply-forwarded-origin": "https://attacker.example" },
+      }),
+      { ...stagingEnv, ENVIRONMENT: "selfhost" },
+    );
+
+    expect(response.status).toBe(403);
+    expect(response.headers.get("X-Request-ID")).toBeTruthy();
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "invalid_request", retryable: false },
+    });
+  });
+
+  it("allows a restored same-site self-host origin", async () => {
+    const response = await createApiApp().fetch(
+      new Request("http://example.test/api/v1/health", {
+        headers: { "x-meltiply-forwarded-origin": stagingEnv.APP_URL },
+      }),
+      { ...stagingEnv, ENVIRONMENT: "selfhost" },
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe(stagingEnv.APP_URL);
+  });
+
+  it("caches JWKS with validators and honors conditional requests", async () => {
+    const app = createApiApp({ betterAuth: fakeBetterAuth as never });
+
+    const response = await app.fetch(new Request("http://example.test/api/auth/jwks"), stagingEnv);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("public, max-age=300");
+    const etag = response.headers.get("ETag");
+    expect(etag).toMatch(/^"[0-9a-f]{64}"$/);
+
+    const conditional = await app.fetch(
+      new Request("http://example.test/api/auth/jwks", {
+        headers: { "If-None-Match": etag! },
+      }),
+      stagingEnv,
+    );
+    expect(conditional.status).toBe(304);
+    expect(await conditional.text()).toBe("");
   });
 
   it("refreshes the cached CORS allowlist when an environment changes", async () => {

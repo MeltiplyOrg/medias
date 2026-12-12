@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- **Breaking:** [contract-change:8507c6b7d5ba26a37e14748cfde9889c0da6d972b59cd9cd006ee51e2e654a14]
+  `GET /health` and `GET /ready` responses now permit the minimal public
+  self-host bodies the server already emits: `Health.version`,
+  `Health.contract_version`, `Health.environment`, and `Readiness.components`
+  are optional, while optional `Readiness.version` describes operator detail.
+  Clients must treat `status` as the only universal public field and tolerate
+  omitted metadata on self-host installations. No deprecation window applies.
 - Add member-readable reporting policy and Owner-only idempotent consent,
   one-time discovery feedback, and closed-schema diagnostic ingestion under
   `/installation/reporting`. Ingestion decisions never claim delivery.

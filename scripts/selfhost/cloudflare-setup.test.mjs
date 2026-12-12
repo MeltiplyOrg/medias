@@ -53,10 +53,10 @@ test("merges tunnel ingress ahead of 404 catch-all without dropping existing hos
       },
     },
     "dev.meltiply.com",
-    "http://127.0.0.1:8080",
+    "http://127.0.0.1:8081",
   );
   assert.deepEqual(merged.config.ingress, [
-    { hostname: "dev.meltiply.com", service: "http://127.0.0.1:8080" },
+    { hostname: "dev.meltiply.com", service: "http://127.0.0.1:8081" },
     { hostname: "other.meltiply.com", service: "http://127.0.0.1:9000" },
     { service: "http_status:404" },
   ]);

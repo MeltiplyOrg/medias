@@ -1,18 +1,18 @@
 import { mkdir, readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { createServer } from "node:http";
-import { Readable } from "node:stream";
 import { setTimeout as delay } from "node:timers/promises";
 import { randomBytes } from "node:crypto";
 import nodemailer from "nodemailer";
 import pg from "pg";
 import { z } from "zod";
 import { JobStore } from "./jobs.mjs";
-import { SELFHOST_R2_S3_PATH_PREFIX, rewriteAndSignR2S3Request } from "./r2-s3-proxy.mjs";
 import { startControl } from "./control.mjs";
 import { reportingBindings } from "./reporting.mjs";
 import { startRuntime } from "./runtime.mjs";
 import { recoverWorkflowInstances } from "./workflow-recovery.mjs";
+import { SELFHOST_R2_S3_PATH_PREFIX } from "./r2-s3-proxy.mjs";
+import { createProxyHandler } from "./proxy.mjs";
 
 const root = resolve(import.meta.dirname, "../..");
 const dist = resolve(root, "dist/selfhost");
@@ -298,6 +298,7 @@ const control = await startControl(
   queuePolicies,
   config.SELFHOST_OPERATOR_SECRET,
   systemDatabaseUrl,
+  runtime.api,
 );
 let stopping = false;
 
@@ -355,129 +356,37 @@ async function dispatch() {
   }
 }
 
-async function proxyRequest(incoming, outgoing) {
-  try {
-    const appOrigin = new URL(config.APP_URL).origin;
-    const incomingHost = typeof incoming.headers.host === "string" ? incoming.headers.host : "";
-    const remoteAddress = incoming.socket.remoteAddress ?? "";
-    const isLoopbackClient =
-      remoteAddress === "127.0.0.1" ||
-      remoteAddress === "::1" ||
-      remoteAddress === "::ffff:127.0.0.1";
-    const isLoopbackR2S3 =
-      isLoopbackClient &&
-      incomingHost === "127.0.0.1:8080" &&
-      (incoming.url ?? "").startsWith(`${SELFHOST_R2_S3_PATH_PREFIX}/`);
-    const origin = isLoopbackR2S3 ? "http://127.0.0.1:8080" : appOrigin;
-    const url = new URL(incoming.url ?? "/", origin);
-    if (url.origin !== origin) {
-      outgoing.writeHead(400).end();
-      return;
-    }
-    if (url.pathname.startsWith("/cdn-cgi/")) {
-      outgoing.writeHead(404).end();
-      return;
-    }
-    const isR2S3Request = url.pathname.startsWith(`${SELFHOST_R2_S3_PATH_PREFIX}/`);
-    if (isR2S3Request && !r2Credentials) {
-      outgoing.writeHead(404).end();
-      return;
-    }
-    const headers = new Headers();
-    for (const [name, value] of Object.entries(incoming.headers)) {
-      if (
-        value !== undefined &&
-        !name.startsWith("mf-") &&
-        ![
-          "host",
-          "connection",
-          "transfer-encoding",
-          "forwarded",
-          "x-forwarded-for",
-          "x-forwarded-host",
-          "x-forwarded-proto",
-          "cf-connecting-ip",
-        ].includes(name)
-      )
-        headers.set(name, Array.isArray(value) ? value.join(", ") : value);
-    }
-    headers.set("cf-connecting-ip", incoming.socket.remoteAddress || "unknown");
-    // SigV4 signs the public authority.
-    headers.set("host", url.host);
-    const rewrittenR2Request = isR2S3Request
-      ? rewriteAndSignR2S3Request({
-          accessKeyId: r2Credentials.R2_ACCESS_KEY_ID,
-          headers,
-          method: incoming.method ?? "GET",
-          proxySecret,
-          secretAccessKey: r2Credentials.R2_SECRET_ACCESS_KEY,
-          url,
-        })
-      : undefined;
-    if (rewrittenR2Request && !rewrittenR2Request.ok) {
-      if (rewrittenR2Request.status === 403) {
-        outgoing
-          .writeHead(403, { "content-type": "application/xml" })
-          .end("<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>");
-      } else {
-        outgoing.writeHead(rewrittenR2Request.status).end();
-      }
-      return;
-    }
-    const controller = new AbortController();
-    incoming.on("aborted", () => controller.abort());
-    outgoing.on("close", () => {
-      if (!outgoing.writableFinished) controller.abort();
-    });
-    const init = {
-      method: incoming.method,
-      headers: rewrittenR2Request ? rewrittenR2Request.headers : headers,
-      signal: controller.signal,
-      redirect: "manual",
-    };
-    if (incoming.method !== "GET" && incoming.method !== "HEAD") {
-      init.body = Readable.toWeb(incoming);
-      init.duplex = "half";
-    }
-    const response = rewrittenR2Request
-      ? await runtime.storage.fetch(rewrittenR2Request.url.href, init)
-      : await (url.pathname.startsWith("/operator/") ? runtime.api : runtime.app).fetch(
-          new Request(url, init),
-        );
-    const responseHeaders = Object.fromEntries(response.headers);
-    const cookies = response.headers.getSetCookie();
-    if (cookies.length) responseHeaders["set-cookie"] = cookies;
-    if (response.ok && incoming.method === "GET" && isR2S3Request) {
-      for (const [parameter, name] of [
-        ["response-content-type", "content-type"],
-        ["response-content-disposition", "content-disposition"],
-      ]) {
-        const value = url.searchParams.get(parameter);
-        if (value !== null) responseHeaders[name] = value;
-      }
-    }
-    outgoing.writeHead(response.status, responseHeaders);
-    if (response.body)
-      Readable.fromWeb(response.body)
-        .on("error", () => outgoing.destroy())
-        .pipe(outgoing);
-    else outgoing.end();
-  } catch {
-    if (outgoing.headersSent) outgoing.destroy();
-    else outgoing.writeHead(502).end("Application unavailable");
-  }
-}
-
-function listener() {
+function listener(trustedIngress) {
   return createServer((incoming, outgoing) => {
-    void proxyRequest(incoming, outgoing);
+    void proxyRequest(incoming, outgoing, { trustedIngress });
   });
 }
+
+async function listen(server, port) {
+  const listening = Promise.withResolvers();
+  server.once("error", listening.reject);
+  server.listen(port, "0.0.0.0", listening.resolve);
+  await listening.promise;
+}
+
+const proxyRequest = createProxyHandler({
+  appUrl: config.APP_URL,
+  objectStorage: {
+    objectStorageProvider,
+    s3Bucket: process.env.S3_BUCKET,
+    s3Endpoint: process.env.S3_ENDPOINT,
+    s3ForcePathStyle: process.env.S3_FORCE_PATH_STYLE,
+  },
+  proxySecret,
+  r2Credentials,
+  runtime,
+});
 const appServer = listener();
-const listening = Promise.withResolvers();
-appServer.once("error", listening.reject);
-appServer.listen(8080, "0.0.0.0", listening.resolve);
-await listening.promise;
+const cloudflareIngressServer = listener("cloudflare");
+const proxyIngressServer = listener("proxy");
+await listen(appServer, 8080);
+await listen(cloudflareIngressServer, 8081);
+await listen(proxyIngressServer, 8083);
 const dispatching = dispatch();
 async function watchDispatch() {
   try {
@@ -494,6 +403,8 @@ async function shutdown(code = 0) {
   if (stopping) return;
   stopping = true;
   appServer.close();
+  cloudflareIngressServer.close();
+  proxyIngressServer.close();
   control.close();
   await dispatching.catch(() => {});
   await runtime.dispose();

@@ -32,20 +32,22 @@ intentional compatibility break; a minor adds compatible capabilities; a major
 records intentional breaks. The first public release is `1.0.0`.
 
 Before login or any authenticated mutation, request unauthenticated
-`GET /api/v1/health`. Compare `contract_version`, **not** application `version`,
-using a SemVer library. A conservative consumer requires the same stable major and
-a server version at least as new as its pinned contract; prereleases require an
-exact match. Otherwise stop with an actionable message naming client/server
-contract versions and whether the installation or client must be upgraded. The
-server reports its contract; it does not reject older clients. Version agreement
-does not promote planning-only operations: check their readiness as well.
+`GET /api/v1/health`. When the installation reports `contract_version`, compare
+it, **not** application `version`, using a SemVer library. A conservative consumer
+requires the same stable major and a server version at least as new as its pinned
+contract; prereleases require an exact match. Otherwise stop with an actionable
+message naming client/server contract versions and whether the installation or
+client must be upgraded. Minimal public self-host health omits contract metadata;
+consumers that require verified metadata must stop when it is absent. The server
+reports its contract when exposed; it does not reject older clients. Version
+agreement does not promote planning-only operations: check their readiness as well.
 
 Deployment smoke preserves the first-version transition only for the verified
 previous SHA during partial rollouts: a missing contract version becomes explicit
 `contract_version: null` in evidence, alongside the control-plane-verified previous
 Worker ID and Git SHA. Manifest validation binds those identities to the previous
-rollout version. Candidate, bootstrap, and 100% rollout smoke remain strict; this
-transition does not make contract metadata optional in the public health schema.
+rollout version. Candidate, bootstrap, and 100% managed-rollout smoke remain
+strict; self-host public health intentionally exposes only `status`.
 
 ## Change a contract
 

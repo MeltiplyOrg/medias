@@ -111,3 +111,46 @@ test("the self-host automation adapter composes the shared application handler",
   assert.match(source, /extends WorkerEntrypoint<AutomationEnv>/);
   assert.doesNotMatch(source, /extends AutomationEntrypoint/);
 });
+
+test("self-host assets defer missing-file and SPA fallback decisions to the frontend worker", async () => {
+  const runtime = await read("scripts/selfhost/runtime.mjs");
+  assert.match(runtime, /not_found_handling: "none"/);
+  assert.match(runtime, /invoke_user_worker_ahead_of_assets: true/);
+});
+
+test("trusted forwarding is confined to unpublished ingress listeners", async () => {
+  const server = await read("scripts/selfhost/server.mjs");
+  assert.match(server, /listener\("cloudflare"\)/);
+  assert.match(server, /listener\("proxy"\)/);
+  assert.match(server, /await listen\(cloudflareIngressServer, 8081\)/);
+  assert.match(server, /await listen\(proxyIngressServer, 8083\)/);
+  const compose = await read("compose.selfhost.yml");
+  assert.match(compose, /http:\/\/127\.0\.0\.1:8081/);
+  assert.match(compose, /reverse_proxy runtime:8083/);
+  assert.match(compose, /header_up Host \{\$\$APP_AUTHORITY\}/);
+  const cloudflareSetup = await read("scripts/selfhost/cloudflare-setup.mjs");
+  assert.match(cloudflareSetup, /http:\/\/127\.0\.0\.1:8081/);
+});
+
+test("the self-host server wires object-storage CSP configuration into the proxy", async () => {
+  const server = await read("scripts/selfhost/server.mjs");
+  assert.match(server, /objectStorage: \{\s*objectStorageProvider,/);
+  assert.match(server, /s3Bucket: process\.env\.S3_BUCKET/);
+  assert.match(server, /s3Endpoint: process\.env\.S3_ENDPOINT/);
+  assert.match(server, /s3ForcePathStyle: process\.env\.S3_FORCE_PATH_STYLE/);
+});
+
+test("the self-host proxy preserves upstream content codings instead of compressing them again", async () => {
+  const server = await read("scripts/selfhost/proxy.mjs");
+  assert.doesNotMatch(server, /delete responseHeaders\["content-encoding"\]/);
+});
+
+test("the runtime image carries the ingress module and a release version default", async () => {
+  const dockerfile = await read("scripts/selfhost/Dockerfile");
+  assert.match(dockerfile, /scripts\/selfhost\/ingress\.mjs/);
+  assert.match(dockerfile, /scripts\/selfhost\/proxy\.mjs/);
+  assert.match(dockerfile, /ARG MELTIPLY_VERSION=selfhost-local/);
+  assert.match(dockerfile, /ENV VERSION=\$MELTIPLY_VERSION/);
+  const workflow = await read(".github/workflows/selfhost-ci.yml");
+  assert.match(workflow, /MELTIPLY_VERSION=\$\{\{ github\.sha \}\}/);
+});

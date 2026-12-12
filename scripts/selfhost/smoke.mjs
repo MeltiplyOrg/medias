@@ -55,16 +55,232 @@ async function api(path, body, expected = 200) {
   return response.json();
 }
 
-await api("/api/v1/ready");
+function curl(args, input) {
+  return execFileSync("curl", args, { input, maxBuffer: 8 * 1024 * 1024 }).toString();
+}
+
+function curlHeadersStatus(url, headers = []) {
+  const output = curl([
+    "-sS",
+    "-D",
+    "-",
+    "-o",
+    "/dev/null",
+    "-w",
+    "\n%{http_code}",
+    ...headers.flatMap((header) => ["-H", header]),
+    url,
+  ]);
+  const splitAt = output.lastIndexOf("\n");
+  const rawHeaders = output.slice(0, splitAt);
+  return {
+    headers: rawHeaders.toLowerCase(),
+    rawHeaders,
+    status: output.slice(splitAt + 1),
+  };
+}
+
+function responseHeader(rawHeaders, name) {
+  return rawHeaders.match(new RegExp(`^${name}:[\\t ]*(.*?)[\\t ]*\\r?$`, "im"))?.[1];
+}
+
+const readiness = await api("/api/v1/ready");
+assert.deepEqual(readiness, { status: "ready" });
+const operatorStatus = admin("status");
+assert.ok(
+  operatorStatus.readiness?.components?.some(
+    (component) => component.name === "BETTER_AUTH_SECRET",
+  ),
+  "Operator status must retain detailed readiness",
+);
+assert.match(operatorStatus.readiness?.version ?? "", /^[0-9a-f]{40}$/);
 const response = await fetch(origin);
 assert.equal(response.status, 200);
 const html = await response.text();
 assert.match(html, /<html/i);
 assert.doesNotMatch(html, /\/@vite\/client/);
+const securityHeaders = [
+  "content-security-policy",
+  "permissions-policy",
+  "referrer-policy",
+  "x-content-type-options",
+];
+for (const path of ["/", "/api/v1/health", "/api/auth/setup-status"]) {
+  const audited = await fetch(`${origin}${path}`, { headers: { origin } });
+  for (const name of securityHeaders)
+    assert.ok(audited.headers.get(name), `${path} missing ${name}`);
+}
+for (const path of ["/api/v1/health", "/api/auth/setup-status"]) {
+  const rejected = await fetch(`${origin}${path}`, { headers: { origin: "https://evil.example" } });
+  assert.equal(rejected.status, 403);
+  assert.equal(rejected.headers.get("content-type")?.includes("application/json"), true);
+  const rejection = await rejected.json();
+  assert.equal(rejection.error.retryable, false);
+  assert.match(rejection.error.code, /^[a-z0-9_]+$/);
+  assert.match(rejection.error.request_id, /^[0-9a-f-]{36}$/);
+}
+const health = await api("/api/v1/health");
+assert.deepEqual(health, { status: "ok" });
+for (const path of ["/health", "/api/v1/health", "/api/v1/ready"]) {
+  const operational = await fetch(`${origin}${path}`);
+  assert.equal(operational.headers.get("cache-control"), "no-store");
+}
+const jwks = await fetch(`${origin}/api/auth/jwks`, { headers: { origin } });
+assert.equal(jwks.status, 200);
+assert.match(jwks.headers.get("cache-control") ?? "", /max-age=/);
+const jwksEtag = jwks.headers.get("etag");
+assert.ok(jwksEtag, "JWKS must expose a validator");
+const conditionalJwks = await fetch(`${origin}/api/auth/jwks`, {
+  headers: { "if-none-match": jwksEtag, origin },
+});
+assert.equal(conditionalJwks.status, 304);
+const oversizedAuth = await fetch(`${origin}/api/auth/sign-in/email`, {
+  body: JSON.stringify({ email: "selfhost@example.com", password: "x".repeat(100 * 1024) }),
+  headers: { "content-type": "application/json", origin },
+  method: "POST",
+});
+assert.equal(oversizedAuth.status, 413);
+const oversizedAuthBody = await oversizedAuth.json();
+assert.equal(oversizedAuthBody.error.code, "payload_too_large");
+assert.equal(oversizedAuthBody.error.retryable, false);
+assert.match(oversizedAuthBody.error.request_id, /^[0-9a-f-]{36}$/);
+const wrongMethodAuth = await fetch(`${origin}/api/auth/setup-status`, {
+  body: "{}",
+  headers: { "content-type": "application/json", origin },
+  method: "POST",
+});
+assert.equal(wrongMethodAuth.status, 404);
+assert.equal((await wrongMethodAuth.json()).error.code, "not_found");
+for (const path of ["/health", "/api/v1/health"]) {
+  const methodResponse = await fetch(`${origin}${path}`, { method: "POST" });
+  assert.equal(methodResponse.status, 405);
+  assert.equal((await methodResponse.json()).error.code, "method_not_allowed");
+}
+const headHealth = await fetch(`${origin}/api/v1/health`, { method: "HEAD" });
+assert.equal(headHealth.status, 200);
+assert.equal(await headHealth.text(), "");
+const traceOutput = curl(["-sS", "-w", "\n%{http_code}", "-X", "TRACE", `${origin}/api/v1/health`]);
+const traceStatus = traceOutput.slice(traceOutput.lastIndexOf("\n") + 1);
+assert.equal(traceStatus, "405");
+assert.equal(
+  JSON.parse(traceOutput.slice(0, traceOutput.lastIndexOf("\n"))).error.code,
+  "method_not_allowed",
+);
+for (const path of [
+  "/assets/",
+  "/assets/selfhost-missing.js",
+  "/assets/selfhost-missing.css",
+  "/assets/selfhost-missing.png",
+  "/assets/selfhost-missing.json",
+]) {
+  for (const mode of ["cors", "navigate"]) {
+    const missingAsset = curlHeadersStatus(`${origin}${path}`, [`Sec-Fetch-Mode: ${mode}`]);
+    assert.equal(missingAsset.status, "404", `${path} in ${mode} mode`);
+    assert.match(missingAsset.headers, /cache-control: no-store/);
+    assert.doesNotMatch(missingAsset.headers, /content-type: text\/html/);
+  }
+}
+const assetPath = html.match(/\/assets\/[^"']+\.js/)?.[0];
+assert.ok(assetPath, "The production shell must reference a hashed JavaScript asset");
+const staticAsset = await fetch(`${origin}${assetPath}`);
+assert.equal(staticAsset.status, 200);
+assert.match(staticAsset.headers.get("cache-control") ?? "", /immutable/);
+const identitySize = Number(
+  execFileSync("curl", [
+    "-sS",
+    "--raw",
+    "-o",
+    "/dev/null",
+    "-w",
+    "%{size_download}",
+    `${origin}${assetPath}`,
+  ]).toString(),
+);
+const gzipSize = Number(
+  execFileSync("curl", [
+    "-sS",
+    "--raw",
+    "-o",
+    "/dev/null",
+    "-w",
+    "%{size_download}",
+    "-H",
+    "Accept-Encoding: gzip",
+    `${origin}${assetPath}`,
+  ]).toString(),
+);
+assert.ok(
+  gzipSize < identitySize * 0.8,
+  `gzip ${gzipSize} must be materially below identity ${identitySize}`,
+);
+const brSize = Number(
+  execFileSync("curl", [
+    "-sS",
+    "--raw",
+    "-o",
+    "/dev/null",
+    "-w",
+    "%{size_download}",
+    "-H",
+    "Accept-Encoding: br",
+    `${origin}${assetPath}`,
+  ]).toString(),
+);
+assert.ok(
+  brSize < identitySize * 0.8,
+  `br ${brSize} must be materially below identity ${identitySize}`,
+);
+const gzipHeaders = await fetch(`${origin}${assetPath}`, {
+  headers: { "Accept-Encoding": "gzip" },
+});
+assert.equal(gzipHeaders.headers.get("content-encoding"), "gzip");
+assert.match(gzipHeaders.headers.get("vary")?.toLowerCase() ?? "", /accept-encoding/);
+const identityAsset = curlHeadersStatus(`${origin}${assetPath}`, ["Accept-Encoding: identity"]);
+const identityEtag = responseHeader(identityAsset.rawHeaders, "etag");
+assert.ok(identityEtag, "The identity asset response must carry an ETag");
+assert.equal(
+  curlHeadersStatus(`${origin}${assetPath}`, [
+    "Accept-Encoding: identity",
+    `If-None-Match: ${identityEtag}`,
+  ]).status,
+  "304",
+);
+const gzipEtag = gzipHeaders.headers.get("etag");
+assert.ok(gzipEtag, "The gzip asset response must carry a variant ETag");
+assert.notEqual(gzipEtag, identityEtag);
+assert.equal(
+  curlHeadersStatus(`${origin}${assetPath}`, [
+    "Accept-Encoding: gzip",
+    `If-None-Match: ${gzipEtag}`,
+  ]).status,
+  "304",
+);
+assert.equal(curlHeadersStatus(`${origin}/sign-in`, ["Sec-Fetch-Mode: navigate"]).status, "200");
+for (const path of ["/.env", "/.git/config", "/healthz", "/metrics", "/ready", "/version"]) {
+  assert.equal(curlHeadersStatus(`${origin}${path}`, ["Sec-Fetch-Mode: navigate"]).status, "404");
+}
+const wrongHostOutput = curl([
+  "-sS",
+  "-w",
+  "\n%{http_code}",
+  "-H",
+  "Host: evil.example",
+  `${origin}/api/v1/health`,
+]);
+const wrongHostStatus = wrongHostOutput.slice(wrongHostOutput.lastIndexOf("\n") + 1);
+assert.equal(wrongHostStatus, "421");
+assert.equal(
+  JSON.parse(wrongHostOutput.slice(0, wrongHostOutput.lastIndexOf("\n"))).error.code,
+  "misdirected_request",
+);
 for (const path of ["/cdn-cgi/local/explorer", "/cdn-cgi/handler/scheduled"]) {
   assert.equal((await fetch(`${origin}${path}`)).status, 404);
 }
 const operatorPath = `${origin}/operator/v1/selfhost-probe`;
+assert.equal(
+  curl(["-sS", "-o", "/dev/null", "-w", "%{http_code}", "-H", "Host: evil.example", operatorPath]),
+  "421",
+);
 assert.equal((await fetch(operatorPath)).status, 403);
 const operator = admin("token", "operator@example.com");
 assert.equal(
@@ -107,13 +323,13 @@ console.log("Hourly and daily cron triggers reached the automation Worker");
 const email = `selfhost-${randomUUID()}@example.com`;
 const password = `Selfhost-${randomUUID()}!`;
 const setupSecret = parseEnv(await readFile(".env.selfhost", "utf8")).AUTH_SETUP_SECRET;
-assert.equal(typeof setupSecret, "string");
+assert.match(setupSecret, /^\S+$/);
 const workspaceName = `Selfhost Studio ${randomUUID().slice(0, 8)}`;
 const cookie = await ownerBrowserSession({ origin, email, password, setupSecret, workspaceName });
 const minted = await fetch(`${origin}/api/auth/token`, { headers: { cookie, origin } });
 assert.equal(minted.status, 200);
 token = (await minted.json()).token;
-assert.equal(typeof token, "string");
+assert.match(token, /^\S+$/);
 const identity = await api("/api/v1/users/me");
 assert.ok(identity, "Authenticated identity must resolve from PostgreSQL");
 assert.equal(
@@ -285,6 +501,27 @@ invalidGrant.searchParams.set("X-Amz-Signature", "0".repeat(64));
 assert.equal(
   (await fetch(invalidGrant, { method: grant.method, headers: grant.headers, body: png })).status,
   403,
+);
+assert.equal(
+  curl(
+    [
+      "-sS",
+      "-o",
+      "/dev/null",
+      "-w",
+      "%{http_code}",
+      "-X",
+      grant.method,
+      "-H",
+      "Host: evil.example",
+      ...Object.entries(grant.headers).flatMap(([name, value]) => ["-H", `${name}: ${value}`]),
+      "--data-binary",
+      "@-",
+      grant.url,
+    ],
+    png,
+  ),
+  "403",
 );
 await api(`/api/v1/asset-upload-sessions/${upload.upload_session.id}/complete`, {}, 202);
 let asset;

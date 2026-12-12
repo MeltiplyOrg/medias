@@ -47,7 +47,7 @@ function frontendWorker(options) {
       directory: resolve(options.dist, "app"),
       binding: "ASSETS",
       routerConfig: { has_user_worker: true, invoke_user_worker_ahead_of_assets: true },
-      assetConfig: { not_found_handling: "single-page-application" },
+      assetConfig: { not_found_handling: "none" },
     },
   };
 }
