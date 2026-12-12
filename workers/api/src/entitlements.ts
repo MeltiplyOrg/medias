@@ -221,37 +221,76 @@ export function loadEntitlementUsageEffect(
   organizationId: string,
   instant: Date = new Date(),
 ): Effect.Effect<EntitlementUsage, DatabaseError> {
+  return loadEntitlementUsageEffectMany(client, [organizationId], instant).pipe(
+    Effect.map((usage) => {
+      const value = usage.get(organizationId);
+      if (!value) throw new TypeError("Missing entitlement usage mapping");
+      return value;
+    }),
+  );
+}
+
+export function loadEntitlementUsageEffectMany(
+  client: EffectTransactionClient,
+  organizationIds: readonly string[],
+  instant: Date = new Date(),
+): Effect.Effect<ReadonlyMap<string, EntitlementUsage>, DatabaseError> {
+  if (organizationIds.length === 0) return Effect.succeed(new Map());
+  const dayStart = utcDayStart(instant);
   return Effect.gen(function* () {
     const [connected, daily, storage] = yield* Effect.all([
-      client
-        .query<{ count: string }>(
-          `SELECT count(*)::text AS count
-           FROM platform_accounts
-           WHERE org_id = $1 AND revoked_at IS NULL`,
-          [organizationId],
-        )
-        .pipe(Effect.map((result) => Number(result.rows[0]?.count ?? 0))),
-      countPublishesTodayEffect(client, organizationId, instant),
-      client
-        .query<{ storage_bytes: string }>(
-          `SELECT (
-             COALESCE(SUM(GREATEST(COALESCE(object.bytes, 0), COALESCE(object.reserved_bytes, 0))), 0)
-             + COALESCE((
-                 SELECT SUM(reservation.bytes)
-                 FROM asset_quota_reservations AS reservation
-                 WHERE reservation.org_id = $1 AND reservation.state = 'reserved'
-               ), 0)
-           )::text AS storage_bytes
+      client.query<{ count: string; org_id: string }>(
+        `SELECT org_id, count(*)::text AS count
+         FROM platform_accounts
+         WHERE org_id = ANY($1::uuid[]) AND revoked_at IS NULL
+         GROUP BY org_id`,
+        [organizationIds],
+      ),
+      client.query<{ count: string; org_id: string }>(
+        `SELECT org_id, count(*)::text AS count
+         FROM distributions
+         WHERE org_id = ANY($1::uuid[])
+           AND (created_at >= $2 OR (updated_at >= $2 AND status IN (
+                'queued', 'processing', 'awaiting_provider', 'delivered',
+                'published', 'failed', 'needs_reconciliation')))
+         GROUP BY org_id`,
+        [organizationIds, dayStart],
+      ),
+      client.query<{ org_id: string; storage_bytes: string }>(
+        `SELECT usage.org_id,
+                (COALESCE(objects.storage_bytes, 0) + COALESCE(reservations.reserved_bytes, 0))::text AS storage_bytes
+         FROM (SELECT unnest($1::uuid[]) AS org_id) AS usage
+         LEFT JOIN LATERAL (
+           SELECT SUM(GREATEST(COALESCE(object.bytes, 0), COALESCE(object.reserved_bytes, 0))) AS storage_bytes
            FROM asset_objects AS object
-           WHERE object.org_id = $1 AND object.status <> 'deleted'`,
-          [organizationId],
-        )
-        .pipe(Effect.map((result) => Number(result.rows[0]?.storage_bytes ?? 0))),
+           WHERE object.org_id = usage.org_id AND object.status <> 'deleted'
+         ) objects ON true
+         LEFT JOIN LATERAL (
+           SELECT SUM(reservation.bytes) AS reserved_bytes
+           FROM asset_quota_reservations AS reservation
+           WHERE reservation.org_id = usage.org_id AND reservation.state = 'reserved'
+         ) reservations ON true`,
+        [organizationIds],
+      ),
     ]);
-    return {
-      connectedAccounts: connected,
-      dailyPublishes: daily,
-      storageBytes: storage,
-    };
+    const usage = new Map(
+      organizationIds.map((organizationId) => [
+        organizationId,
+        { connectedAccounts: 0, dailyPublishes: 0, storageBytes: 0 },
+      ]),
+    );
+    for (const row of connected.rows) {
+      const value = usage.get(row.org_id);
+      if (value) value.connectedAccounts = Number(row.count);
+    }
+    for (const row of daily.rows) {
+      const value = usage.get(row.org_id);
+      if (value) value.dailyPublishes = Number(row.count);
+    }
+    for (const row of storage.rows) {
+      const value = usage.get(row.org_id);
+      if (value) value.storageBytes = Number(row.storage_bytes);
+    }
+    return usage;
   });
 }

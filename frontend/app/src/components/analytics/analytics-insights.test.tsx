@@ -5,6 +5,7 @@ import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {
   BestTimeHeatmap,
+  buildFollowerSeries,
   ContentFormatBreakdown,
   FollowerEvolutionChart,
   PerformanceTrendChart,
@@ -169,6 +170,34 @@ const fixture: AnalyticsDashboard = {
 };
 
 describe("analytics insights dashboard components", () => {
+  it("carries unsorted follower points forward by day", () => {
+    const series = buildFollowerSeries(
+      {
+        ...fixture,
+        followers: [
+          {
+            account_id: "e3000000-0000-4000-8000-000000000011",
+            account_name: "Alpha Page",
+            platform: "facebook",
+            points: [
+              { captured_at: "2026-10-03T12:00:00Z", followers: 30 },
+              { captured_at: "2026-10-01T12:00:00Z", followers: 10 },
+            ],
+          },
+          {
+            account_id: "e3000000-0000-4000-8000-000000000012",
+            account_name: "Beta Page",
+            platform: "facebook",
+            points: [{ captured_at: "2026-10-02T12:00:00Z", followers: 100 }],
+          },
+        ],
+      },
+      "en",
+    );
+
+    expect(series.data.map((row) => row.facebook)).toEqual([10, 110, 130]);
+  });
+
   it("renders one indexed trend chart for every metric", () => {
     render(<PerformanceTrendChart dashboard={fixture} />);
     expect(screen.getByRole("heading", { name: "Performance trend" })).toBeInTheDocument();

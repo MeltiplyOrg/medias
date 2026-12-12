@@ -515,7 +515,7 @@ describe("createThreadsAdapter", () => {
       expect(await failureOf(adapter.publish!(context, credentials, value))).toEqual(unconfirmed);
     });
 
-    it("a rejected first carousel item stops the rest", async () => {
+    it("a rejected first carousel item only leaves concurrent items in flight", async () => {
       const { adapter, requests } = setup([json({}, 400)]);
       const value = input({ media: [photo, clip] });
 
@@ -524,6 +524,7 @@ describe("createThreadsAdapter", () => {
       );
       expect(requests).toEqual([
         container({ is_carousel_item: "true", media_type: "IMAGE", image_url: photo.url }),
+        container({ is_carousel_item: "true", media_type: "VIDEO", video_url: clip.url }),
       ]);
     });
 

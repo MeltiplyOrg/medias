@@ -1,5 +1,6 @@
 import type { PlatformCapability } from "@meltiply/domain";
 
+import { mapOrderedWithConcurrency } from "../concurrency";
 import {
   isHttp404,
   malformed,
@@ -367,14 +368,11 @@ export function createThreadsAdapter(options: ThreadsAdapterOptions): ProviderAd
       const [only] = attachments;
       let parentId: string;
       if (attachments.length > 1) {
-        const children: string[] = [];
-        for (const item of attachments) {
-          children.push(
-            await createContainer(
-              new URLSearchParams({ is_carousel_item: "true", ...threadsMediaParameters(item) }),
-            ),
-          );
-        }
+        const children = await mapOrderedWithConcurrency(attachments, 4, (item) =>
+          createContainer(
+            new URLSearchParams({ is_carousel_item: "true", ...threadsMediaParameters(item) }),
+          ),
+        );
         parentId = await createParent(
           new URLSearchParams({
             ...(text ? { text } : {}),

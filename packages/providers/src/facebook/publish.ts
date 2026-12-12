@@ -1,3 +1,4 @@
+import { mapOrderedWithConcurrency } from "../concurrency";
 import { isHttp404, malformed, rejected, requiredIdentifier } from "../failures";
 import type { ProviderHttpClient } from "../http";
 import { failedWriteResult, type ConfirmedSuccess } from "../results";
@@ -443,10 +444,9 @@ export function createFacebookPublish(http: ProviderHttpClient) {
             throw rejected("facebook_feed_invalid");
           }
           const photos = input.media.map(photoUrl);
-          const attached: { media_fbid: string }[] = [];
-          for (const url of photos) {
-            attached.push({ media_fbid: await stageUnpublishedPhoto(context, token, pageId, url) });
-          }
+          const attached = await mapOrderedWithConcurrency(photos, 4, async (url) => ({
+            media_fbid: await stageUnpublishedPhoto(context, token, pageId, url),
+          }));
           const body = await post(
             context,
             token,

@@ -111,10 +111,12 @@ interface AnalyticsPlatformRow extends Record<string, unknown> {
   watch_time_sec: number | string;
 }
 
-interface AnalyticsAggregateRow extends Record<string, unknown> {
+interface AnalyticsDashboardRow extends Record<string, unknown> {
+  accumulation: AnalyticsAccumulationRow[];
   best_times: AnalyticsBestTimeRow[];
   formats: AnalyticsFormatRow[];
   platforms: AnalyticsPlatformRow[];
+  series: AnalyticsSeriesRow[];
 }
 
 interface AnalyticsFollowerRow extends Record<string, unknown> {
@@ -613,11 +615,11 @@ export function createAnalyticsMethods(
               ORDER BY s.distribution_id, s.snapshot_at DESC, s.id DESC
             )`;
 
-          const seriesResult = yield* client.query<AnalyticsSeriesRow>(
-            `WITH candidates AS (${candidates}),
+          const dashboardResult = yield* client.query<AnalyticsDashboardRow>(
+            `WITH candidates AS MATERIALIZED (${candidates}),
              baseline AS (
                SELECT DISTINCT ON (s.distribution_id)
-                 s.distribution_id, s.views, s.likes, s.comments, s.shares,
+                 s.distribution_id, c.platform, s.views, s.likes, s.comments, s.shares,
                  s.impressions, s.reach, s.snapshot_at, s.id, 1 AS is_baseline
                FROM analytics_snapshots s
                JOIN candidates c ON c.id = s.distribution_id
@@ -625,18 +627,18 @@ export function createAnalyticsMethods(
                ORDER BY s.distribution_id, s.snapshot_at DESC, s.id DESC
              ),
              events AS (
-               SELECT s.distribution_id, s.views, s.likes, s.comments, s.shares,
+               SELECT s.distribution_id, c.platform, s.views, s.likes, s.comments, s.shares,
                       s.impressions, s.reach, s.snapshot_at, s.id, 0 AS is_baseline
                FROM analytics_snapshots s
                JOIN candidates c ON c.id = s.distribution_id
                WHERE s.snapshot_at >= $1 AND s.snapshot_at <= $2
                UNION ALL
-               SELECT distribution_id, views, likes, comments, shares,
+               SELECT distribution_id, platform, views, likes, comments, shares,
                       impressions, reach, snapshot_at, id, is_baseline
                FROM baseline
              ),
              deltas AS (
-               SELECT e.distribution_id, c.platform, e.snapshot_at, e.is_baseline,
+               SELECT e.distribution_id, e.platform, e.snapshot_at, e.is_baseline,
                  CASE WHEN e.is_baseline = 1 THEN 0
                    ELSE GREATEST(e.views - COALESCE(lag(e.views) OVER w, 0), 0) END AS views,
                  CASE WHEN e.is_baseline = 1 THEN 0
@@ -650,7 +652,6 @@ export function createAnalyticsMethods(
                  CASE WHEN e.is_baseline = 1 THEN 0
                    ELSE GREATEST(e.reach - COALESCE(lag(e.reach) OVER w, 0), 0) END AS reach
                FROM events e
-               JOIN candidates c ON c.id = e.distribution_id
                WINDOW w AS (PARTITION BY e.distribution_id ORDER BY e.snapshot_at, e.id)
              ),
              snapshot_days AS (
@@ -667,28 +668,24 @@ export function createAnalyticsMethods(
                       COUNT(*) AS posts
                FROM candidates
                GROUP BY 1, 2
-             )
-             SELECT date, platform,
-                    SUM(posts)::int AS posts,
-                    SUM(views) AS views, SUM(likes) AS likes,
-                    SUM(comments) AS comments, SUM(shares) AS shares,
-                    SUM(impressions) AS impressions, SUM(reach) AS reach,
-                    MAX(last_synced_at) AS last_synced_at
-             FROM (
-               SELECT date, platform, 0::bigint AS posts, views, likes, comments,
-                      shares, impressions, reach, last_synced_at
-               FROM snapshot_days
-               UNION ALL
-               SELECT date, platform, posts, 0, 0, 0, 0, 0, 0, NULL
-               FROM published_days
-             ) parts
-             GROUP BY date, platform
-             ORDER BY date ASC, platform ASC`,
-            scope,
-          );
-
-          const aggregateResult = yield* client.query<AnalyticsAggregateRow>(
-            `WITH candidates AS (${candidates}),
+             ),
+             series_rows AS (
+               SELECT date, platform,
+                      SUM(posts)::int AS posts,
+                      SUM(views) AS views, SUM(likes) AS likes,
+                      SUM(comments) AS comments, SUM(shares) AS shares,
+                      SUM(impressions) AS impressions, SUM(reach) AS reach,
+                      MAX(last_synced_at) AS last_synced_at
+               FROM (
+                 SELECT date, platform, 0::bigint AS posts, views, likes, comments,
+                        shares, impressions, reach, last_synced_at
+                 FROM snapshot_days
+                 UNION ALL
+                 SELECT date, platform, posts, 0, 0, 0, 0, 0, 0, NULL
+                 FROM published_days
+               ) parts
+               GROUP BY date, platform
+             ),
              ${latest},
              joined AS MATERIALIZED (
                SELECT c.id, c.platform, c.published_at, c.format,
@@ -696,73 +693,141 @@ export function createAnalyticsMethods(
                       l.reach, l.watch_time_sec, l.saves, l.clicks, l.snapshot_at
                FROM candidates c
                LEFT JOIN latest l ON l.distribution_id = c.id
+             ),
+             platform_rows AS (
+               SELECT c.platform,
+                      COUNT(*)::int AS posts,
+                      COALESCE(SUM(c.views), 0) AS views,
+                      COALESCE(SUM(c.likes), 0) AS likes,
+                      COALESCE(SUM(c.comments), 0) AS comments,
+                      COALESCE(SUM(c.shares), 0) AS shares,
+                      COALESCE(SUM(c.impressions), 0) AS impressions,
+                      COALESCE(SUM(c.reach), 0) AS reach,
+                      COALESCE(SUM(c.watch_time_sec), 0) AS watch_time_sec,
+                      SUM(c.saves) AS saves,
+                      SUM(c.clicks) AS clicks,
+                      CASE WHEN SUM(COALESCE(c.views, 0)) > 0
+                        THEN (SUM(COALESCE(c.likes, 0)) + SUM(COALESCE(c.comments, 0))
+                              + SUM(COALESCE(c.shares, 0)))::float8
+                             / SUM(COALESCE(c.views, 0))
+                        ELSE NULL END AS engagement_rate,
+                      MAX(c.snapshot_at) AS last_synced_at
+               FROM joined c
+               GROUP BY c.platform
+             ),
+             format_rows AS (
+               SELECT c.format,
+                      COUNT(*)::int AS posts,
+                      COALESCE(SUM(c.views), 0) AS views,
+                      COALESCE(SUM(c.likes), 0) AS likes,
+                      COALESCE(SUM(c.comments), 0) AS comments,
+                      COALESCE(SUM(c.shares), 0) AS shares,
+                      (SUM(COALESCE(c.likes, 0)) + SUM(COALESCE(c.comments, 0))
+                       + SUM(COALESCE(c.shares, 0))) AS engagement,
+                      MAX(c.snapshot_at) AS last_synced_at
+               FROM joined c
+               GROUP BY c.format
+             ),
+             best_time_rows AS (
+               SELECT EXTRACT(DOW FROM c.published_at)::int AS day_of_week,
+                      EXTRACT(HOUR FROM c.published_at)::int AS hour,
+                      COUNT(*)::int AS posts,
+                      AVG(COALESCE(c.views, 0))::float8 AS avg_views,
+                      AVG(COALESCE(c.likes, 0))::float8 AS avg_likes,
+                      AVG(COALESCE(c.comments, 0))::float8 AS avg_comments,
+                      AVG(COALESCE(c.shares, 0))::float8 AS avg_shares,
+                      AVG(COALESCE(c.likes, 0) + COALESCE(c.comments, 0)
+                          + COALESCE(c.shares, 0))::float8 AS avg_engagement
+               FROM joined c
+               GROUP BY 1, 2
+             ),
+             accumulation_snapshots AS (
+               SELECT c.id AS distribution_id, c.published_at, s.snapshot_at,
+                      EXTRACT(EPOCH FROM (s.snapshot_at - c.published_at)) / 3600 AS elapsed_hours,
+                      (s.likes + s.comments + s.shares) AS engagement
+               FROM candidates c
+               JOIN analytics_snapshots s ON s.distribution_id = c.id
+               WHERE s.snapshot_at >= c.published_at AND s.snapshot_at <= $2
+                 AND s.snapshot_at <= c.published_at + INTERVAL '720 hours'
+             ),
+             accumulation_by_distribution AS (
+               SELECT distribution_id,
+                      MAX(engagement) FILTER (WHERE elapsed_hours <= 1) AS engagement_1,
+                      MAX(engagement) FILTER (WHERE elapsed_hours <= 6) AS engagement_6,
+                      MAX(engagement) FILTER (WHERE elapsed_hours <= 24) AS engagement_24,
+                      MAX(engagement) FILTER (WHERE elapsed_hours <= 72) AS engagement_72,
+                      MAX(engagement) FILTER (WHERE elapsed_hours <= 168) AS engagement_168,
+                      MAX(engagement) FILTER (WHERE elapsed_hours <= 720) AS engagement_720
+               FROM accumulation_snapshots
+               GROUP BY distribution_id
+             ),
+             accumulation_totals AS (
+               SELECT
+                 AVG(engagement_1)::float8 AS average_1,
+                 COUNT(engagement_1)::int AS observations_1,
+                 AVG(engagement_6)::float8 AS average_6,
+                 COUNT(engagement_6)::int AS observations_6,
+                 AVG(engagement_24)::float8 AS average_24,
+                 COUNT(engagement_24)::int AS observations_24,
+                 AVG(engagement_72)::float8 AS average_72,
+                 COUNT(engagement_72)::int AS observations_72,
+                 AVG(engagement_168)::float8 AS average_168,
+                 COUNT(engagement_168)::int AS observations_168,
+                 AVG(engagement_720)::float8 AS average_720,
+                 COUNT(engagement_720)::int AS observations_720
+               FROM accumulation_by_distribution
+             ),
+             accumulation_rows AS (
+               SELECT buckets.hours::int AS elapsed_hours,
+                      buckets.avg_engagement,
+                      buckets.observations
+               FROM accumulation_totals
+               CROSS JOIN LATERAL (VALUES
+                 (1, average_1, observations_1),
+                 (6, average_6, observations_6),
+                 (24, average_24, observations_24),
+                 (72, average_72, observations_72),
+                 (168, average_168, observations_168),
+                 (720, average_720, observations_720)
+               ) AS buckets(hours, avg_engagement, observations)
+               WHERE buckets.observations > 0
              )
              SELECT
                COALESCE((
-                 SELECT json_agg(platform_row)
-                 FROM (
-                   SELECT c.platform,
-                          COUNT(*)::int AS posts,
-                          COALESCE(SUM(c.views), 0) AS views,
-                          COALESCE(SUM(c.likes), 0) AS likes,
-                          COALESCE(SUM(c.comments), 0) AS comments,
-                          COALESCE(SUM(c.shares), 0) AS shares,
-                          COALESCE(SUM(c.impressions), 0) AS impressions,
-                          COALESCE(SUM(c.reach), 0) AS reach,
-                          COALESCE(SUM(c.watch_time_sec), 0) AS watch_time_sec,
-                          SUM(c.saves) AS saves,
-                          SUM(c.clicks) AS clicks,
-                          CASE WHEN SUM(COALESCE(c.views, 0)) > 0
-                            THEN (SUM(COALESCE(c.likes, 0)) + SUM(COALESCE(c.comments, 0))
-                                  + SUM(COALESCE(c.shares, 0)))::float8
-                                 / SUM(COALESCE(c.views, 0))
-                            ELSE NULL END AS engagement_rate,
-                          MAX(c.snapshot_at) AS last_synced_at
-                   FROM joined c
-                   GROUP BY c.platform
-                   ORDER BY c.platform ASC
-                 ) AS platform_row
+                 SELECT json_agg(series_row ORDER BY series_row.date, series_row.platform)
+                 FROM series_rows AS series_row
+               ), '[]'::json) AS series,
+               COALESCE((
+                 SELECT json_agg(platform_row ORDER BY platform_row.platform)
+                 FROM platform_rows AS platform_row
                ), '[]'::json) AS platforms,
                COALESCE((
-                 SELECT json_agg(format_row)
-                 FROM (
-                   SELECT c.format,
-                          COUNT(*)::int AS posts,
-                          COALESCE(SUM(c.views), 0) AS views,
-                          COALESCE(SUM(c.likes), 0) AS likes,
-                          COALESCE(SUM(c.comments), 0) AS comments,
-                          COALESCE(SUM(c.shares), 0) AS shares,
-                          (SUM(COALESCE(c.likes, 0)) + SUM(COALESCE(c.comments, 0))
-                           + SUM(COALESCE(c.shares, 0))) AS engagement,
-                          MAX(c.snapshot_at) AS last_synced_at
-                   FROM joined c
-                   GROUP BY c.format
-                   ORDER BY posts DESC, c.format ASC
-                 ) AS format_row
+                 SELECT json_agg(format_row ORDER BY format_row.posts DESC, format_row.format)
+                 FROM format_rows AS format_row
                ), '[]'::json) AS formats,
                COALESCE((
-                 SELECT json_agg(best_row)
-                 FROM (
-                   SELECT EXTRACT(DOW FROM c.published_at)::int AS day_of_week,
-                          EXTRACT(HOUR FROM c.published_at)::int AS hour,
-                          COUNT(*)::int AS posts,
-                          AVG(COALESCE(c.views, 0))::float8 AS avg_views,
-                          AVG(COALESCE(c.likes, 0))::float8 AS avg_likes,
-                          AVG(COALESCE(c.comments, 0))::float8 AS avg_comments,
-                          AVG(COALESCE(c.shares, 0))::float8 AS avg_shares,
-                          AVG(COALESCE(c.likes, 0) + COALESCE(c.comments, 0)
-                              + COALESCE(c.shares, 0))::float8 AS avg_engagement
-                   FROM joined c
-                   GROUP BY 1, 2
-                   ORDER BY 1 ASC, 2 ASC
-                 ) AS best_row
-               ), '[]'::json) AS best_times`,
+                 SELECT json_agg(best_row ORDER BY best_row.day_of_week, best_row.hour)
+                 FROM best_time_rows AS best_row
+               ), '[]'::json) AS best_times,
+               COALESCE((
+                 SELECT json_agg(accumulation_row ORDER BY accumulation_row.elapsed_hours)
+                 FROM accumulation_rows AS accumulation_row
+               ), '[]'::json) AS accumulation`,
             scope,
           );
-          const aggregate = aggregateResult.rows[0] ?? {
+          const dashboardRows = dashboardResult.rows[0] ?? {
+            accumulation: [],
             best_times: [],
             formats: [],
             platforms: [],
+            series: [],
+          };
+          const seriesRows = dashboardRows.series;
+          const accumulationRows = dashboardRows.accumulation;
+          const aggregate = {
+            best_times: dashboardRows.best_times,
+            formats: dashboardRows.formats,
+            platforms: dashboardRows.platforms,
           };
 
           const followerResult = yield* client.query<AnalyticsFollowerRow>(
@@ -811,34 +876,6 @@ export function createAnalyticsMethods(
               filters.brandProfileId ?? null,
               filters.accountId ?? null,
             ],
-          );
-
-          const accumulationResult = yield* client.query<AnalyticsAccumulationRow>(
-            `WITH candidates AS (${candidates}),
-             snapshots AS (
-               SELECT c.id AS distribution_id, c.published_at, s.snapshot_at,
-                      EXTRACT(EPOCH FROM (s.snapshot_at - c.published_at)) / 3600 AS elapsed_hours,
-                      (s.likes + s.comments + s.shares) AS engagement
-               FROM candidates c
-               JOIN analytics_snapshots s ON s.distribution_id = c.id
-               WHERE s.snapshot_at >= c.published_at AND s.snapshot_at <= $2
-                 AND s.snapshot_at <= c.published_at + INTERVAL '720 hours'
-             ),
-             buckets(hours) AS (VALUES (1), (6), (24), (72), (168), (720)),
-             per_bucket AS (
-               SELECT buckets.hours, snapshots.distribution_id,
-                      MAX(snapshots.engagement) AS engagement
-               FROM buckets
-               JOIN snapshots ON snapshots.elapsed_hours <= buckets.hours
-               GROUP BY buckets.hours, snapshots.distribution_id
-             )
-             SELECT hours::int AS elapsed_hours,
-                    AVG(engagement)::float8 AS avg_engagement,
-                    COUNT(*)::int AS observations
-             FROM per_bucket
-             GROUP BY hours
-             ORDER BY hours ASC`,
-            scope,
           );
 
           const followerGroups = new Map<
@@ -945,7 +982,7 @@ export function createAnalyticsMethods(
               end: filters.end.toISOString(),
               start: filters.start.toISOString(),
             },
-            series: seriesResult.rows.map((row) => ({
+            series: seriesRows.map((row) => ({
               date: row.date,
               platform: row.platform,
               posts: number(row.posts),
@@ -992,7 +1029,7 @@ export function createAnalyticsMethods(
               unsupported_platforms: unsupportedPlatforms,
             },
             followers,
-            accumulation: accumulationResult.rows.map((row) => ({
+            accumulation: accumulationRows.map((row) => ({
               elapsed_hours: number(row.elapsed_hours),
               avg_engagement: Number(row.avg_engagement),
               observations: number(row.observations),

@@ -888,7 +888,7 @@ describeIntegration("core API PostgreSQL query budgets", () => {
       },
       {
         maxRows: 5,
-        maxStatements: 4,
+        maxStatements: 2,
         minRows: 1,
         name: "analytics dashboard",
         run: async () => {

@@ -1,5 +1,6 @@
 import type { PlatformCapability } from "@meltiply/domain";
 
+import { mapOrderedWithConcurrency } from "../concurrency";
 import {
   malformed,
   rejected,
@@ -327,12 +328,11 @@ export function createInstagramAdapter(options: InstagramAdapterOptions): Provid
           providerOperationId: containerOperationId("created", await createContainer(parameters)),
         };
       }
-      const children: string[] = [];
-      for (const [index, item] of attachments.entries()) {
+      const children = await mapOrderedWithConcurrency(attachments, 4, (item, index) => {
         const parameters = carouselItemParameters(item);
         applyInstagramContent(parameters, metadata?.mediaOptions?.[index]);
-        children.push(await createContainer(parameters));
-      }
+        return createContainer(parameters);
+      });
       const parent = new URLSearchParams();
       if (text) parent.set("caption", text);
       parent.set("media_type", "CAROUSEL");

@@ -979,15 +979,19 @@ export function BestTimeHeatmap({ dashboard }: { dashboard: AnalyticsDashboard }
   );
 }
 
-function buildFollowerSeries(dashboard: AnalyticsDashboard, language: Language) {
-  const accountsByPlatform = new Map<Platform, { points: Map<string, number> }[]>();
+export function buildFollowerSeries(dashboard: AnalyticsDashboard, language: Language) {
+  const accountsByPlatform = new Map<
+    Platform,
+    { index: number; last: number | undefined; points: readonly [string, number][] }[]
+  >();
   for (const account of dashboard.followers) {
     if (!PLATFORMS.includes(account.platform) || account.points.length === 0) continue;
-    const points = new Map(
+    const byDay = new Map(
       account.points.map((point) => [point.captured_at.slice(0, 10), point.followers]),
     );
+    const points = [...byDay.entries()].sort(([left], [right]) => left.localeCompare(right));
     const list = accountsByPlatform.get(account.platform) ?? [];
-    list.push({ points });
+    list.push({ index: 0, last: undefined, points });
     accountsByPlatform.set(account.platform, list);
   }
   const startDay = dashboard.range.start.slice(0, 10);
@@ -995,26 +999,30 @@ function buildFollowerSeries(dashboard: AnalyticsDashboard, language: Language) 
   const dates = [
     ...new Set(
       [...accountsByPlatform.values()].flatMap((accounts) =>
-        accounts.flatMap((account) => [...account.points.keys()]),
+        accounts.flatMap((account) => account.points.map(([day]) => day)),
       ),
     ),
   ]
     .filter((date) => date >= startDay && date <= endDay)
     .sort();
+  const formatter = cachedDateFormat(BUCKET_DAY_FORMATS, language, {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
   const data = dates.map((date) => {
     const row: Record<string, number | string> = {};
-    row.label = new Intl.DateTimeFormat(language, {
-      day: "numeric",
-      month: "short",
-      timeZone: "UTC",
-    }).format(new Date(`${date}T00:00:00Z`));
+    row.label = formatter.format(new Date(`${date}T00:00:00Z`));
     for (const [platform, accounts] of accountsByPlatform) {
       let total = 0;
       let measured = false;
       for (const account of accounts) {
-        const latest = [...account.points.entries()].filter(([day]) => day <= date).at(-1);
-        if (latest) {
-          total += latest[1];
+        while (account.index < account.points.length && account.points[account.index][0] <= date) {
+          account.last = account.points[account.index][1];
+          account.index += 1;
+        }
+        if (account.last !== undefined) {
+          total += account.last;
           measured = true;
         }
       }
@@ -1027,7 +1035,10 @@ function buildFollowerSeries(dashboard: AnalyticsDashboard, language: Language) 
 
 export function FollowerEvolutionChart({ dashboard }: { dashboard: AnalyticsDashboard }) {
   const { t, language } = useI18n();
-  const { data, followerPlatforms } = buildFollowerSeries(dashboard, language);
+  const { data, followerPlatforms } = useMemo(
+    () => buildFollowerSeries(dashboard, language),
+    [dashboard, language],
+  );
   if (followerPlatforms.length === 0) {
     return (
       <EmptyInsight
