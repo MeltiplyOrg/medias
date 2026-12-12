@@ -297,7 +297,9 @@ describe("route error boundaries", () => {
     await act(() => router.load());
     render(<RouterProvider router={router} />);
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("An error has occurred.");
+    expect(await screen.findByRole("alert", { name: "An error has occurred." })).toHaveTextContent(
+      "An error has occurred.",
+    );
     expect(screen.getByLabelText("Workspace navigation")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Analytics" })).toBeInTheDocument();
     expect(report).toHaveBeenCalledWith(expect.any(Error), "route-error");
@@ -307,6 +309,6 @@ describe("route error boundaries", () => {
 
     await waitFor(() => expect(screen.getByText("Posts route recovered")).toBeInTheDocument());
     expect(screen.getByLabelText("Workspace navigation")).toBeInTheDocument();
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert", { name: "An error has occurred." })).not.toBeInTheDocument();
   });
 });

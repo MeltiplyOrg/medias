@@ -210,43 +210,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ================================================================================
-sileo
-License: MIT
---------------------------------------------------------------------------------
-The physics-based toast surface, store, and styles in frontend/shared are adapted from hiaaryan/sileo.
-
-File: LICENSES/sileo.txt
-
-sileo
-https://github.com/hiaaryan/sileo
-
-Provenance: sileo@0.1.6 declares "license": "MIT" in its package metadata.
-The upstream repository does not publish a standalone license file. This text
-reproduces the MIT grant with the author metadata supplied by npm.
-
-MIT License
-
-Copyright (c) hiaaryan
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-================================================================================
 Lucide / Feather
 License: ISC / MIT
 --------------------------------------------------------------------------------
@@ -2038,6 +2001,46 @@ Homepage: https://ui-sdk.dev
 File: LICENSE
 
 License text: identical to @ui-sdk/core@0.1.0-beta.23 (LICENSE).
+
+================================================================================
+@yusufceng1z/ding@0.0.10
+License: MIT
+Repository: git+https://github.com/YusufCeng1z/ding.git
+Homepage: https://ding.yusufcengiz.dev
+--------------------------------------------------------------------------------
+File: LICENSE
+
+MIT License
+
+Copyright (c) 2026 Yusuf Cengiz
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+================================================================================
+@yusufceng1z/ding-react@0.0.10
+License: MIT
+Repository: git+https://github.com/YusufCeng1z/ding.git
+Homepage: https://ding.yusufcengiz.dev
+--------------------------------------------------------------------------------
+File: LICENSE
+
+License text: identical to @yusufceng1z/ding@0.0.10 (LICENSE).
 
 ================================================================================
 ansi-regex@6.3.0

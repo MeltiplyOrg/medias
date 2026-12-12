@@ -30,7 +30,7 @@ export const CANONICAL_FLAT_OWNERS = Object.freeze({
   popover: "ui",
   sidedialog: "ui",
   select: "ui",
-  sileo: "ui",
+  toast: "ui",
   switch: "ui",
   tabs: "ui",
   textarea: "ui",

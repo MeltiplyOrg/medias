@@ -12,7 +12,7 @@ import { DocsTocTransition } from "./docs-toc-transition";
 import { DocsArticleTransition } from "./docs-article-transition";
 import { docsRailTocSlots } from "./docs-rail-toc";
 import { CookieNotice } from "@meltiply/ui/cookie-notice";
-import { Toaster } from "@meltiply/ui/sileo";
+import { Toaster } from "@meltiply/ui/toast";
 import { DocsNavGlide, DocsPathnameContext, NavItem, NavSection } from "./docs-navigation";
 import { navigate } from "astro:transitions/client";
 

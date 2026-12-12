@@ -8,7 +8,7 @@ import { Button } from "@meltiply/ui/button";
 import { BrandMark } from "@meltiply/ui/brand-mark";
 import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
 import { MobileNavigationSidebar } from "./mobile-navigation-sidebar";
-import { Toaster } from "@meltiply/ui/sileo";
+import { Toaster } from "@meltiply/ui/toast";
 import { formatHotkey, hotkeys, useHotkey } from "@/lib/hotkeys";
 import { useI18n } from "@/lib/i18n";
 import { WorkspaceSearch } from "./workspace-search";
@@ -111,7 +111,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
         onNavigate={handleNavClick}
         fallbackFocusRef={searchTriggerRef}
       />
-      <Toaster />
+      <Toaster labels={{ region: t("Notifications"), dismiss: t("Dismiss") }} />
     </div>
   );
 }

@@ -159,7 +159,7 @@
 }
 
 @media (width < 768px) {
-  body:has([data-selection-dock]) [data-sileo-viewport][data-position="bottom-right"] {
+  body:has([data-selection-dock]) .tst-viewport[data-position="bottom-right"] {
     bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px);
   }
 }

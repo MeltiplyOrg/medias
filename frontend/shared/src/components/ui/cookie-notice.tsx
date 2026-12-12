@@ -1,4 +1,4 @@
-import { Cookie } from "lucide-react";
+import { Check, Cookie, Info } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -14,7 +14,6 @@ import {
   type CookieConsent,
 } from "../../../cookie-consent";
 import "../../../cookie-notice.css";
-import { Sileo } from "./sileo";
 
 const denied: CookieConsent = { functional: false };
 const accepted: CookieConsent = { functional: true };
@@ -97,6 +96,26 @@ export function CookieNotice({
     element.focus({ preventScroll: true });
   });
 
+  useLayoutEffect(() => {
+    if (!showToast) return;
+    const element = viewportRef.current;
+    if (!element) return;
+    const root = document.documentElement;
+    const publishHeight = () => {
+      root.style.setProperty("--cookie-notice-height", `${element.offsetHeight + 12}px`);
+    };
+    publishHeight();
+    if (typeof ResizeObserver === "undefined") {
+      return () => root.style.removeProperty("--cookie-notice-height");
+    }
+    const observer = new ResizeObserver(publishHeight);
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--cookie-notice-height");
+    };
+  }, [showToast]);
+
   const manage = () => {
     setDraft(denied);
     setExiting(false);
@@ -176,27 +195,34 @@ export function CookieNotice({
     <p data-cookie-status-copy>{message}</p>
   );
 
+  const state = visible ? "action" : acceptedOptional ? "success" : "info";
+  const ToastIcon = visible ? Cookie : acceptedOptional ? Check : Info;
+
   return (
     <div data-cookie-controls data-cookie-toast={showToast ? toastKind : undefined}>
       {showToast && (
-        <section ref={viewportRef} data-sileo-viewport data-position="bottom-right" tabIndex={-1}>
-          <Sileo
-            id="cookie-consent"
-            width={368}
-            position="right"
-            expand="top"
-            exiting={exiting}
-            pinned={visible}
-            firstVisitMarker={!managing && visible}
+        <section
+          ref={viewportRef}
+          data-cookie-viewport
+          data-cookie-first-visit={!managing && visible ? "" : undefined}
+          data-exiting={exiting ? "" : undefined}
+          data-position="bottom-right"
+          tabIndex={-1}
+        >
+          <div
+            data-cookie-card
+            data-state={state}
             role={visible ? "region" : "status"}
-            ariaLabel={visible ? title : undefined}
-            state={visible ? "action" : acceptedOptional ? "success" : "info"}
-            icon={visible ? <Cookie className="size-3.5" aria-hidden="true" /> : undefined}
-            title={title}
-            description={description}
-            autoExpandDelayMs={0}
-            refreshKey={visible ? (managing ? "manage" : "prompt") : message}
-          />
+            aria-label={visible ? title : undefined}
+          >
+            <div data-cookie-badge data-state={state}>
+              <ToastIcon className="size-3.5" aria-hidden="true" />
+            </div>
+            <div data-cookie-content>
+              <div data-cookie-title>{title}</div>
+              {description}
+            </div>
+          </div>
         </section>
       )}
     </div>

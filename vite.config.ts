@@ -10,10 +10,9 @@ const frontendRestrictedImports = [
     message:
       "Use lucide-react for product UI icons. Iconoir is reserved for src/lib/platforms.ts brand-logo mapping.",
   },
-  ...["sonner", "react-hot-toast", "react-toastify", "sileo"].map((name) => ({
+  ...["sonner", "react-hot-toast", "react-toastify"].map((name) => ({
     name,
-    message:
-      "Use the shared Meltiply toast API from @meltiply/ui/toast (Toaster: @meltiply/ui/sileo).",
+    message: "Use the shared Meltiply toast API from @meltiply/ui/toast.",
   })),
 ];
 
