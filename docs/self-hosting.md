@@ -385,8 +385,12 @@ docker compose --env-file .env.selfhost -f compose.selfhost.yml up -d --wait
 links, and signed storage capabilities depend on it. Register `<APP_URL>/api/v1/platforms/<platform>/callback`
 with each Provider. For direct-port installations without Cloudflare Tunnel, the
 optional `tls` Compose profile starts Caddy on ports 80/443 against `runtime:8080`.
-The runtime does not trust client-supplied forwarding headers; IP-based rate limits
-see the ingress peer address rather than spoofed client IPs.
+That ingress negotiates gzip or zstd (`encode zstd gzip`) for compressible text
+responses, marks hashed `/assets/*` files `public,max-age=31536000,immutable`, and
+forces HTML responses to `Cache-Control: no-cache` so deployments revalidate the
+shell while retaining immutable asset URLs. The runtime does not trust
+client-supplied forwarding headers; IP-based rate limits see the ingress peer
+address rather than spoofed client IPs.
 
 ## Published images and CI
 

@@ -2,7 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { RouteErrorFallback as errorComponent } from "@/components/layout/frontend-error-boundary";
 import { postsDraftParam } from "@/lib/posts-search";
-import { postsInfiniteQueryOptions } from "@/lib/queries";
 
 import Page from "@/app/(dashboard)/posts/page";
 
@@ -16,7 +15,8 @@ export const Route = createFileRoute("/_authenticated/posts")({
   loaderDeps: ({ search }) => ({
     status: postsDraftParam(search),
   }),
-  loader: ({ context, deps }) => {
+  loader: async ({ context, deps }) => {
+    const { postsInfiniteQueryOptions } = await import("@/lib/queries");
     void context.queryClient.prefetchInfiniteQuery(
       postsInfiniteQueryOptions(postsScope, deps.status ? { status: deps.status } : {}),
     );

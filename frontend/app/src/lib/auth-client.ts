@@ -1,5 +1,3 @@
-import { Option, Schema } from "effect";
-
 import { captureAuthJwt, clearAuthJwt } from "./auth-token";
 import { getApiBaseUrl } from "./env";
 
@@ -31,36 +29,120 @@ interface AuthTokenResult {
   twoFactorRedirect?: boolean;
 }
 
-const authUserSchema = Schema.Struct({
-  email: Schema.String,
-  emailVerified: Schema.optional(Schema.Boolean),
-  id: Schema.String,
-  image: Schema.optional(Schema.NullOr(Schema.String)),
-  name: Schema.optional(Schema.NullOr(Schema.String)),
-  twoFactorEnabled: Schema.optional(Schema.Boolean),
-});
+function isObject(value: unknown): value is object {
+  return value !== null && typeof value === "object";
+}
 
-const authSessionResultSchema = Schema.Struct({
-  session: Schema.Struct({
-    expiresAt: Schema.String,
-    id: Schema.String,
-    impersonatedBy: Schema.optional(Schema.NullOr(Schema.String)),
-    token: Schema.optional(Schema.String),
-    userId: Schema.String,
-  }),
-  user: authUserSchema,
-});
+function optionalBoolean(value: unknown): value is boolean | undefined {
+  return value === undefined || typeof value === "boolean";
+}
 
-const authTokenResultSchema = Schema.Struct({
-  token: Schema.optional(Schema.NullOr(Schema.String)),
-  twoFactorRedirect: Schema.optional(Schema.Boolean),
-  user: Schema.optional(authUserSchema),
-});
+function optionalNullableString(value: unknown): value is string | null | undefined {
+  return value === undefined || value === null || typeof value === "string";
+}
 
-const authErrorBodySchema = Schema.Struct({
-  error: Schema.optional(Schema.Struct({ message: Schema.optional(Schema.String) })),
-  message: Schema.optional(Schema.String),
-});
+function optionalString(value: unknown): value is string | undefined {
+  return value === undefined || typeof value === "string";
+}
+
+function isAuthUser(value: unknown): value is AuthUser {
+  if (
+    !isObject(value) ||
+    !("email" in value) ||
+    typeof value.email !== "string" ||
+    !("id" in value) ||
+    typeof value.id !== "string"
+  ) {
+    return false;
+  }
+  if ("emailVerified" in value && !optionalBoolean(value.emailVerified)) return false;
+  if ("image" in value && !optionalNullableString(value.image)) return false;
+  if ("name" in value && !optionalNullableString(value.name)) return false;
+  if ("twoFactorEnabled" in value && !optionalBoolean(value.twoFactorEnabled)) return false;
+  return true;
+}
+
+function isAuthSession(value: unknown): value is AuthSession {
+  if (
+    !isObject(value) ||
+    !("expiresAt" in value) ||
+    typeof value.expiresAt !== "string" ||
+    !("id" in value) ||
+    typeof value.id !== "string" ||
+    !("userId" in value) ||
+    typeof value.userId !== "string"
+  ) {
+    return false;
+  }
+  if ("impersonatedBy" in value && !optionalNullableString(value.impersonatedBy)) return false;
+  if ("token" in value && !optionalString(value.token)) return false;
+  return true;
+}
+
+function isAuthSessionResult(value: unknown): value is AuthSessionResult {
+  return (
+    isObject(value) &&
+    "session" in value &&
+    isAuthSession(value.session) &&
+    "user" in value &&
+    isAuthUser(value.user)
+  );
+}
+
+function isAuthTokenResult(value: unknown): value is AuthTokenResult {
+  if (!isObject(value)) return false;
+  if ("token" in value && !optionalNullableString(value.token)) return false;
+  if ("twoFactorRedirect" in value && !optionalBoolean(value.twoFactorRedirect)) return false;
+  if ("user" in value && value.user !== undefined && !isAuthUser(value.user)) return false;
+  return true;
+}
+
+function authUserFrom(user: AuthUser): AuthUser {
+  const result: AuthUser = { email: user.email, id: user.id };
+  if (user.emailVerified !== undefined) result.emailVerified = user.emailVerified;
+  if (user.image !== undefined) result.image = user.image;
+  if (user.name !== undefined) result.name = user.name;
+  if (user.twoFactorEnabled !== undefined) result.twoFactorEnabled = user.twoFactorEnabled;
+  return result;
+}
+
+function authSessionFrom(session: AuthSession): AuthSession {
+  const result: AuthSession = {
+    expiresAt: session.expiresAt,
+    id: session.id,
+    userId: session.userId,
+  };
+  if (session.impersonatedBy !== undefined) result.impersonatedBy = session.impersonatedBy;
+  if (session.token !== undefined) result.token = session.token;
+  return result;
+}
+
+function authSessionResultFrom(result: AuthSessionResult): AuthSessionResult {
+  return { session: authSessionFrom(result.session), user: authUserFrom(result.user) };
+}
+
+function authTokenResultFrom(result: AuthTokenResult): AuthTokenResult {
+  const parsed: AuthTokenResult = {};
+  if (result.token !== undefined) parsed.token = result.token;
+  if (result.twoFactorRedirect !== undefined) parsed.twoFactorRedirect = result.twoFactorRedirect;
+  if (result.user !== undefined) parsed.user = authUserFrom(result.user);
+  return parsed;
+}
+
+interface AuthErrorBody {
+  error?: { message?: string };
+  message?: string;
+}
+
+function isAuthErrorBody(value: unknown): value is AuthErrorBody {
+  if (!isObject(value)) return false;
+  if ("message" in value && !optionalString(value.message)) return false;
+  if ("error" in value && value.error !== undefined) {
+    if (!isObject(value.error)) return false;
+    if ("message" in value.error && !optionalString(value.error.message)) return false;
+  }
+  return true;
+}
 
 interface SignInCredentials {
   email: string;
@@ -77,9 +159,9 @@ interface SignUpCredentials extends SignInCredentials {
 async function parseAuthError(response: Response): Promise<Error> {
   const fallback = `Authentication request failed with status ${response.status}`;
   try {
-    const parsed = Schema.decodeUnknownOption(authErrorBodySchema)(await response.json());
-    if (Option.isSome(parsed)) {
-      const message = parsed.value.message || parsed.value.error?.message;
+    const body: unknown = await response.json();
+    if (isAuthErrorBody(body)) {
+      const message = body.message || body.error?.message;
       if (message) return new Error(message);
     }
     return new Error(fallback);
@@ -94,7 +176,7 @@ function authFetch(path: string, init: RequestInit): Promise<Response> {
 
 function postAuthJson(
   path: string,
-  body: unknown,
+  body: object,
   headers: Record<string, string> = {},
 ): Promise<Response> {
   return authFetch(path, {
@@ -114,12 +196,12 @@ async function getSession(): Promise<AuthSessionResult | null> {
     await authFetch("get-session", { headers: { Accept: "application/json" }, method: "GET" }),
   );
   captureAuthJwt(response);
-  const parsed = Schema.decodeUnknownOption(authSessionResultSchema)(await response.json());
-  if (Option.isNone(parsed)) {
+  const body: unknown = await response.json();
+  if (!isAuthSessionResult(body)) {
     clearAuthJwt();
     return null;
   }
-  return parsed.value;
+  return authSessionResultFrom(body);
 }
 
 function requestDeviceAuthorization(
@@ -133,7 +215,9 @@ function requestDeviceAuthorization(
 
 async function signInEmail(credentials: SignInCredentials): Promise<AuthTokenResult> {
   const response = await requireOk(await postAuthJson("sign-in/email", credentials));
-  return Schema.decodeUnknownSync(authTokenResultSchema)(await response.json());
+  const body: unknown = await response.json();
+  if (!isAuthTokenResult(body)) throw new Error("Invalid authentication response.");
+  return authTokenResultFrom(body);
 }
 
 async function signUpEmail({
@@ -159,7 +243,9 @@ async function signUpEmail({
       },
     ),
   );
-  return Schema.decodeUnknownSync(authTokenResultSchema)(await response.json());
+  const body: unknown = await response.json();
+  if (!isAuthTokenResult(body)) throw new Error("Invalid authentication response.");
+  return authTokenResultFrom(body);
 }
 
 // Trades the single-use operator link for a browser session on this host.
@@ -203,17 +289,20 @@ export interface SetupStatus {
   deploymentMode: DeploymentMode;
 }
 
+function isSetupStatus(value: unknown): value is SetupStatus {
+  return (
+    isObject(value) &&
+    "initialized" in value &&
+    typeof value.initialized === "boolean" &&
+    "deploymentMode" in value &&
+    (value.deploymentMode === "selfhost" || value.deploymentMode === "cloud")
+  );
+}
+
 async function setupStatus(): Promise<SetupStatus> {
   const response = await requireOk(await authFetch("setup-status", { cache: "no-store" }));
   const data: unknown = await response.json();
-  if (
-    !data ||
-    typeof data !== "object" ||
-    !("initialized" in data) ||
-    typeof data.initialized !== "boolean" ||
-    !("deploymentMode" in data) ||
-    (data.deploymentMode !== "selfhost" && data.deploymentMode !== "cloud")
-  ) {
+  if (!isSetupStatus(data)) {
     throw new Error("Invalid installation status. Try again.");
   }
   return { initialized: data.initialized, deploymentMode: data.deploymentMode };
@@ -241,24 +330,31 @@ function validatedTotpUri(value: string): string {
   return uri.href;
 }
 
+interface TwoFactorManagementResult {
+  backupCodes?: string[];
+  totpURI?: string;
+}
+
+function isNonEmptyStringArray(value: unknown): value is string[] {
+  return (
+    Array.isArray(value) &&
+    value.length > 0 &&
+    value.every((code): code is string => typeof code === "string")
+  );
+}
+
 async function manageTwoFactor(
   action: "enable" | "disable" | "generate-backup-codes",
   password: string,
-): Promise<{ totpURI?: string; backupCodes?: string[] }> {
+): Promise<TwoFactorManagementResult> {
   const response = await requireOk(await postAuthJson(`two-factor/${action}`, { password }));
   const data: unknown = await response.json();
-  if (!data || typeof data !== "object") throw new Error("Invalid security response.");
-  const totpURI =
-    "totpURI" in data && typeof data.totpURI === "string"
-      ? validatedTotpUri(data.totpURI)
-      : undefined;
-  const backupCodes =
-    "backupCodes" in data &&
-    Array.isArray(data.backupCodes) &&
-    data.backupCodes.length > 0 &&
-    data.backupCodes.every((code: unknown): code is string => typeof code === "string")
-      ? data.backupCodes
-      : undefined;
+  if (!isObject(data)) throw new Error("Invalid security response.");
+  const rawTotpURI = "totpURI" in data ? data.totpURI : undefined;
+  const validTotpURI = optionalString(rawTotpURI) ? rawTotpURI : undefined;
+  const totpURI = validTotpURI === undefined ? undefined : validatedTotpUri(validTotpURI);
+  const rawBackupCodes = "backupCodes" in data ? data.backupCodes : undefined;
+  const backupCodes = isNonEmptyStringArray(rawBackupCodes) ? rawBackupCodes : undefined;
   if (action !== "disable" && (!backupCodes || (action === "enable" && !totpURI))) {
     throw new Error("Incomplete authenticator enrollment.");
   }

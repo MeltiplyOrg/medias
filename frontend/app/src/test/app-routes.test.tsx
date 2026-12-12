@@ -28,6 +28,8 @@ const authServer = setupServer(
       });
     if (pathname.endsWith("/brand-profiles")) return HttpResponse.json({ profiles: [] });
     if (pathname.endsWith("/platforms")) return HttpResponse.json({ accounts: [] });
+    if (pathname.endsWith("/workspaces")) return HttpResponse.json({ workspaces: [] });
+    if (pathname.endsWith("/publishing-preferences")) return HttpResponse.json({});
     return HttpResponse.json({});
   }),
   http.post("/__frontend-telemetry", () => new HttpResponse(null, { status: 204 })),

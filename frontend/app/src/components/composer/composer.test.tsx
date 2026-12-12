@@ -113,7 +113,13 @@ function renderComposer(
       ? Effect.succeed(options.requirements)
       : Effect.fail(
           new ApiError(new Response(null, { status: 503 }), {
-            error: { code: "provider_unavailable", message: "Creator information unavailable" },
+            error: {
+              code: "provider_unavailable",
+              details: [],
+              message: "Creator information unavailable",
+              request_id: "req_test",
+              retryable: true,
+            },
           }),
         ),
   );
@@ -488,7 +494,13 @@ describe("Composer attachment ownership", () => {
   it("finishes an older ownership write before saving the latest composition", async () => {
     const ownership = Promise.withResolvers<Post>();
     const failure = new ApiError(new Response(null, { status: 503 }), {
-      error: { code: "dependency_unavailable", message: "database unavailable" },
+      error: {
+        code: "dependency_unavailable",
+        details: [],
+        message: "database unavailable",
+        request_id: "req_test",
+        retryable: true,
+      },
     });
     const saved: Post = {
       ...hydratedPost,
@@ -536,7 +548,13 @@ describe("Composer attachment ownership", () => {
       .mockReturnValueOnce(
         Effect.fail(
           new ApiError(new Response(null, { status: 503 }), {
-            error: { code: "dependency_unavailable", message: "database unavailable" },
+            error: {
+              code: "dependency_unavailable",
+              details: [],
+              message: "database unavailable",
+              request_id: "req_test",
+              retryable: true,
+            },
           }),
         ),
       )

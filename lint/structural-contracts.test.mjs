@@ -268,10 +268,7 @@ test("text morphing is owned by the shared torph adapter", () => {
       if (/\bRollingCount\b|rolling-count|data-value-roll/.test(source)) {
         offenders.push(relative(repositoryRoot, file));
       }
-      if (
-        file !== ownerPath &&
-        /from\s+["']torph(?:\/react)?["']/.test(source)
-      ) {
+      if (file !== ownerPath && /from\s+["']torph(?:\/react)?["']/.test(source)) {
         offenders.push(`${relative(repositoryRoot, file)} imports torph directly`);
       }
     }
@@ -387,7 +384,7 @@ test("router boundaries use redirects, route errors, and native preloading", () 
   assert.match(authenticatedRoute, /ensureFreshAuthSession\(context\.queryClient\)/);
   assert.match(authenticatedRoute, /prefetchQuery\(brandProfilesQueryOptions/);
   assert.match(authenticatedRoute, /prefetchQuery\(\s*platformsQueryOptions/);
-  assert.match(authenticatedRoute, /ensureQueryData\(currentUserQueryOptions/);
+  assert.match(authenticatedRoute, /ensureQueryData\(\s*currentUserQueryOptions/);
   const postsRoute = readFileSync(
     join(repositoryRoot, "frontend/app/src/routes/_authenticated.posts.tsx"),
     "utf8",

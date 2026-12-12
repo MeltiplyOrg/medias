@@ -22,31 +22,31 @@ import { signIn, waitForWorkspace } from "./workspace-session";
 // the collector still records inpMs into the attached JSON for baselines.
 const budgets = {
   coldSignIn: {
-    apiMs: 9_000,
-    cls: 0.2,
-    elapsedMs: 18_000,
-    inpMs: 500,
-    longTaskMs: 4_000,
+    apiMs: 2_500,
+    cls: 0.01,
+    elapsedMs: 2_500,
+    inpMs: 300,
+    longTaskMs: 250,
   },
-  composerOpen: { apiMs: 2_500, cls: 0.08, elapsedMs: 4_000, longTaskMs: 1_500 },
-  composerTyping: { apiMs: 500, cls: 0.02, elapsedMs: 3_000, longTaskMs: 1_000 },
-  mediaNavigation: { apiMs: 3_000, cls: 0.08, elapsedMs: 5_000, longTaskMs: 1_500 },
+  composerOpen: { apiMs: 250, cls: 0.01, elapsedMs: 1_000, longTaskMs: 300 },
+  composerTyping: { apiMs: 100, cls: 0.01, elapsedMs: 1_500, longTaskMs: 300 },
+  mediaNavigation: { apiMs: 500, cls: 0.01, elapsedMs: 300, longTaskMs: 300 },
   // No inpMs budget here or on warmPosts: those journeys perform no
   // discrete interaction, so worst-interaction stays 0 (never observed)
   // and a budgeted inpMs would fail closed on a healthy run.
   signInScreen: {
-    apiMs: 3_000,
-    cls: 0.15,
-    elapsedMs: 8_000,
-    lcpMs: 4_000,
-    longTaskMs: 2_500,
+    apiMs: 500,
+    cls: 0.01,
+    elapsedMs: 1_500,
+    lcpMs: 800,
+    longTaskMs: 300,
   },
   warmPosts: {
-    apiMs: 5_000,
-    cls: 0.06,
-    elapsedMs: 7_000,
-    lcpMs: 4_000,
-    longTaskMs: 2_000,
+    apiMs: 1_800,
+    cls: 0.01,
+    elapsedMs: 1_800,
+    lcpMs: 1_400,
+    longTaskMs: 150,
   },
 } satisfies Record<string, JourneyBudget>;
 

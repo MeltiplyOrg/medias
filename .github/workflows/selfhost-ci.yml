@@ -195,7 +195,7 @@ jobs:
         run: |
           docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml --profile tls run --rm --no-deps gateway caddy validate --config /etc/caddy/Caddyfile
           docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml --profile tls up -d --no-deps gateway
-          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 10 --insecure --fail --show-error --silent https://localhost/api/v1/ready
+          curl --retry 10 --retry-all-errors --retry-delay 1 --max-time 10 --insecure --fail --show-error --silent https://localhost:18443/api/v1/ready
       - name: Preserve deployment diagnostics
         if: always()
         run: |

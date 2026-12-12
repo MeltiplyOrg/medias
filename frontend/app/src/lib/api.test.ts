@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import * as api from "./api";
+import { isErrorEnvelope } from "./api-error";
 import { captureAuthJwt, clearAuthJwt } from "./auth-token";
 
 const envelope = {
@@ -52,7 +53,8 @@ describe("ApiError", () => {
   it("an unknown payload with a request ID header", () => {
     const response = new Response(null, { headers: { "x-request-id": "req_header" }, status: 503 });
 
-    expect(summary(new api.ApiError(response, { future_error: "new shape" }))).toEqual({
+    expect(isErrorEnvelope({ future_error: "new shape" })).toBe(false);
+    expect(summary(new api.ApiError(response, null))).toEqual({
       ...fallback(503, true),
       requestId: "req_header",
     });
@@ -67,7 +69,8 @@ describe("ApiError", () => {
     ["no retry flag", { error: { ...envelope, retryable: undefined } }],
     ["details that are not a list", { error: { ...envelope, details: "x" } }],
   ])("%s", (_example, payload) => {
-    expect(summary(new api.ApiError(new Response(null, { status: 499 }), payload))).toEqual(
+    expect(isErrorEnvelope(payload)).toBe(false);
+    expect(summary(new api.ApiError(new Response(null, { status: 499 }), null))).toEqual(
       fallback(499, false),
     );
   });

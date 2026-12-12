@@ -1,4 +1,4 @@
-import { ApiError } from "./api";
+import { ApiError } from "./api-error";
 import { isInFlightPublicationStatus } from "./publication-status";
 
 const maxQueryRetries = 2;

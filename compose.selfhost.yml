@@ -187,5 +187,16 @@ configs:
   ingress:
     content: |
       https://{$$APP_HOST} {
-      	reverse_proxy runtime:8080
+        @immutable_assets path /assets/*
+        route {
+          header @immutable_assets Cache-Control "public,max-age=31536000,immutable" {
+            defer
+          }
+          header Cache-Control "no-cache" {
+            match header Content-Type text/html*
+            defer
+          }
+          encode zstd gzip
+          reverse_proxy runtime:8080
+        }
       }

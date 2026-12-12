@@ -246,6 +246,16 @@ production public site, which is `meltiply-public`. A `dev_*` stage uses the sam
 DNS-safe suffix as the other Workers, for example
 `meltiply-frontend-dev-openbot-e52f9746` for `dev_openbot`.
 
+Cloudflare owns compression for managed static assets at the edge; the Worker
+must not pre-compress or bypass the `ASSETS` binding for ordinary files. Local
+`workerd` preview does not reproduce that edge compression, so verification is a
+deployed-origin probe: request a hashed JavaScript asset with
+`Accept-Encoding: br, gzip` and require a compressed `Content-Encoding`, then
+confirm `frontend/app/public/_headers` yields
+`Cache-Control: public,max-age=31536000,immutable` on `/assets/*`. HTML fallback
+responses remain revalidating (`public, max-age=0, must-revalidate`) because the
+immutable rule is scoped only to hashed assets.
+
 `MeltiplyStackConfig.frontends` holds `version` and the optional `appUrl` and
 `publicSiteUrl`. A change to either URL rebuilds the sites that use it. Alchemy
 builds ignore `APP_URL` and `PUBLIC_SITE_URL` from the deploy environment and the
