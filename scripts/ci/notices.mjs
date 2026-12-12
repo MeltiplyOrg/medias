@@ -43,12 +43,6 @@ const COPIED_INTERFACE_NOTICES = [
     licenseFile: "LICENSES/shadcn-ui.txt",
   },
   {
-    name: "sileo",
-    license: "MIT",
-    note: "The physics-based toast surface, store, and styles in frontend/shared are adapted from hiaaryan/sileo.",
-    licenseFile: "LICENSES/sileo.txt",
-  },
-  {
     name: "Lucide / Feather",
     license: "ISC / MIT",
     note: "Animated icon geometry derives from Lucide and its Feather-derived icons. The installed lucide-react dependency is also listed below.",

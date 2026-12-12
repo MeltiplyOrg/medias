@@ -978,7 +978,7 @@ test("returns to Channels with connected feedback after assignment", async ({ pa
   await page.waitForURL((url) => url.pathname === "/channels" && !url.searchParams.has("oauth"), {
     timeout: 30_000,
   });
-  await expect(page.locator("[data-sileo-title]")).toContainText("Threads connected successfully.");
+  await expect(page.locator(".tst-title")).toContainText("Threads connected successfully.");
 });
 
 test("returns OAuth failures to Channels as actionable feedback", async ({ page }) => {
@@ -994,9 +994,7 @@ test("returns OAuth failures to Channels as actionable feedback", async ({ page 
   await expect(page.getByRole("alert")).toContainText(
     "Threads connection expired or could not be verified. Start again when the provider is available.",
   );
-  await expect(
-    page.locator("[data-sileo-title]", { hasText: "connected successfully" }),
-  ).toHaveCount(0);
+  await expect(page.locator(".tst-title", { hasText: "connected successfully" })).toHaveCount(0);
 });
 
 test("keeps Channel identity rows compact and copies their text directly", async ({
@@ -1113,7 +1111,7 @@ test("disconnects a controlled Channel with retryable failure recovery", async (
   await expect(confirmation).toBeVisible();
   await confirmation.getByRole("button", { name: "Disconnect", exact: true }).click();
   await expect(
-    page.locator("[data-sileo-title]", { hasText: "The platform could not be disconnected" }),
+    page.locator(".tst-title", { hasText: "The platform could not be disconnected" }),
   ).toBeVisible();
   await expect(row).toBeVisible();
 
@@ -1123,9 +1121,7 @@ test("disconnects a controlled Channel with retryable failure recovery", async (
   await settings.getByRole("button", { name: "Disconnect", exact: true }).click();
   await expect(confirmation).toBeVisible();
   await confirmation.getByRole("button", { name: "Disconnect", exact: true }).click();
-  await expect(
-    page.locator("[data-sileo-title]", { hasText: "Channel disconnected" }),
-  ).toBeVisible();
+  await expect(page.locator(".tst-title", { hasText: "Channel disconnected" })).toBeVisible();
   await expect(row).toHaveCount(0);
 
   await page.reload();

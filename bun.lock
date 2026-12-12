@@ -139,6 +139,7 @@
       "dependencies": {
         "@ui-sdk/core": "catalog:",
         "@ui-sdk/react": "catalog:",
+        "@yusufceng1z/ding-react": "0.0.10",
         "clsx": "^2.1.1",
         "lucide-react": "1.87.0",
         "motion": "~14.14.0",
@@ -1841,6 +1842,10 @@
     "@yuku-core/binding-win32-x64": ["@yuku-core/binding-win32-x64@0.19.0", "", { "os": "win32", "cpu": "x64" }, "sha512-o8iY/mXwlRkedp0LNTr4+TEfXTPQwoNZmv6k+1WIAd1ZXEn8xJJTBCtB0osaVvdZo/x/cNmV16UrWrrGpM5Mvw=="],
 
     "@yuku-toolchain/types": ["@yuku-toolchain/types@0.19.0", "", {}, "sha512-tFkNbsP4WXX9UMUC5syJGdK9dPMLK0PPaIuXCcCYH75sZ8MrebfBZ2XvCILRTw8AgLivSSCfDa4R67iYBDa4Kg=="],
+
+    "@yusufceng1z/ding": ["@yusufceng1z/ding@0.0.10", "", {}, "sha512-6G6fXed0H17y9Yxuq8s3WfWKJ2qPqNvr+KwBvksYxfm6Z2coJCw5qsMdfuQMofZm3+cpzQHu+78A5VcYVuwaiQ=="],
+
+    "@yusufceng1z/ding-react": ["@yusufceng1z/ding-react@0.0.10", "", { "dependencies": { "@yusufceng1z/ding": "0.0.10" }, "peerDependencies": { "react": ">=18" } }, "sha512-mEJwYnfHXoDQRaVczFmsTDMbAwrWB/FEaRMWoNdaFoXBYElI5LAC8xHPI4f/2JixiwQkbhBK/u5epffmn157Nw=="],
 
     "abort-controller": ["abort-controller@3.0.0", "", { "dependencies": { "event-target-shim": "^5.0.0" } }, "sha512-h8lQ8tacZYnR3vNQTgibj+tODHI5/+l06Au2Pcriv/Gmet0eaj4TwWH41sO9wnHDiQsEj19q0drzdWdeAHtweg=="],
 

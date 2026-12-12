@@ -589,11 +589,6 @@ div:has(+ aside#nd-sidebar-mobile) {
   pointer-events: none;
 }
 
-.docs-feedback [data-sileo-viewport] {
-  position: static;
-  padding: 0;
-}
-
 .docs-feedback > [data-cookie-controls]:empty {
   display: none;
 }

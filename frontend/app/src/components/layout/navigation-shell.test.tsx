@@ -74,7 +74,7 @@ describe("breadcrumb loading", () => {
     const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
     expect(breadcrumb.querySelector("[data-measured-skeleton]")).not.toBeNull();
     expect(breadcrumb).not.toHaveTextContent("Studio One");
-    expect(screen.queryByRole("status")).toBeNull();
+    expect(breadcrumb.querySelector("[role='status']")).toBeNull();
 
     cleanup();
     workspace.value.isLoading = false;

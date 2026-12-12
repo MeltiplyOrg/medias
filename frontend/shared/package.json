@@ -34,8 +34,7 @@
     "./public/brand-mark": "./src/components/public/brand-mark.astro",
     "./cookie-consent": "./cookie-consent.ts",
     "./cookie-notice": "./src/components/ui/cookie-notice.tsx",
-    "./sileo": "./src/components/ui/sileo.tsx",
-    "./toast": "./sileo-store.ts",
+    "./toast": "./toast.ts",
     "./theme-preference": "./theme-preference.ts",
     "./theme-controller": "./theme-controller.ts",
     "./theme-controller-react": "./theme-controller-react.ts",
@@ -66,6 +65,7 @@
   "dependencies": {
     "@ui-sdk/core": "catalog:",
     "@ui-sdk/react": "catalog:",
+    "@yusufceng1z/ding-react": "0.0.10",
     "clsx": "^2.1.1",
     "lucide-react": "1.87.0",
     "motion": "~14.14.0",
