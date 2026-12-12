@@ -66,11 +66,20 @@ export async function installPerformanceCollector(page: Page): Promise<void> {
       resourceBytes: 0,
     });
     target.__meltiplyPerf = fresh();
-    const observe = (type: string, callback: (entry: PerformanceEntry) => void) => {
+    const observe = (
+      type: string,
+      callback: (entry: PerformanceEntry) => void,
+      durationThreshold?: number,
+    ) => {
       try {
+        const init: PerformanceObserverInit & { durationThreshold?: number } = {
+          type,
+          buffered: true,
+        };
+        if (durationThreshold !== undefined) init.durationThreshold = durationThreshold;
         new PerformanceObserver((list) => {
           for (const entry of list.getEntries()) callback(entry);
-        }).observe({ type, buffered: true });
+        }).observe(init);
       } catch {
         return;
       }
@@ -97,12 +106,16 @@ export async function installPerformanceCollector(page: Page): Promise<void> {
     // INP metric additionally filters by interaction attribution; this
     // collector keeps the raw worst duration so regressions stay visible
     // without a CDP session.
-    observe("event", (entry) => {
-      target.__meltiplyPerf!.inpMs = Math.max(target.__meltiplyPerf!.inpMs, entry.duration);
-      if (entry.duration >= 40) {
-        target.__meltiplyPerf!.inpCount += 1;
-      }
-    });
+    observe(
+      "event",
+      (entry) => {
+        target.__meltiplyPerf!.inpMs = Math.max(target.__meltiplyPerf!.inpMs, entry.duration);
+        if (entry.duration >= 40) {
+          target.__meltiplyPerf!.inpCount += 1;
+        }
+      },
+      16,
+    );
     observe("resource", (entry) => {
       const resource = entry as PerformanceResourceTiming;
       if (resource.name.includes("/api/v1/")) {
