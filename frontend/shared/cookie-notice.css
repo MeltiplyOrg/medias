@@ -203,7 +203,7 @@
   background: var(--surface);
   box-shadow: var(--shadow-overlay);
   pointer-events: auto;
-  animation: cookie-enter 180ms ease-out both;
+  animation: cookie-enter 180ms ease-out backwards;
   transition:
     opacity 180ms ease,
     transform 180ms ease;
