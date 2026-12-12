@@ -5,10 +5,34 @@ import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type { JwtIdentity } from "@meltiply/auth";
 import { DatabaseError } from "@meltiply/domain";
 
-const { systemPoolFor, withSystemTransactionEffect } = vi.hoisted(() => ({
-  systemPoolFor: vi.fn(),
-  withSystemTransactionEffect: vi.fn(),
-}));
+const { systemPoolFor, systemQueryState, withSystemTransactionEffect } = vi.hoisted(() => {
+  const queryState = { calls: 0 };
+  return {
+    systemPoolFor: async () => ({
+      query: async () => {
+        queryState.calls += 1;
+        return {
+          rows: [
+            {
+              auth_user_id: "user_better_alpha",
+              display_name: "Alpha User",
+              email: "alpha@example.com",
+              id: "00000000-0000-4000-8000-000000000011",
+              installation_owner: false,
+              suspended_at: null,
+              workspace_id: "00000000-0000-4000-8000-000000000001",
+              workspace_name: "Alpha's workspace",
+              workspace_role: "admin",
+              workspace_slug: "alpha-workspace",
+            },
+          ],
+        };
+      },
+    }),
+    systemQueryState: queryState,
+    withSystemTransactionEffect: vi.fn(),
+  };
+});
 vi.mock("../src/database", () => ({ systemPoolFor, withSystemTransactionEffect }));
 
 import {
@@ -162,7 +186,7 @@ const sharedWorkspace = {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  systemPoolFor.mockReset();
+  systemQueryState.calls = 0;
   withSystemTransactionEffect.mockImplementation(
     implementationFor(effectClient({ workspace: sharedWorkspace })),
   );
@@ -231,23 +255,6 @@ describe("resolveActor", () => {
   });
 
   it("resolves an existing membership in one system query", async () => {
-    const query = vi.fn(async () => ({
-      rows: [
-        {
-          auth_user_id: identity.subject,
-          display_name: "Alpha User",
-          email: identity.email,
-          id: userId,
-          installation_owner: false,
-          suspended_at: null,
-          workspace_id: workspaceId,
-          workspace_name: "Alpha's workspace",
-          workspace_role: "admin",
-          workspace_slug: "alpha-workspace",
-        },
-      ],
-    }));
-    systemPoolFor.mockResolvedValue({ query });
     const systemEnv = {
       ...env,
       DB_SYSTEM: { connectionString: "postgres://system.example/meltiply" } as Hyperdrive,
@@ -257,7 +264,7 @@ describe("resolveActor", () => {
 
     expect(actor.userId).toBe(userId);
     expect(actor.workspace.id).toBe(workspaceId);
-    expect(query).toHaveBeenCalledTimes(1);
+    expect(systemQueryState.calls).toBe(1);
     expect(withSystemTransactionEffect).not.toHaveBeenCalled();
   });
 
