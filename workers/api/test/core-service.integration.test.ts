@@ -7159,6 +7159,12 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
          )`,
           [inFlightDistributionId, accountId, fixturePostIds.disconnectInFlight, alphaAssetId],
         );
+        yield* client.query(
+          `INSERT INTO analytics_snapshots
+           (distribution_id, org_id, views, likes, comments, shares, snapshot_at)
+         VALUES ($1, '20000000-0000-4000-8000-000000000001', 25, 3, 1, 0, '2026-07-01T00:00:00Z')`,
+          [inFlightDistributionId],
+        );
       }),
     );
 
@@ -7181,6 +7187,7 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
           account_exists: boolean;
           future_status: string;
           in_flight_status: string;
+          snapshot_count: number;
         }>(
           `SELECT
            EXISTS (
@@ -7188,13 +7195,16 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
            ) AS account_exists,
            (SELECT status FROM distributions WHERE id = $2) AS future_status,
            (SELECT status FROM distributions WHERE id = $3)
-             AS in_flight_status`,
+             AS in_flight_status,
+           (SELECT COUNT(*)::int FROM analytics_snapshots WHERE distribution_id = $3)
+             AS snapshot_count`,
           [accountId, distributionId, inFlightDistributionId],
         );
         expect(result.rows[0]).toEqual({
           account_exists: false,
           future_status: "cancelled",
           in_flight_status: "processing",
+          snapshot_count: 1,
         });
       }),
     );

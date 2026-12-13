@@ -35,6 +35,12 @@ export type MutationResult<Success> = [Success] extends [undefined]
 type GuardFailure = CoreApiError | DatabaseError;
 
 const noStoreHeaders = { "Cache-Control": "no-store" };
+const privateNoStoreHeaders = { "Cache-Control": "private, no-store" };
+
+function cacheHeaders(operation: { readonly noStore?: boolean | "private" }) {
+  if (!operation.noStore) return undefined;
+  return operation.noStore === "private" ? privateNoStoreHeaders : noStoreHeaders;
+}
 const codeOverride = z.enum(["invalid_request", "invalid_range", "operator_confirmation_required"]);
 
 type ValidationCode = "invalid_request" | "validation_error" | "invalid_operator_resolution";
@@ -240,24 +246,15 @@ export function registerQuery<Params, Success, Query, Failure, R = never>(
           return Response.redirect(value.location, operation.redirect?.status ?? 302);
         }
         if (value instanceof VerbatimJson) {
-          return jsonResponse(
-            value.body,
-            200,
-            c.get("requestId"),
-            operation.noStore ? noStoreHeaders : undefined,
-          );
+          return jsonResponse(value.body, 200, c.get("requestId"), cacheHeaders(operation));
         }
         if (operation.conditional) {
           return yield* fromPromise(() => conditionalJsonResponse(c, value));
         }
-        return jsonResponse(
-          value,
-          200,
-          c.get("requestId"),
-          operation.noStore ? noStoreHeaders : undefined,
-        );
+        return jsonResponse(value, 200, c.get("requestId"), cacheHeaders(operation));
       }),
       resolveLayer?.(c.env),
+      cacheHeaders(operation),
     );
     if (hooks.settleInBackground) {
       scheduleBackgroundWork(
@@ -313,7 +310,7 @@ export function registerMutation<Params, Body, Success, Failure, R = never>(
             : result.replayed;
         const headers = {
           ...idempotencyHeaders(replayed),
-          ...(operation.noStore ? noStoreHeaders : {}),
+          ...(cacheHeaders(operation) ?? {}),
         };
         if (result instanceof NoContentResult || operation.status === 204) {
           return noContentResponse(c.get("requestId"), headers);
@@ -326,6 +323,7 @@ export function registerMutation<Params, Body, Success, Failure, R = never>(
         );
       }),
       resolveLayer?.(c.env),
+      cacheHeaders(operation),
     ),
   );
 }

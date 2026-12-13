@@ -1129,6 +1129,7 @@
   "Not requested": "Not requested",
   "Not sending": "Not sending",
   "Optional. Choosing an answer does nothing on its own; Share feedback sends only your selected answer to PostHog Cloud and does not turn on either report.": "Optional. Choosing an answer does nothing on its own; Share feedback sends only your selected answer to PostHog Cloud and does not turn on either report.",
+  "Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.": "Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.",
   "Other": "Other",
   "PostHog accepted your answer.": "PostHog accepted your answer.",
   "Prefer not to say": "Prefer not to say",
@@ -1321,5 +1322,16 @@
   "Ask the deployment administrator to configure a provider whose analytics support is available, then try again.": "Ask the deployment administrator to configure a provider whose analytics support is available, then try again.",
   "That Brand Profile has been deleted. Pick another active Brand Profile or create a new one.": "That Brand Profile has been deleted. Pick another active Brand Profile or create a new one.",
   "That Brand Profile is no longer available. Choose another active Brand Profile or create a new one.": "That Brand Profile is no longer available. Choose another active Brand Profile or create a new one.",
-  "This provider connection is not configured on this deployment. Ask the deployment administrator to configure it, then try again.": "This provider connection is not configured on this deployment. Ask the deployment administrator to configure it, then try again."
+  "This provider connection is not configured on this deployment. Ask the deployment administrator to configure it, then try again.": "This provider connection is not configured on this deployment. Ask the deployment administrator to configure it, then try again.",
+  "No analytics-capable Channel connected": "No analytics-capable Channel connected",
+  "{profile} · Performance for published posts in this workspace.": "{profile} · Performance for published posts in this workspace.",
+  "Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.": "Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.",
+  "No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.": "No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.",
+  "No analytics data yet.": "No analytics data yet.",
+  "Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.": "Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.",
+  "Analytics are not syncing.": "Analytics are not syncing.",
+  "No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": "No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.",
+  "This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": "This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.",
+  "Try a longer range, or open Channels to connect an analytics-capable Channel.": "Try a longer range, or open Channels to connect an analytics-capable Channel.",
+  "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing."
 }

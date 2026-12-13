@@ -10,10 +10,10 @@ import {
   formatAnalyticsTimestamp,
   formatAnalyticsWhole,
   isAnalyticsFormat,
+  inspectAnalyticsSearchParams,
   isAnalyticsStale,
   isCompactOnPhone,
   nextAnalyticsLimit,
-  parseAnalyticsSearchParams,
   resolveAnalyticsEmptyState,
 } from "./analytics-helpers";
 import type { AnalyticsSummary, PlatformMetrics } from "@/types";
@@ -37,9 +37,9 @@ describe("isAnalyticsFormat", () => {
   });
 });
 
-describe("parseAnalyticsSearchParams", () => {
+describe("inspectAnalyticsSearchParams filters", () => {
   const parse = (query: string) =>
-    parseAnalyticsSearchParams(new URLSearchParams(query), ["instagram", "threads"]);
+    inspectAnalyticsSearchParams(new URLSearchParams(query), ["instagram", "threads"]).filters;
 
   it("every supported value", () => {
     const query = `range=7d&metric=shares&platform=threads&account=${ACCOUNT}&format=video`;
@@ -65,6 +65,45 @@ describe("parseAnalyticsSearchParams", () => {
 
   it.each(["likes", "comments"])("the %s metric", (metric) => {
     expect(parse(`metric=${metric}`)).toEqual({ ...defaults, metric });
+  });
+});
+
+describe("inspectAnalyticsSearchParams", () => {
+  it("flags invalid values and exposes the normalized rendered filters", () => {
+    const inspection = inspectAnalyticsSearchParams(
+      new URLSearchParams("range=bogus&metric=banana&platform=myspace&format=gif&account=nope"),
+      ["instagram", "threads"],
+    );
+
+    expect(inspection.filters).toEqual(defaults);
+    expect(inspection.issues).toEqual([
+      { duplicate: false, invalid: true, parameter: "range" },
+      { duplicate: false, invalid: true, parameter: "metric" },
+      { duplicate: false, invalid: true, parameter: "platform" },
+      { duplicate: false, invalid: true, parameter: "account" },
+      { duplicate: false, invalid: true, parameter: "format" },
+    ]);
+    expect(inspection.normalizedSearch).toEqual("metric=views&range=30d");
+  });
+
+  it("uses the first duplicate value deterministically", () => {
+    const inspection = inspectAnalyticsSearchParams(
+      new URLSearchParams("range=7d&range=90d&metric=likes"),
+      ["instagram", "threads"],
+    );
+
+    expect(inspection.filters.range).toEqual("7d");
+    expect(inspection.issues).toEqual([{ duplicate: true, invalid: false, parameter: "range" }]);
+    expect(inspection.normalizedSearch).toEqual("metric=likes&range=7d");
+  });
+
+  it("does not flag valid filters", () => {
+    const inspection = inspectAnalyticsSearchParams(
+      new URLSearchParams(`range=90d&metric=views&platform=threads&account=${ACCOUNT}&format=text`),
+      ["instagram", "threads"],
+    );
+
+    expect(inspection.issues).toEqual([]);
   });
 });
 
@@ -221,10 +260,12 @@ describe("formatAnalyticsCompact", () => {
 });
 
 describe("formatAnalyticsTimestamp", () => {
-  it("an instant", () => {
-    expect(formatAnalyticsTimestamp("2026-10-20T12:00:00Z")).toEqual(
-      expect.stringMatching(/^Oct (19|20|21), 2026, \d{1,2}:\d{2}\s(AM|PM)$/),
-    );
+  it.each([
+    ["2026-10-20T12:00:00.000Z", /^Oct 20, 2026, 12:00\sPM UTC$/],
+    ["2026-10-20T01:30:00.000Z", /^Oct 20, 2026, 1:30\sAM UTC$/],
+    ["2026-10-20T23:30:00.000Z", /^Oct 20, 2026, 11:30\sPM UTC$/],
+  ] as const)("the UTC instant %s", (instant, expected) => {
+    expect(formatAnalyticsTimestamp(instant)).toEqual(expect.stringMatching(expected));
   });
 
   it("text that is not an instant", () => {

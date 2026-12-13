@@ -1,6 +1,7 @@
 import { useCallback, useMemo, type ComponentType } from "react";
 import { CalendarClock, ChartColumn, PenSquare, Settings, Share2 } from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
+import { Schema } from "effect";
 
 const leadingSlashPattern = /^\//;
 
@@ -77,6 +78,39 @@ export function usePathname(): string {
 
 function useCurrentSearchString(): string {
   return useLocation({ select: (location) => location.searchStr });
+}
+
+export type ParsedSearch = Record<string, Schema.MutableJson>;
+
+const isSearchValue = Schema.is(Schema.MutableJson);
+
+function searchParamValue(value: Schema.MutableJson): string {
+  return Array.isArray(value) || Schema.is(Schema.Record(Schema.String, Schema.MutableJson))(value)
+    ? JSON.stringify(value)
+    : String(value);
+}
+
+export function searchParamsFromParsedSearch(search: ParsedSearch): URLSearchParams {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(search)) {
+    if (Array.isArray(value)) {
+      for (const item of value) params.append(key, searchParamValue(item));
+    } else {
+      params.append(key, searchParamValue(value));
+    }
+  }
+  return params;
+}
+
+export function useRepeatedSearchParams(): URLSearchParams {
+  const search = useLocation({ select: (location) => location.search });
+  return useMemo(() => {
+    const entries = Object.entries(search).flatMap((entry): [string, Schema.MutableJson][] => {
+      const [key, value] = entry;
+      return isSearchValue(value) ? [[key, value]] : [];
+    });
+    return searchParamsFromParsedSearch(Object.fromEntries(entries));
+  }, [search]);
 }
 
 export function useSearchParams(): URLSearchParams {

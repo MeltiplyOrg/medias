@@ -5,7 +5,7 @@ import { createServer } from "node:http";
 import { afterAll, beforeAll, expect, it } from "vite-plus/test";
 import { z } from "zod";
 import { createApiApp } from "../src/app";
-import { systemPoolFor } from "../src/database";
+import { authenticatedPoolFor, systemPoolFor } from "../src/database";
 import type { ApiRuntimeEnv } from "../src/bindings";
 
 const workspaceId = "20000000-0000-4000-8000-000000000005";
@@ -33,6 +33,13 @@ const env: ApiRuntimeEnv = {
     connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
 };
+
+function authenticatedConnectionStringWithTimezone(timezone: string): string {
+  const url = new URL(process.env.MELTIPLY_DATABASE_TEST_URL!);
+  url.searchParams.set("options", `-c timezone=${timezone}`);
+  return url.toString();
+}
+
 const app = createApiApp();
 let token: string;
 
@@ -146,4 +153,39 @@ it("keeps exact as-of ranking, unsynced coverage, counter deltas and bounded his
     { post_id: firstPost, views: 777, synced_destination_count: 1 },
     { post_id: unsyncedPost, views: 0, synced_destination_count: 0 },
   ]);
+});
+
+it("pins heatmap day and hour extraction to UTC under a non-UTC database session", async () => {
+  const nonUtcEnv: ApiRuntimeEnv = {
+    ...env,
+    DB_AUTHENTICATED: {
+      connectionString: authenticatedConnectionStringWithTimezone("America/Los_Angeles"),
+    } as Hyperdrive,
+  };
+  const params = new URLSearchParams({
+    start: "2026-07-01T00:00:00.000Z",
+    end: "2026-10-30T23:59:59.999Z",
+    brand_profile_id: profileId,
+  });
+  const response = await app.request(
+    `/api/v1/analytics/dashboard?${params}`,
+    {
+      headers: { Authorization: `Bearer ${token}`, "X-Workspace-ID": workspaceId },
+    },
+    nonUtcEnv,
+  );
+
+  expect(response.status).toBe(200);
+  const dashboard = z
+    .object({
+      best_times: z.array(
+        z.object({ day_of_week: z.number(), hour: z.number(), posts: z.number() }),
+      ),
+    })
+    .parse(await response.json());
+  expect(dashboard.best_times.find((row) => row.posts > 0)).toMatchObject({
+    day_of_week: 3,
+    hour: 0,
+  });
+  await authenticatedPoolFor(databaseOf(nonUtcEnv)).end();
 });

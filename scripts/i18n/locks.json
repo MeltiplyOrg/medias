@@ -17164,6 +17164,342 @@
     "zh::pilot::channels.bulkDisconnect.remaining": {
       "sourceHash": "08119b823d783d66",
       "translationHash": "860090864503cba8"
+    },
+    "de::ui::No analytics-capable Channel connected": {
+      "sourceHash": "a2c3bb900e709adc",
+      "translationHash": "3bddd0d0302a0220"
+    },
+    "es::ui::No analytics-capable Channel connected": {
+      "sourceHash": "a2c3bb900e709adc",
+      "translationHash": "b702472a4804d2d9"
+    },
+    "fr::ui::No analytics-capable Channel connected": {
+      "sourceHash": "a2c3bb900e709adc",
+      "translationHash": "280ca5c9b7b42fe9"
+    },
+    "it::ui::No analytics-capable Channel connected": {
+      "sourceHash": "a2c3bb900e709adc",
+      "translationHash": "7477b152641164a1"
+    },
+    "pt-BR::ui::No analytics-capable Channel connected": {
+      "sourceHash": "a2c3bb900e709adc",
+      "translationHash": "b31908e91ec33fcf"
+    },
+    "vi::ui::No analytics-capable Channel connected": {
+      "sourceHash": "a2c3bb900e709adc",
+      "translationHash": "2f06187722328416"
+    },
+    "zh::ui::No analytics-capable Channel connected": {
+      "sourceHash": "a2c3bb900e709adc",
+      "translationHash": "b496c5ff2fcd8b85"
+    },
+    "de::ui::{profile} · Performance for published posts in this workspace.": {
+      "sourceHash": "87c0288135d67e4f",
+      "translationHash": "e5634bb949fa5370"
+    },
+    "es::ui::{profile} · Performance for published posts in this workspace.": {
+      "sourceHash": "87c0288135d67e4f",
+      "translationHash": "816f1588777647d7"
+    },
+    "fr::ui::{profile} · Performance for published posts in this workspace.": {
+      "sourceHash": "87c0288135d67e4f",
+      "translationHash": "73e3a35ea6fadb55"
+    },
+    "it::ui::{profile} · Performance for published posts in this workspace.": {
+      "sourceHash": "87c0288135d67e4f",
+      "translationHash": "b50a83af6decef22"
+    },
+    "pt-BR::ui::{profile} · Performance for published posts in this workspace.": {
+      "sourceHash": "87c0288135d67e4f",
+      "translationHash": "2e0bb13641dcbd4f"
+    },
+    "vi::ui::{profile} · Performance for published posts in this workspace.": {
+      "sourceHash": "87c0288135d67e4f",
+      "translationHash": "100ec423299d7e4f"
+    },
+    "zh::ui::{profile} · Performance for published posts in this workspace.": {
+      "sourceHash": "87c0288135d67e4f",
+      "translationHash": "e9553ec451db7213"
+    },
+    "de::ui::Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.": {
+      "sourceHash": "be57850cd5a154bb",
+      "translationHash": "386dcd6756b75971"
+    },
+    "es::ui::Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.": {
+      "sourceHash": "be57850cd5a154bb",
+      "translationHash": "46e63222ded81774"
+    },
+    "fr::ui::Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.": {
+      "sourceHash": "be57850cd5a154bb",
+      "translationHash": "63c259e5ae610d4b"
+    },
+    "it::ui::Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.": {
+      "sourceHash": "be57850cd5a154bb",
+      "translationHash": "2edcc645d924fb8a"
+    },
+    "pt-BR::ui::Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.": {
+      "sourceHash": "be57850cd5a154bb",
+      "translationHash": "3023017aea66fa80"
+    },
+    "vi::ui::Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.": {
+      "sourceHash": "be57850cd5a154bb",
+      "translationHash": "87f1e62e52a0e95f"
+    },
+    "zh::ui::Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.": {
+      "sourceHash": "be57850cd5a154bb",
+      "translationHash": "41d541062c2a9a35"
+    },
+    "de::ui::No analytics data yet.": {
+      "sourceHash": "608c503bca0a3222",
+      "translationHash": "2049f3a55cc0342e"
+    },
+    "es::ui::No analytics data yet.": {
+      "sourceHash": "608c503bca0a3222",
+      "translationHash": "fad15749c0a216d8"
+    },
+    "fr::ui::No analytics data yet.": {
+      "sourceHash": "608c503bca0a3222",
+      "translationHash": "2b249a1450fafc1a"
+    },
+    "it::ui::No analytics data yet.": {
+      "sourceHash": "608c503bca0a3222",
+      "translationHash": "e89cce9c66c3f28e"
+    },
+    "pt-BR::ui::No analytics data yet.": {
+      "sourceHash": "608c503bca0a3222",
+      "translationHash": "5c9fd409b486bbf1"
+    },
+    "vi::ui::No analytics data yet.": {
+      "sourceHash": "608c503bca0a3222",
+      "translationHash": "74a3f408c452d14c"
+    },
+    "zh::ui::No analytics data yet.": {
+      "sourceHash": "608c503bca0a3222",
+      "translationHash": "a751491a0c91e7fa"
+    },
+    "de::ui::Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.": {
+      "sourceHash": "08e50017110fad43",
+      "translationHash": "ceecfe4d48e0881b"
+    },
+    "es::ui::Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.": {
+      "sourceHash": "08e50017110fad43",
+      "translationHash": "2dd0f57310ba72fc"
+    },
+    "fr::ui::Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.": {
+      "sourceHash": "08e50017110fad43",
+      "translationHash": "057594781fc54468"
+    },
+    "it::ui::Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.": {
+      "sourceHash": "08e50017110fad43",
+      "translationHash": "8f0c91103c71980c"
+    },
+    "pt-BR::ui::Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.": {
+      "sourceHash": "08e50017110fad43",
+      "translationHash": "599c33ab67c91e62"
+    },
+    "vi::ui::Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.": {
+      "sourceHash": "08e50017110fad43",
+      "translationHash": "9895222ab2a29735"
+    },
+    "zh::ui::Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.": {
+      "sourceHash": "08e50017110fad43",
+      "translationHash": "fdf5f281dc7e7d6e"
+    },
+    "de::ui::Analytics are not syncing.": {
+      "sourceHash": "184290b8ea9826e7",
+      "translationHash": "01c2c90a783dea3f"
+    },
+    "es::ui::Analytics are not syncing.": {
+      "sourceHash": "184290b8ea9826e7",
+      "translationHash": "2088a5ad6a9153b8"
+    },
+    "fr::ui::Analytics are not syncing.": {
+      "sourceHash": "184290b8ea9826e7",
+      "translationHash": "841eeb9cea69b7a4"
+    },
+    "it::ui::Analytics are not syncing.": {
+      "sourceHash": "184290b8ea9826e7",
+      "translationHash": "83bfcdb46ef56498"
+    },
+    "pt-BR::ui::Analytics are not syncing.": {
+      "sourceHash": "184290b8ea9826e7",
+      "translationHash": "9930f6cbd5efae50"
+    },
+    "vi::ui::Analytics are not syncing.": {
+      "sourceHash": "184290b8ea9826e7",
+      "translationHash": "29eff85710cf4d4a"
+    },
+    "zh::ui::Analytics are not syncing.": {
+      "sourceHash": "184290b8ea9826e7",
+      "translationHash": "fc6a55c7337dd465"
+    },
+    "de::ui::No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": {
+      "sourceHash": "4396d1de9fecf042",
+      "translationHash": "b39a7e83eb7bc0d1"
+    },
+    "es::ui::No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": {
+      "sourceHash": "4396d1de9fecf042",
+      "translationHash": "08000980f57467cd"
+    },
+    "fr::ui::No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": {
+      "sourceHash": "4396d1de9fecf042",
+      "translationHash": "92a4662853e8103e"
+    },
+    "it::ui::No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": {
+      "sourceHash": "4396d1de9fecf042",
+      "translationHash": "14e2392a543aff8e"
+    },
+    "pt-BR::ui::No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": {
+      "sourceHash": "4396d1de9fecf042",
+      "translationHash": "3102f9e981d7a1d7"
+    },
+    "vi::ui::No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": {
+      "sourceHash": "4396d1de9fecf042",
+      "translationHash": "df93cc521d96c68e"
+    },
+    "zh::ui::No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": {
+      "sourceHash": "4396d1de9fecf042",
+      "translationHash": "4082b2b7ca10a906"
+    },
+    "de::ui::No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.": {
+      "sourceHash": "9e6f5ca92cadbf37",
+      "translationHash": "ded37247c9a35189"
+    },
+    "es::ui::No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.": {
+      "sourceHash": "9e6f5ca92cadbf37",
+      "translationHash": "f9afc6581d2236e8"
+    },
+    "fr::ui::No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.": {
+      "sourceHash": "9e6f5ca92cadbf37",
+      "translationHash": "0c8b50a0e29e9b2e"
+    },
+    "it::ui::No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.": {
+      "sourceHash": "9e6f5ca92cadbf37",
+      "translationHash": "82201091c3d8e22b"
+    },
+    "pt-BR::ui::No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.": {
+      "sourceHash": "9e6f5ca92cadbf37",
+      "translationHash": "6e92179bb4b2e4fd"
+    },
+    "vi::ui::No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.": {
+      "sourceHash": "9e6f5ca92cadbf37",
+      "translationHash": "9f6d6d721d5b7cac"
+    },
+    "zh::ui::No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.": {
+      "sourceHash": "9e6f5ca92cadbf37",
+      "translationHash": "32e80ad0cde92eaf"
+    },
+    "de::ui::This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": {
+      "sourceHash": "57118e3a938501db",
+      "translationHash": "b17bd032375274dc"
+    },
+    "es::ui::This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": {
+      "sourceHash": "57118e3a938501db",
+      "translationHash": "7146118ff5c62833"
+    },
+    "fr::ui::This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": {
+      "sourceHash": "57118e3a938501db",
+      "translationHash": "403f061f83b1bd79"
+    },
+    "it::ui::This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": {
+      "sourceHash": "57118e3a938501db",
+      "translationHash": "a7cda8339c380103"
+    },
+    "pt-BR::ui::This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": {
+      "sourceHash": "57118e3a938501db",
+      "translationHash": "61decc00a1997e8e"
+    },
+    "vi::ui::This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": {
+      "sourceHash": "57118e3a938501db",
+      "translationHash": "c89a07e16898622d"
+    },
+    "zh::ui::This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": {
+      "sourceHash": "57118e3a938501db",
+      "translationHash": "b5379d723b7cf5cc"
+    },
+    "de::ui::Try a longer range, or open Channels to connect an analytics-capable Channel.": {
+      "sourceHash": "0555127f24aca514",
+      "translationHash": "91a331874689968d"
+    },
+    "de::ui::Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": {
+      "sourceHash": "bda70869b16fa15d",
+      "translationHash": "138290bc8a2870fd"
+    },
+    "es::ui::Try a longer range, or open Channels to connect an analytics-capable Channel.": {
+      "sourceHash": "0555127f24aca514",
+      "translationHash": "c533a2968cadb1e7"
+    },
+    "es::ui::Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": {
+      "sourceHash": "bda70869b16fa15d",
+      "translationHash": "299d2c6e1ac077f7"
+    },
+    "fr::ui::Try a longer range, or open Channels to connect an analytics-capable Channel.": {
+      "sourceHash": "0555127f24aca514",
+      "translationHash": "f945d327f4f3e735"
+    },
+    "fr::ui::Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": {
+      "sourceHash": "bda70869b16fa15d",
+      "translationHash": "e1da686c5b7019b3"
+    },
+    "it::ui::Try a longer range, or open Channels to connect an analytics-capable Channel.": {
+      "sourceHash": "0555127f24aca514",
+      "translationHash": "dbc8d5ecefc2704d"
+    },
+    "it::ui::Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": {
+      "sourceHash": "bda70869b16fa15d",
+      "translationHash": "9ed66efadc1b8f6c"
+    },
+    "pt-BR::ui::Try a longer range, or open Channels to connect an analytics-capable Channel.": {
+      "sourceHash": "0555127f24aca514",
+      "translationHash": "3cd5d6c26c373572"
+    },
+    "pt-BR::ui::Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": {
+      "sourceHash": "bda70869b16fa15d",
+      "translationHash": "c10cb05f6d4b2f5b"
+    },
+    "vi::ui::Try a longer range, or open Channels to connect an analytics-capable Channel.": {
+      "sourceHash": "0555127f24aca514",
+      "translationHash": "708c14729405f92a"
+    },
+    "vi::ui::Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": {
+      "sourceHash": "bda70869b16fa15d",
+      "translationHash": "610471f43d84dbf8"
+    },
+    "zh::ui::Try a longer range, or open Channels to connect an analytics-capable Channel.": {
+      "sourceHash": "0555127f24aca514",
+      "translationHash": "b3673cf9a230bda0"
+    },
+    "zh::ui::Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": {
+      "sourceHash": "bda70869b16fa15d",
+      "translationHash": "03dba25dd9666365"
+    },
+    "de::ui::Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.": {
+      "sourceHash": "0cce5620f0e7f4b3",
+      "translationHash": "e9a215e119075c4c"
+    },
+    "es::ui::Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.": {
+      "sourceHash": "0cce5620f0e7f4b3",
+      "translationHash": "5dd0559b56dedfb1"
+    },
+    "fr::ui::Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.": {
+      "sourceHash": "0cce5620f0e7f4b3",
+      "translationHash": "b8721034ccb5f411"
+    },
+    "it::ui::Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.": {
+      "sourceHash": "0cce5620f0e7f4b3",
+      "translationHash": "83d09ee4edbdf588"
+    },
+    "pt-BR::ui::Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.": {
+      "sourceHash": "0cce5620f0e7f4b3",
+      "translationHash": "f97bd60952f8d3ed"
+    },
+    "vi::ui::Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.": {
+      "sourceHash": "0cce5620f0e7f4b3",
+      "translationHash": "014bcb18ce737a40"
+    },
+    "zh::ui::Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.": {
+      "sourceHash": "0cce5620f0e7f4b3",
+      "translationHash": "ec061553392984b5"
     }
   }
 }

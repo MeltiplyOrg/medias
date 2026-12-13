@@ -64,6 +64,7 @@ const badRange = (message: string) => envelope("invalid_range", message);
 const badRequest = (message: string) => envelope("invalid_request", message);
 
 const cohortPaths = ["/api/v1/analytics", "/api/v1/analytics/posts", "/api/v1/analytics/dashboard"];
+const privateNoStore = "private, no-store";
 
 function cohortService(overrides: Partial<CoreApiService> = {}) {
   return {
@@ -97,6 +98,7 @@ describe("Analytics HTTP contract", () => {
         badRequest("end must be an RFC3339 timestamp."),
       ]);
       expect(blank.text).toBe(badRequest("start must be an RFC3339 timestamp."));
+      expect(noStart.headers.get("Cache-Control")).toBe(privateNoStore);
     });
 
     it.each([
@@ -207,6 +209,9 @@ describe("Analytics HTTP contract", () => {
         path: `/api/v1/analytics?${window}&${filters}`,
       });
       expect(response.status).toBe(200);
+      expect(response.headers.get("Cache-Control")).toBe(privateNoStore);
+      expect(response.headers.get("ETag")).toBeNull();
+      expect(response.headers.get("Last-Modified")).toBeNull();
       expect(JSON.parse(response.text)).toEqual(summary);
       expect(summaryAnalytics.calls[0]?.[2]).toEqual(forwarded);
     });
@@ -218,6 +223,7 @@ describe("Analytics HTTP contract", () => {
         path: `/api/v1/analytics/dashboard?${window}&${filters}`,
       });
       expect(response.status).toBe(200);
+      expect(response.headers.get("Cache-Control")).toBe(privateNoStore);
       expect(JSON.parse(response.text)).toEqual(dashboard);
       expect(dashboardAnalytics.calls[0]?.[2]).toEqual(forwarded);
     });
@@ -230,6 +236,7 @@ describe("Analytics HTTP contract", () => {
         path: `/api/v1/analytics?${window}`,
       });
       expect([response.status, response.text]).toEqual([404, envelope("not_found", "Not found.")]);
+      expect(response.headers.get("Cache-Control")).toBe(privateNoStore);
     });
   });
 
@@ -241,6 +248,7 @@ describe("Analytics HTTP contract", () => {
         path: `/api/v1/analytics/posts?${window}`,
       });
       expect(response.status).toBe(200);
+      expect(response.headers.get("Cache-Control")).toBe(privateNoStore);
       expect(analyticsPosts.calls[0]?.[2]).toEqual({
         end,
         limit: 10,
@@ -313,6 +321,7 @@ describe("Analytics HTTP contract", () => {
       const distributionAnalytics = recording("distributionAnalytics", () => Effect.succeed([]));
       const response = await send({ dependencies: snapshotService(distributionAnalytics), path });
       expect([response.status, JSON.parse(response.text)]).toEqual([200, snapshots]);
+      expect(response.headers.get("Cache-Control")).toBe(privateNoStore);
       expect(distributionAnalytics.calls[0]?.slice(2)).toEqual([
         distributionId,
         { end: undefined, limit: 100, start: undefined },
@@ -383,6 +392,7 @@ describe("Analytics HTTP contract", () => {
         404,
         envelope("not_found", "The distribution was not found."),
       ]);
+      expect(response.headers.get("Cache-Control")).toBe(privateNoStore);
     });
   });
 });

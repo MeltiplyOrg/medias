@@ -1,3 +1,4 @@
+import { isPlatform } from "@meltiply/domain";
 import type { Language } from "@/lib/i18n";
 import { isAnalyticsRangePreset } from "@/lib/analytics-range";
 import type {
@@ -33,7 +34,7 @@ const ANALYTICS_STALE_AFTER_MS = 26 * 60 * 60 * 1_000;
 
 export type AnalyticsMetricState = "measured" | "partial" | "unsupported" | "awaiting-sync";
 
-export interface AnalyticsSearchParams {
+interface AnalyticsSearchParams {
   accountId: string | undefined;
   format: AnalyticsFormat | undefined;
   metric: AnalyticsMetric;
@@ -41,24 +42,95 @@ export interface AnalyticsSearchParams {
   range: AnalyticsRangePreset;
 }
 
-export function parseAnalyticsSearchParams(
+type AnalyticsFilterParameter = "account" | "format" | "metric" | "platform" | "range";
+
+interface AnalyticsSearchParamIssue {
+  readonly duplicate: boolean;
+  readonly invalid: boolean;
+  readonly parameter: AnalyticsFilterParameter;
+}
+
+export interface AnalyticsSearchParamsInspection {
+  readonly filters: AnalyticsSearchParams;
+  readonly issues: readonly AnalyticsSearchParamIssue[];
+  readonly normalizedSearch: string;
+}
+
+function analyticsMetric(value: string | null): AnalyticsMetric | undefined {
+  return value === "views" || value === "likes" || value === "comments" || value === "shares"
+    ? value
+    : undefined;
+}
+
+interface AnalyticsParameterInspection<T extends string> {
+  readonly duplicate: boolean;
+  readonly invalid: boolean;
+  readonly value: T | undefined;
+}
+
+function inspectParameter<T extends string>(
   searchParams: URLSearchParams,
-  availablePlatforms: readonly Platform[],
-): AnalyticsSearchParams {
-  const rangeValue = searchParams.get("range");
-  const metricValue = searchParams.get("metric");
-  const platformValue = searchParams.get("platform");
-  const accountValue = searchParams.get("account");
-  const formatValue = searchParams.get("format");
+  parameter: AnalyticsFilterParameter,
+  parse: (value: string) => T | undefined,
+): AnalyticsParameterInspection<T> {
+  const values = searchParams.getAll(parameter);
+  const first = values[0];
+  const parsed = first === undefined || first === "" ? undefined : parse(first);
   return {
-    accountId: accountValue && UUID_PATTERN.test(accountValue) ? accountValue : undefined,
-    format: ANALYTICS_FORMATS.find((format) => format === formatValue),
-    metric:
-      metricValue === "likes" || metricValue === "comments" || metricValue === "shares"
-        ? metricValue
-        : DEFAULT_ANALYTICS_METRIC,
-    platform: availablePlatforms.find((platform) => platform === platformValue),
-    range: isAnalyticsRangePreset(rangeValue) ? rangeValue : DEFAULT_ANALYTICS_RANGE,
+    duplicate: values.length > 1,
+    invalid: first !== undefined && parsed === undefined,
+    value: parsed,
+  };
+}
+
+export function inspectAnalyticsSearchParams(
+  searchParams: URLSearchParams,
+  availablePlatforms?: readonly Platform[],
+): AnalyticsSearchParamsInspection {
+  const range = inspectParameter(searchParams, "range", (value) =>
+    isAnalyticsRangePreset(value) ? value : undefined,
+  );
+  const metric = inspectParameter(searchParams, "metric", analyticsMetric);
+  const platform = inspectParameter(searchParams, "platform", (value) =>
+    isPlatform(value) && (availablePlatforms === undefined || availablePlatforms.includes(value))
+      ? value
+      : undefined,
+  );
+  const account = inspectParameter(searchParams, "account", (value) =>
+    UUID_PATTERN.test(value) ? value : undefined,
+  );
+  const format = inspectParameter(searchParams, "format", (value) =>
+    isAnalyticsFormat(value) ? value : undefined,
+  );
+  const inspected = [
+    ["range", range],
+    ["metric", metric],
+    ["platform", platform],
+    ["account", account],
+    ["format", format],
+  ] as const;
+  const issues = inspected.flatMap(([parameter, state]) =>
+    state.invalid || state.duplicate
+      ? [
+          {
+            duplicate: state.duplicate,
+            invalid: state.invalid,
+            parameter,
+          },
+        ]
+      : [],
+  );
+  const filters = {
+    accountId: account.value,
+    format: format.value,
+    metric: metric.value ?? DEFAULT_ANALYTICS_METRIC,
+    platform: platform.value,
+    range: range.value ?? DEFAULT_ANALYTICS_RANGE,
+  };
+  return {
+    filters,
+    issues,
+    normalizedSearch: formatAnalyticsSearchParams(filters),
   };
 }
 
@@ -107,6 +179,73 @@ export function resolveAnalyticsEmptyState(summary: AnalyticsSummary): Analytics
   }
   if (rows.length > 0 && rows.every((row) => row.last_synced_at === null)) return "awaiting-sync";
   return null;
+}
+
+export function analyticsEmptyStateCopy(
+  emptyState: AnalyticsEmptyState,
+  state: {
+    readonly capableConnectedCount: number;
+    readonly historicalPosts: boolean | undefined;
+  },
+  t: (message: string) => string,
+) {
+  const disconnected = state.capableConnectedCount === 0;
+  if (emptyState === "no-posts") {
+    if (!disconnected) {
+      return {
+        description: t("Choose another range or publish a Post to build this cohort."),
+        showChannelsLink: false,
+        title: t("No published posts in this range."),
+      };
+    }
+    if (state.historicalPosts === true) {
+      return {
+        description: t(
+          "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.",
+        ),
+        showChannelsLink: true,
+        title: t("No published posts in this range."),
+      };
+    }
+    if (state.historicalPosts === false) {
+      return {
+        description: t(
+          "Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.",
+        ),
+        showChannelsLink: true,
+        title: t("No analytics data yet."),
+      };
+    }
+    return {
+      description: t(
+        "Try a longer range, or open Channels to connect an analytics-capable Channel.",
+      ),
+      showChannelsLink: true,
+      title: t("No published posts in this range."),
+    };
+  }
+  if (emptyState === "all-unsupported") {
+    return {
+      description: t(
+        "The published destinations in this range do not report analytics yet. Publish from a platform whose Provider reports analytics, or choose another range.",
+      ),
+      showChannelsLink: disconnected,
+      title: t("No analytics-capable published destinations in this range."),
+    };
+  }
+  return {
+    description: disconnected
+      ? t(
+          "No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.",
+        )
+      : t(
+          "Stored metrics will appear after the next scheduled sync. If they remain empty, reconnect the channel to grant its analytics scope.",
+        ),
+    showChannelsLink: disconnected,
+    title: disconnected
+      ? t("Analytics are not syncing.")
+      : t("Metrics appear after the first provider sync."),
+  };
 }
 
 export function isAnalyticsStale(lastSyncedAt: string | null, now = Date.now()): boolean {
@@ -179,6 +318,8 @@ const TIMESTAMP_OPTIONS: Intl.DateTimeFormatOptions = {
   hour: "2-digit",
   minute: "2-digit",
   month: "short",
+  timeZone: "UTC",
+  timeZoneName: "short",
   year: "numeric",
 };
 

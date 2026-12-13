@@ -44,5 +44,6 @@
   "043_operator_impersonation.sql": "14088bba32584c5c020e40d4ae99e72da78faf4cfe42ca79b4eba429f8c28d52",
   "044_workspace_account_deletion.sql": "c859dc2a64b1bdf6e9bb880508bd27d596a8046a8f4f041ca30c45eec7375b06",
   "045_api_query_indexes.sql": "f4a09cabfe8f2284971286ea915ad471ee1f5795614b43e316742c1d40842262",
-  "046_performance_scan_indexes.sql": "891206db1aa36721a3abcbb2c8eca9cac9869716d1729c9a72b03e9154d21426"
+  "046_performance_scan_indexes.sql": "891206db1aa36721a3abcbb2c8eca9cac9869716d1729c9a72b03e9154d21426",
+  "047_reporting_identity_availability.sql": "a59af7337511607597cbb0dfef685945ec2b3fbc1971f23cc9c4203849e37f3c"
 }

@@ -22,6 +22,7 @@ import {
   isDiscoverySource,
   discoverySourceLabel,
   ReportingDisclosure,
+  reportingCategoryDescriptions,
 } from "@/components/settings/reporting-disclosure";
 import type { DiscoverySource, OnboardingProgress, ReportingFeedback } from "@/types";
 
@@ -113,6 +114,7 @@ function ImprovementScreen({
     choiceOverride?.diagnostics ?? stored?.categories.diagnostics.requested ?? false;
   const setUsage = (value: boolean) => setChoiceOverride({ diagnostics, usage: value });
   const setDiagnostics = (value: boolean) => setChoiceOverride({ diagnostics: value, usage });
+  const categoryDescriptions = reportingCategoryDescriptions(t);
   const answered = feedbackQuery.data;
   const feedback =
     answered && (answered.submitted_at !== null || answered.discovery_source !== null)
@@ -164,7 +166,7 @@ function ImprovementScreen({
           [
             {
               checked: usage,
-              description: t("Daily totals of connected Channels and successful publishing."),
+              description: categoryDescriptions.usage,
               id: "wizard-usage",
               label: t("Usage statistics"),
               onChange: setUsage,
@@ -172,9 +174,7 @@ function ImprovementScreen({
             },
             {
               checked: diagnostics,
-              description: t(
-                "Unexpected application failures with the operation category and sanitized release locations, plus expected Provider conditions such as expired authorization and rate limits reported separately with their class. No message text, content, name, or identifier is included.",
-              ),
+              description: categoryDescriptions.diagnostics,
               id: "wizard-diagnostics",
               label: t("Diagnostic reports"),
               onChange: setDiagnostics,
@@ -224,9 +224,13 @@ function ImprovementScreen({
             {t("How did you hear about Meltiply?")}
           </h2>
           <p className="text-xs leading-relaxed text-ink-2">
-            {t(
-              "Optional. Choosing an answer does nothing on its own; Share feedback sends only your selected answer to PostHog Cloud and does not turn on either report.",
-            )}
+            {stored?.destination_configured
+              ? t(
+                  "Optional. Choosing an answer does nothing on its own; Share feedback sends only your selected answer to PostHog Cloud and does not turn on either report.",
+                )
+              : t(
+                  "Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.",
+                )}
           </p>
         </div>
         {feedback ? (

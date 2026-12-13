@@ -1129,6 +1129,7 @@
   "Not requested": "Chưa yêu cầu",
   "Not sending": "Không gửi",
   "Optional. Choosing an answer does nothing on its own; Share feedback sends only your selected answer to PostHog Cloud and does not turn on either report.": "Không bắt buộc. Chọn một câu trả lời không tự gửi gì; Chia sẻ phản hồi chỉ gửi câu trả lời bạn chọn đến PostHog Cloud và không bật báo cáo nào.",
+  "Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.": "Không bắt buộc. Chọn một câu trả lời không tự gửi gì; vì chưa cấu hình đích báo cáo, Chia sẻ phản hồi chỉ lưu câu trả lời bạn chọn trên bản cài đặt này và không bật báo cáo nào.",
   "Other": "Khác",
   "PostHog accepted your answer.": "PostHog đã nhận câu trả lời của bạn.",
   "Prefer not to say": "Không muốn nêu",
@@ -1321,5 +1322,16 @@
   "Ask the deployment administrator to configure a provider whose analytics support is available, then try again.": "Hãy nhờ quản trị viên triển khai cấu hình một nhà cung cấp có thể cung cấp phân tích, rồi thử lại.",
   "That Brand Profile has been deleted. Pick another active Brand Profile or create a new one.": "Hồ sơ thương hiệu đó đã bị xóa. Hãy chọn một hồ sơ thương hiệu đang hoạt động khác hoặc tạo hồ sơ mới.",
   "That Brand Profile is no longer available. Choose another active Brand Profile or create a new one.": "Hồ sơ thương hiệu đó không còn khả dụng. Hãy chọn một hồ sơ thương hiệu đang hoạt động khác hoặc tạo hồ sơ mới.",
-  "This provider connection is not configured on this deployment. Ask the deployment administrator to configure it, then try again.": "Kết nối nhà cung cấp này chưa được cấu hình trong bản triển khai này. Hãy nhờ quản trị viên triển khai cấu hình nó, rồi thử lại."
+  "This provider connection is not configured on this deployment. Ask the deployment administrator to configure it, then try again.": "Kết nối nhà cung cấp này chưa được cấu hình trong bản triển khai này. Hãy nhờ quản trị viên triển khai cấu hình nó, rồi thử lại.",
+  "No analytics-capable Channel connected": "Chưa kết nối kênh hỗ trợ phân tích",
+  "{profile} · Performance for published posts in this workspace.": "{profile} · Hiệu suất của các bài viết đã xuất bản trong không gian làm việc này.",
+  "Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.": "Một số bộ lọc trong liên kết phân tích này không hợp lệ hoặc bị trùng lặp. Chúng đã được chuẩn hóa theo các giá trị hiện hiển thị trong URL.",
+  "No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.": "Hiện chưa có kênh hỗ trợ phân tích nào được kết nối. Các chỉ số đã lưu vẫn hiển thị nhưng không còn được đồng bộ.",
+  "No analytics data yet.": "Chưa có dữ liệu phân tích.",
+  "Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.": "Kết nối một kênh hỗ trợ phân tích để bắt đầu thu thập chỉ số. Các chỉ số lịch sử sẽ vẫn hiển thị tại đây nếu kênh bị ngắt kết nối sau này.",
+  "Analytics are not syncing.": "Phân tích không đang được đồng bộ.",
+  "No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": "Hiện chưa có kênh hỗ trợ phân tích nào được kết nối. Kết nối lại một kênh để đồng bộ các bài viết đã xuất bản trong khoảng này.",
+  "This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": "Mã định danh ngẫu nhiên này chỉ được tạo khi báo cáo có thể gửi, chỉ chủ sở hữu bản cài đặt mới nhìn thấy và được giữ lại nếu báo cáo bị tắt sau đó để bản cài đặt không tích lũy các mã định danh thay thế. Không có báo cáo mới nào được gửi khi báo cáo đang tắt.",
+  "Try a longer range, or open Channels to connect an analytics-capable Channel.": "Hãy thử khoảng dài hơn hoặc mở Kênh để kết nối một kênh hỗ trợ phân tích.",
+  "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": "Hãy thử khoảng dài hơn hoặc mở Kênh để kết nối lại một kênh hỗ trợ phân tích và tiếp tục đồng bộ."
 }

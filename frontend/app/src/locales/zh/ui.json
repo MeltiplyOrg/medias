@@ -1129,6 +1129,7 @@
   "Not requested": "未请求",
   "Not sending": "未发送",
   "Optional. Choosing an answer does nothing on its own; Share feedback sends only your selected answer to PostHog Cloud and does not turn on either report.": "可选。仅选择答案不会产生任何操作；“分享反馈”只会把你选择的答案发送到 PostHog Cloud，不会开启任何一类报告。",
+  "Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.": "可选。仅选择答案不会产生任何操作；由于未配置报告目标，“分享反馈”只会在本安装中保存你选择的答案，不会开启任何一类报告。",
   "Other": "其他",
   "PostHog accepted your answer.": "PostHog 已接受你的答案。",
   "Prefer not to say": "不愿透露",
@@ -1321,5 +1322,16 @@
   "Ask the deployment administrator to configure a provider whose analytics support is available, then try again.": "请联系部署管理员配置支持分析的提供商，然后重试。",
   "That Brand Profile has been deleted. Pick another active Brand Profile or create a new one.": "该品牌资料已被删除。请选择另一个启用的品牌资料，或创建新的品牌资料。",
   "That Brand Profile is no longer available. Choose another active Brand Profile or create a new one.": "该品牌资料不再可用。请选择另一个启用的品牌资料，或创建新的品牌资料。",
-  "This provider connection is not configured on this deployment. Ask the deployment administrator to configure it, then try again.": "此部署未配置此提供商连接。请联系部署管理员进行配置，然后重试。"
+  "This provider connection is not configured on this deployment. Ask the deployment administrator to configure it, then try again.": "此部署未配置此提供商连接。请联系部署管理员进行配置，然后重试。",
+  "No analytics-capable Channel connected": "未连接支持分析的频道",
+  "{profile} · Performance for published posts in this workspace.": "{profile} · 此工作区中已发布帖子的表现。",
+  "Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.": "此分析链接中的某些筛选条件无效或重复。它们已被规范为 URL 中现在显示的值。",
+  "No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.": "当前未连接支持分析的频道。已存储的指标仍然可见，但不再同步。",
+  "No analytics data yet.": "暂无分析数据。",
+  "Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.": "连接支持分析的频道以开始收集指标。如果稍后断开频道，历史指标仍会显示在这里。",
+  "Analytics are not syncing.": "分析未在同步。",
+  "No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": "当前未连接支持分析的频道。重新连接一个频道以同步此时间范围内已发布的帖子。",
+  "This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": "只有当报告可以发送时才会创建此随机标识符；只有安装所有者可以看到它；如果之后关闭报告，系统会保留它，以免安装累积替代标识符。报告关闭期间不会发送新报告。",
+  "Try a longer range, or open Channels to connect an analytics-capable Channel.": "尝试更长的时间范围，或打开频道以连接支持分析的频道。",
+  "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": "尝试更长的时间范围，或打开频道重新连接支持分析的频道并恢复同步。"
 }

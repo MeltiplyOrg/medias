@@ -1129,6 +1129,7 @@
   "Not requested": "Não solicitado",
   "Not sending": "Sem envio",
   "Optional. Choosing an answer does nothing on its own; Share feedback sends only your selected answer to PostHog Cloud and does not turn on either report.": "Opcional. Escolher uma resposta não faz nada por si só; Compartilhar feedback envia apenas a resposta selecionada ao PostHog Cloud e não ativa nenhum dos dois relatórios.",
+  "Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.": "Opcional. Escolher uma resposta não faz nada por si só; como nenhum destino de relatórios está configurado, Compartilhar feedback salva apenas a resposta selecionada nesta instalação e não ativa nenhum dos dois relatórios.",
   "Other": "Outro",
   "PostHog accepted your answer.": "O PostHog aceitou sua resposta.",
   "Prefer not to say": "Prefiro não responder",
@@ -1321,5 +1322,16 @@
   "Ask the deployment administrator to configure a provider whose analytics support is available, then try again.": "Peça ao administrador da implantação para configurar um provedor com suporte a análises disponível e tente novamente.",
   "That Brand Profile has been deleted. Pick another active Brand Profile or create a new one.": "Esse perfil de marca foi excluído. Escolha outro perfil de marca ativo ou crie um novo.",
   "That Brand Profile is no longer available. Choose another active Brand Profile or create a new one.": "Esse perfil de marca não está mais disponível. Escolha outro perfil de marca ativo ou crie um novo.",
-  "This provider connection is not configured on this deployment. Ask the deployment administrator to configure it, then try again.": "Esta conexão do provedor não está configurada nesta implantação. Peça ao administrador da implantação para configurá-la e tente novamente."
+  "This provider connection is not configured on this deployment. Ask the deployment administrator to configure it, then try again.": "Esta conexão do provedor não está configurada nesta implantação. Peça ao administrador da implantação para configurá-la e tente novamente.",
+  "No analytics-capable Channel connected": "Nenhum canal com análises conectado",
+  "{profile} · Performance for published posts in this workspace.": "{profile} · Desempenho das publicações publicadas neste espaço de trabalho.",
+  "Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.": "Alguns filtros deste link de análises eram inválidos ou estavam repetidos. Eles foram normalizados para os valores agora mostrados na URL.",
+  "No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.": "No momento, nenhum canal com análises está conectado. As métricas armazenadas continuam visíveis, mas não estão mais sendo sincronizadas.",
+  "No analytics data yet.": "Ainda não há dados de análises.",
+  "Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.": "Conecte um canal com análises para começar a coletar métricas. As métricas históricas permanecerão visíveis aqui se um canal for desconectado mais tarde.",
+  "Analytics are not syncing.": "As análises não estão sendo sincronizadas.",
+  "No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": "No momento, nenhum canal com análises está conectado. Reconecte um para sincronizar as publicações publicadas neste intervalo.",
+  "This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": "Esse identificador aleatório é criado apenas quando os relatórios podem ser enviados, fica visível somente para o proprietário da instalação e é mantido se os relatórios forem desativados depois, para que a instalação não acumule identificadores substitutos. Nenhum novo relatório é enviado enquanto os relatórios estiverem desativados.",
+  "Try a longer range, or open Channels to connect an analytics-capable Channel.": "Tente um período mais longo ou abra Canais para conectar um canal com análises.",
+  "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": "Tente um período mais longo ou abra Canais para reconectar um canal com análises e retomar a sincronização."
 }

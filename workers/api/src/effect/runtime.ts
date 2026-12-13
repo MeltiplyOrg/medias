@@ -352,6 +352,7 @@ export function runRouteEffect<E, R = never>(
   c: Context<ApiWorkerEnvironment>,
   effect: Effect.Effect<Response, E, ApiBindingServices | RequestContext | R>,
   routeLayer?: Layer.Layer<R, never, ApiBindingServices>,
+  headers?: HeadersInit,
 ): Promise<Response> {
-  return executeEffect(c, effect, (response) => response, undefined, routeLayer);
+  return executeEffect(c, effect, (response) => response, headers, routeLayer);
 }

@@ -729,8 +729,8 @@ export function createAnalyticsMethods(
                GROUP BY c.format
              ),
              best_time_rows AS (
-               SELECT EXTRACT(DOW FROM c.published_at)::int AS day_of_week,
-                      EXTRACT(HOUR FROM c.published_at)::int AS hour,
+               SELECT EXTRACT(DOW FROM c.published_at AT TIME ZONE 'UTC')::int AS day_of_week,
+                      EXTRACT(HOUR FROM c.published_at AT TIME ZONE 'UTC')::int AS hour,
                       COUNT(*)::int AS posts,
                       AVG(COALESCE(c.views, 0))::float8 AS avg_views,
                       AVG(COALESCE(c.likes, 0))::float8 AS avg_likes,
@@ -850,7 +850,7 @@ export function createAnalyticsMethods(
                  AND ${activeBrandProfilePredicate("account.brand_profile_id")}
              ),
              daily AS (
-               SELECT DISTINCT ON (account.id, date_trunc('day', snapshot.captured_at))
+               SELECT DISTINCT ON (account.id, date_trunc('day', snapshot.captured_at AT TIME ZONE 'UTC'))
                       account.id AS account_id, account.platform,
                       account.display_name AS account_name,
                       snapshot.followers, snapshot.captured_at
@@ -862,7 +862,7 @@ export function createAnalyticsMethods(
                  AND ($4::uuid IS NULL OR account.brand_profile_id = $4)
                  AND ($5::uuid IS NULL OR account.id = $5)
                  AND ${activeBrandProfilePredicate("account.brand_profile_id")}
-               ORDER BY account.id, date_trunc('day', snapshot.captured_at),
+               ORDER BY account.id, date_trunc('day', snapshot.captured_at AT TIME ZONE 'UTC'),
                         snapshot.captured_at DESC
              )
              SELECT * FROM baseline

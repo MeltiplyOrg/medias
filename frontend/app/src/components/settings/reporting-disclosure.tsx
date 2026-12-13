@@ -50,6 +50,17 @@ function categoryReason(t: (message: string) => string, status: ReportingCategor
   }
 }
 
+export function reportingCategoryDescriptions(t: (message: string) => string) {
+  return {
+    diagnostics: t(
+      "Unexpected application failures with the operation category, app version, and sanitized release locations. Expected Provider conditions — expired authorization, rate limits, quotas, timeouts, and unconfirmed outcomes — are reported separately with their class, so they never mix with application defects. No message text, content, name, or identifier is included.",
+    ),
+    usage: t(
+      "Daily totals only: connected Channels by platform, successful Posts and Distributions, and the latest stored views, reactions, comments, and shares.",
+    ),
+  } as const;
+}
+
 export function ReportingDisclosure({
   policy,
   className,
@@ -58,22 +69,19 @@ export function ReportingDisclosure({
   className?: string;
 }): React.ReactElement {
   const { t } = useI18n();
+  const categoryDescriptions = reportingCategoryDescriptions(t);
   return (
     <div className={cn("space-y-3", className)}>
       <dl className="space-y-3">
         {(
           [
             {
-              description: t(
-                "Daily totals only: connected Channels by platform, successful Posts and Distributions, and the latest stored views, reactions, comments, and shares.",
-              ),
+              description: categoryDescriptions.usage,
               label: t("Usage statistics"),
               status: policy?.categories.usage ?? null,
             },
             {
-              description: t(
-                "Unexpected application failures with the operation category, app version, and sanitized release locations. Expected Provider conditions — expired authorization, rate limits, quotas, timeouts, and unconfirmed outcomes — are reported separately with their class, so they never mix with application defects. No message text, content, name, or identifier is included.",
-              ),
+              description: categoryDescriptions.diagnostics,
               label: t("Diagnostic reports"),
               status: policy?.categories.diagnostics ?? null,
             },
@@ -98,22 +106,31 @@ export function ReportingDisclosure({
           </div>
         ))}
       </dl>
-      <p className="text-xs leading-relaxed text-ink-2">
-        {t(
-          "Reports go to PostHog Cloud, operated by the Meltiply maintainer. Participating installations share one random installation identifier, so reports can be linked over time: they are pseudonymous, not completely anonymous.",
-        )}
-      </p>
+      {policy?.destination_configured && (
+        <p className="text-xs leading-relaxed text-ink-2">
+          {t(
+            "Reports go to PostHog Cloud, operated by the Meltiply maintainer. Participating installations share one random installation identifier, so reports can be linked over time: they are pseudonymous, not completely anonymous.",
+          )}
+        </p>
+      )}
       <p className="text-xs leading-relaxed text-ink-2">
         {t(
           "Names, email addresses, Workspace names, Channel usernames, content, and credentials are never included. Neither category is required, and each can be changed later in Settings.",
         )}
       </p>
       {policy?.installation_reporting_id && (
-        <p className="wrap-anywhere text-xs leading-relaxed text-ink-3">
-          {t("Installation reporting identifier: {id}", {
-            id: policy.installation_reporting_id,
-          })}
-        </p>
+        <div className="space-y-1">
+          <p className="wrap-anywhere text-xs leading-relaxed text-ink-3">
+            {t("Installation reporting identifier: {id}", {
+              id: policy.installation_reporting_id,
+            })}
+          </p>
+          <p className="text-xs leading-relaxed text-ink-3">
+            {t(
+              "This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.",
+            )}
+          </p>
+        </div>
       )}
       {policy?.operator_forced_off && (
         <Alert variant="info">

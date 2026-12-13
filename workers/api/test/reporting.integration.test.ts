@@ -354,6 +354,27 @@ describe("reporting policy over real HTTP", () => {
     );
   });
 
+  it("stores a destinationless opt-in without minting or exposing an identity", async () => {
+    env.REPORTING_POSTHOG_PROJECT_TOKEN = undefined;
+
+    const response = await setPreferences(true, false);
+    expect(response.status).toBe(200);
+    const updated = await response.json<PolicyBody>();
+    expect(updated.installation_reporting_id).toBeNull();
+    expect(updated.categories.usage).toMatchObject({
+      effective: false,
+      reason: "destination_unavailable",
+      requested: true,
+    });
+
+    env.REPORTING_POSTHOG_PROJECT_TOKEN = projectToken;
+    expect((await readPolicy()).installation_reporting_id).toBeNull();
+    expect(await enqueueUsage()).toBe("queued");
+    expect((await readPolicy()).installation_reporting_id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
+    );
+  });
+
   it("keeps usage and diagnostics independent", async () => {
     await setPreferences(false, true);
     const policy = await readPolicy();
@@ -378,7 +399,11 @@ describe("reporting policy over real HTTP", () => {
   });
 
   it("lets a member read the disclosure but not change it", async () => {
-    expect((await readPolicy("viewer")).owner_can_change).toBe(false);
+    expect((await setPreferences(true, true)).status).toBe(200);
+    expect((await readPolicy()).installation_reporting_id).not.toBeNull();
+    const memberPolicy = await readPolicy("viewer");
+    expect(memberPolicy.owner_can_change).toBe(false);
+    expect(memberPolicy.installation_reporting_id).toBeNull();
 
     const denied = await setPreferences(true, true, "viewer");
     expect(denied.status).toBe(403);

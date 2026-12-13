@@ -72,8 +72,8 @@ function tableProps(): PostTableViewProps {
 }
 
 describe("PostTableView loading", () => {
-  it("announces loading once and keeps the sample rows out of the accessibility tree", async () => {
-    const { container } = render(
+  it("announces loading once and keeps the sample rows out of the accessibility tree", () => {
+    render(
       <I18nProvider>
         <PostTableView {...tableProps()} />
       </I18nProvider>,
@@ -85,6 +85,15 @@ describe("PostTableView loading", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(1);
     expect(screen.getAllByRole("row")).toHaveLength(1);
     expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+  });
+
+  // Separate from the role queries: together they exceed the default timeout on a loaded runner.
+  it("has no accessibility violations while loading", async () => {
+    const { container } = render(
+      <I18nProvider>
+        <PostTableView {...tableProps()} />
+      </I18nProvider>,
+    );
     const result = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(result.violations).toEqual([]);
   });
