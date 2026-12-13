@@ -528,11 +528,12 @@ test("analytics charts have no vendored chart exemptions", () => {
 });
 
 test("router boundaries use redirects, route errors, and native preloading", () => {
-  for (const file of ["frontend/app/src/routes/index.tsx", "frontend/app/src/routes/$.tsx"]) {
-    const source = readFileSync(join(repositoryRoot, file), "utf8");
-    assert.match(source, /beforeLoad: redirectToPosts/);
-    assert.doesNotMatch(source, /<Navigate\b/, `${file} must redirect before render`);
-  }
+  const indexRoute = readFileSync(join(repositoryRoot, "frontend/app/src/routes/index.tsx"), "utf8");
+  assert.match(indexRoute, /beforeLoad: redirectToPosts/);
+  assert.doesNotMatch(indexRoute, /<Navigate\b/, "index route must redirect before render");
+  const catchAllRoute = readFileSync(join(repositoryRoot, "frontend/app/src/routes/$.tsx"), "utf8");
+  assert.match(catchAllRoute, /component: NotFoundPage/);
+  assert.doesNotMatch(catchAllRoute, /<Navigate\b/, "catch-all route must not redirect during render");
   for (const file of [
     "frontend/app/src/routes/_authenticated.tsx",
     "frontend/app/src/routes/_authenticated.posts.tsx",
