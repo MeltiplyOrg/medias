@@ -79,7 +79,12 @@ export function channelDrafts(sources: ChannelDraftSources): ChannelDraft[] {
   const labels = channelLabels(sources.channels);
   return sources.channels.map((channel) => {
     const override = sources.overrides[channel.id];
-    const capability = sources.capabilityByPlatform.get(channel.platform.toLowerCase());
+    const accountCapability =
+      channel.capabilities.platform.toLowerCase() === channel.platform.toLowerCase()
+        ? channel.capabilities
+        : undefined;
+    const capability =
+      sources.capabilityByPlatform.get(channel.platform.toLowerCase()) ?? accountCapability;
     const defaultSignature =
       sources.signatureTemplate === undefined
         ? null

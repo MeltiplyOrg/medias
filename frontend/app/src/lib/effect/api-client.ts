@@ -18,6 +18,7 @@ type WorkspaceScopedOperationName =
   | "createQueue"
   | "createUploadPartUrls"
   | "createUploadSession"
+  | "deleteAsset"
   | "deleteBrandProfile"
   | "deletePost"
   | "deleteQueue"
@@ -125,6 +126,7 @@ function scopedOperations(workspaceId: string | null): WorkspaceScopedOperations
     createQueue: (...args) => api.createQueue(workspaceId, ...args),
     createUploadPartUrls: (...args) => api.createUploadPartUrls(workspaceId, ...args),
     createUploadSession: (...args) => api.createUploadSession(workspaceId, ...args),
+    deleteAsset: (...args) => api.deleteAsset(workspaceId, ...args),
     deleteBrandProfile: (...args) => api.deleteBrandProfile(workspaceId, ...args),
     deletePost: (...args) => api.deletePost(workspaceId, ...args),
     deleteQueue: (...args) => api.deleteQueue(workspaceId, ...args),

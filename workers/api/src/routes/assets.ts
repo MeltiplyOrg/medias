@@ -176,6 +176,17 @@ export function registerAssetRoutes(
     services.resolveStorageLayer,
   );
 
+  registerMutation(
+    app,
+    contract.deleteAsset,
+    (c, { idempotencyKey: key, params: { asset_id: assetId } }) =>
+      Effect.gen(function* () {
+        const actor = requireActor(c);
+        const assetService = yield* fromPromise(services.assets);
+        return yield* assetService.deleteAsset(c.env, actor, assetId, key);
+      }),
+  );
+
   registerQuery(
     app,
     contract.getAssetDownloadUrl,

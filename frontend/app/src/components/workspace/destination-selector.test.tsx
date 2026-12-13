@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { I18nProvider } from "@/lib/i18n";
 import { platformAccountUnavailableReason } from "@/lib/platform-accounts";
@@ -60,8 +60,15 @@ function account(overrides: Partial<PlatformAccount>): PlatformAccount {
 
 afterEach(cleanup);
 
-function renderSelector(status: PlatformAccount["connection_status"], selected = false) {
-  const channel = account({ connection_status: status });
+function renderSelector(
+  status: PlatformAccount["connection_status"],
+  selected = false,
+  publish = true,
+) {
+  const channel = account({
+    capabilities: { ...account({}).capabilities, publish },
+    connection_status: status,
+  });
   return render(
     <I18nProvider>
       <DestinationSelector
@@ -83,6 +90,20 @@ describe("DestinationSelector channel availability", () => {
     const destination = screen.getByRole("button", { name: /Alpha TikTok/ });
     expect(destination).toHaveAttribute("aria-pressed", "true");
     expect(destination).not.toHaveAttribute("aria-disabled");
+  });
+
+  it("marks a publish=false Channel as unavailable with its reason", async () => {
+    renderSelector("connected", false, false);
+
+    const destination = screen.getByRole("button", { name: /Alpha TikTok/ });
+    expect(destination).toHaveAttribute("aria-disabled", "true");
+    expect(destination).not.toHaveAttribute("aria-pressed");
+    expect(destination).toHaveTextContent("Unavailable");
+    fireEvent.pointerEnter(destination);
+    fireEvent.mouseOver(destination);
+    expect(
+      await screen.findByText("Publishing is not available for this channel."),
+    ).toBeInTheDocument();
   });
 
   it("marks an expired Channel as unavailable", () => {

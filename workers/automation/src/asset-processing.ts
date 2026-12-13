@@ -1437,12 +1437,49 @@ export function retireStaging(env: AutomationEnv, assetId: string): Effect.Effec
   ).pipe(Effect.mapError(asError));
 }
 
+const unsupportedProcessingCodes = new Set([
+  "declared_media_type_unsupported",
+  "unsupported_asset_type",
+  "unsupported_media",
+  "unsupported_media_type",
+]);
+
+interface PublicAssetProcessingFailure {
+  code: string;
+  message: string;
+}
+
+export function publicAssetProcessingFailure(
+  assetType: string,
+  failure: { code: string; message: string },
+): PublicAssetProcessingFailure {
+  const kind = assetType === "video" ? "video" : "image";
+  if (unsupportedProcessingCodes.has(failure.code)) {
+    return {
+      code: failure.code,
+      message: "This file type is not supported. Use a supported image or video format.",
+    };
+  }
+  if (failure.code === "corrupt_media") {
+    return {
+      code: failure.code,
+      message: `This ${kind} appears corrupt or incomplete. Export it again and upload it again.`,
+    };
+  }
+  return {
+    code: failure.code,
+    message: `This ${kind} could not be processed. Export it again and upload it again.`,
+  };
+}
+
 export function failAssetInTransaction(
   client: EffectTransactionClient,
   assetId: string,
   reservation: Pick<ProfileReservation, "objectId" | "renditionId"> | undefined,
   failure: { code: string; message: string },
+  assetType = "image",
 ): Effect.Effect<void, DatabaseError> {
+  const publicFailure = publicAssetProcessingFailure(assetType, failure);
   return Effect.gen(function* () {
     yield* client.query(`SELECT id FROM assets WHERE id = $1 FOR UPDATE`, [assetId]);
     if (reservation) {
@@ -1457,7 +1494,7 @@ export function failAssetInTransaction(
          SET status = 'failed', failure_code = $2, failure_message = $3,
              failure_at = now(), updated_at = now()
          WHERE id = $1 AND status = 'processing'`,
-        [reservation.renditionId, failure.code, failure.message],
+        [reservation.renditionId, publicFailure.code, publicFailure.message],
       );
     } else {
       yield* client.query(
@@ -1465,7 +1502,7 @@ export function failAssetInTransaction(
          SET status = 'failed', failure_code = $2, failure_message = $3,
              failure_at = now(), updated_at = now()
          WHERE asset_id = $1 AND status = 'processing'`,
-        [assetId, failure.code, failure.message],
+        [assetId, publicFailure.code, publicFailure.message],
       );
     }
     yield* client.query(
@@ -1476,7 +1513,7 @@ export function failAssetInTransaction(
          AND reserved_bytes IS NOT NULL`,
       [assetId],
     );
-    yield* settleDemotedOriginalRendition(client, assetId, failure);
+    yield* settleDemotedOriginalRendition(client, assetId, publicFailure);
     yield* client.query(
       `UPDATE assets
        SET status = 'failed',
@@ -1498,7 +1535,7 @@ export function failAssetInTransaction(
            END,
            updated_at = now()
        WHERE id = $1 AND status = 'processing'`,
-      [assetId, failure.code, failure.message, orphanGraceDays],
+      [assetId, publicFailure.code, publicFailure.message, orphanGraceDays],
     );
   });
 }
@@ -1588,7 +1625,7 @@ export function markAssetProcessingFailed(
 ): Effect.Effect<void, Error> {
   return withSystemTransactionEffect(env, (client) =>
     Effect.gen(function* () {
-      yield* failAssetInTransaction(client, asset.id, reservation, failure);
+      yield* failAssetInTransaction(client, asset.id, reservation, failure, asset.asset_type);
       yield* finishJobLease(client, eventKey, "succeeded", { aggregateId: asset.id });
     }),
   ).pipe(Effect.mapError(asError));

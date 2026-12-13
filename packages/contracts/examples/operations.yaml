@@ -44,6 +44,13 @@ fixtures:
       request_id: request-example-409
       retryable: false
       details: []
+  asset_in_use_error: &asset_in_use_error
+    error:
+      code: asset_in_use
+      message: This asset cannot be deleted while it is in use.
+      request_id: request-example-409
+      retryable: false
+      details: []
   forbidden_error: &forbidden_error
     error:
       code: forbidden
@@ -1819,6 +1826,15 @@ operations:
     errors:
       - status: 404
         body: *not_found_error
+  deleteAsset:
+    headers: *bearer_authorization
+    success:
+      status: 204
+    errors:
+      - status: 404
+        body: *not_found_error
+      - status: 409
+        body: *asset_in_use_error
   getAssetDownloadUrl:
     headers: *bearer_authorization
     success:

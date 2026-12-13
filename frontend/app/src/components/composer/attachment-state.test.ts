@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import type { Asset } from "@/types";
 import {
   assetIdsOf,
   attachmentPhase,
@@ -7,6 +8,7 @@ import {
   selectedAttachments,
   selectionPositions,
   toggledSelection,
+  withAssetUpdate,
   withReplacementAsset,
   withoutSelectedAsset,
 } from "./attachment-state";
@@ -38,6 +40,53 @@ describe("attachment phase", () => {
       message: "Select the same local file again to resume this upload, or remove it.",
       ready: false,
     });
+  });
+
+  it("guides reconnection while an upload is offline", () => {
+    const offline = attachmentEntry("first", { uploadStatus: "offline" });
+    expect(attachmentPhase(offline, translate)).toEqual({
+      failed: false,
+      label: "Offline",
+      message:
+        "Connection lost. The upload resumes when you are back online; you can also pause or remove it.",
+      ready: false,
+    });
+  });
+
+  it("maps corrupt processing failures to an actionable public cause", () => {
+    const failed = attachmentEntry("first", {
+      assetStatus: "failed",
+      failureCode: "corrupt_media",
+      failureMessage: "ffmpeg stderr: /tmp/input.mov decode failed",
+      uploadStatus: "complete",
+    });
+    expect(attachmentPhase(failed, translate).message).toBe(
+      "This image appears corrupt or incomplete. Export it again, then replace or remove this attachment.",
+    );
+  });
+
+  it("names unsupported processing failures without internals", () => {
+    const failed = attachmentEntry("first", {
+      assetStatus: "failed",
+      assetType: "video",
+      failureCode: "unsupported_media",
+      failureMessage: "unsupported media type",
+      uploadStatus: "complete",
+    });
+    expect(attachmentPhase(failed, translate).message).toBe(
+      "This file type is not supported. Use a supported image or video format, then replace or remove this attachment.",
+    );
+  });
+
+  it("does not expose legacy processor internals without a typed public cause", () => {
+    const failed = attachmentEntry("first", {
+      assetStatus: "failed",
+      failureMessage: "ffmpeg stderr: /tmp/input.mov decode failed",
+      uploadStatus: "complete",
+    });
+    expect(attachmentPhase(failed, translate).message).toBe(
+      "This image could not be processed. Export it again, then replace or remove this attachment.",
+    );
   });
 
   it("is ready only once processing has finished", () => {
@@ -105,6 +154,34 @@ describe("attachment order and Channel selections", () => {
   it("ignores a move past either end", () => {
     expect(movedAttachment(rows, 0, -1)).toBe(rows);
     expect(assetIdsOf(movedAttachment(rows, 0, 1))).toEqual(["second", "first"]);
+  });
+
+  it("keeps the picked filename extension after an asset update arrives", () => {
+    const asset: Asset = {
+      id: "first",
+      org_id: "00000000-0000-4000-8000-000000000001",
+      brand_profile_id: "00000000-0000-4000-8000-000000000002",
+      uploaded_by: null,
+      asset_type: "video",
+      title: "clip",
+      status: "processing",
+      file_size: 12,
+      mime_type: "video/mp4",
+      width: null,
+      height: null,
+      duration_sec: null,
+      thumbnail_url: null,
+      download_url: null,
+      failure: null,
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-01-01T00:00:00.000Z",
+    };
+    const local = attachmentEntry("first", {
+      assetType: "video",
+      mimeType: "video/mp4",
+      name: "clip.mp4",
+    });
+    expect(withAssetUpdate([local], asset)[0]).toMatchObject({ name: "clip.mp4" });
   });
 
   it("restores saved rows without reviving removed assets or dropping local uploads", () => {

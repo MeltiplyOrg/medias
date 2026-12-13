@@ -447,6 +447,21 @@ export function deletePost(
   );
 }
 
+export function deleteAsset(workspaceId: string | null, id: string, options?: ApiRequestOptions) {
+  return unwrapOp<"deleteAsset">(
+    (signal) =>
+      client().DELETE("/assets/{asset_id}", {
+        headers: workspaceHeaders(workspaceId),
+        params: {
+          header: { "Idempotency-Key": mutationKey(options?.idempotencyKey) },
+          path: { asset_id: id },
+        },
+        signal,
+      }),
+    options?.signal,
+  );
+}
+
 export function getAsset(workspaceId: string | null, id: string, options?: ApiRequestOptions) {
   return unwrapOp<"getAsset">(
     (signal) =>

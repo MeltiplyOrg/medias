@@ -108,6 +108,10 @@ export function createPreviewUploads(assetTemplate: PreviewObject, sessionTempla
             : upload.asset,
       };
     }
+    if (operation.operationId === "deleteAsset") {
+      if (!assets.delete(id)) return { status: 404 };
+      return { status: operation.success.status };
+    }
     if (["getAsset", "getAssetPreviewUrl", "getAssetDownloadUrl"].includes(operation.operationId)) {
       const asset = assets.get(id);
       if (!asset) return { status: 404 };

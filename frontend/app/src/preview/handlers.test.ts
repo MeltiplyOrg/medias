@@ -179,6 +179,16 @@ describe("contract-driven UI preview HTTP boundary", () => {
     expect(attached.attachments.map((attachment) => attachment.asset.id)).toEqual([
       session.asset.id,
     ]);
+
+    expect(
+      (
+        await fetch(`${origin}/api/v1/assets/${asset.id}`, {
+          headers: { "Idempotency-Key": "preview-delete-asset" },
+          method: "DELETE",
+        })
+      ).status,
+    ).toBe(204);
+    expect((await fetch(`${origin}/api/v1/assets/${asset.id}`)).status).toBe(404);
   });
 
   it("serves runtime observability and replays a dead letter without a backend", async () => {

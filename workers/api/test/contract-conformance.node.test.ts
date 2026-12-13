@@ -492,6 +492,11 @@ const cases: ConformanceCase[] = [
     path: "/api/v1/assets/00000000-0000-4000-8000-000000000101",
   },
   {
+    method: "DELETE",
+    operationId: "deleteAsset",
+    path: "/api/v1/assets/00000000-0000-4000-8000-000000000101",
+  },
+  {
     method: "GET",
     operationId: "getAssetDownloadUrl",
     path: "/api/v1/assets/00000000-0000-4000-8000-000000000101/download-url",
@@ -671,6 +676,7 @@ const assetService = {
       replayed: false,
       value: body("createUploadSession"),
     }),
+  deleteAsset: () => Effect.succeed({ replayed: false }),
   getAsset: () => Effect.succeed(body("getAsset")),
   getAssetDownloadUrl: () => Effect.succeed(body("getAssetDownloadUrl")),
   getAssetPreviewUrl: () => Effect.succeed(body("getAssetPreviewUrl")),

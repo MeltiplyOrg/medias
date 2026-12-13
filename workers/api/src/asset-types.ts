@@ -11,6 +11,7 @@ import type {
 } from "@meltiply/domain";
 import type { StorageService } from "@meltiply/storage";
 
+import type { ResolvedActor } from "./actor-types";
 import type { CoreApiError } from "./api-errors";
 import type { ApiWorkerEnv } from "./env";
 import type { Database } from "./bindings";
@@ -149,6 +150,12 @@ export interface AssetApiService {
     idempotencyKey: string,
     requestId?: string,
   ): Effect.Effect<UploadSessionResult, AssetServiceError, Database | StorageService>;
+  deleteAsset(
+    env: ApiWorkerEnv,
+    actor: ResolvedActor,
+    assetId: string,
+    idempotencyKey: string,
+  ): Effect.Effect<{ replayed: boolean }, AssetServiceError, Database>;
   getAsset(
     env: ApiWorkerEnv,
     session: SessionClaims,

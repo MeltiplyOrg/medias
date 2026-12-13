@@ -26,6 +26,7 @@ export function createBoundAssetApiService({
     completeUploadSession: (...args) => bind(service.completeUploadSession(...args)),
     createUploadPartUrls: (...args) => bind(service.createUploadPartUrls(...args)),
     createUploadSession: (...args) => bind(service.createUploadSession(...args)),
+    deleteAsset: (...args) => bind(service.deleteAsset(...args)),
     getAsset: (...args) => bind(service.getAsset(...args)),
     getAssetDownloadUrl: (...args) => bind(service.getAssetDownloadUrl(...args)),
     getAssetPreviewUrl: (...args) => bind(service.getAssetPreviewUrl(...args)),

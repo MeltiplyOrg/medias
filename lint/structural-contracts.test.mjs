@@ -89,6 +89,43 @@ test("frontend MSW usage stays on the version 3 API", () => {
   );
 });
 
+test("media failure copy stays typed, actionable, and free of processor internals", () => {
+  const tile = readFileSync(
+    join(repositoryRoot, "frontend/app/src/components/composer/attachment-tile.tsx"),
+    "utf8",
+  );
+  const state = readFileSync(
+    join(repositoryRoot, "frontend/app/src/components/composer/attachment-state.ts"),
+    "utf8",
+  );
+  const upload = readFileSync(
+    join(repositoryRoot, "frontend/app/src/components/composer/attachment-upload.ts"),
+    "utf8",
+  );
+  const processing = readFileSync(
+    join(repositoryRoot, "workers/automation/src/asset-processing.ts"),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    tile,
+    /failureMessage/,
+    "attachment tiles must render attachmentPhase copy, not raw asset failure_message internals",
+  );
+  assert.ok(
+    state.includes("unsupportedProcessingCodes") &&
+      state.includes('failureCode === "corrupt_media"'),
+    "attachment phases must classify typed processing failure causes",
+  );
+  assert.ok(
+    upload.includes("decodeUploadFailure(error)") && upload.includes("uploadFailureMessage("),
+    "upload failures must decode and use the typed public upload failure mapper",
+  );
+  assert.ok(
+    processing.includes("publicAssetProcessingFailure(assetType, failure)"),
+    "processor failure persistence must sanitize messages through publicAssetProcessingFailure",
+  );
+});
+
 test("cookie notice rendering consumes injected copy for every user-facing string", () => {
   const source = readFileSync(
     join(repositoryRoot, "frontend/shared/src/components/ui/cookie-notice.tsx"),

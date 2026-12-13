@@ -11,6 +11,7 @@ export interface AttachmentEntry {
   uploadStatus: AssetUploadStatus | null;
   percent: number;
   assetStatus: Asset["status"] | null;
+  failureCode: string | null;
   failureMessage: string | null;
   previewUrl: string;
   task: AssetUploadTask | null;
@@ -48,8 +49,8 @@ function failedPhase(message: string, t: Translate): AttachmentPhaseCopy {
   return { failed: true, label: t("Failed"), message, ready: false };
 }
 
-function pendingPhase(label: string): AttachmentPhaseCopy {
-  return { failed: false, label, message: null, ready: false };
+function pendingPhase(label: string, message: string | null = null): AttachmentPhaseCopy {
+  return { failed: false, label, message, ready: false };
 }
 
 export function needsFileReselection(attachment: AttachmentEntry): boolean {
@@ -62,8 +63,38 @@ export function needsFileReselection(attachment: AttachmentEntry): boolean {
   );
 }
 
+const unsupportedProcessingCodes = new Set([
+  "declared_media_type_unsupported",
+  "unsupported_asset_type",
+  "unsupported_media",
+  "unsupported_media_type",
+]);
+
+function processingFailureCopy(
+  failureCode: string | null,
+  assetType: AttachmentEntry["assetType"],
+  t: Translate,
+): string {
+  const kind = assetType === "video" ? t("video") : t("image");
+  if (failureCode && unsupportedProcessingCodes.has(failureCode)) {
+    return t(
+      "This file type is not supported. Use a supported image or video format, then replace or remove this attachment.",
+    );
+  }
+  if (failureCode === "corrupt_media") {
+    return t(
+      "This {kind} appears corrupt or incomplete. Export it again, then replace or remove this attachment.",
+      { kind },
+    );
+  }
+  return t(
+    "This {kind} could not be processed. Export it again, then replace or remove this attachment.",
+    { kind },
+  );
+}
+
 export function attachmentPhase(attachment: AttachmentEntry, t: Translate): AttachmentPhaseCopy {
-  const { assetStatus, failureMessage, uploadStatus } = attachment;
+  const { assetStatus, failureCode, failureMessage, uploadStatus } = attachment;
   if (needsFileReselection(attachment)) {
     return failedPhase(
       t("Select the same local file again to resume this upload, or remove it."),
@@ -73,12 +104,19 @@ export function attachmentPhase(attachment: AttachmentEntry, t: Translate): Atta
   if (uploadStatus === "failed")
     return failedPhase(failureMessage ?? t("Upload failed. Retry or remove this attachment."), t);
   if (uploadStatus === "paused") return pendingPhase(t("Paused"));
-  if (uploadStatus === "offline") return pendingPhase(t("Offline"));
+  if (uploadStatus === "offline")
+    return pendingPhase(
+      t("Offline"),
+      t(
+        "Connection lost. The upload resumes when you are back online; you can also pause or remove it.",
+      ),
+    );
   if (uploadStatus === "creating") return pendingPhase(t("Preparing"));
   if (uploadStatus === "uploading") return pendingPhase(t("Uploading"));
-  if (uploadStatus === "cancelled") return pendingPhase(t("Cancelled"));
+  if (uploadStatus === "cancelled")
+    return failedPhase(t("Upload cancelled. Retry or remove this attachment."), t);
   if (assetStatus === "failed")
-    return failedPhase(failureMessage ?? t("This attachment could not be processed."), t);
+    return failedPhase(processingFailureCopy(failureCode, attachment.assetType, t), t);
   if (
     assetStatus === "pending_upload" ||
     assetStatus === "uploading" ||
@@ -141,6 +179,7 @@ export function restoredAttachmentRows(
         assetId: attachment.assetId,
         assetStatus: attachment.assetStatus ?? null,
         assetType: attachment.assetType,
+        failureCode: null,
         failureMessage: null,
         hasLocalFile: false,
         key: attachment.assetId
@@ -171,12 +210,14 @@ function mergeAssetSnapshot(entry: AttachmentEntry, asset: AssetSnapshot): Attac
     ...entry,
     assetStatus: asset.status,
     assetType: asset.asset_type,
+    failureCode: asset.failure?.code ?? entry.failureCode,
     failureMessage: asset.failure?.message ?? entry.failureMessage,
     mimeType: asset.mime_type ?? entry.mimeType,
-    name: asset.title || entry.name,
+    name: entry.name || asset.title,
     percent: asset.status === "failed" ? entry.percent : 100,
   };
   return merged.assetStatus === entry.assetStatus &&
+    merged.failureCode === entry.failureCode &&
     merged.failureMessage === entry.failureMessage &&
     merged.name === entry.name &&
     merged.assetType === entry.assetType
@@ -200,6 +241,7 @@ function postAttachmentRow(remote: Post["attachments"][number]): AttachmentEntry
     assetId: remote.asset_id,
     assetStatus: remote.asset.status,
     assetType: remote.asset.asset_type,
+    failureCode: remote.asset.failure?.code ?? null,
     failureMessage: remote.asset.failure?.message ?? null,
     hasLocalFile: false,
     key: `post-${remote.asset_id}`,

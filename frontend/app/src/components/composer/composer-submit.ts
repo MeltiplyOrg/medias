@@ -38,7 +38,11 @@ export interface SubmitEffects {
   clearRecovery: () => void;
   markClean: (savedAt: string | null) => void;
   syncSavedPostRevision: (post: Pick<Post, "id" | "revision" | "updated_at">) => void;
-  adoptSavedPost: (post: Pick<Post, "id" | "revision" | "updated_at">) => void;
+  adoptSavedPost: (
+    post: Pick<Post, "id" | "revision" | "updated_at"> & {
+      attachments: readonly { asset_id: string }[];
+    },
+  ) => void;
   releaseComposition: () => void;
   refreshWorkspace: () => Promise<void>;
   onPostSuccess: (() => void) | undefined;
@@ -126,9 +130,20 @@ export async function submitProfileCopies(
           id: anchor.postId,
           revision: anchor.revision,
           updated_at: anchor.updatedAt,
+          attachments: (anchor.attachmentIds ?? assetIdsOf(request.attachments)).map(
+            (asset_id) => ({
+              asset_id,
+            }),
+          ),
         }
       : null;
-  if (sourceRevision) effects.syncSavedPostRevision(sourceRevision);
+  if (sourceRevision) {
+    effects.syncSavedPostRevision({
+      id: sourceRevision.id,
+      revision: sourceRevision.revision,
+      updated_at: sourceRevision.updated_at,
+    });
+  }
   await effects.refreshWorkspace();
   if (!succeeded) {
     effects.markDirty();

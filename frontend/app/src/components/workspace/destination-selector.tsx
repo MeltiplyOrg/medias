@@ -144,7 +144,12 @@ export function DestinationSelector({
                   {platformDisplayName(provider)}
                 </h4>
                 {channels.map((channel: PlatformAccount) => {
-                  const unavailableReason = platformAccountUnavailableReason(channel);
+                  const connectionUnavailableReason = platformAccountUnavailableReason(channel);
+                  const unavailableReason =
+                    connectionUnavailableReason ??
+                    (channel.capabilities.publish === false
+                      ? t("Publishing is not available for this channel.")
+                      : null);
                   const isAvailable = unavailableReason === null;
                   const isSelected = selectedChannelIdSet.has(channel.id);
                   const channelName = platformAccountName(channel);
@@ -190,7 +195,9 @@ export function DestinationSelector({
                             <span className="flex shrink-0 items-center gap-1 text-(length:--font-size-micro) text-red">
                               {channel.connection_status === "revoked"
                                 ? t("Disabled")
-                                : t("Expired")}
+                                : connectionUnavailableReason
+                                  ? t("Expired")
+                                  : t("Unavailable")}
                             </span>
                           </Button>
                         </TooltipTrigger>

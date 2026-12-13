@@ -3,6 +3,7 @@ import { useRef, useState } from "react";
 import { Image as ImageIcon, Plus } from "lucide-react";
 import { Button } from "@meltiply/ui/button";
 import { Input } from "@meltiply/ui/input";
+import { toast } from "@meltiply/ui/toast";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
 import { AttachmentTile } from "./attachment-tile";
@@ -12,6 +13,7 @@ import type { Attachments } from "./use-attachments";
 interface AttachmentSectionProps {
   attachments: Attachments;
   hasOwner: boolean;
+  mediaRejection: string | null;
   pollAssets: boolean;
 }
 
@@ -52,6 +54,18 @@ function AttachmentGrid({
   );
 }
 
+function EmptyAttachmentState(): React.ReactElement {
+  const { t } = useI18n();
+  return (
+    <div className="flex flex-col items-center gap-2 py-5 text-center">
+      <ImageIcon className="size-4 text-ink-3" aria-hidden="true" />
+      <p className="text-(length:--font-size-micro) text-ink-3">
+        {t("Drag images or videos here, or use Add Media. Attachments keep their order.")}
+      </p>
+    </div>
+  );
+}
+
 export function AttachmentSection(props: AttachmentSectionProps) {
   const { attachments, hasOwner } = props;
   const { t } = useI18n();
@@ -64,11 +78,17 @@ export function AttachmentSection(props: AttachmentSectionProps) {
     replaceTargetRef.current = replaceKey;
     fileInputRef.current?.click();
   };
+  const rejectMedia = () => {
+    if (!props.mediaRejection) return false;
+    toast(props.mediaRejection, { description: props.mediaRejection, variant: "error" });
+    return true;
+  };
   const handleFilesSelected = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = "";
     const replaceKey = replaceTargetRef.current;
     replaceTargetRef.current = null;
+    if (files.length > 0 && rejectMedia()) return;
     attachments.addFiles(files, replaceKey);
   };
   return (
@@ -109,21 +129,19 @@ export function AttachmentSection(props: AttachmentSectionProps) {
         onDrop={(event: React.DragEvent<HTMLDivElement>) => {
           event.preventDefault();
           setDragActive(false);
-          attachments.dropFiles(Array.from(event.dataTransfer.files));
+          const files = Array.from(event.dataTransfer.files);
+          if (files.length > 0 && rejectMedia()) return;
+          attachments.dropFiles(files);
         }}
         className={`rounded-control border border-dashed p-3 transition-colors ${
           isDragActive ? "border-foreground bg-inset" : "border-line"
         }`}
       >
         {count > 0 && <AttachmentGrid {...props} onPick={pick} />}
-        {count === 0 && (
-          <div className="flex flex-col items-center gap-2 py-5 text-center">
-            <ImageIcon className="size-4 text-ink-3" aria-hidden="true" />
-            <p className="text-(length:--font-size-micro) text-ink-3">
-              {t("Drag images or videos here, or use Add Media. Attachments keep their order.")}
-            </p>
-          </div>
-        )}
+        {count === 0 && <EmptyAttachmentState />}
+        <p className="mt-3 text-(length:--font-size-micro) text-ink-3">
+          {t("Removing an attachment queues unused media for deletion when this draft is saved.")}
+        </p>
       </div>
     </ComposerSection>
   );

@@ -11,11 +11,16 @@ import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
 
 import { AppAuthProvider, useMeltiplyAuth } from "@/components/auth/auth-provider";
 import { useComposerIdentity } from "@/components/composer/use-composer-identity";
-import type { BrandProfile, MyWorkspace } from "@/types";
+import type { BrandProfile, MyWorkspace, PlatformAccount } from "@/types";
+import { channel as channelFixture } from "@/components/composer/composer-test-fixtures";
 
 import { useWorkspace, WorkspaceProvider } from "./workspace.context";
 
-const state = { brandProfiles: [] as BrandProfile[], workspaces: [] as MyWorkspace[] };
+const state = {
+  brandProfiles: [] as BrandProfile[],
+  platformAccounts: [] as PlatformAccount[],
+  workspaces: [] as MyWorkspace[],
+};
 
 const server = setupServer(
   http.all("http://localhost:8787/api/*", ({ request }) => {
@@ -38,7 +43,8 @@ const server = setupServer(
       });
     if (pathname.endsWith("/brand-profiles"))
       return HttpResponse.json({ profiles: state.brandProfiles });
-    if (pathname.endsWith("/platforms")) return HttpResponse.json({ accounts: [] });
+    if (pathname.endsWith("/platforms"))
+      return HttpResponse.json({ accounts: state.platformAccounts });
     if (pathname.endsWith("/workspaces"))
       return HttpResponse.json({ workspaces: state.workspaces });
     return HttpResponse.json({});
@@ -78,6 +84,19 @@ function ComposerIdentityProbe() {
   );
 }
 
+function ChannelSelectionProbe() {
+  const { selectedChannelIds } = useWorkspace();
+  return <output aria-label="channel-selection">{selectedChannelIds.join(",")}</output>;
+}
+
+function platformAccount(id: string, publish: boolean): PlatformAccount {
+  const base = channelFixture(id, "tiktok");
+  return {
+    ...base,
+    capabilities: { ...base.capabilities, publish },
+  };
+}
+
 function renderWorkspace(children: React.ReactNode = <WorkspaceProbe />) {
   const queryClient = new QueryClient();
   return render(
@@ -95,6 +114,7 @@ afterEach(() => {
   document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
   server.resetHandlers();
   state.brandProfiles = [];
+  state.platformAccounts = [];
   state.workspaces = [];
 });
 
@@ -186,6 +206,24 @@ describe("WorkspaceProvider selected workspace", () => {
     );
     await waitFor(() =>
       expect(screen.getByLabelText("selection")).toHaveTextContent("default:ws-personal"),
+    );
+  });
+
+  it("does not preselect publish=false Channels", async () => {
+    state.platformAccounts = [
+      platformAccount("00000000-0000-4000-8000-000000000021", false),
+      platformAccount("00000000-0000-4000-8000-000000000022", true),
+    ];
+
+    renderWorkspace(<ChannelSelectionProbe />);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("channel-selection")).toHaveTextContent(
+        "00000000-0000-4000-8000-000000000022",
+      ),
+    );
+    expect(screen.getByLabelText("channel-selection")).not.toHaveTextContent(
+      "00000000-0000-4000-8000-000000000021",
     );
   });
 

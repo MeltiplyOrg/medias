@@ -1,5 +1,5 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
-import { userFacingErrorMessage } from "@/lib/frontend-errors";
+import { Option } from "effect";
 import type { Language } from "@/lib/i18n";
 import {
   createAssetUpload,
@@ -15,6 +15,7 @@ import {
   type AttachmentOverrides,
   type ReplacedSelections,
 } from "./attachment-state";
+import { decodeUploadFailure, uploadFailureMessage } from "./upload-failure-message";
 
 export interface UploadContext {
   brandProfileId: string;
@@ -46,6 +47,7 @@ function startingEntry(file: File, key: string, previewUrl: string): AttachmentE
     assetId: null,
     assetStatus: "pending_upload",
     assetType: file.type.startsWith("video/") ? "video" : "image",
+    failureCode: null,
     failureMessage: null,
     key,
     mimeType: file.type,
@@ -64,6 +66,7 @@ function completedEntry(item: AttachmentEntry, asset: Asset): AttachmentEntry {
     assetId: asset.id,
     assetStatus: asset.status,
     assetType: asset.asset_type,
+    failureCode: asset.failure?.code ?? null,
     failureMessage: asset.failure?.message ?? null,
     mimeType: asset.mime_type ?? item.mimeType,
     percent: 100,
@@ -139,7 +142,12 @@ export function beginUpload(
       const cancelled = error instanceof Error && error.name === "UploadCancelledError";
       update((item) => ({
         ...item,
-        failureMessage: userFacingErrorMessage(error, context.language),
+        failureCode: null,
+        failureMessage: uploadFailureMessage(
+          Option.getOrNull(decodeUploadFailure(error)),
+          file,
+          context.language,
+        ),
         task: null,
         uploadStatus: cancelled ? "cancelled" : "failed",
       }));

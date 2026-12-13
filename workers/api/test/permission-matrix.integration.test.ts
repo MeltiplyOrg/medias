@@ -255,6 +255,11 @@ describe("role permission matrix", () => {
         path: `/api/v1/posts/${unknownId}`,
       },
       {
+        code: "forbidden_role",
+        method: "DELETE",
+        path: `/api/v1/assets/${unknownId}`,
+      },
+      {
         body: JSON.stringify({ color: "#1d4ed8", name: "viewer-forbidden" }),
         code: "workspace_admin_required",
         method: "POST",

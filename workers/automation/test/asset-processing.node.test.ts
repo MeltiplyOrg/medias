@@ -11,6 +11,7 @@ vi.mock("../src/database", () => ({ withSystemTransactionEffect }));
 import {
   failAssetInTransaction,
   produceRendition,
+  publicAssetProcessingFailure,
   profileForAsset,
   releaseStaleProcessingStaging,
 } from "../src/asset-processing";
@@ -56,6 +57,32 @@ function assetMessage(): OutboxMessage {
 }
 
 describe("asset processing", () => {
+  it.each([
+    [
+      "image",
+      { code: "processing_failed", message: "ffmpeg stderr: /tmp/input.png exited 1" },
+      "This image could not be processed. Export it again and upload it again.",
+    ],
+    [
+      "video",
+      { code: "corrupt_media", message: "decode failed" },
+      "This video appears corrupt or incomplete. Export it again and upload it again.",
+    ],
+    [
+      "video",
+      { code: "unsupported_media", message: "unsupported media type" },
+      "This file type is not supported. Use a supported image or video format.",
+    ],
+  ] as const)(
+    "sanitizes processor failure %# without server internals",
+    (assetType, failure, expected) => {
+      expect(publicAssetProcessingFailure(assetType, failure).message).toBe(expected);
+      expect(publicAssetProcessingFailure(assetType, failure).message).not.toMatch(
+        /\/tmp|ffmpeg|stderr/,
+      );
+    },
+  );
+
   it("marks an unsupported asset type failed as a terminal outcome without defecting", async () => {
     const statements: string[] = [];
     const values: unknown[] = [];

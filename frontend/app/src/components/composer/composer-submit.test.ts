@@ -159,7 +159,7 @@ describe("multi-profile draft submission", () => {
 
     const sourceRevision = { id: "post", revision: 2, updated_at: "2027-01-01T00:05:00.000Z" };
     expect(synced).toEqual([sourceRevision]);
-    expect(adopted).toEqual([sourceRevision]);
+    expect(adopted).toEqual([{ ...sourceRevision, attachments: [] }]);
   });
 
   it("syncs the source post revision when another profile copy fails", async () => {

@@ -169,6 +169,7 @@ vi.mock("@/lib/queries", () => ({
   useStartPlatformOAuth: () => queryMutations.oauth,
   useUpdateBrandProfile: () => queryMutations.update,
   useAsset: () => queryResults.asset,
+  useAssetPreviewUrl: () => ({ data: undefined, error: null, isLoading: false }),
   useCalendar: () => queryResults.calendar,
   useCancelDistribution: () => queryMutations.cancelDistribution,
   useDeletePost: () => queryMutations.deletePost,

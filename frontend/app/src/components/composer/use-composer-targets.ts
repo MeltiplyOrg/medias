@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { usePlatformCapabilities } from "@/lib/queries";
@@ -9,7 +9,7 @@ export function useComposerTargets(composerIdentity: string, ownerProfileId: str
     brandProfiles,
     integrations,
     selectedChannelIds,
-    toggleChannelSelection,
+    toggleChannelSelection: toggleWorkspaceChannelSelection,
     setSelectedChannelIds,
   } = useWorkspace();
   const capabilitiesQuery = usePlatformCapabilities(useSessionScope());
@@ -36,6 +36,17 @@ export function useComposerTargets(composerIdentity: string, ownerProfileId: str
         profileIds.has(channel.brand_profile_id) && selectedIds.has(channel.id),
     );
   }, [integrations, selectedProfileIds, selectedChannelIds]);
+
+  const toggleChannelSelection = useCallback(
+    (channelId: string) => {
+      const channel = integrations.find((account) => account.id === channelId);
+      if (channel?.capabilities.publish === false && !selectedChannelIds.includes(channelId)) {
+        return;
+      }
+      toggleWorkspaceChannelSelection(channelId);
+    },
+    [integrations, selectedChannelIds, toggleWorkspaceChannelSelection],
+  );
 
   const capabilityByPlatform = useMemo(() => {
     const byPlatform = new Map<string, PlatformCapability>();

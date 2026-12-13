@@ -170,6 +170,11 @@ export const mutationInvalidations = {
   removePostFromQueue: () => [...postResourceInvalidations(), queryKeys.queues()],
   createPost: () => postResourceInvalidations(),
   updatePost: () => postResourceInvalidations(),
+  deleteAsset: (id: string) => [
+    queryKeys.assets(),
+    queryKeys.asset(id),
+    queryKeys.workspaceAudit(),
+  ],
   deletePost: () => postResourceInvalidations(),
   schedulePost: () => postResourceInvalidations(),
   disconnectPlatform: (id: string) => [
@@ -983,6 +988,14 @@ export function useRemovePostFromQueue(scope: SessionScope) {
         idempotencyKey,
       }),
     mutationInvalidations.removePostFromQueue,
+  );
+}
+
+export function useDeleteAsset(scope: SessionScope) {
+  return useIdempotentMutation(
+    scope,
+    (api, id: string, idempotencyKey) => api.deleteAsset(id, { idempotencyKey }),
+    mutationInvalidations.deleteAsset,
   );
 }
 

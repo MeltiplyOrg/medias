@@ -13,6 +13,7 @@ import {
   CenterDialogDescription,
   CenterDialogFooter,
 } from "@meltiply/ui/center-dialog";
+import { MediaPreview } from "@/components/media/media-preview";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { StatusBadge } from "./status-badge";
 import { Trans, useI18n } from "@/lib/i18n";
@@ -34,6 +35,25 @@ export interface CalendarDateDetailDialogProps extends PostSelectionProps {
   onDelete: (postId: string) => void;
   onScheduleNew: () => void;
   onViewDetails: (postId: string) => void;
+}
+
+function CalendarPostPreview({
+  preview,
+}: {
+  preview: NonNullable<ReturnType<typeof resolveRowPreviewAttachment>>;
+}): React.ReactElement {
+  return (
+    <div className="size-14 rounded-control overflow-hidden shrink-0 border border-line bg-surface flex items-center justify-center">
+      <MediaPreview
+        assetId={preview.asset_id}
+        assetType={preview.asset.asset_type}
+        enabled={preview.asset.status === "ready"}
+        alt=""
+        className="size-full object-cover"
+        empty={<Info className="size-4 text-ink-3" />}
+      />
+    </div>
+  );
 }
 
 export const CalendarDateDetailDialog = React.memo(function CalendarDateDetailDialog({
@@ -101,8 +121,6 @@ export const CalendarDateDetailDialog = React.memo(function CalendarDateDetailDi
           ) : (
             posts.map((row) => {
               const preview = resolveRowPreviewAttachment(row);
-              const primaryImage =
-                preview?.asset.thumbnail_url ?? preview?.asset.download_url ?? null;
               const rawStatus = normalizePostStatus(row);
               const providers = resolveRowProviders(row);
 
@@ -136,11 +154,7 @@ export const CalendarDateDetailDialog = React.memo(function CalendarDateDetailDi
                       </div>
                     </div>
 
-                    {primaryImage && (
-                      <div className="size-14 rounded-control overflow-hidden shrink-0 border border-line bg-surface">
-                        <img src={primaryImage} alt="" className="size-full object-cover" />
-                      </div>
-                    )}
+                    {preview && <CalendarPostPreview preview={preview} />}
                   </div>
                   <div className="flex items-center justify-end gap-2 pt-1">
                     <Button

@@ -106,6 +106,7 @@ function defaultAssetService(overrides: Partial<AssetApiService> = {}): AssetApi
         replayed: false,
         value: { asset: assetSample, upload_session: uploadSessionSample },
       }),
+    deleteAsset: () => Effect.succeed({ replayed: false }),
     getAsset: () => Effect.succeed(assetSample),
     getAssetDownloadUrl: () => Effect.succeed(signedUrlSample),
     getAssetPreviewUrl: () => Effect.succeed(signedUrlSample),
@@ -338,6 +339,7 @@ describe("Asset request errors are byte-stable", () => {
     ["POST", `${sessionsCollection}/nope/parts`, "session_id"],
     ["POST", `${sessionsCollection}/nope/complete`, "session_id"],
     ["GET", "/api/v1/assets/nope", "asset_id"],
+    ["DELETE", "/api/v1/assets/nope", "asset_id"],
     ["GET", "/api/v1/assets/nope/download-url", "asset_id"],
     ["GET", "/api/v1/assets/nope/preview-url", "asset_id"],
   ])("rejects a malformed path parameter on %s %s", async (method, path, paramName) => {
@@ -358,6 +360,7 @@ describe("Asset request errors are byte-stable", () => {
     ["DELETE", sessionItem, undefined],
     ["POST", sessionParts, { part_numbers: [1] }],
     ["POST", sessionComplete, undefined],
+    ["DELETE", assetItem, undefined],
   ])("requires an idempotency key on %s %s", async (method, path, body) => {
     const response = await send({ body, key: null, method, path });
     expect({ status: response.status, text: response.text }).toEqual({
@@ -406,6 +409,14 @@ describe("Asset request errors are byte-stable", () => {
     ["POST", sessionComplete, undefined, 422, "metadata_mismatch", "Metadata mismatch."],
     ["GET", assetItem, undefined, 404, "not_found", "The asset was not found."],
     [
+      "DELETE",
+      assetItem,
+      undefined,
+      409,
+      "asset_in_use",
+      "This asset cannot be deleted while it is in use.",
+    ],
+    [
       "GET",
       assetDownload,
       undefined,
@@ -435,6 +446,7 @@ describe("Asset request errors are byte-stable", () => {
           createUploadSession: () => error,
           getAsset: () => error,
           getAssetDownloadUrl: () => error,
+          deleteAsset: () => error,
           getAssetPreviewUrl: () => error,
           getUploadSession: () => error,
         },
@@ -499,6 +511,34 @@ describe("Asset operations succeed with contract status codes and headers", () =
     const preview = await send({ method: "GET", path: assetPreview });
     expect(preview.status).toBe(200);
     expect(JSON.parse(preview.text)).toEqual(signedUrlSample);
+  });
+
+  it("deletes an asset with 204, forwards arguments, and reflects idempotent replay", async () => {
+    const calls: unknown[][] = [];
+    const response = await send({
+      method: "DELETE",
+      overrides: {
+        deleteAsset: (env, session, targetAssetId, key) => {
+          calls.push([env, session, targetAssetId, key]);
+          return Effect.succeed({ replayed: true });
+        },
+      },
+      path: assetItem,
+    });
+    expect(response.status).toBe(204);
+    expect(response.text).toBe("");
+    expect(response.headers.get("Idempotency-Replayed")).toBe("true");
+    expect(calls).toEqual([
+      [
+        expect.anything(),
+        expect.objectContaining({
+          userId: claims.userId,
+          workspace: expect.objectContaining({ id: claims.organizationId }),
+        }),
+        assetId,
+        "key-1",
+      ],
+    ]);
   });
 
   it("aborts an upload session with 204 and forwards Idempotency-Replayed", async () => {

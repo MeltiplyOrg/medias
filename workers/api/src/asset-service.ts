@@ -27,6 +27,7 @@ import {
   type AssetRow,
   type AssetServiceError,
 } from "./asset-types";
+import { auditActorFromResolved, recordWorkspaceAuditOnceBestEffort } from "./audit";
 import {
   activeBrandProfilePredicate,
   requireActiveBrandProfileEffect,
@@ -46,6 +47,7 @@ import {
 } from "./idempotency";
 import { lockActiveOrganizationEffect } from "./organization-lock";
 import { requireEntitlementAccessEffect, requireStorageCapacityEffect } from "./entitlements";
+import type { ResolvedActor } from "./actor-types";
 import type { Database } from "./bindings";
 
 type Schemas = components["schemas"];
@@ -441,6 +443,7 @@ function getAssetRowEffect(
   client: EffectTransactionClient,
   assetId: string,
   options: {
+    forUpdate?: boolean;
     requireActiveProfile?: boolean;
   } = {},
 ): Effect.Effect<AssetRow, CoreApiError | DatabaseError> {
@@ -451,7 +454,7 @@ function getAssetRowEffect(
        FROM assets
        WHERE id = $1
          AND org_id = public.auth_active_org_id()
-         AND status != 'deleted'${activeClause}`;
+         AND status != 'deleted'${activeClause}${options.forUpdate ? " FOR UPDATE" : ""}`;
   return Effect.gen(function* () {
     const result = yield* client.query<AssetRow>(selectSql, [assetId]);
     const row = result.rows[0];
@@ -719,6 +722,136 @@ function verifyMetadataEffect(
   });
 }
 
+interface AssetDeletionHoldRow extends Record<string, unknown> {
+  post_attachment: boolean;
+  processing_rendition: boolean;
+  provider_hold: boolean;
+  writing_object: boolean;
+}
+
+function assetDeletionHoldsEffect(
+  client: EffectTransactionClient,
+  assetId: string,
+): Effect.Effect<AssetDeletionHoldRow | undefined, DatabaseError> {
+  return client
+    .query<AssetDeletionHoldRow>(
+      `SELECT EXISTS (
+         SELECT 1 FROM post_attachments
+         WHERE asset_id = $1
+       ) AS post_attachment,
+       EXISTS (
+         SELECT 1 FROM asset_renditions
+         WHERE asset_id = $1 AND status IN ('processing', 'deleting')
+       ) AS processing_rendition,
+       EXISTS (
+         SELECT 1 FROM asset_objects
+         WHERE asset_id = $1 AND status = 'writing'
+       ) AS writing_object,
+       EXISTS (
+         SELECT 1
+         FROM provider_operation_media AS media
+         JOIN provider_operations AS operation ON operation.id = media.operation_id
+         WHERE media.asset_id = $1
+           AND (
+             operation.status IN ('started', 'needs_reconciliation')
+             OR (
+               operation.media_hold_until IS NOT NULL
+               AND operation.media_hold_until > now()
+             )
+           )
+       ) AS provider_hold`,
+      [assetId],
+    )
+    .pipe(Effect.map((result) => result.rows[0]));
+}
+
+function transitionAssetToDeletingEffect(
+  client: EffectTransactionClient,
+  row: AssetRow,
+  assetId: string,
+): Effect.Effect<void, AssetServiceError> {
+  return Effect.gen(function* () {
+    if (row.status !== "ready" && row.status !== "failed") {
+      return yield* Effect.fail(
+        new CoreApiError(
+          409,
+          "invalid_state",
+          "Only ready or failed assets that are not uploading or processing can be deleted.",
+        ),
+      );
+    }
+    const hold = yield* assetDeletionHoldsEffect(client, assetId);
+    if (hold?.post_attachment) {
+      return yield* Effect.fail(
+        new CoreApiError(409, "asset_in_use", "This asset cannot be deleted while it is in use."),
+      );
+    }
+    if (hold?.processing_rendition || hold?.writing_object || hold?.provider_hold) {
+      return yield* Effect.fail(
+        new CoreApiError(
+          409,
+          "invalid_state",
+          "The asset is still processing or held by a publish operation. Try again after it settles.",
+        ),
+      );
+    }
+    const deleting = yield* client.query(
+      `UPDATE assets
+       SET status = 'deleting',
+           orphaned_at = NULL,
+           orphan_delete_after = NULL,
+           updated_at = now()
+       WHERE id = $1 AND status IN ('ready', 'failed')`,
+      [assetId],
+    );
+    if (deleting.rowCount !== 1) {
+      return yield* Effect.fail(
+        new CoreApiError(409, "invalid_state", "The asset state changed before deletion."),
+      );
+    }
+    yield* client.query(
+      `INSERT INTO outbox_events
+         (org_id, topic, aggregate_type, aggregate_id, dedupe_key, payload)
+       VALUES ($1, 'asset.deletion.requested', 'asset', $2, $3, $4)
+       ON CONFLICT (org_id, topic, dedupe_key) DO NOTHING`,
+      [
+        row.org_id,
+        assetId,
+        `asset:${assetId}:delete`,
+        { asset_id: assetId, manual: true, version: 1 },
+      ],
+    );
+  });
+}
+
+function deleteAssetTransactionEffect(
+  client: EffectTransactionClient,
+  actor: ResolvedActor,
+  assetId: string,
+  idempotencyKey: string,
+  requestHash: string,
+): Effect.Effect<{ auditStatus: AssetRow["status"] | null; replayed: boolean }, AssetServiceError> {
+  return Effect.gen(function* () {
+    const replay = yield* reserveIdempotencyEffect(
+      client,
+      actor.workspace.id,
+      "deleteAsset",
+      idempotencyKey,
+      requestHash,
+    );
+    if (replay) return { auditStatus: null, replayed: true as const };
+    const row = yield* getAssetRowEffect(client, assetId, {
+      forUpdate: true,
+      requireActiveProfile: true,
+    });
+    if (row.status !== "deleting") {
+      yield* transitionAssetToDeletingEffect(client, row, assetId);
+    }
+    yield* completeIdempotencyEffect(client, row.org_id, "deleteAsset", idempotencyKey, 204, null);
+    return { auditStatus: row.status, replayed: false as const };
+  });
+}
+
 export function createAssetApiService(options: AssetServiceOptions = {}): AssetApiService {
   const now = options.now ?? (() => new Date());
   const randomUUID = options.randomUUID ?? (() => crypto.randomUUID());
@@ -817,6 +950,31 @@ export function createAssetApiService(options: AssetServiceOptions = {}): AssetA
     });
   }
   const service: AssetApiService = {
+    deleteAsset(_env, actor, assetId, idempotencyKey) {
+      return Effect.gen(function* () {
+        const requestHash = yield* hashIdempotencyRequestEffect(assetId);
+        const result = yield* withTenantTransactionEffect(actor.claims, (client) =>
+          deleteAssetTransactionEffect(client, actor, assetId, idempotencyKey, requestHash),
+        );
+        if (result.auditStatus !== null) {
+          yield* recordWorkspaceAuditOnceBestEffort(
+            {
+              action: "asset.deletion.requested",
+              actor: auditActorFromResolved(actor),
+              before: { status: result.auditStatus },
+              after: { status: "deleting" },
+              orgId: actor.workspace.id,
+              targetId: assetId,
+              targetType: "asset",
+            },
+            "deleteAsset",
+            idempotencyKey,
+          );
+        }
+        return { replayed: result.replayed };
+      });
+    },
+
     getAsset(_env, session, assetId) {
       return withTenantTransactionEffect(session, (client) =>
         Effect.gen(function* () {
