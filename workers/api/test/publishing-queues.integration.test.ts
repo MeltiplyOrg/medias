@@ -508,6 +508,142 @@ describe("durable publishing Queues through authenticated HTTP", () => {
     ).toBe(404);
   });
 
+  it.each(["Pacific/Kiritimati", "Asia/Kathmandu", "Australia/Lord_Howe"])(
+    "accepts the canonical picker timezone %s through HTTP and PostgreSQL",
+    async (timezone) => {
+      const queue = await createPlan([{ weekday: 1, time: "09:00" }], timezone);
+
+      expect(queue.timezone).toBe(timezone);
+    },
+  );
+
+  it.each(["Factory", "US-Eastern", "GMT", "america/new_york", "+02:00"])(
+    "rejects the unsupported timezone %s with one validation message",
+    async (timezone) => {
+      const response = await request("/queues", "POST", {
+        brand_profile_id: profileId,
+        name: `Invalid timezone ${randomUUID()}`,
+        timezone,
+        slots: [{ weekday: 1, time: "09:00" }],
+      });
+
+      expect(response.status).toBe(422);
+      expect(await response.json()).toMatchObject({
+        error: { code: "validation_error", message: "Use a supported IANA timezone." },
+      });
+    },
+  );
+
+  it("rejects duplicate names within one Brand Profile and allows another Profile", async () => {
+    const first = await request("/queues", "POST", {
+      brand_profile_id: profileId,
+      name: "Launch plan",
+      timezone: "UTC",
+      slots: [{ weekday: 1, time: "09:00" }],
+    });
+    expect(first.status).toBe(201);
+    const firstQueue: Schemas["PublishingQueue"] = await first.json();
+    const duplicate = await request("/queues", "POST", {
+      brand_profile_id: profileId,
+      name: " launch   PLAN ",
+      timezone: "UTC",
+      slots: [{ weekday: 1, time: "09:00" }],
+    });
+
+    expect(duplicate.status).toBe(409);
+    expect(await duplicate.json()).toMatchObject({
+      error: {
+        code: "queue_name_conflict",
+        message: "A Queue with this name already exists in this Brand Profile.",
+      },
+    });
+
+    const otherProfileResponse = await request("/brand-profiles", "POST", {
+      name: `Other profile ${randomUUID()}`,
+      color: "#0f766e",
+    });
+    expect(otherProfileResponse.status).toBe(201);
+    const otherProfile: Schemas["BrandProfile"] = await otherProfileResponse.json();
+    const crossProfile = await request("/queues", "POST", {
+      brand_profile_id: otherProfile.id,
+      name: "Launch plan",
+      timezone: "UTC",
+      slots: [{ weekday: 1, time: "09:00" }],
+    });
+    expect(crossProfile.status).toBe(201);
+
+    const rename = await request(`/queues/${firstQueue.id}`, "PATCH", {
+      brand_profile_id: profileId,
+      name: "Launch plan",
+    });
+    expect(rename.status).toBe(200);
+    const sibling = await createPlan([{ weekday: 2, time: "10:00" }]);
+    const conflictingRename = await request(`/queues/${sibling.id}`, "PATCH", {
+      brand_profile_id: profileId,
+      name: "launch plan",
+    });
+    expect(conflictingRename.status).toBe(409);
+    expect(await conflictingRename.json()).toMatchObject({
+      error: { code: "queue_name_conflict" },
+    });
+  });
+
+  it("edits slots and timezone on an existing duplicate-named Queue", async () => {
+    const duplicateName = `Existing duplicate ${randomUUID()}`;
+    const firstId = randomUUID();
+    const secondId = randomUUID();
+    await systemPoolFor(databaseOf(env)).query(
+      `INSERT INTO publishing_queues (id, org_id, brand_profile_id, name, timezone, slots)
+       VALUES ($1, $3, $4, $5, 'UTC', '[{"weekday":1,"time":"09:00"}]'::jsonb),
+              ($2, $3, $4, $5, 'UTC', '[{"weekday":2,"time":"10:00"}]'::jsonb)`,
+      [firstId, secondId, organizationId, profileId, duplicateName],
+    );
+
+    const response = await request(`/queues/${firstId}`, "PATCH", {
+      brand_profile_id: profileId,
+      name: duplicateName,
+      timezone: "Asia/Kathmandu",
+      slots: [{ weekday: 3, time: "11:00" }],
+    });
+
+    expect(response.status, await response.clone().text()).toBe(200);
+    expect(await response.json()).toMatchObject({
+      name: duplicateName,
+      timezone: "Asia/Kathmandu",
+      slots: [{ weekday: 3, time: "11:00" }],
+    });
+  });
+
+  it("keeps a stored legacy timezone editable without accepting it as a new value", async () => {
+    const legacyId = randomUUID();
+    await systemPoolFor(databaseOf(env)).query(
+      `INSERT INTO publishing_queues (id, org_id, brand_profile_id, name, timezone, slots)
+       VALUES ($1, $2, $3, $4, 'Factory', '[{"weekday":1,"time":"09:00"}]'::jsonb)`,
+      [legacyId, organizationId, profileId, `Legacy ${randomUUID()}`],
+    );
+
+    const read = await request(`/queues/${legacyId}`);
+    expect(read.status).toBe(200);
+    expect(await read.json()).toMatchObject({ timezone: "Factory" });
+    const rename = await request(`/queues/${legacyId}`, "PATCH", {
+      brand_profile_id: profileId,
+      name: `Legacy renamed ${randomUUID()}`,
+      timezone: "Factory",
+    });
+    expect(rename.status, await rename.clone().text()).toBe(200);
+    expect(await rename.json()).toMatchObject({ timezone: "Factory" });
+
+    const plan = await createPlan([{ weekday: 1, time: "09:00" }]);
+    const change = await request(`/queues/${plan.id}`, "PATCH", {
+      brand_profile_id: profileId,
+      timezone: "Factory",
+    });
+    expect(change.status).toBe(422);
+    expect(await change.json()).toMatchObject({
+      error: { code: "validation_error", message: "Use a supported IANA timezone." },
+    });
+  });
+
   it("rejects invalid recurring configuration", async () => {
     const response = await request("/queues", "POST", {
       brand_profile_id: profileId,

@@ -1,5 +1,6 @@
 import type { SessionClaims } from "@meltiply/auth";
 import type { components } from "@meltiply/contracts/schema";
+import { isSupportedTimeZone } from "@meltiply/domain";
 import { Effect } from "effect";
 
 import { CoreApiError, type TenantServiceError } from "./api-errors";
@@ -24,7 +25,6 @@ import type {
   PublishingQueueRepositoryProvider,
   PublishingQueueTransaction,
 } from "./repositories/publishing-queue-repository";
-import { requireSupportedTimezone } from "./repositories/tenant-repository";
 import type { QueueConfiguration } from "./contract/queues";
 import type { Database } from "./bindings";
 
@@ -85,6 +85,34 @@ function readQueue(tx: PublishingQueueTransaction, id: string, brandProfileId?: 
   });
 }
 
+const queueNameConflict = () =>
+  new CoreApiError(
+    409,
+    "queue_name_conflict",
+    "A Queue with this name already exists in this Brand Profile.",
+  );
+
+function normalizedQueueName(name: string): string {
+  return name.trim().replace(/\s+/g, " ").toLowerCase();
+}
+
+function requireAvailableQueueName(
+  tx: PublishingQueueTransaction,
+  brandProfileId: string,
+  name: string,
+  excludeId?: string,
+) {
+  return Effect.flatMap(tx.queueNameExists(brandProfileId, name, excludeId), (exists) =>
+    exists ? Effect.fail(queueNameConflict()) : Effect.void,
+  );
+}
+
+function requireQueueTimezone(timezone: string) {
+  return isSupportedTimeZone(timezone)
+    ? Effect.void
+    : Effect.fail(new CoreApiError(422, "validation_error", "Use a supported IANA timezone."));
+}
+
 function retireQueue(tx: PublishingQueueTransaction, id: string, brandProfileId: string) {
   return Effect.gen(function* () {
     const owner = yield* tx.queueOwner(id);
@@ -140,9 +168,6 @@ export function createPublishingQueueApiService({
               Effect.gen(function* () {
                 yield* tx.lockOrganization(organizationId);
                 yield* tx.requireActiveBrandProfile(organizationId, input.brand_profile_id);
-                if (input.timezone !== undefined) {
-                  yield* requireSupportedTimezone(tx, input.timezone);
-                }
                 return yield* execute(tx, organizationId);
               }),
           );
@@ -168,14 +193,28 @@ export function createPublishingQueueApiService({
     },
     createQueue(env, session, input, key) {
       return runMutation(env, session, "create", undefined, input, key, (tx, organizationId) =>
-        tx.insertQueue(organizationId, input),
+        Effect.gen(function* () {
+          yield* requireQueueTimezone(input.timezone);
+          yield* requireAvailableQueueName(tx, input.brand_profile_id, input.name);
+          return yield* tx.insertQueue(organizationId, input);
+        }),
       );
     },
     updateQueue(env, session, id, input, key) {
       return runMutation(env, session, "update", id, input, key, (tx) =>
-        Effect.flatMap(readQueue(tx, id, input.brand_profile_id), (current) =>
-          tx.updateQueue(id, queueChanges(current, input)),
-        ),
+        Effect.gen(function* () {
+          const current = yield* readQueue(tx, id, input.brand_profile_id);
+          if (input.timezone !== undefined && input.timezone !== current.timezone) {
+            yield* requireQueueTimezone(input.timezone);
+          }
+          if (
+            input.name !== undefined &&
+            normalizedQueueName(input.name) !== normalizedQueueName(current.name)
+          ) {
+            yield* requireAvailableQueueName(tx, input.brand_profile_id, input.name, id);
+          }
+          return yield* tx.updateQueue(id, queueChanges(current, input));
+        }),
       );
     },
     deleteQueue(env, session, id, input, key) {

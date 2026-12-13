@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { SUPPORTED_TIMEZONES } from "@meltiply/domain";
 import { Effect } from "effect";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
@@ -52,6 +53,20 @@ interface Harness {
   ): Promise<void>;
   tenant(): Promise<Tenant>;
 }
+
+describe("PostgreSQL timezone support", () => {
+  it("contains every canonical picker timezone", async () => {
+    const result = await database().query<{ zone: string }>(
+      `SELECT zone
+         FROM unnest($1::text[]) AS zone
+        WHERE NOT EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = zone)
+        ORDER BY zone`,
+      [[...SUPPORTED_TIMEZONES]],
+    );
+
+    expect(result.rows.map((row) => row.zone)).toEqual([]);
+  });
+});
 
 function postgresHarness(): Harness {
   const profileOfPost = new Map<string, string>();
@@ -281,6 +296,64 @@ describe("PublishingQueueRepository", () => {
             tx.queuesAfter(profileId, null, 10),
           ),
         ).toEqual([]);
+      });
+    });
+
+    describe("queueNameExists", () => {
+      it.each([
+        ["the same capitalization", "Weekly", true],
+        ["different capitalization", "weekly", true],
+        ["surrounding whitespace", "  Weekly  ", true],
+        ["a different name", "Daily", false],
+      ] as const)("%s", async (_example, candidate, expected) => {
+        const { profileId, tenant } = await planned();
+
+        expect(
+          await inTransaction(repository, tenant.admin, (tx) =>
+            tx.queueNameExists(profileId, candidate),
+          ),
+        ).toEqual(expected);
+      });
+
+      it("collapses repeated internal whitespace", async () => {
+        const { profileId, tenant } = await planned();
+        await inTransaction(repository, tenant.admin, (tx) =>
+          tx.insertQueue(tenant.organizationId, {
+            ...configuration(profileId),
+            name: "Launch Plan",
+          }),
+        );
+
+        expect(
+          await inTransaction(repository, tenant.admin, (tx) =>
+            tx.queueNameExists(profileId, "launch   plan"),
+          ),
+        ).toEqual(true);
+      });
+
+      it("ignores the Queue being renamed and retired Queues", async () => {
+        const { profileId, queue, tenant } = await planned();
+        const exists = (excludeId?: string) =>
+          inTransaction(repository, tenant.admin, (tx) =>
+            tx.queueNameExists(profileId, "weekly", excludeId),
+          );
+
+        expect(await exists(queue.id)).toEqual(false);
+        expect(await exists(randomUUID())).toEqual(true);
+        await inTransaction(repository, tenant.admin, (tx) => tx.retireQueue(queue.id));
+        expect(await exists()).toEqual(false);
+      });
+
+      it("scopes duplicate detection to one Brand Profile", async () => {
+        const { profileId, tenant } = await planned();
+        const otherProfileId = await harness.seedProfile(tenant);
+
+        expect(
+          await inTransaction(repository, tenant.admin, (tx) =>
+            tx.queueNameExists(otherProfileId, "weekly"),
+          ),
+        ).toEqual(false);
+        expect(profileId).not.toEqual(otherProfileId);
       });
     });
 

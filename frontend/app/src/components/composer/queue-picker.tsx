@@ -12,7 +12,14 @@ export function QueuePicker({
   onSelect,
   onManage,
 }: {
-  schedule: ComposerSchedule;
+  schedule: {
+    queueQuery: Pick<
+      ComposerSchedule["queueQuery"],
+      "error" | "fetchNextPage" | "hasNextPage" | "isFetchingNextPage" | "isPending" | "refetch"
+    >;
+    queues: readonly ComposerSchedule["queues"][number][];
+    selectedQueue: ComposerSchedule["selectedQueue"];
+  };
   profileCount: number;
   membership: Post["queue_membership"] | undefined;
   onSelect: (queueId: string) => void;
@@ -22,7 +29,13 @@ export function QueuePicker({
   const { queueQuery, queues, selectedQueue } = schedule;
   return (
     <div className="space-y-2">
-      <Select value={selectedQueue?.id ?? ""} onValueChange={onSelect}>
+      <Select
+        value={selectedQueue?.id ?? ""}
+        onValueChange={onSelect}
+        onOpenChange={(open) => {
+          if (open) void queueQuery.refetch();
+        }}
+      >
         <SelectTrigger
           aria-label={t("Publishing Queue")}
           disabled={queueQuery.isPending || profileCount !== 1}

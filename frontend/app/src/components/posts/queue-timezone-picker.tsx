@@ -4,6 +4,7 @@ import { Button } from "@meltiply/ui/button";
 import { Input } from "@meltiply/ui/input";
 import { Listbox, ListboxItem, ListboxItemIndicator } from "@meltiply/ui/listbox";
 import { SlidingHighlight } from "@meltiply/ui/sliding-highlight";
+import { SUPPORTED_TIMEZONES } from "@meltiply/domain";
 import { useI18n } from "@/lib/i18n";
 
 const nonAlphanumericPattern = /[^a-z0-9]/g;
@@ -26,11 +27,7 @@ function toTimezoneEntry(id: string): TimezoneEntry {
   };
 }
 
-const BASE_TIMEZONES: readonly TimezoneEntry[] = [
-  ...new Set(["UTC", ...Intl.supportedValuesOf("timeZone")]),
-]
-  .sort((a, b) => a.localeCompare(b))
-  .map(toTimezoneEntry);
+const BASE_TIMEZONES: readonly TimezoneEntry[] = SUPPORTED_TIMEZONES.map(toTimezoneEntry);
 
 const BASE_TIMEZONE_SET = new Set(BASE_TIMEZONES.map((entry) => entry.id));
 

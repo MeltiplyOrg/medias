@@ -38,6 +38,8 @@ writeFileSync(
     'import uiFr from "../locales/fr/ui.json";',
     // Multi-property useQuery shape, as in the pre-fix queries.ts.
     "const query = { queryKey: ['posts'], queryFn: fetchPosts, refetchInterval: 10_000, staleTime: 10_000 };",
+    'const zones = Intl.supportedValuesOf("timeZone");',
+    "const zonesAgain = Intl.supportedValuesOf('timeZone');",
     "const single = { refetchInterval: 5_000 };",
     "async function cancelAll(ids: string[]) {",
     "  await Promise.all(ids.map((id) => cancelDistribution.mutateAsync(id)));",
@@ -51,6 +53,8 @@ writeFileSync(
   badTs,
   [
     "const query = { queryKey: ['keys'], queryFn: fetchKeys, staleTime: 1_000, refetchInterval: 5_000 };",
+    'const zones = Intl.supportedValuesOf("timeZone");',
+    "const zonesAgain = Intl.supportedValuesOf(`timeZone`);",
     "async function flushAll(keys: string[]) {",
     "  await Promise.allSettled(keys.map((key) => flush(key)));",
     "}",
@@ -114,6 +118,16 @@ const cases = [
     rule: "lint/ast-grep/no-unbounded-promise-all-map-ts.yml",
     ruleId: "no-unbounded-promise-all-map-ts",
   },
+  {
+    fixture: badTsx,
+    rule: "lint/ast-grep/no-runtime-timezone-list.yml",
+    ruleId: "no-runtime-timezone-list",
+  },
+  {
+    fixture: badTs,
+    rule: "lint/ast-grep/no-runtime-timezone-list-ts.yml",
+    ruleId: "no-runtime-timezone-list-ts",
+  },
 ];
 
 for (const { fixture, rule, ruleId } of cases) {
@@ -149,6 +163,16 @@ const cleanCases = [
     fixture: goodTs,
     rule: "lint/ast-grep/no-unbounded-promise-all-map-ts.yml",
     ruleId: "no-unbounded-promise-all-map-ts",
+  },
+  {
+    fixture: goodTsx,
+    rule: "lint/ast-grep/no-runtime-timezone-list.yml",
+    ruleId: "no-runtime-timezone-list",
+  },
+  {
+    fixture: goodTs,
+    rule: "lint/ast-grep/no-runtime-timezone-list-ts.yml",
+    ruleId: "no-runtime-timezone-list-ts",
   },
 ];
 

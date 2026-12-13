@@ -37,6 +37,7 @@ type WorkspaceScopedOperationName =
   | "getOAuthSelection"
   | "getPlatformPublishingRequirements"
   | "getPost"
+  | "getQueue"
   | "getPublishingPreferences"
   | "getWorkspaceEntitlements"
   | "getUploadSession"
@@ -147,6 +148,7 @@ function scopedOperations(workspaceId: string | null): WorkspaceScopedOperations
     getPlatformPublishingRequirements: (...args) =>
       api.getPlatformPublishingRequirements(workspaceId, ...args),
     getPost: (...args) => api.getPost(workspaceId, ...args),
+    getQueue: (...args) => api.getQueue(workspaceId, ...args),
     getPublishingPreferences: (...args) => api.getPublishingPreferences(workspaceId, ...args),
     getWorkspaceEntitlements: (...args) => api.getWorkspaceEntitlements(workspaceId, ...args),
     getUploadSession: (...args) => api.getUploadSession(workspaceId, ...args),

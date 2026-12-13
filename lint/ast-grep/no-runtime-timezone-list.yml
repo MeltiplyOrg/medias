@@ -1,0 +1,7 @@
+id: no-runtime-timezone-list
+language: Tsx
+severity: error
+message: "Do not derive supported queue timezones from Intl.supportedValuesOf at runtime. Use the static canonical SUPPORTED_TIMEZONES list in packages/domain/src/timezones.ts so the picker and API cannot diverge across JavaScript runtimes."
+rule:
+  kind: call_expression
+  regex: "Intl\\.supportedValuesOf\\(\\s*[\"'`]timeZone[\"'`]\\s*\\)"

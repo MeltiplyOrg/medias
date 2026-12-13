@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   accountStatus,
   analyticsTerminalAgeSeconds,
+  canonicalizeTimeZone,
   CLOUD_FREE_ENTITLEMENT_LIMITS,
   codePointLength,
   defaultWorkspaceEntitlementRecord,
@@ -16,6 +17,7 @@ import {
   isLoopbackHostname,
   isPlatform,
   isRequestScopedDatabasePool,
+  isSupportedTimeZone,
   isUuid,
   isoDateTime,
   isoDateTimeOrNull,
@@ -23,7 +25,43 @@ import {
   maximumDelayedDeliverySeconds,
   mediaUploadExtension,
   oauthCallbackPath,
+  SUPPORTED_TIMEZONES,
 } from "../src";
+
+describe("supported timezones", () => {
+  it("contains the canonical matrix zones exactly once in sorted order", () => {
+    expect(new Set(SUPPORTED_TIMEZONES).size).toBe(SUPPORTED_TIMEZONES.length);
+    expect([...SUPPORTED_TIMEZONES].sort((left, right) => left.localeCompare(right))).toEqual(
+      SUPPORTED_TIMEZONES,
+    );
+    for (const zone of ["Pacific/Kiritimati", "Asia/Kathmandu", "Australia/Lord_Howe", "UTC"]) {
+      expect(isSupportedTimeZone(zone)).toBe(true);
+    }
+  });
+
+  it("contains only zones the JavaScript Intl runtime can format", () => {
+    for (const zone of SUPPORTED_TIMEZONES) {
+      expect(() => new Intl.DateTimeFormat("en", { timeZone: zone }), zone).not.toThrow();
+    }
+  });
+
+  it.each(["Factory", "US/Eastern", "GMT", "america/new_york", "Asia/Katmandu"])(
+    "rejects the non-canonical zone %s",
+    (zone) => {
+      expect(isSupportedTimeZone(zone)).toBe(false);
+    },
+  );
+
+  it("uses canonical names for legacy runtime identifiers", () => {
+    expect(canonicalizeTimeZone("Asia/Katmandu")).toBe("Asia/Kathmandu");
+    expect(canonicalizeTimeZone("Europe/Kiev")).toBe("Europe/Kyiv");
+    expect(canonicalizeTimeZone("America/Godthab")).toBe("America/Nuuk");
+    expect(canonicalizeTimeZone("Etc/UTC")).toBe("UTC");
+    expect(canonicalizeTimeZone("Etc/GMT")).toBe("UTC");
+    expect(canonicalizeTimeZone("GMT")).toBe("UTC");
+    expect(canonicalizeTimeZone("America/New_York")).toBe("America/New_York");
+  });
+});
 
 describe("oauthCallbackPath", () => {
   it.each([

@@ -1461,5 +1461,12 @@
   "Upload cancelled. Retry or remove this attachment.": "Upload cancelado. Tente novamente ou remova este anexo.",
   "Attachment removed. Unused media is queued for deletion when this draft is saved.": "Anexo removido. A mídia não usada é colocada na fila para exclusão quando este rascunho é salvo.",
   "Removing an attachment queues unused media for deletion when this draft is saved.": "Ao remover um anexo, a mídia não utilizada é colocada na fila para exclusão quando este rascunho é salvo.",
-  "Remove attachment {index} and queue unused media for deletion on save": "Remover anexo {index} e colocar a mídia não utilizada na fila para exclusão ao salvar"
+  "Remove attachment {index} and queue unused media for deletion on save": "Remover anexo {index} e colocar a mídia não utilizada na fila para exclusão ao salvar",
+  "That linked Queue is no longer available. Showing the first Queue instead.": "A fila vinculada não está mais disponível. A primeira fila será exibida em seu lugar.",
+  "Use a time from 00:00 to 23:59.": "Use um horário entre 00:00 e 23:59.",
+  "Finish entering the time before saving.": "Termine de digitar o horário antes de salvar.",
+  "Queue link not recognized": "Link da fila não reconhecido",
+  "Queue links use the Queues page with a queue_id query parameter.": "Links de filas usam a página Filas com o parâmetro de consulta queue_id.",
+  "Open Queues": "Abrir filas",
+  "A Queue with this name already exists in this Brand Profile.": "Já existe uma fila com este nome neste perfil de marca."
 }

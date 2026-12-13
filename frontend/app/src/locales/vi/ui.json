@@ -1461,5 +1461,12 @@
   "Upload cancelled. Retry or remove this attachment.": "Đã hủy tải lên. Thử lại hoặc xóa tệp đính kèm này.",
   "Attachment removed. Unused media is queued for deletion when this draft is saved.": "Đã xóa tệp đính kèm. Media không dùng sẽ được đưa vào hàng đợi xóa khi bản nháp này được lưu.",
   "Removing an attachment queues unused media for deletion when this draft is saved.": "Khi xóa tệp đính kèm, phương tiện không còn dùng sẽ được đưa vào hàng đợi xóa khi lưu bản nháp này.",
-  "Remove attachment {index} and queue unused media for deletion on save": "Xóa tệp đính kèm {index} và đưa media không dùng vào hàng đợi xóa khi lưu"
+  "Remove attachment {index} and queue unused media for deletion on save": "Xóa tệp đính kèm {index} và đưa media không dùng vào hàng đợi xóa khi lưu",
+  "That linked Queue is no longer available. Showing the first Queue instead.": "Hàng đợi được liên kết không còn khả dụng. Hàng đợi đầu tiên sẽ được hiển thị thay thế.",
+  "Use a time from 00:00 to 23:59.": "Hãy dùng thời gian từ 00:00 đến 23:59.",
+  "Finish entering the time before saving.": "Hãy nhập xong thời gian trước khi lưu.",
+  "Queue link not recognized": "Không nhận ra liên kết hàng đợi",
+  "Queue links use the Queues page with a queue_id query parameter.": "Liên kết hàng đợi sử dụng trang Hàng đợi với tham số truy vấn queue_id.",
+  "Open Queues": "Mở hàng đợi",
+  "A Queue with this name already exists in this Brand Profile.": "Đã có hàng đợi trùng tên trong hồ sơ thương hiệu này."
 }

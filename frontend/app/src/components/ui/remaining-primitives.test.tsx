@@ -321,6 +321,59 @@ describe("QueueTimezonePicker", () => {
     expect(trigger).toHaveTextContent("Asia/Tokyo");
   });
 
+  it("finds and selects the canonical API matrix zones", () => {
+    const onChange = vi.fn();
+
+    function MatrixHarness() {
+      const [zone, setZone] = React.useState("UTC");
+      return (
+        <I18nProvider>
+          <QueueTimezonePicker
+            value={zone}
+            disabled={false}
+            onChange={(next) => {
+              onChange(next);
+              setZone(next);
+            }}
+          />
+        </I18nProvider>
+      );
+    }
+
+    render(<MatrixHarness />);
+    const trigger = screen.getByRole("button", { name: "Queue timezone: UTC" });
+
+    for (const zone of ["Pacific/Kiritimati", "Asia/Kathmandu", "Australia/Lord_Howe"]) {
+      fireEvent.click(trigger);
+      const searchInput = screen.getByRole("textbox", { name: "Search timezones…" });
+      fireEvent.change(searchInput, { target: { value: zone } });
+      fireEvent.keyDown(searchInput, { key: "ArrowDown" });
+      const option = screen.getByRole("option", { name: zone.replaceAll("_", " ") });
+      expect(option).toHaveFocus();
+      fireEvent.keyDown(option, { key: "Enter" });
+      expect(onChange).toHaveBeenLastCalledWith(zone);
+    }
+  });
+
+  it("does not offer rejected aliases but still displays a legacy queue timezone", () => {
+    render(
+      <I18nProvider>
+        <QueueTimezonePicker value="Factory" onChange={() => {}} disabled={false} />
+      </I18nProvider>,
+    );
+
+    const trigger = screen.getByRole("button", { name: "Queue timezone: Factory" });
+    expect(trigger).toHaveTextContent("Factory");
+    fireEvent.click(trigger);
+    expect(screen.getByRole("option", { name: "Factory" })).toBeInTheDocument();
+
+    const searchInput = screen.getByRole("textbox", { name: "Search timezones…" });
+    fireEvent.change(searchInput, { target: { value: "US/Eastern" } });
+    expect(screen.queryByRole("option", { name: "US/Eastern" })).not.toBeInTheDocument();
+    fireEvent.change(searchInput, { target: { value: "GMT" } });
+    expect(screen.queryByRole("option", { name: "GMT" })).not.toBeInTheDocument();
+  });
+
   it("closes on Escape and restores focus to trigger without closing an enclosing modal dialog", async () => {
     const onDialogOpenChange = vi.fn();
     const onOpenChange = vi.fn();
@@ -447,5 +500,67 @@ describe("TimeOfDayField", () => {
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     await waitFor(() => expect(clockButton).toHaveFocus());
     expect(screen.queryByRole("dialog", { name: "Choose time" })).not.toBeInTheDocument();
+  });
+
+  it("rejects out-of-range typed digits instead of coercing them", () => {
+    const onChange = vi.fn();
+    const onEditingChange = vi.fn();
+
+    function TimeHarness() {
+      const [value, setValue] = React.useState("07:17");
+      return (
+        <I18nProvider>
+          <TimeOfDayField
+            value={value}
+            label="Slot time"
+            onChange={(next) => {
+              onChange(next);
+              setValue(next);
+            }}
+            onEditingChange={onEditingChange}
+          />
+        </I18nProvider>
+      );
+    }
+
+    render(<TimeHarness />);
+    const hourSpin = screen.getByRole("spinbutton", { name: /hour/i });
+    const minuteSpin = screen.getByRole("spinbutton", { name: /minute/i });
+    const typeDigit = (input: HTMLElement, digit: string) => {
+      fireEvent(
+        input,
+        new InputEvent("beforeinput", {
+          bubbles: true,
+          cancelable: true,
+          inputType: "insertText",
+          data: digit,
+        }),
+      );
+    };
+
+    hourSpin.focus();
+    typeDigit(hourSpin, "2");
+    typeDigit(hourSpin, "4");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Use a time from 00:00 to 23:59.");
+    expect(onChange).not.toHaveBeenCalledWith("04:17");
+    expect(hourSpin).not.toHaveAttribute("aria-valuenow", "4");
+    expect(hourSpin).not.toHaveAttribute("aria-valuetext", "04");
+    expect(onEditingChange).toHaveBeenLastCalledWith(true);
+
+    typeDigit(hourSpin, "3");
+    expect(onChange).toHaveBeenLastCalledWith("23:17");
+    expect(hourSpin).toHaveAttribute("aria-valuetext", "23");
+    expect(onEditingChange).toHaveBeenLastCalledWith(false);
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    minuteSpin.focus();
+    typeDigit(minuteSpin, "9");
+    expect(onChange).toHaveBeenLastCalledWith("23:09");
+    typeDigit(minuteSpin, "9");
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Use a time from 00:00 to 23:59.");
+    expect(onChange).not.toHaveBeenCalledWith("23:99");
+    expect(onEditingChange).toHaveBeenLastCalledWith(true);
   });
 });

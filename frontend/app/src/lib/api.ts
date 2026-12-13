@@ -225,6 +225,18 @@ export function listPosts(
   );
 }
 
+export function getQueue(workspaceId: string | null, id: string, options?: ApiRequestOptions) {
+  return unwrapOp<"getQueue">(
+    (signal) =>
+      client().GET("/queues/{queue_id}", {
+        headers: workspaceHeaders(workspaceId),
+        params: { path: { queue_id: id } },
+        signal,
+      }),
+    options?.signal,
+  );
+}
+
 export function listQueues(
   workspaceId: string | null,
   params: QueueQueryParams,

@@ -72,19 +72,3 @@ export function morphHeightEffect(element: HTMLElement, previousHeight?: number)
   if (previousHeight === undefined || previousHeight === nextHeight) return null;
   return playEffect(element, [{ height: `${previousHeight}px` }, { height: `${nextHeight}px` }]);
 }
-
-let activeViewTransition: ViewTransition | undefined;
-
-export function transitionViewEffect(commit: () => void): void {
-  activeViewTransition?.skipTransition();
-  if (!("startViewTransition" in document) || prefersReducedMotion(window)) {
-    commit();
-    return;
-  }
-  const transition = document.startViewTransition(commit);
-  activeViewTransition = transition;
-  const release = () => {
-    if (activeViewTransition === transition) activeViewTransition = undefined;
-  };
-  transition.finished.then(release, release);
-}
