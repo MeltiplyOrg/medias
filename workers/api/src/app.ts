@@ -536,7 +536,7 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
         applyCorsHeaders();
         c.header(
           "Access-Control-Allow-Headers",
-          "Authorization, Content-Type, X-Request-ID, X-Workspace-ID, X-Setup-Secret, X-Invitation-Token, Idempotency-Key, If-None-Match, X-Expected-Updated-At",
+          "Authorization, Content-Type, X-Request-ID, X-Workspace-ID, X-Setup-Secret, X-Invitation-Token, Idempotency-Key, If-None-Match, X-Expected-Updated-At, X-Meltiply-Language",
         );
         c.header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
         c.header("Access-Control-Max-Age", "600");

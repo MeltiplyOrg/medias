@@ -2,6 +2,7 @@
 extend-exclude = [
   ".claude",
   "frontend/app/src/lib/i18n.tsx",
+  "packages/auth/src/auth-mail.ts",
   "frontend/app/src/locales",
   "scripts/i18n/locks.json",
 ]
@@ -65,3 +66,9 @@ extend-glob = ["third-party-notices.txt"]
 [type.third-party-notices.extend-words]
 Friedly = "Friedly"
 Vitaliy = "Vitaliy"
+
+[type.auth-mail-test]
+extend-glob = ["auth-mail.test.ts"]
+
+[type.auth-mail-test.extend-words]
+Adresse = "Adresse"

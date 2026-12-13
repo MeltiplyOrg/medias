@@ -59,11 +59,7 @@ function fakeHarness() {
   };
 }
 
-const notFound = new CoreApiError(
-  404,
-  "brand_profile_not_found",
-  "The brand profile was not found.",
-);
+const notFound = new CoreApiError(404, "not_found", "The brand profile was not found.");
 const conflict = new CoreApiError(
   409,
   "idempotency_conflict",

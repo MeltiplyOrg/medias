@@ -340,7 +340,63 @@ assert.equal(
 const onboarding = await api("/api/v1/onboarding");
 assert.equal(onboarding.status, "completed");
 assert.equal(onboarding.workspace_named, true);
+const runtimeSurface = await api("/api/v1/installation/runtime");
+assert.equal(runtimeSurface.available, true);
+assert.match(runtimeSurface.checked_at, /^\d{4}-\d{2}-\d{2}T/);
+assert.ok(["running", "stopping"].includes(runtimeSurface.dispatcher.status));
+assert.match(runtimeSurface.processor.checked_at, /^\d{4}-\d{2}-\d{2}T/);
+assert.ok(runtimeSurface.queues.some((queue) => queue.dead_letter === false));
+assert.ok(runtimeSurface.queues.some((queue) => queue.dead_letter === true));
+assert.ok(
+  runtimeSurface.queues.every(
+    (queue) => Number.isInteger(queue.backlog_count) && queue.backlog_count >= 0,
+  ),
+);
+assert.ok(runtimeSurface.schedules.some((schedule) => schedule.outcome === "ok"));
+assert.ok(Array.isArray(runtimeSurface.dead_letters));
+const unknownQuery = await fetch(`${origin}/api/v1/brand-profiles?lmit=10`, {
+  headers: { authorization: `Bearer ${token}`, origin },
+});
+assert.equal(unknownQuery.status, 400);
+const unknownQueryBody = await unknownQuery.json();
+assert.equal(unknownQueryBody.error.code, "invalid_request");
+assert.match(unknownQueryBody.error.message, /"lmit"/);
+const beforeProfiles = (await api("/api/v1/brand-profiles")).profiles.length;
+const invalidBody = new TextEncoder().encode(
+  JSON.stringify({ name: "Rejected media type", description: null, color: "#1d4ed8" }),
+);
+for (const contentType of ["text/plain", null]) {
+  const rejectedMutation = await fetch(`${origin}/api/v1/brand-profiles`, {
+    body: invalidBody,
+    headers: {
+      authorization: `Bearer ${token}`,
+      "idempotency-key": randomUUID(),
+      origin,
+      ...(contentType === null ? {} : { "content-type": contentType }),
+    },
+    method: "POST",
+  });
+  assert.equal(rejectedMutation.status, 415);
+  assert.equal((await rejectedMutation.json()).error.code, "unsupported_media_type");
+}
+assert.equal((await api("/api/v1/brand-profiles")).profiles.length, beforeProfiles);
+const charsetProfile = await fetch(`${origin}/api/v1/brand-profiles`, {
+  body: JSON.stringify({
+    name: `Charset ${randomUUID().slice(0, 8)}`,
+    description: null,
+    color: "#1d4ed8",
+  }),
+  headers: {
+    authorization: `Bearer ${token}`,
+    "content-type": "application/json;charset=utf-8",
+    "idempotency-key": randomUUID(),
+    origin,
+  },
+  method: "POST",
+});
+assert.equal(charsetProfile.status, 201);
 const dlqProbeId = randomUUID();
+const dlqProbeStartedAt = new Date(Date.now() - 1000).toISOString();
 assert.equal(admin("dlq-probe", dlqProbeId, identity.active_organization.id).prepared, true);
 const reporting = await api("/api/v1/installation/reporting");
 assert.equal(reporting.categories.usage.requested, false);
@@ -568,7 +624,22 @@ async function assertDlqProbe() {
   );
   console.log("A poisoned publish message exhausted its retries and dead-lettered");
   assert.equal(admin("dlq-release", dlqProbeId).released, 1);
-  assert.equal(admin("replay", publishDlq, "1").replayed, 1);
+  const deadLetterRuntime = await api("/api/v1/installation/runtime");
+  const deadLetter = deadLetterRuntime.dead_letters.find(
+    (item) => item.queue === publishDlq && item.created_at >= dlqProbeStartedAt,
+  );
+  assert.ok(deadLetter, "The owner runtime surface must expose the dead-lettered probe");
+  const missingReplay = await api(
+    `/api/v1/installation/runtime/dead-letters/${publishDlq}/${randomUUID()}/replay`,
+    {},
+    404,
+  );
+  assert.equal(missingReplay.error.code, "not_found");
+  const replayed = await api(
+    `/api/v1/installation/runtime/dead-letters/${publishDlq}/${deadLetter.id}/replay`,
+    {},
+  );
+  assert.equal(replayed.replayed, 1);
   const redeliveryDeadline = Date.now() + 60000;
   for (;;) {
     queueCounts = Object.fromEntries(

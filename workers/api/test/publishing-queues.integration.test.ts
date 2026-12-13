@@ -484,10 +484,10 @@ describe("durable publishing Queues through authenticated HTTP", () => {
           scheduled_at: null,
         })
       ).status,
-    ).toBe(400);
+    ).toBe(422);
     expect(
       (await request(`/posts/${post.id}/schedule`, "POST", { brand_profile_id: profileId })).status,
-    ).toBe(400);
+    ).toBe(422);
     expect(
       (
         await request(`/queues/${plan.id}`, "PATCH", {

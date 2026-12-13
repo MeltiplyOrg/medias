@@ -224,7 +224,7 @@ const AccountDeletionRequest = z
   })
   .meta({ id: "AccountDeletionRequest" });
 
-const deletionErrors = [400, 401, 403, 404, 409] as const;
+const deletionErrors = [400, 401, 403, 404, 409, 422] as const;
 
 export const deleteWorkspace = defineMutation({
   method: "post",
@@ -245,7 +245,10 @@ export const deleteWorkspace = defineMutation({
   params: workspaceParams,
   body: WorkspaceDeletionRequest,
   status: 202,
-  success: { description: "Deletion job accepted or already in progress.", schema: WorkspaceDeletionJob },
+  success: {
+    description: "Deletion job accepted or already in progress.",
+    schema: WorkspaceDeletionJob,
+  },
   errors: deletionErrors,
   keyless: true,
 });
@@ -289,7 +292,10 @@ export const deleteCurrentAccount = defineMutation({
   params: emptyParams,
   body: AccountDeletionRequest,
   status: 202,
-  success: { description: "Deletion job accepted or already in progress.", schema: WorkspaceDeletionJob },
+  success: {
+    description: "Deletion job accepted or already in progress.",
+    schema: WorkspaceDeletionJob,
+  },
   errors: deletionErrors,
   keyless: true,
 });

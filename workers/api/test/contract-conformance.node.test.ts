@@ -12,6 +12,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import YAML from "yaml";
+import { z } from "zod";
 import { fakeEnv, fakeOAuthStateNamespace, fakeR2Bucket } from "../test-support/fakes";
 
 const {
@@ -42,6 +43,7 @@ vi.mock("../src/reporting-routes", () => ({
 vi.mock("../src/database", () => ({ withTenantTransactionEffect }));
 
 import { createApiApp } from "../src/app";
+import { routeFamilies } from "../src/contract/families";
 import type { AssetApiService } from "../src/asset-types";
 import type { BrandProfileApiService } from "../src/brand-profile-service";
 import type { PostApiService } from "../src/post-types";
@@ -267,6 +269,16 @@ const cases: ConformanceCase[] = [
     method: "GET",
     operationId: "getInstallation",
     path: "/api/v1/installation",
+  },
+  {
+    method: "GET",
+    operationId: "getInstallationRuntime",
+    path: "/api/v1/installation/runtime",
+  },
+  {
+    method: "POST",
+    operationId: "replayInstallationDeadLetter",
+    path: "/api/v1/installation/runtime/dead-letters/publishing-dlq/00000000-0000-4000-8000-000000000777/replay",
   },
   {
     method: "POST",
@@ -1058,6 +1070,12 @@ function registerWorkspaceContractRoutes(lifecycleApp: Hono<ApiWorkerEnvironment
 
 function registerInstallationContractRoutes(installationApp: Hono<ApiWorkerEnvironment>): void {
   installationApp.get("/api/v1/installation", () => workspaceContractResponse("getInstallation"));
+  installationApp.get("/api/v1/installation/runtime", () =>
+    workspaceContractResponse("getInstallationRuntime"),
+  );
+  installationApp.post("/api/v1/installation/runtime/dead-letters/:queue/:jobId/replay", () =>
+    workspaceContractResponse("replayInstallationDeadLetter"),
+  );
   installationApp.post("/api/v1/installation/members/:memberId/suspend", () =>
     workspaceContractResponse("suspendInstallationMember"),
   );
@@ -1381,6 +1399,17 @@ describe("API Worker OpenAPI conformance", () => {
       ).toEqual(location && expectedLocationView(testCase, location[1]));
     });
   }
+
+  it("documents 422 for every mutation with a validating JSON body", () => {
+    const missing = routeFamilies.flatMap((family) =>
+      family.operations.flatMap((operation) => {
+        if (!("body" in operation) || operation.strictJson) return [];
+        if (operation.body instanceof z.ZodUndefined) return [];
+        return operation.errors.includes(422) ? [] : [operation.operationId];
+      }),
+    );
+    expect(missing).toEqual([]);
+  });
 
   it("covers every OpenAPI operation and every golden success fixture", () => {
     const operationIds = cases.map((item) => item.operationId).sort();

@@ -1,5 +1,6 @@
 import { Effect, Layer } from "effect";
 import { z } from "zod";
+import { mailLanguageFromHeaders, workspaceInvitationMail } from "@meltiply/auth";
 import type { EffectTransactionClient } from "@meltiply/database";
 import {
   can,
@@ -9,7 +10,6 @@ import {
   type DatabaseError,
   type WorkspaceRole,
 } from "@meltiply/domain";
-import { escapeMailHtml } from "@meltiply/domain/mail-content";
 import type { Hono } from "hono";
 
 import type { ResolvedActor } from "./actor-types";
@@ -26,7 +26,7 @@ import { fromPromise } from "./effect/route";
 import { requiresEmailVerification, type ApiWorkerEnv } from "./env";
 import { hashIdempotencyRequestEffect } from "./idempotency";
 import { idempotentInstallationMutation } from "./idempotent-mutation";
-import { createMailServiceLive, MailService, type MailMessage } from "./mail";
+import { createMailServiceLive, MailService } from "./mail";
 import { requireSeatCapacityEffect } from "./seats";
 
 const missingWorkspaceViolation = z.object({
@@ -44,15 +44,11 @@ function workspaceMutation<Extra extends Record<string, unknown> = Record<never,
       "DatabaseError",
       (failure): Effect.Effect<never, CoreApiError | DatabaseError> =>
         missingWorkspaceViolation.safeParse(failure.cause).success
-          ? Effect.fail(
-              new CoreApiError(404, "workspace_not_found", "The workspace was not found."),
-            )
+          ? Effect.fail(new CoreApiError(404, "not_found", "The workspace was not found."))
           : Effect.fail(failure),
     ),
   );
 }
-
-const unsafeSubjectCharactersPattern = /[\p{Cc}\p{Cf}]+/gu;
 
 const INVITATION_TTL_DAYS = 7;
 
@@ -199,9 +195,7 @@ function requireMembership(
       Effect.flatMap((result) => {
         const row = result.rows[0];
         if (!row || !isWorkspaceRole(row.member_role)) {
-          return Effect.fail(
-            new CoreApiError(404, "workspace_not_found", "The workspace was not found."),
-          );
+          return Effect.fail(new CoreApiError(404, "not_found", "The workspace was not found."));
         }
         return Effect.succeed({ role: row.member_role, workspace: row });
       }),
@@ -259,26 +253,6 @@ function resolveMailServiceLayer(
   return Layer.unwrap(Effect.map(OutboundMail, (mail) => createMailServiceLive(mail.sender)));
 }
 
-function invitationSubjectWorkspaceName(name: string): string {
-  const sanitized = name.replace(unsafeSubjectCharactersPattern, " ").trim();
-  return sanitized.length > 0 ? sanitized : "your team";
-}
-
-function renderInvitationMessage(message: {
-  link: string;
-  to: string;
-  workspaceName: string;
-}): MailMessage {
-  const workspaceName = escapeMailHtml(message.workspaceName);
-  const href = escapeMailHtml(message.link);
-  return {
-    html: `<p>You have been invited to join the <strong>${workspaceName}</strong> workspace on Meltiply.</p><p><a href="${href}">Accept the invitation</a> — this link expires in 7 days.</p>`,
-    subject: `You're invited to ${invitationSubjectWorkspaceName(message.workspaceName)} on Meltiply`,
-    text: `You have been invited to join the ${message.workspaceName} workspace on Meltiply.\n\nAccept the invitation: ${message.link}\nThis link expires in 7 days.`,
-    to: message.to,
-  };
-}
-
 function invitationLink(env: ApiWorkerEnv, token: string): string {
   const base = env.APP_URL?.trim();
   if (!base) {
@@ -289,63 +263,83 @@ function invitationLink(env: ApiWorkerEnv, token: string): string {
   return url.toString();
 }
 
-function submitInvitationEffect(
-  invitation: Pick<WorkspaceInvitationBody, "email" | "id" | "org_id">,
-  link: string,
-  workspaceName: string,
-  operation: string,
-  idempotencyKey: string,
-  revokeOnDefinitiveFailure: boolean,
-): Effect.Effect<void, CoreApiError, Database | MailService> {
+type SubmitInvitationInput = {
+  headers: Headers;
+  idempotencyKey: string;
+  invitation: Pick<WorkspaceInvitationBody, "email" | "id" | "org_id">;
+  link: string;
+  operation: string;
+  revokeOnDefinitiveFailure: boolean;
+  workspaceName: string;
+};
+
+function submitInvitationEffect({
+  headers,
+  idempotencyKey,
+  invitation,
+  link,
+  operation,
+  revokeOnDefinitiveFailure,
+  workspaceName,
+}: SubmitInvitationInput): Effect.Effect<void, CoreApiError, Database | MailService> {
   return Effect.gen(function* () {
     const mail = yield* MailService;
-    yield* mail.send(renderInvitationMessage({ link, to: invitation.email, workspaceName })).pipe(
-      Effect.catchTag("MailSubmissionError", (failure) =>
-        Effect.gen(function* () {
-          yield* Effect.logWarning("invitation_email_submission_failed").pipe(
-            Effect.annotateLogs({
-              invitation_id: invitation.id,
-              mail_classification: failure.classification,
-              mail_error: failure.message,
-            }),
-          );
-          if (failure.classification !== "ambiguous") {
-            yield* withSystemTransactionEffect((client) =>
-              Effect.gen(function* () {
-                yield* client.query(
-                  `DELETE FROM idempotency_keys
-                   WHERE org_id = $1 AND operation = $2 AND idempotency_key = $3`,
-                  [invitation.org_id, operation, idempotencyKey],
-                );
-                if (revokeOnDefinitiveFailure) {
+    yield* mail
+      .send(
+        workspaceInvitationMail(
+          link,
+          invitation.email,
+          workspaceName,
+          mailLanguageFromHeaders(headers),
+        ),
+      )
+      .pipe(
+        Effect.catchTag("MailSubmissionError", (failure) =>
+          Effect.gen(function* () {
+            yield* Effect.logWarning("invitation_email_submission_failed").pipe(
+              Effect.annotateLogs({
+                invitation_id: invitation.id,
+                mail_classification: failure.classification,
+                mail_error: failure.message,
+              }),
+            );
+            if (failure.classification !== "ambiguous") {
+              yield* withSystemTransactionEffect((client) =>
+                Effect.gen(function* () {
                   yield* client.query(
-                    `UPDATE workspace_invitations
+                    `DELETE FROM idempotency_keys
+                   WHERE org_id = $1 AND operation = $2 AND idempotency_key = $3`,
+                    [invitation.org_id, operation, idempotencyKey],
+                  );
+                  if (revokeOnDefinitiveFailure) {
+                    yield* client.query(
+                      `UPDATE workspace_invitations
                      SET revoked_at = now(), updated_at = now()
                      WHERE id = $1 AND accepted_at IS NULL`,
-                    [invitation.id],
-                  );
-                }
-              }),
-            ).pipe(Effect.ignore);
-          }
-          return yield* Effect.fail(
-            failure.classification === "unavailable"
-              ? new CoreApiError(
-                  503,
-                  "email_unavailable",
-                  "Invitation email delivery is not configured.",
-                )
-              : new CoreApiError(
-                  502,
-                  "email_delivery_failed",
-                  failure.classification === "ambiguous"
-                    ? "The invitation email delivery outcome could not be confirmed."
-                    : "The invitation email could not be delivered.",
-                ),
-          );
-        }),
-      ),
-    );
+                      [invitation.id],
+                    );
+                  }
+                }),
+              ).pipe(Effect.ignore);
+            }
+            return yield* Effect.fail(
+              failure.classification === "unavailable"
+                ? new CoreApiError(
+                    503,
+                    "email_unavailable",
+                    "Invitation email delivery is not configured.",
+                  )
+                : new CoreApiError(
+                    502,
+                    "email_delivery_failed",
+                    failure.classification === "ambiguous"
+                      ? "The invitation email delivery outcome could not be confirmed."
+                      : "The invitation email could not be delivered.",
+                  ),
+            );
+          }),
+        ),
+      );
   });
 }
 
@@ -457,7 +451,7 @@ export function registerWorkspaceLifecycleRoutes(
               const row = updated.rows[0];
               if (!row) {
                 return yield* Effect.fail(
-                  new CoreApiError(404, "workspace_not_found", "The workspace was not found."),
+                  new CoreApiError(404, "not_found", "The workspace was not found."),
                 );
               }
               yield* recordWorkspaceAuditEffect(client, {
@@ -571,14 +565,15 @@ export function registerWorkspaceLifecycleRoutes(
         );
         if (!result.replayed) {
           const link = yield* fromPromise(() => invitationLink(c.env, result.token));
-          yield* submitInvitationEffect(
-            result.body,
+          yield* submitInvitationEffect({
+            headers: c.req.raw.headers,
+            idempotencyKey: key,
+            invitation: result.body,
             link,
-            result.workspaceName,
-            "workspace.invitation.create",
-            key,
-            true,
-          );
+            operation: "workspace.invitation.create",
+            revokeOnDefinitiveFailure: true,
+            workspaceName: result.workspaceName,
+          });
         }
         return new VerbatimJson(result.body, result.replayed);
       }),
@@ -616,7 +611,7 @@ export function registerWorkspaceLifecycleRoutes(
               const invitation = existing.rows[0];
               if (!invitation) {
                 return yield* Effect.fail(
-                  new CoreApiError(404, "invitation_not_found", "The invitation was not found."),
+                  new CoreApiError(404, "not_found", "The invitation was not found."),
                 );
               }
               if (invitation.accepted_at !== null) {
@@ -670,14 +665,15 @@ export function registerWorkspaceLifecycleRoutes(
         );
         if (!result.replayed) {
           const link = yield* fromPromise(() => invitationLink(c.env, result.token));
-          yield* submitInvitationEffect(
-            result.body,
+          yield* submitInvitationEffect({
+            headers: c.req.raw.headers,
+            idempotencyKey: key,
+            invitation: result.body,
             link,
-            result.workspaceName,
-            "workspace.invitation.resend",
-            key,
-            false,
-          );
+            operation: "workspace.invitation.resend",
+            revokeOnDefinitiveFailure: false,
+            workspaceName: result.workspaceName,
+          });
         }
         return new VerbatimJson(result.body, result.replayed);
       }),
@@ -711,7 +707,7 @@ export function registerWorkspaceLifecycleRoutes(
               const invitation = existing.rows[0];
               if (!invitation) {
                 return yield* Effect.fail(
-                  new CoreApiError(404, "invitation_not_found", "The invitation was not found."),
+                  new CoreApiError(404, "not_found", "The invitation was not found."),
                 );
               }
               if (invitation.accepted_at !== null) {
@@ -765,7 +761,7 @@ export function registerWorkspaceLifecycleRoutes(
       const row = preview.rows[0];
       if (!row) {
         return yield* Effect.fail(
-          new CoreApiError(404, "invitation_not_found", "The invitation was not found."),
+          new CoreApiError(404, "not_found", "The invitation was not found."),
         );
       }
       return {
@@ -795,7 +791,7 @@ export function registerWorkspaceLifecycleRoutes(
           const row = invitation.rows[0];
           if (!row) {
             return yield* Effect.fail(
-              new CoreApiError(404, "invitation_not_found", "The invitation was not found."),
+              new CoreApiError(404, "not_found", "The invitation was not found."),
             );
           }
           if (row.accepted_at !== null) {
@@ -978,11 +974,7 @@ export function registerWorkspaceLifecycleRoutes(
               const member = target.rows[0];
               if (!member) {
                 return yield* Effect.fail(
-                  new CoreApiError(
-                    404,
-                    "member_not_found",
-                    "The member was not found in this workspace.",
-                  ),
+                  new CoreApiError(404, "not_found", "The member was not found in this workspace."),
                 );
               }
               const currentRole = normalizeWorkspaceRole(member.role);
@@ -1088,11 +1080,7 @@ export function registerWorkspaceLifecycleRoutes(
               const member = target.rows[0];
               if (!member) {
                 return yield* Effect.fail(
-                  new CoreApiError(
-                    404,
-                    "member_not_found",
-                    "The member was not found in this workspace.",
-                  ),
+                  new CoreApiError(404, "not_found", "The member was not found in this workspace."),
                 );
               }
               const selfRemoval = memberId === actor.userId;

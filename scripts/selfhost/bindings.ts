@@ -40,6 +40,33 @@ export class QueueProducer extends WorkerEntrypoint<BridgeEnv, { queue: string }
   }
 }
 
+export class SelfhostOperations extends WorkerEntrypoint<BridgeEnv> {
+  async status() {
+    const response = await this.env.HOST.fetch("http://host/operator", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ action: "status" }),
+    });
+    if (!response.ok) throw new Error("Runtime status is unavailable");
+    return response.json();
+  }
+
+  async replayDeadLetter(queue: string, id: string, idempotencyKey: string) {
+    const response = await this.env.HOST.fetch("http://host/operator", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        action: "replay-dead-letter",
+        queue,
+        id,
+        idempotency_key: idempotencyKey,
+      }),
+    });
+    if (!response.ok) throw new Error("Dead-letter replay failed");
+    return response.json();
+  }
+}
+
 export class MailSender extends WorkerEntrypoint<BridgeEnv> {
   async send(message: unknown) {
     const response = await this.env.HOST.fetch("http://host/mail", {

@@ -107,6 +107,76 @@ const mailSchema = z
 const enqueueSchema = z
   .object({ queue: z.string(), messages: z.array(z.unknown()).max(100) })
   .strict();
+const operatorSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("status") }).strict(),
+  z
+    .object({
+      action: z.literal("replay-dead-letter"),
+      queue: z.string().min(1),
+      id: z.uuid(),
+      idempotency_key: z.string().min(1).max(200),
+    })
+    .strict(),
+]);
+
+let dispatcherLastRunAt = null;
+let dispatcherLastErrorAt = null;
+
+function isoTimestamp(value) {
+  return value === null || value === undefined ? null : new Date(value).toISOString();
+}
+
+async function processorStatus(checkedAt) {
+  const port = process.env.PROCESSOR_PORT || "8082";
+  try {
+    const response = await fetch(`http://127.0.0.1:${port}/healthz`, {
+      signal: AbortSignal.timeout(1500),
+    });
+    await response.arrayBuffer();
+    return { status: response.ok ? "online" : "unavailable", checked_at: checkedAt };
+  } catch {
+    return { status: "offline", checked_at: checkedAt };
+  }
+}
+
+async function runtimeOperationsStatus() {
+  const checkedAt = new Date().toISOString();
+  const snapshots = new Map(jobs.queueSnapshots().map((row) => [row.queue, row]));
+  return {
+    checked_at: checkedAt,
+    dispatcher: {
+      status: stopping ? "stopping" : "running",
+      last_run_at: isoTimestamp(dispatcherLastRunAt),
+      last_error_at: isoTimestamp(dispatcherLastErrorAt),
+    },
+    mail: { configured: mailConfigured },
+    processor: await processorStatus(checkedAt),
+    queues: Object.keys(queues).map((name) => {
+      const row = snapshots.get(name);
+      const config = queues[name];
+      return {
+        name,
+        backlog_count: row?.count ?? 0,
+        delayed_count: row?.delayed_count ?? 0,
+        dead_letter: Boolean(config.deadLetter),
+        source_queue: config.source ?? null,
+        oldest_message_at: isoTimestamp(row?.oldest_created),
+        max_attempts: row?.max_attempts ?? 0,
+      };
+    }),
+    schedules: jobs.scheduleDeliveries().map((row) => ({
+      name: row.name,
+      cron: row.cron,
+      scheduled_at: isoTimestamp(row.scheduled_time),
+      delivered_at: isoTimestamp(row.delivered),
+      outcome: row.outcome,
+    })),
+    dead_letters: jobs.deadLetterItems(50).map(({ created, ...row }) => ({
+      ...row,
+      created_at: isoTimestamp(created),
+    })),
+  };
+}
 
 async function host(request) {
   try {
@@ -119,6 +189,13 @@ async function host(request) {
       const batch = enqueueSchema.parse(payload);
       jobs.enqueue(batch.queue, batch.messages);
       return Response.json({ committed: true });
+    }
+    if (path === "/operator") {
+      const command = operatorSchema.parse(payload);
+      if (command.action === "status") return Response.json(await runtimeOperationsStatus());
+      return Response.json({
+        replayed: jobs.replayJob(command.queue, command.id, command.idempotency_key),
+      });
     }
     if (path === "/mail") {
       if (!mail) return new Response(null, { status: 503 });
@@ -347,11 +424,13 @@ async function dispatch() {
         if (!response.ok) throw new Error("Internal dispatch failed");
         result = await response.json();
       } catch {
+        dispatcherLastErrorAt = Date.now();
         console.error(JSON.stringify({ event: "selfhost_dispatch_failed", queue: name }));
         result = { outcome: "exception" };
       }
       jobs.settle(name, rows, result);
     }
+    dispatcherLastRunAt = Date.now();
     await delay(250);
   }
 }

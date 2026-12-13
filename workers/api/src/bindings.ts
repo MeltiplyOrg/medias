@@ -19,6 +19,53 @@ export interface AutomationRelayStub {
   requestCommentsSync(organizationId: string, distributionId: string | null): Promise<number>;
 }
 
+interface SelfhostQueueStatus {
+  readonly backlog_count: number;
+  readonly dead_letter: boolean;
+  readonly delayed_count: number;
+  readonly max_attempts: number;
+  readonly name: string;
+  readonly oldest_message_at: string | null;
+  readonly source_queue: string | null;
+}
+
+interface SelfhostRuntimeStatus {
+  readonly checked_at: string;
+  readonly dead_letters: readonly {
+    readonly attempts: number;
+    readonly created_at: string | null;
+    readonly id: string;
+    readonly queue: string;
+  }[];
+  readonly dispatcher: {
+    readonly last_error_at: string | null;
+    readonly last_run_at: string | null;
+    readonly status: string;
+  };
+  readonly mail: { readonly configured: boolean };
+  readonly processor: {
+    readonly checked_at: string;
+    readonly status: string;
+  };
+  readonly queues: readonly SelfhostQueueStatus[];
+  readonly schedules: readonly {
+    readonly cron: string;
+    readonly delivered_at: string | null;
+    readonly name: string;
+    readonly outcome: string;
+    readonly scheduled_at: string | null;
+  }[];
+}
+
+export interface SelfhostRuntimeOperations {
+  status(): Promise<SelfhostRuntimeStatus>;
+  replayDeadLetter(
+    queue: string,
+    id: string,
+    idempotencyKey: string,
+  ): Promise<{ replayed: number }>;
+}
+
 export interface ApiPlatformBindings {
   ASSETS: R2Bucket;
   AUTOMATION: AutomationRelayStub;
@@ -28,7 +75,8 @@ export interface ApiPlatformBindings {
   OAUTH_STATE: OAuthStateNamespace;
 }
 
-export type ApiRuntimeEnv = ApiWorkerEnv & Partial<ApiPlatformBindings>;
+export type ApiRuntimeEnv = ApiWorkerEnv &
+  Partial<ApiPlatformBindings> & { readonly SELFHOST_RUNTIME?: SelfhostRuntimeOperations };
 
 export interface DatabaseBinding {
   readonly authenticated: Hyperdrive | undefined;
@@ -80,7 +128,7 @@ export type ApiBindingServices = AssetBucket | Automation | Database | OAuthStat
 export type ApiBindings = Context.Context<ApiBindingServices>;
 
 export type ApiWorkerEnvironment = {
-  Bindings: ApiWorkerEnv;
+  Bindings: ApiRuntimeEnv;
   Variables: {
     actor: ResolvedActor | undefined;
     bindings: ApiBindings;

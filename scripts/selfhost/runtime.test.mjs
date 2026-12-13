@@ -96,6 +96,21 @@ test("the self-host image uses Alchemy Rolldown artifacts instead of Wrangler dr
   assert.doesNotMatch(runtime, /scriptPath: resolve\(dist, name/);
 });
 
+test("the self-host runtime binds installation operations to the host control plane", async () => {
+  const runtime = await read("scripts/selfhost/runtime.mjs");
+  assert.match(
+    runtime,
+    /SELFHOST_RUNTIME: \{ name: "bindings", entrypoint: "SelfhostOperations" \}/,
+  );
+  const bindings = await read("scripts/selfhost/bindings.ts");
+  assert.match(bindings, /class SelfhostOperations/);
+  assert.match(bindings, /replayDeadLetter/);
+  const server = await read("scripts/selfhost/server.mjs");
+  assert.match(server, /action: z\.literal\("replay-dead-letter"\)/);
+  assert.match(server, /jobs\.replayJob\(command\.queue, command\.id, command\.idempotency_key\)/);
+  assert.doesNotMatch(server, /sender_address|event_id|topic|detail:/);
+});
+
 test("the self-host runtime binds the asset Workflow beside the reply Workflow", async () => {
   const runtime = await read("scripts/selfhost/runtime.mjs");
   assert.match(runtime, /meltiply-asset-selfhost/);

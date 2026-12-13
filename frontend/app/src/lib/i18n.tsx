@@ -181,6 +181,14 @@ function readStoredLanguage(): Language {
   return stored !== null && isLanguage(stored) ? stored : "en";
 }
 
+export function readActiveLanguage(): Language {
+  if (typeof document !== "undefined") {
+    const documentLanguage = document.documentElement.lang;
+    if (isLanguage(documentLanguage)) return documentLanguage;
+  }
+  return readStoredLanguage();
+}
+
 type I18nContextValue = {
   language: Language;
   setLanguage: (language: Language) => void;

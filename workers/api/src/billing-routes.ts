@@ -37,9 +37,7 @@ function requireBillingWorkspace(
     const actor = requireActor(c);
     yield* requireWorkspaceAdminEffect(actor);
     if (workspaceId !== actor.workspace.id) {
-      return yield* Effect.fail(
-        new CoreApiError(404, "workspace_not_found", "The workspace was not found."),
-      );
+      return yield* Effect.fail(new CoreApiError(404, "not_found", "The workspace was not found."));
     }
   });
 }

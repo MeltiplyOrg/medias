@@ -204,6 +204,14 @@
       "state": "specified",
       "evidenceAndGate": "Seat accounting implementation; hosted database acceptance required."
     },
+    "getInstallationRuntime": {
+      "state": "specified",
+      "evidenceAndGate": "Owner-only runtime observability route implemented for self-host installations; staging smoke and operator acceptance remain separate gates."
+    },
+    "replayInstallationDeadLetter": {
+      "state": "specified",
+      "evidenceAndGate": "Idempotent owner-only dead-letter replay route implemented with audit coverage; staging smoke and operator acceptance remain separate gates."
+    },
     "suspendInstallationMember": {
       "state": "specified",
       "evidenceAndGate": "Session revocation and Seat release; hosted database acceptance required."

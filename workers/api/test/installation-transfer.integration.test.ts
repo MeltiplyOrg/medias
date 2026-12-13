@@ -111,6 +111,7 @@ function request(
       body: init.body,
       headers: {
         Authorization: `Bearer ${as}`,
+        ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
         "X-Workspace-ID": sharedWorkspaceId,
         ...init.headers,
       },

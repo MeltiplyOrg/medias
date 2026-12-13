@@ -14,7 +14,10 @@ import {
   FakeTenantStore,
   FakeTenantTransaction,
 } from "./fake-tenant-repository";
-import type { LockedQueuedPost, PublishingQueueTransaction } from "../src/repositories/publishing-queue-repository";
+import type {
+  LockedQueuedPost,
+  PublishingQueueTransaction,
+} from "../src/repositories/publishing-queue-repository";
 
 type Schemas = components["schemas"];
 
@@ -171,7 +174,7 @@ class FakePublishingQueueTransaction
         (row) => row.post.id === postId && row.org_id === this.member?.organizationId,
       );
       if (!stored) {
-        return Effect.fail(new CoreApiError(404, "post_not_found", "The post was not found."));
+        return Effect.fail(new CoreApiError(404, "not_found", "The post was not found."));
       }
       return Effect.succeed({
         brandProfileId: stored.post.brand_profile_id,

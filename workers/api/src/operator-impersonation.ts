@@ -142,9 +142,7 @@ function startImpersonation(
         }>("SELECT id, auth_user_id, email FROM users WHERE id = $1 FOR UPDATE", [userId]);
         const target = found.rows[0];
         if (!target) {
-          return yield* Effect.fail(
-            new CoreApiError(404, "user_not_found", "The user was not found."),
-          );
+          return yield* Effect.fail(new CoreApiError(404, "not_found", "The user was not found."));
         }
         const { expiresAt, token } = yield* issueImpersonationSession(client, target, actor);
         const receiptCore = {

@@ -7,10 +7,6 @@ const publicMessages = new Map([
     "brand_profile_deleted",
     "That Brand Profile has been deleted. Pick another active Brand Profile or create a new one.",
   ],
-  [
-    "brand_profile_not_found",
-    "That Brand Profile is no longer available. Choose another active Brand Profile or create a new one.",
-  ],
   ["conflict", "This changed while you were working. Refresh and try again."],
   [
     "connected_account_limit_reached",
@@ -49,6 +45,15 @@ function hasStringCode(error: unknown): error is { code: string } {
   );
 }
 
+function hasStringMessage(error: unknown): error is { message: string } {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string"
+  );
+}
+
 function errorStatus(error: unknown): number | undefined {
   return hasNumericStatus(error) ? error.status : undefined;
 }
@@ -68,6 +73,27 @@ function limitDetail(
   code: string,
 ): ErrorDetailLike | undefined {
   return details.find((entry) => entry?.code === code && entry?.limit !== undefined);
+}
+
+const validationMessages = new Map([
+  [
+    "default_text must be a string of at most 10000 characters.",
+    "Post text must be at most 10,000 characters.",
+  ],
+  [
+    "default_text must not contain unsupported control characters.",
+    "Post text contains unsupported control characters.",
+  ],
+  ["Slots must be unique.", "Slots must be unique."],
+  [
+    "Each slot time must use HH:mm in 24-hour format.",
+    "Each slot time must use HH:mm in 24-hour format.",
+  ],
+]);
+
+function validationErrorMessage(message: string, language: Language): string | undefined {
+  const publicMessage = validationMessages.get(message);
+  return publicMessage === undefined ? undefined : translate(language, publicMessage);
 }
 
 function limitMessage(
@@ -116,6 +142,10 @@ export function userFacingErrorMessage(error: unknown, language: Language = "en"
     const detail = limitDetail(details, code);
     const limit = detail === undefined ? undefined : limitMessage(detail, code, language);
     if (limit !== undefined) return limit;
+  }
+  if (code === "validation_error" && hasStringMessage(error)) {
+    const validationMessage = validationErrorMessage(error.message, language);
+    if (validationMessage !== undefined) return validationMessage;
   }
   const publicMessage = code === undefined ? undefined : publicMessages.get(code);
   if (publicMessage !== undefined) {

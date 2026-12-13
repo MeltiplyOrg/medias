@@ -472,7 +472,7 @@ export function lockPostEffect(
     const result = yield* client.query<PostMutationRow>(selectSql, [postId]);
     const row = result.rows[0];
     if (!row) {
-      return yield* Effect.fail(new CoreApiError(404, "post_not_found", "The post was not found."));
+      return yield* Effect.fail(new CoreApiError(404, "not_found", "The post was not found."));
     }
     return row;
   });
@@ -545,7 +545,7 @@ function lockAttachmentAssetsEffect(
     );
     if (locked.rows.length !== lockIds.length) {
       return yield* Effect.fail(
-        new CoreApiError(404, "asset_not_found", "One of the attachments was not found."),
+        new CoreApiError(404, "not_found", "One of the attachments was not found."),
       );
     }
     const byId = new Map(locked.rows.map((row) => [row.id, row]));
@@ -733,11 +733,7 @@ function validateTargetScopesEffect(
       const account = accounts.get(target.platformAccountId);
       if (!account) {
         return yield* Effect.fail(
-          new CoreApiError(
-            404,
-            "platform_account_not_found",
-            "The platform account was not found.",
-          ),
+          new CoreApiError(404, "not_found", "The platform account was not found."),
         );
       }
       if (account.account_brand_profile_id !== brandProfileId) {
@@ -849,9 +845,7 @@ function validateTargetScheduleEffect(
 ): Effect.Effect<ResolvedTargetRow, CoreApiError> {
   return Effect.suspend(() => {
     if (!account?.platform) {
-      return Effect.fail(
-        new CoreApiError(404, "platform_account_not_found", "The platform account was not found."),
-      );
+      return Effect.fail(new CoreApiError(404, "not_found", "The platform account was not found."));
     }
     const platform = account.platform;
     if (account.account_brand_profile_id !== post.brand_profile_id) {
@@ -1321,7 +1315,7 @@ export function createPostApiService(
           const row = result.rows[0];
           if (!row) {
             return yield* Effect.fail(
-              new CoreApiError(404, "post_not_found", "The post was not found."),
+              new CoreApiError(404, "not_found", "The post was not found."),
             );
           }
           const value = yield* assembleSinglePostEffect(client, row);

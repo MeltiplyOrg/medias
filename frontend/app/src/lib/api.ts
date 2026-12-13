@@ -30,6 +30,7 @@ import type {
 import { ApiError, isErrorEnvelope } from "./api-error";
 import { applyAuthJwt } from "./auth-token";
 import { getApiBaseUrl } from "./env";
+import { readActiveLanguage } from "./i18n";
 import { createMutationKey } from "./mutation-idempotency";
 
 export { ApiError } from "./api-error";
@@ -69,6 +70,7 @@ const runtimeFetch: typeof globalThis.fetch = (input, init) => {
   const headers = new Headers(input instanceof Request ? input.headers : undefined);
   new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
   applyAuthJwt(headers);
+  headers.set("X-Meltiply-Language", readActiveLanguage());
   return globalThis.fetch(input, { ...init, credentials: "same-origin", headers });
 };
 
@@ -1411,6 +1413,42 @@ export function getImpersonationStatus(options?: ApiRequestOptions) {
 export function endImpersonation(options?: ApiRequestOptions) {
   return unwrapOp<"endImpersonation">(
     (signal) => client().POST("/impersonation/end", { signal }),
+    options?.signal,
+  );
+}
+
+export type InstallationRuntimeStatus = OperationSuccess<"getInstallationRuntime">;
+
+export function getInstallationRuntimeStatus(
+  workspaceId: string | null,
+  options?: ApiRequestOptions,
+) {
+  return unwrapOp<"getInstallationRuntime">(
+    (signal) =>
+      client().GET("/installation/runtime", {
+        headers: workspaceHeaders(workspaceId),
+        signal,
+      }),
+    options?.signal,
+  );
+}
+
+export function replayInstallationDeadLetter(
+  workspaceId: string | null,
+  queue: string,
+  jobId: string,
+  options?: ApiRequestOptions,
+) {
+  return unwrapOp<"replayInstallationDeadLetter">(
+    (signal) =>
+      client().POST("/installation/runtime/dead-letters/{queue}/{job_id}/replay", {
+        headers: workspaceHeaders(workspaceId),
+        params: {
+          path: { queue, job_id: jobId },
+          header: { "Idempotency-Key": mutationKey(options?.idempotencyKey) },
+        },
+        signal,
+      }),
     options?.signal,
   );
 }

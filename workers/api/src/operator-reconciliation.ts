@@ -138,7 +138,7 @@ export function createOperatorReconciliationService(): OperatorReconciliationSer
             const current = selected.rows[0];
             if (!current) {
               return yield* Effect.fail(
-                new CoreApiError(404, "distribution_not_found", "The distribution was not found."),
+                new CoreApiError(404, "not_found", "The distribution was not found."),
               );
             }
             if (!["awaiting_provider", "needs_reconciliation"].includes(current.status)) {

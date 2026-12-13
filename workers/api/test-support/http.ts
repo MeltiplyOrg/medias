@@ -62,6 +62,7 @@ export interface Call {
   method?: string;
   path: string;
   role?: Role;
+  installationOwner?: boolean;
 }
 
 export async function send({
@@ -73,6 +74,7 @@ export async function send({
   method = "GET",
   path,
   role = "admin",
+  installationOwner = false,
 }: Call) {
   const claims = claimsFor(role);
   const app = createApiApp({
@@ -83,7 +85,7 @@ export async function send({
       claims,
       displayName: "Alpha",
       email: "alpha@example.test",
-      isInstallationOwner: false,
+      isInstallationOwner: installationOwner,
       role,
       userId,
       workspace: { id: organizationId, name: "Alpha", slug: "alpha" },
@@ -102,6 +104,10 @@ export async function send({
       headers: {
         Authorization: "Bearer test-only.jwt",
         "X-Request-ID": "request-1",
+        ...(body !== undefined &&
+        !Object.keys(headers ?? {}).some((name) => name.toLowerCase() === "content-type")
+          ? { "Content-Type": "application/json" }
+          : {}),
         ...(key === null || method === "GET" ? {} : { "Idempotency-Key": key }),
         ...headers,
       },

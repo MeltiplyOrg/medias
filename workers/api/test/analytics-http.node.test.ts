@@ -180,14 +180,25 @@ describe("Analytics HTTP contract", () => {
       expect(rangeFirst.text).toBe(badRange("end must be at or after start."));
     });
 
-    it("ignores unknown query parameters and treats empty filters as absent", async () => {
+    it("treats empty filters as absent", async () => {
       const summaryAnalytics = recording("summaryAnalytics", () => Effect.succeed(summary));
       const response = await send({
         dependencies: cohortService({ summaryAnalytics }),
-        path: `/api/v1/analytics?${window}&platform=&brand_profile_id=&account_id=&format=&extra=1`,
+        path: `/api/v1/analytics?${window}&platform=&brand_profile_id=&account_id=&format=`,
       });
       expect(response.status).toBe(200);
       expect(summaryAnalytics.calls[0]?.[2]).toEqual({ end, start });
+    });
+
+    it.each(cohortPaths)("%s rejects an undeclared query parameter", async (path) => {
+      const response = await send({
+        dependencies: cohortService(),
+        path: `${path}?${window}&extra=1`,
+      });
+      expect([response.status, response.text]).toEqual([
+        400,
+        badRequest('The query parameter "extra" is not supported.'),
+      ]);
     });
   });
 

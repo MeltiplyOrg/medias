@@ -117,6 +117,7 @@ async function send({ body, headers, key = "key-1", method = "GET", path, servic
       headers: {
         Authorization: "Bearer test-only.jwt",
         "X-Request-ID": "request-1",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...(key === null || method === "GET" ? {} : { "Idempotency-Key": key }),
         ...headers,
       },
@@ -284,7 +285,7 @@ describe("Posts HTTP contract", () => {
       const listPosts = recording("listPosts", () => Effect.die(new Error("unexpected")));
       const response = await send({ path: `${path}?${query}`, service: { listPosts } });
       expect({ status: response.status, text: response.text }).toEqual({
-        status: 400,
+        status: code === "unsupported_media_type" ? 415 : code === "validation_error" ? 422 : 400,
         text: envelope(code, message),
       });
       expect(listPosts.calls).toEqual([]);
@@ -457,7 +458,7 @@ describe("Posts HTTP contract", () => {
       [
         "a malformed Brand Profile",
         { brand_profile_id: "nope" },
-        "invalid_request",
+        "validation_error",
         "brand_profile_id must be a valid UUID.",
       ],
       ["numeric text", { ...validProfile, default_text: 42 }, "validation_error", textRule],
@@ -543,7 +544,7 @@ describe("Posts HTTP contract", () => {
       [
         "a target with a malformed account",
         { ...validProfile, targets: [{ platform_account_id: "nope" }] },
-        "invalid_request",
+        "validation_error",
         "platform_account_id must be a valid UUID.",
       ],
       [
@@ -618,7 +619,7 @@ describe("Posts HTTP contract", () => {
       [
         "a target fault before a title fault",
         { ...validProfile, targets: [{ platform_account_id: "nope" }], title: 5 },
-        "invalid_request",
+        "validation_error",
         "platform_account_id must be a valid UUID.",
       ],
       [
@@ -631,7 +632,7 @@ describe("Posts HTTP contract", () => {
       const createPost = recording("createPost", saved);
       const response = await send({ body, method: "POST", path, service: { createPost } });
       expect({ status: response.status, text: response.text }).toEqual({
-        status: 400,
+        status: code === "unsupported_media_type" ? 415 : code === "validation_error" ? 422 : 400,
         text: envelope(code, message),
       });
       expect(createPost.calls).toEqual([]);
@@ -661,7 +662,7 @@ describe("Posts HTTP contract", () => {
         ),
       );
       expect(faulty.text).toBe(
-        envelope("invalid_request", "brand_profile_id must be a valid UUID."),
+        envelope("validation_error", "brand_profile_id must be a valid UUID."),
       );
       expect(createPost.calls).toEqual([]);
     });
@@ -798,7 +799,7 @@ describe("Posts HTTP contract", () => {
       );
       const response = await send({ body, method: "PATCH", path: target, service: { updatePost } });
       expect({ status: response.status, text: response.text }).toEqual({
-        status: 400,
+        status: code === "unsupported_media_type" ? 415 : code === "validation_error" ? 422 : 400,
         text: envelope(code, message),
       });
       expect(updatePost.calls).toEqual([]);
@@ -840,7 +841,12 @@ describe("Posts HTTP contract", () => {
     });
 
     it.each<[string, unknown, string, string]>([
-      ["a missing body", undefined, "invalid_request", "The request body must be valid JSON."],
+      [
+        "a missing body",
+        undefined,
+        "unsupported_media_type",
+        "The request body must use Content-Type application/json.",
+      ],
       ["an unknown field", { ...validProfile, force: true }, "validation_error", unknownField],
       ["a missing Brand Profile", {}, "validation_error", "brand_profile_id must be a string."],
       [
@@ -852,13 +858,13 @@ describe("Posts HTTP contract", () => {
       [
         "a non-UUID Brand Profile",
         { brand_profile_id: "x" },
-        "invalid_request",
+        "validation_error",
         "brand_profile_id must be a valid UUID.",
       ],
     ])("rejects %s", async (_name, body, code, message) => {
       const response = await send({ body, method: "DELETE", path });
       expect({ status: response.status, text: response.text }).toEqual({
-        status: 400,
+        status: code === "unsupported_media_type" ? 415 : code === "validation_error" ? 422 : 400,
         text: envelope(code, message),
       });
     });
@@ -989,7 +995,7 @@ describe("Posts HTTP contract", () => {
       [
         "a malformed Brand Profile",
         { brand_profile_id: "nope", scheduled_at: null },
-        "invalid_request",
+        "validation_error",
         "brand_profile_id must be a valid UUID.",
       ],
       [
@@ -1037,7 +1043,7 @@ describe("Posts HTTP contract", () => {
       [
         "a malformed queue",
         { ...validProfile, queue_id: "nope" },
-        "invalid_request",
+        "validation_error",
         "queue_id must be a valid UUID.",
       ],
       [
@@ -1056,7 +1062,7 @@ describe("Posts HTTP contract", () => {
       const schedulePost = recording("schedulePost", saved);
       const response = await send({ body, method: "POST", path, service: { schedulePost } });
       expect({ status: response.status, text: response.text }).toEqual({
-        status: 400,
+        status: code === "unsupported_media_type" ? 415 : code === "validation_error" ? 422 : 400,
         text: envelope(code, message),
       });
       expect(schedulePost.calls).toEqual([]);

@@ -79,7 +79,23 @@ describe("contract field primitives", () => {
   it("postText permits newlines/tabs while rejecting unsafe control chars", () => {
     const schema = postText("body");
     expect(schema.parse("Line 1\n\tLine 2")).toBe("Line 1\n\tLine 2");
-    expect(schema.safeParse("bad\u0000text").success).toBe(false);
+    const control = schema.safeParse("bad\u0000text");
+    expect(control.success).toBe(false);
+    expect(control.error?.issues[0]?.message).toBe(
+      "body must not contain unsupported control characters.",
+    );
+  });
+
+  it("postText distinguishes length and control-character failures", () => {
+    const schema = postText("body");
+    const long = schema.safeParse("x".repeat(10_001));
+    const control = schema.safeParse("bad\u0000text");
+    expect(long.error?.issues[0]?.message).toBe(
+      "body must be a string of at most 10000 characters.",
+    );
+    expect(control.error?.issues[0]?.message).toBe(
+      "body must not contain unsupported control characters.",
+    );
   });
 
   it("workspaceName trims and enforces control-character and length bounds", () => {
@@ -98,7 +114,7 @@ describe("contract field primitives", () => {
   it("rejectUnknownKeys rejects extra keys and sharedIdempotencyKey trims 1-200 chars", () => {
     expect(() => rejectUnknownKeys({ a: 1 }, ["a", "b"])).not.toThrow();
     expect(() => rejectUnknownKeys({ a: 1, extra: true }, ["a"])).toThrow(
-      new CoreApiError(400, "validation_error", "The request contains an unknown field."),
+      new CoreApiError(422, "validation_error", "The request contains an unknown field."),
     );
     expect(sharedIdempotencyKey.parse("  key-1  ")).toBe("key-1");
     expect(sharedIdempotencyKey.safeParse("   ").success).toBe(false);

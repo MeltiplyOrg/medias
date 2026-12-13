@@ -40,6 +40,7 @@ export interface QueryOperation<
   readonly queryComponents?: Readonly<Record<string, string>>;
   readonly validationOrder?: readonly string[];
   readonly blankQuery?: readonly string[];
+  readonly allowUnknownQuery?: boolean;
   readonly conditional?: boolean;
   readonly redirect?: { readonly status: RedirectStatus; readonly description: string };
 }

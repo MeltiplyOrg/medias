@@ -933,6 +933,58 @@ operations:
         body: *authentication_error
       - status: 403
         body: *forbidden_error
+  getInstallationRuntime:
+    headers: *bearer_authorization
+    success:
+      status: 200
+      body:
+        available: true
+        checked_at: 2026-01-02T00:00:00Z
+        dead_letters:
+          - attempts: 3
+            created_at: 2026-01-01T23:59:00Z
+            id: 00000000-0000-4000-8000-000000000777
+            queue: publishing-dlq
+        dispatcher:
+          last_error_at: null
+          last_run_at: 2026-01-02T00:00:00Z
+          status: running
+        mail:
+          configured: true
+        processor:
+          checked_at: 2026-01-02T00:00:00Z
+          status: online
+        queues:
+          - backlog_count: 1
+            dead_letter: true
+            delayed_count: 0
+            name: publishing-dlq
+            oldest_message_at: 2026-01-01T23:59:00Z
+        schedules:
+          - delivered_at: 2026-01-02T00:00:00Z
+            name: schedule-hourly
+            outcome: ok
+            scheduled_at: 2026-01-02T00:00:00Z
+    errors:
+      - status: 401
+        body: *authentication_error
+      - status: 403
+        body: *forbidden_error
+  replayInstallationDeadLetter:
+    headers: *bearer_authorization
+    success:
+      status: 200
+      body:
+        replayed: 1
+    errors:
+      - status: 401
+        body: *authentication_error
+      - status: 403
+        body: *forbidden_error
+      - status: 404
+        body: *not_found_error
+      - status: 503
+        body: *service_unavailable_error
   suspendInstallationMember:
     headers: *bearer_authorization
     request:

@@ -1,6 +1,7 @@
 import type { Post } from "@meltiply/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { setupServer } from "msw/node";
+import type { InstallationRuntimeStatus } from "@/lib/api";
 import { createPreviewHandlers } from "./handlers";
 
 const origin = "http://localhost:3000";
@@ -14,6 +15,11 @@ afterAll(() => {
 });
 const postPath = `${origin}/api/v1/posts/49000000-0000-4000-8000-000000000001`;
 const profileId = "c0000000-0000-4000-8000-000000000001";
+
+async function jsonResponse<T>(response: Response): Promise<T> {
+  const payload: unknown = await response.json();
+  return payload as T;
+}
 
 async function readAllPosts(): Promise<Post[]> {
   const posts: Post[] = [];
@@ -173,6 +179,27 @@ describe("contract-driven UI preview HTTP boundary", () => {
     expect(attached.attachments.map((attachment) => attachment.asset.id)).toEqual([
       session.asset.id,
     ]);
+  });
+
+  it("serves runtime observability and replays a dead letter without a backend", async () => {
+    const initial = await fetch(`${origin}/api/v1/installation/runtime`).then((response) =>
+      jsonResponse<InstallationRuntimeStatus>(response),
+    );
+    expect(initial.available).toBe(true);
+    const deadLetters = initial.dead_letters ?? [];
+    expect(deadLetters).toHaveLength(1);
+    expect((initial.queues ?? []).some((queue) => queue.dead_letter)).toBe(true);
+    const job = deadLetters[0];
+    if (!job) throw new Error("Runtime preview did not seed a dead letter");
+    const replay = await fetch(
+      `${origin}/api/v1/installation/runtime/dead-letters/${job.queue}/${job.id}/replay`,
+      { method: "POST" },
+    );
+    expect(replay.status).toBe(200);
+    const after = await fetch(`${origin}/api/v1/installation/runtime`).then((response) =>
+      jsonResponse<InstallationRuntimeStatus>(response),
+    );
+    expect(after.dead_letters ?? []).toEqual([]);
   });
 
   it("serves the device consent preview without a backend", async () => {

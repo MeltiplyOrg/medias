@@ -172,7 +172,7 @@ describe("PublishingQueueService", () => {
       const { service } = setup();
 
       expect(await failure(service.list(env, viewer, "profile-9", 1))).toEqual(
-        new CoreApiError(404, "brand_profile_not_found", "The brand profile was not found."),
+        new CoreApiError(404, "not_found", "The brand profile was not found."),
       );
     });
   });
@@ -422,7 +422,7 @@ describe("PublishingQueueService", () => {
         await failure(
           service.removePost(env, editor, "queue-1", "post-9", "profile-1", "remove-1"),
         ),
-      ).toEqual(new CoreApiError(404, "post_not_found", "The post was not found."));
+      ).toEqual(new CoreApiError(404, "not_found", "The post was not found."));
     });
 
     it("the same request twice", async () => {

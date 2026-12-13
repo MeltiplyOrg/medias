@@ -37,6 +37,26 @@ const oauthRoutingKeyPattern = /^[A-Za-z0-9_-]{22}$/;
 const deterministicDatabaseErrorPattern = /^(22|23)[0-9A-Z]{3}$/;
 const selectionNotFoundMessage = "The OAuth account selection does not exist or has expired.";
 
+function selectionNotFound() {
+  return new CoreApiError(404, "not_found", selectionNotFoundMessage, undefined, [
+    {
+      code: "not_found",
+      field: "oauth_selection",
+      message: selectionNotFoundMessage,
+    },
+  ]);
+}
+
+function selectionBrandProfileNotFound() {
+  return new CoreApiError(404, "not_found", "The brand profile was not found.", undefined, [
+    {
+      code: "not_found",
+      field: "brand_profile",
+      message: "The brand profile was not found.",
+    },
+  ]);
+}
+
 function base64Url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -184,13 +204,13 @@ function resolveSelectionRoutingKey(
   return Effect.gen(function* () {
     const selectionId = rawSelectionId.trim();
     if (selectionId.length < 16 || selectionId.length > 256) {
-      return yield* Effect.fail(new CoreApiError(404, "not_found", selectionNotFoundMessage));
+      return yield* Effect.fail(selectionNotFound());
     }
     const routingKey = yield* Effect.promise(() => oauthStateRoutingKey(organizationId));
     if (selectionId.includes(".")) {
       const keyPart = selectionId.split(".", 1)[0] ?? "";
       if (oauthRoutingKeyPattern.test(keyPart) && keyPart !== routingKey) {
-        return yield* Effect.fail(new CoreApiError(404, "not_found", selectionNotFoundMessage));
+        return yield* Effect.fail(selectionNotFound());
       }
     }
     return { routingKey, selectionId };
@@ -538,7 +558,7 @@ export function registerPlatformRoutes(
         }),
       );
       if (!selection) {
-        return yield* Effect.fail(new CoreApiError(404, "not_found", selectionNotFoundMessage));
+        return yield* Effect.fail(selectionNotFound());
       }
       return selection;
     }),
@@ -556,11 +576,15 @@ export function registerPlatformRoutes(
         );
         const { account_id: accountId, brand_profile_id: brandProfileId } = body;
         const brandProfileService = yield* fromPromise(services.brandProfiles);
-        const profile = yield* brandProfileService.getBrandProfile(
-          c.env,
-          actor.claims,
-          brandProfileId,
-        );
+        const profile = yield* brandProfileService
+          .getBrandProfile(c.env, actor.claims, brandProfileId)
+          .pipe(
+            Effect.catchIf(
+              (error): error is CoreApiError =>
+                error instanceof CoreApiError && error.status === 404 && error.code === "not_found",
+              () => Effect.fail(selectionBrandProfileNotFound()),
+            ),
+          );
         if (profile.deleted_at !== null) {
           return yield* Effect.fail(
             new CoreApiError(
@@ -583,7 +607,7 @@ export function registerPlatformRoutes(
           ),
         );
         if (claim.status === "not_found") {
-          return yield* Effect.fail(new CoreApiError(404, "not_found", selectionNotFoundMessage));
+          return yield* Effect.fail(selectionNotFound());
         }
         if (claim.status === "replayed") {
           return { replayed: true };
@@ -704,7 +728,7 @@ export function registerPlatformRoutes(
           }),
         );
         if (result.status === "not_found") {
-          return yield* Effect.fail(new CoreApiError(404, "not_found", selectionNotFoundMessage));
+          return yield* Effect.fail(selectionNotFound());
         }
         if (result.status === "conflict") {
           return yield* Effect.fail(new CoreApiError(409, "invalid_state", result.message));

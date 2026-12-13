@@ -92,18 +92,18 @@ describe("reporting route guards", () => {
   it.each([
     ["unknown field", { diagnostics: false, misuse: true, usage: true }],
     ["non-boolean choice", { diagnostics: false, usage: 1 }],
-  ])("rejects reporting policy %s with 400", async (_example, body) => {
+  ])("rejects reporting policy %s with 422", async (_example, body) => {
     const response = await request("admin", "/installation/reporting", { body, method: "PUT" });
 
-    expect(response.status).toEqual(400);
+    expect(response.status).toEqual(422);
   });
 
-  it("rejects an out-of-vocabulary feedback answer with 400", async () => {
+  it("rejects an out-of-vocabulary feedback answer with 422", async () => {
     const response = await request("admin", "/installation/reporting/feedback", {
       body: { discovery_source: "a blog post" },
     });
 
-    expect(response.status).toEqual(400);
+    expect(response.status).toEqual(422);
   });
 
   it.each([
@@ -124,7 +124,7 @@ describe("reporting route guards", () => {
   ])("rejects diagnostic ingestion with %s", async (_example, body) => {
     const response = await request("admin", "/installation/reporting/diagnostics", { body });
 
-    expect(response.status).toEqual(400);
+    expect(response.status).toEqual(422);
   });
 });
 
@@ -146,10 +146,10 @@ describe("onboarding route guards", () => {
     ["empty body", {}],
     ["completed step", { step: "completed" }],
     ["unknown field", { step: "ready", misuse: true }],
-  ])("rejects invalid onboarding progress (%s) with 400", async (_example, body) => {
+  ])("rejects invalid onboarding progress (%s) with 422", async (_example, body) => {
     const response = await request("admin", "/onboarding", { body, method: "PATCH" });
 
-    expect(response.status).toEqual(400);
+    expect(response.status).toEqual(422);
     expect(await response.json()).toMatchObject({ error: { code: "validation_error" } });
   });
 });
@@ -236,7 +236,7 @@ describe("diagnostic ingestion boundary", () => {
 
     const response = await request("admin", diagnosticPath, { ...init, service });
 
-    expect(response.status).toEqual(400);
+    expect(response.status).toEqual(message === "The request body must be valid JSON." ? 400 : 422);
     expect(await response.json()).toMatchObject({ error: { message } });
     expect(received).toEqual([]);
   });
@@ -342,14 +342,14 @@ describe("reporting mutation boundary", () => {
   ])("checks the body before the key on %s", async (path, method, body, message) => {
     const response = await request("admin", path, { body, key: "", method });
 
-    expect(response.status).toEqual(400);
+    expect(response.status).toEqual(422);
     expect(await response.json()).toMatchObject({ error: { code: "validation_error", message } });
   });
 
   it("reads a blank body as an empty object", async () => {
     const response = await request("admin", "/installation/reporting", { method: "PUT", raw: "" });
 
-    expect(response.status).toEqual(400);
+    expect(response.status).toEqual(422);
     expect(await response.json()).toMatchObject({ error: { message: "usage must be a boolean." } });
   });
 

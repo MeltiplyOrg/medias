@@ -258,7 +258,7 @@ function inspectWorkspace(actor: AccessClaims, workspaceId: string, requestId: s
         const org = found.rows[0];
         if (!org) {
           return yield* Effect.fail(
-            new CoreApiError(404, "workspace_not_found", "The workspace was not found."),
+            new CoreApiError(404, "not_found", "The workspace was not found."),
           );
         }
         const parts = yield* workspacePartsEffect(client, org.id);

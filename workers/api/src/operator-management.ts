@@ -163,7 +163,7 @@ function mutateUser(action: "ban_user" | "unban_user") {
           const user = found.rows[0];
           if (!user) {
             return yield* Effect.fail(
-              new CoreApiError(404, "user_not_found", "The user was not found."),
+              new CoreApiError(404, "not_found", "The user was not found."),
             );
           }
           const banned = action === "ban_user";
@@ -298,7 +298,7 @@ function runEntitlementMutation(
         );
         if (!org.rows[0]) {
           return yield* Effect.fail(
-            new CoreApiError(404, "workspace_not_found", "The workspace was not found."),
+            new CoreApiError(404, "not_found", "The workspace was not found."),
           );
         }
         yield* ensureWorkspaceEntitlement(client, workspaceId);

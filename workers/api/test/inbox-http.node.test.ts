@@ -96,13 +96,24 @@ describe("Inbox HTTP contract", () => {
       expect(inbox.calls[0]?.[2]?.unreplied).toBe(expected);
     });
 
-    it("treats empty filters as absent and ignores unknown parameters", async () => {
+    it("treats empty filters as absent", async () => {
       const inbox = recording("inbox", () => Effect.succeed(page));
       await send({
         dependencies: inboxService(inbox),
-        path: "/api/v1/inbox?platform=&distribution_id=&reply_status=&brand_profile_id=&limit=&offset=&extra=1",
+        path: "/api/v1/inbox?platform=&distribution_id=&reply_status=&brand_profile_id=&limit=&offset=",
       });
       expect(inbox.calls[0]?.[2]).toEqual({ limit: 20, offset: 0, unreplied: undefined });
+    });
+
+    it("rejects an undeclared query parameter", async () => {
+      const response = await send({
+        dependencies: inboxService(),
+        path: "/api/v1/inbox?extra=1",
+      });
+      expect([response.status, response.text]).toEqual([
+        400,
+        badRequest('The query parameter "extra" is not supported.'),
+      ]);
     });
 
     it.each([
@@ -199,10 +210,10 @@ describe("Inbox HTTP contract", () => {
       ["five thousand characters", "x".repeat(5_000), 202],
       ["five thousand characters around padding", ` ${"x".repeat(5_000)} `, 202],
       ["2,500 emoji (5,000 UTF-16 units)", "😀".repeat(2_500), 202],
-      ["5,001 characters", "x".repeat(5_001), 400],
-      ["2,501 emoji (5,002 UTF-16 units)", "😀".repeat(2_501), 400],
-      ["only whitespace", " \n\t ", 400],
-      ["an empty string", "", 400],
+      ["5,001 characters", "x".repeat(5_001), 422],
+      ["2,501 emoji (5,002 UTF-16 units)", "😀".repeat(2_501), 422],
+      ["only whitespace", " \n\t ", 422],
+      ["an empty string", "", 422],
     ])("handles %s", async (_example, text, status) => {
       const response = await send({
         body: { ...body, text },
@@ -210,9 +221,9 @@ describe("Inbox HTTP contract", () => {
         method: "POST",
         path: replyPath,
       });
-      expect([response.status, status === 400 ? response.text : ""]).toEqual([
+      expect([response.status, status === 422 ? response.text : ""]).toEqual([
         status,
-        status === 400 ? invalid(replyRule) : "",
+        status === 422 ? invalid(replyRule) : "",
       ]);
     });
 
@@ -227,39 +238,39 @@ describe("Inbox HTTP contract", () => {
         method: "POST",
         path: replyPath,
       });
-      expect([response.status, response.text]).toEqual([400, invalid(replyRule)]);
+      expect([response.status, response.text]).toEqual([422, invalid(replyRule)]);
     });
 
     it.each([
-      ["an unknown field", { ...body, extra: 1 }, 400, invalid(unknownField)],
+      ["an unknown field", { ...body, extra: 1 }, 422, invalid(unknownField)],
       [
         "a missing brand profile",
         { text: "x" },
-        400,
+        422,
         invalid("brand_profile_id must be a string."),
       ],
       [
         "a numeric brand profile",
         { brand_profile_id: 5, text: "x" },
-        400,
+        422,
         invalid("brand_profile_id must be a string."),
       ],
       [
         "a malformed brand profile",
         { brand_profile_id: "nope", text: "x" },
-        400,
-        badRequest("brand_profile_id must be a valid UUID."),
+        422,
+        invalid("brand_profile_id must be a valid UUID."),
       ],
       [
         "a bad brand profile and bad text",
         { brand_profile_id: "nope", text: "" },
-        400,
-        badRequest("brand_profile_id must be a valid UUID."),
+        422,
+        invalid("brand_profile_id must be a valid UUID."),
       ],
       [
         "an unknown field and a bad brand profile",
         { brand_profile_id: "nope", text: "x", extra: 1 },
-        400,
+        422,
         invalid(unknownField),
       ],
     ])("rejects %s", async (_example, payload, status, text) => {

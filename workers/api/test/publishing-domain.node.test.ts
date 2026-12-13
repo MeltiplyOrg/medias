@@ -644,7 +644,7 @@ describe("Post reads and drafts", () => {
     scriptDatabase(() => []);
     expect(await failure(service.getPost(env, claims("viewer"), postId))).toMatchObject({
       status: 404,
-      code: "post_not_found",
+      code: "not_found",
     });
   });
 

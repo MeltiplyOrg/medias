@@ -63,6 +63,7 @@ function apiWorker(options) {
     durableObjects: { OAUTH_STATE: { ...oauthState, scriptName: "state" } },
     serviceBindings: {
       AUTOMATION: "automation",
+      SELFHOST_RUNTIME: { name: "bindings", entrypoint: "SelfhostOperations" },
       ...(options.mailConfigured ? { MAIL: { name: "bindings", entrypoint: "MailSender" } } : {}),
     },
   };

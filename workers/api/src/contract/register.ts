@@ -26,7 +26,7 @@ import {
   type QueryOperation,
   type StrictJson,
 } from "./operation";
-import { jsonBody, rejectUnknownKeys, sharedIdempotencyKey } from "./request";
+import { hasJsonContentType, jsonBody, rejectUnknownKeys, sharedIdempotencyKey } from "./request";
 
 export type MutationResult<Success> = [Success] extends [undefined]
   ? { replayed: boolean; value?: undefined }
@@ -56,7 +56,12 @@ function honoPath(path: string, base = "/api/v1"): string {
   return `${base}${path.replace(pathParameterPattern, (_match, name: string) => `:${honoParameter(name)}`)}`;
 }
 
-function invalidInput(error: z.ZodError, code: ValidationCode, order: readonly string[] = []) {
+function invalidInput(
+  error: z.ZodError,
+  code: ValidationCode,
+  order: readonly string[] = [],
+  status = 400,
+) {
   const rank = (issue: z.core.$ZodIssue) => {
     const index = order.indexOf(String(issue.path[0]));
     return issue.path.length === 0 || index < 0 ? order.length : index;
@@ -65,7 +70,7 @@ function invalidInput(error: z.ZodError, code: ValidationCode, order: readonly s
   const override =
     issue?.code === "custom" ? codeOverride.safeParse(issue.params?.code) : undefined;
   return new CoreApiError(
-    400,
+    override?.success ? 400 : status,
     override?.success ? override.data : code,
     issue?.message ?? "The request is invalid.",
   );
@@ -75,10 +80,11 @@ function parseInput<Output>(
   schema: z.ZodType<Output>,
   value: Awaited<ReturnType<typeof jsonBody>> | undefined,
   code: ValidationCode,
+  status = 400,
 ): Output {
   const result = schema.safeParse(value);
   if (result.success) return result.data;
-  throw invalidInput(result.error, code, Object.keys(objectShape(schema)?.shape ?? {}));
+  throw invalidInput(result.error, code, Object.keys(objectShape(schema)?.shape ?? {}), status);
 }
 
 function readParams<Output>(
@@ -102,7 +108,7 @@ async function strictJsonBody(
   c: Context<ApiWorkerEnvironment>,
   strict: StrictJson,
 ): ReturnType<typeof jsonBody> {
-  if (c.req.header("Content-Type")?.split(";", 1)[0] !== "application/json") {
+  if (!hasJsonContentType(c.req.raw)) {
     throw new CoreApiError(415, "unsupported_media_type", strict.unsupportedMedia);
   }
   try {
@@ -136,14 +142,28 @@ async function readBody<Params, Body>(
     throw new CoreApiError(
       422,
       "validation_error",
-      unprocessable.message ??
-        result.error.issues.map((issue) => `${issue.path.join(".")}: ${issue.message}`).join("; "),
+      (unprocessable.message ??
+        (() => {
+          const messages = Array.from(
+            new Set(
+              result.error.issues.map((issue) =>
+                issue.code === "unrecognized_keys"
+                  ? "The request contains an unknown field."
+                  : issue.message,
+              ),
+            ),
+          );
+          return messages.length === 1
+            ? messages[0]
+            : messages.map((message) => message.replace(/[.;\s]+$/, "")).join("; ");
+        })()) ||
+        "The request is invalid.",
     );
   }
   if (strictJson) return parseInput(schema, body, strictJson.invalid.code);
   const shape = objectShape(schema);
   if (body && shape) rejectUnknownKeys(body, Object.keys(shape.shape));
-  return parseInput(schema, body, "validation_error");
+  return parseInput(schema, body, "validation_error", 422);
 }
 
 function readKey(c: Context<ApiWorkerEnvironment>, operation: MutationOperation): string {
@@ -162,8 +182,26 @@ function queryInput<Output>(
   c: Context<ApiWorkerEnvironment>,
   schema: z.ZodType<Output>,
   blank: readonly string[] = [],
+  allowUnknown = false,
 ) {
   const shape = objectShape(schema);
+  const allowed = new Set(Object.keys(shape?.shape ?? {}));
+  const unknown = Array.from(new URL(c.req.url).searchParams.keys()).find(
+    (name) => !allowed.has(name),
+  );
+  if (!allowUnknown && unknown !== undefined) {
+    return {
+      success: false as const,
+      error: new z.ZodError([
+        {
+          code: "custom",
+          input: unknown,
+          message: `The query parameter "${unknown}" is not supported.`,
+          path: [unknown],
+        },
+      ]),
+    };
+  }
   const value = shape
     ? Object.fromEntries(
         Object.keys(shape.shape).flatMap((name) => {
@@ -229,7 +267,12 @@ export function registerQuery<Params, Success, Query, Failure, R = never>(
         if (hooks.before) yield* hooks.before(c);
         const params = yield* fromPromise(() => readParams(c, operation.path, operation.params));
         if (hooks.beforeQuery) yield* hooks.beforeQuery(c, params);
-        const parsed = queryInput(c, operation.query, operation.blankQuery);
+        const parsed = queryInput(
+          c,
+          operation.query,
+          operation.blankQuery,
+          operation.allowUnknownQuery,
+        );
         const value = parsed.success
           ? yield* handle(c, params, parsed.data)
           : hooks.onInvalidQuery

@@ -62,7 +62,7 @@ export const saveOnboarding = defineMutation({
   body: OnboardingSaveRequest,
   status: 200,
   success: { description: "Updated onboarding progress.", schema: OnboardingProgress },
-  errors: [400, 401, 403, 409, 429],
+  errors: [400, 401, 403, 409, 422, 429],
 });
 
 export const completeOnboarding = defineMutation({

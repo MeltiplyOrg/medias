@@ -2,7 +2,12 @@ import type { DBAdapterInstance, GenericEndpointContext } from "better-auth";
 import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
 import type { Pool } from "pg";
 
-import { passwordResetMail, verificationMail } from "./auth-mail";
+import {
+  authMailLinkExpirySeconds,
+  mailLanguageFromHeaders,
+  passwordResetMail,
+  verificationMail,
+} from "./auth-mail";
 import { accessClaims, jwtClaims, type AccessClaims, type JwtIdentity } from "./claims";
 import {
   deviceAuthorizationSettings,
@@ -19,6 +24,7 @@ export {
   type JwtIdentity,
 } from "./claims";
 export type { BetterAuthDeviceAuthorizationConfig } from "./device-authorization";
+export { mailLanguageFromHeaders, workspaceInvitationMail, type MailLanguage } from "./auth-mail";
 
 const trailingSlashPattern = /\/$/;
 const accessTeamHostnamePattern = /^[a-z0-9-]+\.cloudflareaccess\.com$/i;
@@ -163,17 +169,27 @@ function sessionClientChannel(
 
 function authMail(email: BetterAuthEmailConfig) {
   return {
-    sendResetPassword: async ({ url, user }: { url: string | URL; user: { email: string } }) => {
-      await email.send(passwordResetMail(String(url), user.email));
+    sendResetPassword: async (
+      { url, user }: { url: string | URL; user: { email: string } },
+      request?: Request,
+    ) => {
+      await email.send(
+        passwordResetMail(String(url), user.email, mailLanguageFromHeaders(request?.headers)),
+      );
     },
-    sendVerificationEmail: async ({
-      url,
-      user,
-    }: {
-      url: string | URL;
-      user: { email: string };
-    }) => {
-      await email.send(verificationMail(String(url), user.email));
+    sendVerificationEmail: async (
+      {
+        url,
+        user,
+      }: {
+        url: string | URL;
+        user: { email: string };
+      },
+      request?: Request,
+    ) => {
+      await email.send(
+        verificationMail(String(url), user.email, mailLanguageFromHeaders(request?.headers)),
+      );
     },
   };
 }
@@ -238,6 +254,7 @@ export async function createBetterAuth(config: BetterAuthConfig): Promise<Better
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: config.requireEmailVerification,
+      resetPasswordTokenExpiresIn: authMailLinkExpirySeconds,
       revokeSessionsOnPasswordReset: true,
       ...(mail ? { sendResetPassword: mail.sendResetPassword } : {}),
     },
@@ -245,6 +262,7 @@ export async function createBetterAuth(config: BetterAuthConfig): Promise<Better
       ? {
           emailVerification: {
             autoSignInAfterVerification: true,
+            expiresIn: authMailLinkExpirySeconds,
             sendOnSignUp: true,
             sendVerificationEmail: mail.sendVerificationEmail,
           },

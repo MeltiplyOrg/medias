@@ -14,11 +14,7 @@ import type { ResolvedActor } from "./actor-types";
 import { CoreApiError } from "./api-errors";
 import { requireActor } from "./authorization";
 import { runBackgroundContinuation } from "./background-continuation";
-import {
-  AssetBucket,
-  objectStorageEnv,
-  type ApiWorkerEnvironment,
-} from "./bindings";
+import { AssetBucket, objectStorageEnv, type ApiWorkerEnvironment } from "./bindings";
 import {
   deleteCurrentAccount,
   deleteWorkspace,
@@ -96,9 +92,7 @@ function requireAdminMembership(
       Effect.flatMap((result) => {
         const row = result.rows[0];
         if (!row) {
-          return Effect.fail(
-            new CoreApiError(404, "workspace_not_found", "The workspace was not found."),
-          );
+          return Effect.fail(new CoreApiError(404, "not_found", "The workspace was not found."));
         }
         if (row.member_role !== "admin" && !actor.isInstallationOwner) {
           return Effect.fail(
@@ -282,7 +276,7 @@ function registerWorkspaceDeletionRoutes(
           const latest = result.rows[0];
           if (!latest) {
             return yield* Effect.fail(
-              new CoreApiError(404, "deletion_not_found", "No deletion job exists."),
+              new CoreApiError(404, "not_found", "No deletion job exists."),
             );
           }
           if (latest.requested_by_user_id !== actor.userId) {
@@ -320,14 +314,10 @@ function registerAccountDeletionRoutes(
     Effect.gen(function* () {
       const actor = requireActor(c);
       const job = yield* withSystemTransactionEffect((client) =>
-        latestJob(client, "requested_by_user_id = $1 AND scope = 'account'", [
-          actor.userId,
-        ]),
+        latestJob(client, "requested_by_user_id = $1 AND scope = 'account'", [actor.userId]),
       );
       if (!job) {
-        return yield* Effect.fail(
-          new CoreApiError(404, "deletion_not_found", "No deletion job exists."),
-        );
+        return yield* Effect.fail(new CoreApiError(404, "not_found", "No deletion job exists."));
       }
       if (job.stalled) context.scheduleDeletion(c, job.id);
       return deletionJobBody(job);
@@ -344,9 +334,7 @@ export function registerPrivateDataRoutes(
     providerRegistry ??= createProviderRegistryFromEnvironment(env);
     return providerRegistry;
   };
-  const storageLayerFor = (
-    env: ApiWorkerEnv,
-  ): Layer.Layer<StorageService, never, AssetBucket> => {
+  const storageLayerFor = (env: ApiWorkerEnv): Layer.Layer<StorageService, never, AssetBucket> => {
     const candidate = dependencies.storageServiceLayer;
     if (!candidate) {
       return Layer.unwrap(
