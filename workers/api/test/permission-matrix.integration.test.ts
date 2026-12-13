@@ -101,6 +101,7 @@ function request(
       body: init.body,
       headers: {
         ...(as ? { Authorization: `Bearer ${as}` } : {}),
+        ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
         "X-Workspace-ID": sharedWorkspaceId,
         ...init.headers,
       },
@@ -631,7 +632,7 @@ describe("role permission matrix", () => {
         },
         "owner",
       );
-      expect(response.status, label).toBe(400);
+      expect(response.status, label).toBe(422);
       expect(errorCode(await response.json()), label).toBe("validation_error");
     }
 

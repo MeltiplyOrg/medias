@@ -93,9 +93,13 @@ function ChannelAssignmentContent({ selectionId, onClose, onSuccess }: ChannelAs
         onError: (err) => {
           if (apiErrorCode(err) === "not_found" && err instanceof ApiError && err.status === 404) {
             setActionError(
-              t(
-                "The connection setup expired or is no longer available. Start connecting the Channel again.",
-              ),
+              err.details.some((detail) => detail.field === "brand_profile")
+                ? t(
+                    "That Brand Profile is no longer available. Choose another active Brand Profile or create a new one.",
+                  )
+                : t(
+                    "The connection setup expired or is no longer available. Start connecting the Channel again.",
+                  ),
             );
             return;
           }

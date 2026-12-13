@@ -178,7 +178,7 @@ export const updateReportingPreferences = defineMutation({
   idempotencyParameter: "ReportingIdempotencyKey",
   status: 200,
   success: { description: "Updated policy with effective status.", schema: ReportingPolicy },
-  errors: [400, 401, 403, 409, 429],
+  errors: [400, 401, 403, 409, 422, 429],
 });
 
 export const getReportingFeedback = defineQuery({
@@ -212,7 +212,7 @@ export const submitReportingFeedback = defineMutation({
     description: "Attribution state, including delivery status.",
     schema: ReportingFeedback,
   },
-  errors: [400, 401, 403, 409, 429],
+  errors: [400, 401, 403, 409, 422, 429],
 });
 
 export const ingestDiagnosticReport = defineMutation({
@@ -228,7 +228,7 @@ export const ingestDiagnosticReport = defineMutation({
   keyless: true,
   status: 202,
   success: { description: "Ingestion decision.", schema: DiagnosticReportReceipt },
-  errors: [400, 401, 403],
+  errors: [400, 401, 403, 422],
 });
 
 export const reportingRoutes: RouteFamily = {

@@ -266,7 +266,7 @@ export function createFakeOAuthConnectionRepository(
         const profile = store.brandProfiles.get(brandProfileId);
         if (!profile || profile.organizationId !== organizationId) {
           return yield* Effect.fail(
-            new CoreApiError(404, "brand_profile_not_found", "The brand profile was not found."),
+            new CoreApiError(404, "not_found", "The brand profile was not found."),
           );
         }
         if (profile.deletedAt !== null) {

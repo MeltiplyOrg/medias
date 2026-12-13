@@ -187,3 +187,46 @@ test("schedule deliveries persist across restart and the latest outcome wins", (
     ],
   );
 });
+
+test("runtime snapshots expose backlog details and replayJob moves one selected dead letter", (t) => {
+  const f = fixture(t, { maxRetries: 0 });
+  f.store.enqueue("publishing", [
+    { body: { event_id: "evt-1", topic: "publish.requested", type: "publish" } },
+    { body: { event_id: "evt-2", topic: "publish.requested", type: "publish" } },
+  ]);
+  f.store.settle("publishing", f.store.claim("publishing"), { outcome: "exception" });
+  const snapshots = f.store.queueSnapshots();
+  const dlq = snapshots.find((row) => row.queue === "publishing-dlq");
+  assert.equal(dlq.count, 2);
+  assert.equal(dlq.oldest_created, 1000000);
+  const items = f.store.deadLetterItems(10);
+  assert.equal(items.length, 2);
+  assert.deepEqual(Object.keys(items[0]).sort(), ["attempts", "created", "id", "queue"]);
+  const [first, second] = items;
+  assert.equal(f.store.replayJob("publishing-dlq", first.id, "key-1"), 1);
+  assert.equal(f.store.replayJob("publishing-dlq", first.id, "key-2"), 0);
+  assert.deepEqual(
+    f.store.counts().map(({ queue, count }) => [queue, count]),
+    [
+      ["publishing", 1],
+      ["publishing-dlq", 1],
+    ],
+  );
+  assert.equal(f.store.replayJob("publishing", second.id, "key-3"), 0);
+});
+
+test("keyed replay is durable and safe to repeat without blocking a new replay decision", (t) => {
+  const f = fixture(t, { maxRetries: 0 });
+  f.store.enqueue("publishing", [{ body: { event_id: "evt-repeat" } }]);
+  f.store.settle("publishing", f.store.claim("publishing"), { outcome: "exception" });
+  const [item] = f.store.deadLetterItems(10);
+  assert.equal(f.store.replayJob("publishing-dlq", item.id, "replay-key"), 1);
+  assert.equal(f.store.replayJob("publishing-dlq", item.id, "replay-key"), 1);
+  assert.equal(f.store.replayJob("publishing-dlq", item.id, "replay-other-key"), 0);
+  assert.equal(f.store.replayJob("publishing-dlq", "missing", "replay-key"), 0);
+  assert.deepEqual(
+    f.store.counts().map(({ queue, count }) => [queue, count]),
+    [["publishing", 1]],
+  );
+  assert.equal(f.store.deadLetterItems(10).length, 0);
+});

@@ -181,6 +181,7 @@ function setPreferences(
 async function resetReportingState() {
   const database = systemPoolFor(databaseOf(env));
   await database.query("DELETE FROM reporting_pending_reports");
+  await database.query("DELETE FROM reporting_delivery_receipts");
   await database.query("DELETE FROM reporting_attribution_responses");
   await database.query("DELETE FROM reporting_preferences");
   await database.query("DELETE FROM workspace_audit_entries WHERE action LIKE 'reporting.%'");
@@ -389,13 +390,13 @@ describe("reporting policy over real HTTP", () => {
       body: { diagnostics: false, tracker: true, usage: false },
       method: "PUT",
     });
-    expect(unknownField.status).toBe(400);
+    expect(unknownField.status).toBe(422);
 
     const wrongType = await request("/installation/reporting", "owner", {
       body: { diagnostics: false, usage: "yes" },
       method: "PUT",
     });
-    expect(wrongType.status).toBe(400);
+    expect(wrongType.status).toBe(422);
   });
 
   it("lets a member read the disclosure but not change it", async () => {
@@ -570,7 +571,7 @@ describe("discovery-source feedback", () => {
     const response = await request("/installation/reporting/feedback", "owner", {
       body: { discovery_source: "a blog post I read" },
     });
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(422);
   });
 
   it("is Owner-only", async () => {
@@ -634,12 +635,12 @@ describe("diagnostic ingestion", () => {
     const rejectedCategory = await request("/installation/reporting/diagnostics", "owner", {
       body: { category: "quiet_failure", operation: "publish" },
     });
-    expect(rejectedCategory.status).toBe(400);
+    expect(rejectedCategory.status).toBe(422);
 
     const rejectedOperation = await request("/installation/reporting/diagnostics", "owner", {
       body: { category: "request_failure", operation: "do everything" },
     });
-    expect(rejectedOperation.status).toBe(400);
+    expect(rejectedOperation.status).toBe(422);
   });
 
   it("keeps an expected Provider condition separate from an unexpected exception", async () => {

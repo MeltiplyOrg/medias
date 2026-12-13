@@ -250,6 +250,85 @@ export function createPreviewHandlers(options: PreviewOptions = {}) {
         },
       ),
     );
+  const runtimeQueues = [
+    {
+      backlog_count: 0,
+      dead_letter: false,
+      delayed_count: 0,
+      name: "meltiply-publish-facebook-selfhost",
+      oldest_message_at: null,
+    },
+    {
+      backlog_count: 1,
+      dead_letter: true,
+      delayed_count: 0,
+      name: "meltiply-publish-facebook-selfhost-dlq",
+      oldest_message_at: new Date(now - 12 * 60_000).toISOString(),
+    },
+  ];
+  const runtimeDeadLetters = [
+    {
+      attempts: 5,
+      created_at: new Date(now - 12 * 60_000).toISOString(),
+      id: "92000000-0000-4000-8000-000000000451",
+      queue: "meltiply-publish-facebook-selfhost-dlq",
+    },
+  ];
+  const runtimeHandlers = [
+    http.get("/api/v1/installation/runtime", () =>
+      HttpResponse.json({
+        available: true,
+        checked_at: new Date().toISOString(),
+        dead_letters: runtimeDeadLetters,
+        dispatcher: {
+          last_error_at: null,
+          last_run_at: new Date(now - 30_000).toISOString(),
+          status: "running",
+        },
+        mail: { configured: true },
+        processor: { checked_at: new Date().toISOString(), status: "online" },
+        queues: runtimeQueues,
+        schedules: [
+          {
+            delivered_at: new Date(now - 5 * 60_000).toISOString(),
+            name: "schedule-hourly",
+            outcome: "ok",
+            scheduled_at: new Date(now - 5 * 60_000).toISOString(),
+          },
+          {
+            delivered_at: new Date(now - 6 * 3_600_000).toISOString(),
+            name: "schedule-daily",
+            outcome: "ok",
+            scheduled_at: new Date(now - 6 * 3_600_000).toISOString(),
+          },
+        ],
+      }),
+    ),
+    http.post("/api/v1/installation/runtime/dead-letters/:queue/:jobId/replay", ({ params }) => {
+      const index = runtimeDeadLetters.findIndex(
+        (job) => job.queue === params.queue && job.id === params.jobId,
+      );
+      if (index < 0) {
+        return HttpResponse.json(
+          {
+            error: {
+              code: "not_found",
+              details: [],
+              issues: [],
+              message: "The dead-letter item was not found.",
+              request_id: "ui-preview",
+              retryable: false,
+            },
+          },
+          { status: 404 },
+        );
+      }
+      const [job] = runtimeDeadLetters.splice(index, 1);
+      const queue = runtimeQueues.find((entry) => entry.name === job?.queue);
+      if (queue) queue.backlog_count = Math.max(0, queue.backlog_count - 1);
+      return HttpResponse.json({ replayed: 1 });
+    }),
+  ];
   const previewDeviceHandlers = [
     http.post("/api/auth/device/code", ({ request }) => {
       const origin = new URL(request.url).origin;
@@ -276,6 +355,7 @@ export function createPreviewHandlers(options: PreviewOptions = {}) {
     http.post("/api/auth/device/deny", () => HttpResponse.json({ success: true })),
   ];
   return [
+    ...runtimeHandlers,
     ...previewDeviceHandlers,
     ...generated,
     uploads.blobHandler,

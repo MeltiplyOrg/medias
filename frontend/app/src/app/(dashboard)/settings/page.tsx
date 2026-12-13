@@ -76,6 +76,7 @@ import {
   AuditLogTable,
   type AuditFilters,
 } from "@/components/settings/audit-log-table";
+import { RuntimeSettings } from "@/components/settings/runtime-settings";
 import type { WorkspaceMember, WorkspaceRole } from "@/types";
 
 const ROLE_ORDER: readonly WorkspaceRole[] = ["admin", "editor", "viewer"];
@@ -313,6 +314,7 @@ export default function SettingsPage({
           </TabsTrigger>
           <TabsTrigger value="workspace">{t("Workspace")}</TabsTrigger>
           <TabsTrigger value="audit">{t("Audit")}</TabsTrigger>
+          {isInstallationOwner && <TabsTrigger value="runtime">{t("Runtime")}</TabsTrigger>}
         </TabsList>
 
         <TabsContent value="members" className="mt-0 flex min-h-0 flex-1 flex-col gap-4">
@@ -704,6 +706,10 @@ export default function SettingsPage({
               </div>
             )}
           </section>
+        </TabsContent>
+
+        <TabsContent value="runtime" className="mt-0 min-h-0 flex-1 overflow-y-auto pr-1">
+          <RuntimeSettings enabled={isInstallationOwner} />
         </TabsContent>
 
         <TabsContent value="audit" className="mt-0 flex min-h-0 flex-1 flex-col gap-3">

@@ -157,6 +157,7 @@ async function send({ body, key = "key-1", method, overrides, path }: Call) {
       headers: {
         Authorization: "Bearer test-only.jwt",
         "X-Request-ID": "request-1",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...(key === null ? {} : { "Idempotency-Key": key }),
       },
       method,
@@ -174,7 +175,7 @@ const envelope = (code: string, message: string) =>
   `{"error":{"code":"${code}","details":[],"issues":[],"message":"${message}","request_id":"request-1","retryable":false}}`;
 
 const invalid = (message: string) => ({
-  status: 400,
+  status: 422,
   text: envelope("validation_error", message),
 });
 

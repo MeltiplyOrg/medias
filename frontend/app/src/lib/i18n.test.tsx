@@ -1,21 +1,36 @@
 // @vitest-environment jsdom
 
 import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw/http";
+import { setupServer } from "msw/node";
 import { useContext } from "react";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
 
-import { I18nProvider, loadLanguage, Trans, supportedLanguages, translate, useI18n } from "./i18n";
+import { authClient } from "./auth-client";
+import {
+  I18nProvider,
+  loadLanguage,
+  readActiveLanguage,
+  Trans,
+  supportedLanguages,
+  translate,
+  useI18n,
+} from "./i18n";
 import { setPseudoLocalization } from "./pseudo-locale";
 import { TranslationContext } from "./translation-context";
 
 const storageKey = "meltiply.language";
+const server = setupServer();
 
 function wrapper({ children }: { children: ReactNode }) {
   return <I18nProvider>{children}</I18nProvider>;
 }
+
+beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
+afterAll(() => server.close());
 
 beforeEach(() => {
   document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
@@ -25,6 +40,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  server.resetHandlers();
   window.localStorage.clear();
   document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
   document.cookie = "meltiply-theme=; Path=/; Max-Age=0";
@@ -171,6 +187,27 @@ describe("I18nProvider", () => {
     const reloaded = renderHook(useI18n, { wrapper });
     expect(reloaded.result.current.language).toBe("de");
     expect(document.documentElement.lang).toBe("de");
+  });
+
+  it("sends a memory-only UI language with auth mail requests", async () => {
+    act(() => writeCookieConsent({ functional: false }));
+    const { result } = renderHook(useI18n, { wrapper });
+    act(() => result.current.setLanguage("de"));
+    await waitFor(() => expect(result.current.language).toBe("de"));
+    expect(window.localStorage.getItem(storageKey)).toBeNull();
+    expect(readActiveLanguage()).toBe("de");
+
+    let languageHeader: string | null = null;
+    server.use(
+      http.post("*/api/auth/request-password-reset", ({ request }) => {
+        languageHeader = request.headers.get("X-Meltiply-Language");
+        return HttpResponse.json({});
+      }),
+    );
+
+    await authClient.requestPasswordReset({ email: "alpha@example.test" });
+
+    expect(languageHeader).toBe("de");
   });
 
   it("ignores unsupported saved values", () => {

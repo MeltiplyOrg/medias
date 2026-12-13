@@ -2713,6 +2713,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/installation/runtime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read self-host runtime operations status
+         * @description Returns queue backlog counts, dead-letter counts and identifiers, processor and
+         *     dispatcher statuses, cron delivery timestamps, and mail configuration state for a
+         *     self-hosted installation. Job payloads, recipient addresses, tokens, and secrets are
+         *     never exposed. Installation Owner only.
+         */
+        get: operations["getInstallationRuntime"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/installation/runtime/dead-letters/{queue}/{job_id}/replay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Dead-letter queue that holds the selected job. */
+                queue: components["parameters"]["RuntimeQueueName"];
+                job_id: components["parameters"]["RuntimeJobId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replay a self-host dead-letter item
+         * @description Moves one selected dead-letter job back to its source infrastructure queue. The
+         *     standard Idempotency-Key is required, replaying the same job is safe to repeat, and
+         *     successful replays are written to the workspace audit log. Installation Owner only.
+         */
+        post: operations["replayInstallationDeadLetter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5092,6 +5141,57 @@ export interface components {
             /** @enum {string} */
             confirmation: "DELETE";
         };
+        RuntimeStatus: {
+            available: boolean;
+            /** Format: date-time */
+            checked_at: string;
+            dead_letters?: components["schemas"]["RuntimeDeadLetterStatus"][];
+            dispatcher?: {
+                /** Format: date-time */
+                last_error_at: string | null;
+                /** Format: date-time */
+                last_run_at: string | null;
+                status: string;
+            };
+            mail?: {
+                configured: boolean;
+            };
+            processor?: {
+                /** Format: date-time */
+                checked_at: string;
+                status: string;
+            };
+            queues?: components["schemas"]["RuntimeQueueStatus"][];
+            schedules?: components["schemas"]["RuntimeScheduleStatus"][];
+        };
+        RuntimeDeadLetterStatus: {
+            attempts: number;
+            /** Format: date-time */
+            created_at: string | null;
+            /** Format: uuid */
+            id: string;
+            queue: string;
+        };
+        RuntimeQueueStatus: {
+            backlog_count: number;
+            dead_letter: boolean;
+            delayed_count: number;
+            name: string;
+            /** Format: date-time */
+            oldest_message_at: string | null;
+        };
+        RuntimeScheduleStatus: {
+            /** Format: date-time */
+            delivered_at: string | null;
+            name: string;
+            outcome: string;
+            /** Format: date-time */
+            scheduled_at: string | null;
+        };
+        RuntimeReplayResponse: {
+            /** @enum {number} */
+            replayed: 1;
+        };
     };
     responses: {
         /** @description Malformed request. */
@@ -5280,6 +5380,9 @@ export interface components {
         /** @description Brand Profile UUID within the active workspace. */
         ProfileId: string;
         OperatorUserId: string;
+        /** @description Dead-letter queue that holds the selected job. */
+        RuntimeQueueName: string;
+        RuntimeJobId: string;
     };
     requestBodies: never;
     headers: {
@@ -6259,6 +6362,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["RateLimited"];
         };
     };
@@ -6322,6 +6426,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["RateLimited"];
         };
     };
@@ -6353,6 +6458,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["RateLimited"];
         };
     };
@@ -6406,6 +6512,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["RateLimited"];
         };
     };
@@ -6507,6 +6614,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["RateLimited"];
         };
     };
@@ -6582,6 +6690,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
             429: components["responses"]["RateLimited"];
         };
     };
@@ -6619,6 +6728,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     listWorkspaceAudit: {
@@ -7240,6 +7350,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
             503: components["responses"]["ServiceUnavailable"];
         };
     };
@@ -7682,6 +7793,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     updateQueue: {
@@ -7767,6 +7879,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     schedulePost: {
@@ -9372,6 +9485,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
         };
     };
     getCurrentAccountDeletion: {
@@ -9423,6 +9537,61 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
+            422: components["responses"]["Unprocessable"];
+        };
+    };
+    getInstallationRuntime: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Runtime operations status. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeStatus"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    replayInstallationDeadLetter: {
+        parameters: {
+            query?: never;
+            header: {
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description Dead-letter queue that holds the selected job. */
+                queue: components["parameters"]["RuntimeQueueName"];
+                job_id: components["parameters"]["RuntimeJobId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Replayed dead-letter count. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeReplayResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            503: components["responses"]["ServiceUnavailable"];
         };
     };
 }

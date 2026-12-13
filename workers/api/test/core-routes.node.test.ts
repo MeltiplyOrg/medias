@@ -330,7 +330,7 @@ describe("core API routes", () => {
         title: "Launch image",
       },
     },
-  ])("keeps malformed $path fields on the typed 400 boundary", async ({ path, body }) => {
+  ])("keeps malformed $path fields on the typed validation boundary", async ({ path, body }) => {
     const app = authenticatedApp(service(), {
       assetService: assetService(),
       postService: postService(),
@@ -348,7 +348,7 @@ describe("core API routes", () => {
       },
       env,
     );
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(422);
     await expect(response.json()).resolves.toMatchObject({
       error: { code: "validation_error" },
     });
@@ -684,7 +684,7 @@ describe("core API routes", () => {
       },
       env,
     );
-    expect(contradictory.status).toBe(400);
+    expect(contradictory.status).toBe(422);
     await expect(contradictory.json()).resolves.toMatchObject({
       error: { code: "validation_error" },
     });
@@ -911,7 +911,7 @@ describe("core API routes", () => {
       env,
     );
 
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(422);
     await expect(response.json()).resolves.toMatchObject({
       error: { code: "validation_error" },
     });
@@ -1064,7 +1064,7 @@ describe("core API routes", () => {
         },
         env,
       );
-      expect(response.status, JSON.stringify(body)).toBe(400);
+      expect(response.status, JSON.stringify(body)).toBe(422);
       await expect(response.json()).resolves.toMatchObject({
         error: { code: "validation_error" },
       });
@@ -1107,7 +1107,7 @@ describe("core API routes", () => {
       },
       env,
     );
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(422);
     await expect(response.json()).resolves.toMatchObject({
       error: { code: "validation_error" },
     });
@@ -1282,7 +1282,7 @@ describe("core API routes", () => {
       },
       env,
     );
-    expect(invalid.status).toBe(400);
+    expect(invalid.status).toBe(422);
     expect(createUploadSession).toHaveBeenCalledOnce();
   });
 
@@ -1641,9 +1641,14 @@ describe("core API routes", () => {
       { headers: bearerHeaders },
       env,
     );
-    expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toEqual({ accounts: [] });
-    expect(listPlatformAccounts).toHaveBeenCalledWith(env, session, undefined);
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({
+      error: {
+        code: "invalid_request",
+        message: 'The query parameter "org_id" is not supported.',
+      },
+    });
+    expect(listPlatformAccounts).not.toHaveBeenCalled();
   });
 
   it("rejects reversed and over-63-day calendar ranges before storage", async () => {
@@ -2065,7 +2070,7 @@ describe("core API routes", () => {
         env,
       );
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(422);
       await expect(response.json()).resolves.toMatchObject({
         error: { code: "validation_error" },
       });
@@ -2135,7 +2140,7 @@ describe("core API routes", () => {
       },
       env,
     );
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(422);
     await expect(response.json()).resolves.toMatchObject({
       error: { code: "validation_error" },
     });
@@ -2962,7 +2967,7 @@ describe("OAuth Page selection flow", () => {
     expect(getSelection).toHaveBeenCalledOnce();
   });
 
-  it("POST /api/v1/oauth-selections/:selectionId/confirm returns brand_profile_not_found before claiming", async () => {
+  it("POST /api/v1/oauth-selections/:selectionId/confirm returns not_found before claiming", async () => {
     const routingKey = await oauthStateRoutingKey(actor.workspace.id);
     const selectionId = `${routingKey}.validnonce1234567890`;
     const claimCalls: Parameters<OAuthStateCoordinatorStub["claimSelection"]>[] = [];
@@ -2971,9 +2976,7 @@ describe("OAuth Page selection flow", () => {
       return { status: "not_found" };
     };
     const getBrandProfile = () =>
-      Effect.fail(
-        new CoreApiError(404, "brand_profile_not_found", "The brand profile was not found."),
-      );
+      Effect.fail(new CoreApiError(404, "not_found", "The brand profile was not found."));
     const app = authenticatedApp(service(), {
       brandProfileService: brandProfileService({ getBrandProfile }),
     });
@@ -2998,7 +3001,7 @@ describe("OAuth Page selection flow", () => {
     expect(response.status).toBe(404);
     await expect(response.json()).resolves.toMatchObject({
       error: {
-        code: "brand_profile_not_found",
+        code: "not_found",
         message: "The brand profile was not found.",
       },
     });

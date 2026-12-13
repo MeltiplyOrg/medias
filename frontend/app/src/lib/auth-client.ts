@@ -1,5 +1,6 @@
 import { authJwtGeneration, captureAuthJwt, clearAuthJwt } from "./auth-token";
 import { getApiBaseUrl } from "./env";
+import { readActiveLanguage } from "./i18n";
 
 export interface AuthUser {
   email: string;
@@ -217,7 +218,11 @@ function postAuthJson(
 ): Promise<Response> {
   return authFetch(path, {
     body: JSON.stringify(body),
-    headers: { "Content-Type": "application/json", ...headers },
+    headers: {
+      "Content-Type": "application/json",
+      "X-Meltiply-Language": readActiveLanguage(),
+      ...headers,
+    },
     method: "POST",
   });
 }

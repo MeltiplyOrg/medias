@@ -3,6 +3,7 @@ import { z } from "zod";
 
 import { bodyUuid } from "./fields";
 import { defineMutation, defineQuery, noInput, type RouteFamily } from "./operation";
+import { getInstallationRuntime, replayInstallationDeadLetter } from "./installation-runtime";
 import { memberId, workspaceSchema } from "./workspaces";
 
 const timestamp = z.string().nullable().meta({ format: "date-time" });
@@ -93,7 +94,7 @@ export const suspendInstallationMember = defineMutation({
   bodyOptional: true,
   status: 200,
   success: { description: "Suspended account state.", schema: AccountLifecycle },
-  errors: [400, 401, 403, 404, 409, 429],
+  errors: [400, 401, 403, 404, 409, 422, 429],
 });
 
 export const reactivateInstallationMember = defineMutation({
@@ -120,7 +121,7 @@ export const deleteInstallationMember = defineMutation({
   body: HardDeleteMemberRequest,
   status: 204,
   success: { description: "Account deleted.", schema: noInput },
-  errors: [400, 401, 403, 404, 409, 429],
+  errors: [400, 401, 403, 404, 409, 422, 429],
 });
 
 export const transferInstallationOwnership = defineMutation({
@@ -134,17 +135,19 @@ export const transferInstallationOwnership = defineMutation({
   body: OwnershipTransferRequest,
   status: 200,
   success: { description: "New Installation Owner.", schema: OwnershipTransferResponse },
-  errors: [400, 401, 403, 409, 429],
+  errors: [400, 401, 403, 409, 422, 429],
 });
 
 export const installationRoutes: RouteFamily = {
   tag: "Installation",
   prefix: "/installation",
   excludedPrefixes: ["/installation/reporting"],
-  pathParameters: { memberId: "MemberId" },
+  pathParameters: { job_id: "RuntimeJobId", memberId: "MemberId", queue: "RuntimeQueueName" },
   workspaceHeader: false,
   operations: [
     getInstallation,
+    getInstallationRuntime,
+    replayInstallationDeadLetter,
     suspendInstallationMember,
     reactivateInstallationMember,
     deleteInstallationMember,

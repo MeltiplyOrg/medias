@@ -1,7 +1,7 @@
 import { hasSingleLineControlCharacters, isUuid } from "@meltiply/domain";
 import { z } from "zod";
 
-import { limitQuery } from "./fields";
+import { bodyUuid, limitQuery } from "./fields";
 import { defineMutation, defineQuery, noInput, type RouteFamily } from "./operation";
 import { Post } from "./post-schemas";
 import { postParams } from "./posts";
@@ -10,27 +10,38 @@ import { providerOptionSchemas } from "./provider-options";
 const timezoneOffsetPattern = /^[+-]/;
 const brandProfileRule = "brand_profile_id must be a valid UUID.";
 
+const weekdayRule = "Each slot weekday must be an integer from 0 through 6.";
+const slotTimeRule = "Each slot time must use HH:mm in 24-hour format.";
+const queueNameRule = "name must contain 1 to 100 characters.";
+const timezoneRule = "Use a supported IANA timezone.";
+
 const QueueSlot = z
   .strictObject({
-    weekday: z.int().min(0).max(6).meta({ description: "Sunday is 0." }),
-    time: z.string().regex(/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/),
+    weekday: z
+      .int(weekdayRule)
+      .min(0, weekdayRule)
+      .max(6, weekdayRule)
+      .meta({ description: "Sunday is 0." }),
+    time: z
+      .string({ error: slotTimeRule })
+      .regex(/^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/, slotTimeRule),
   })
   .meta({ id: "QueueSlot" });
 
 const queueName = z
-  .string()
+  .string({ error: queueNameRule })
   .trim()
-  .min(1)
-  .max(100)
+  .min(1, queueNameRule)
+  .max(100, queueNameRule)
   .refine(
     (value) => !hasSingleLineControlCharacters(value),
     "name must not contain control characters.",
   );
 
 const queueTimezone = z
-  .string()
-  .min(1)
-  .max(100)
+  .string({ error: timezoneRule })
+  .min(1, timezoneRule)
+  .max(100, timezoneRule)
   .refine((value) => {
     try {
       new Intl.DateTimeFormat("en", { timeZone: value });
@@ -38,21 +49,21 @@ const queueTimezone = z
     } catch {
       return false;
     }
-  }, "Use a supported IANA timezone");
+  }, timezoneRule);
 
 const queueSlots = z
-  .array(QueueSlot)
-  .min(1)
-  .max(168)
+  .array(QueueSlot, { error: "slots must be an array of publishing times." })
+  .min(1, "Provide at least one publishing slot.")
+  .max(168, "Use at most 168 publishing slots.")
   .refine(
     (slots) => new Set(slots.map((slot) => `${slot.weekday}/${slot.time}`)).size === slots.length,
-    "Slots must be unique",
+    "Slots must be unique.",
   )
   .meta({ uniqueItems: true });
 
 export const CreateQueueRequest = z
   .strictObject({
-    brand_profile_id: z.uuid(),
+    brand_profile_id: bodyUuid("brand_profile_id"),
     name: queueName,
     timezone: queueTimezone.meta({ description: "Supported IANA timezone identifier." }),
     slots: queueSlots,
@@ -61,7 +72,7 @@ export const CreateQueueRequest = z
 
 export const UpdateQueueRequest = z
   .strictObject({
-    brand_profile_id: z.uuid(),
+    brand_profile_id: bodyUuid("brand_profile_id"),
     name: queueName.optional(),
     timezone: queueTimezone.optional(),
     slots: queueSlots.optional(),
@@ -70,17 +81,17 @@ export const UpdateQueueRequest = z
 
 export const DeleteQueueRequest = z
   .strictObject({
-    brand_profile_id: z
-      .uuid()
-      .meta({ description: "Selected Brand Profile; must own the addressed Queue." }),
+    brand_profile_id: bodyUuid("brand_profile_id").meta({
+      description: "Selected Brand Profile; must own the addressed Queue.",
+    }),
   })
   .meta({ id: "DeleteQueueRequest" });
 
 const RemovePostFromQueueRequest = z
   .strictObject({
-    brand_profile_id: z
-      .uuid()
-      .meta({ description: "Selected Brand Profile; must own the addressed Queue and Post." }),
+    brand_profile_id: bodyUuid("brand_profile_id").meta({
+      description: "Selected Brand Profile; must own the addressed Queue and Post.",
+    }),
   })
   .meta({ id: "RemovePostFromQueueRequest" });
 
@@ -197,7 +208,7 @@ export const deleteQueue = defineMutation({
     description: "Queue retired; historical membership remains readable on Posts.",
     schema: noInput,
   },
-  errors: [400, 401, 403, 404, 409],
+  errors: [400, 401, 403, 404, 409, 422],
 });
 
 export const removePostFromQueue = defineMutation({
@@ -215,7 +226,7 @@ export const removePostFromQueue = defineMutation({
     description: "Post with cancelled pending outcomes and no active Queue membership.",
     schema: Post,
   },
-  errors: [400, 401, 403, 404, 409],
+  errors: [400, 401, 403, 404, 409, 422],
 });
 
 export const queueRoutes: RouteFamily = {

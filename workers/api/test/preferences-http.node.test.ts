@@ -452,9 +452,9 @@ describe("Publishing preferences HTTP contract", () => {
           }),
           choices,
         ],
-      ])("answers %s with a 400", async (_example, body, message) => {
+      ])("answers %s with a 422", async (_example, body, message) => {
         const response = await put(body);
-        expect([response.status, response.text]).toEqual([400, invalid(message)]);
+        expect([response.status, response.text]).toEqual([422, invalid(message)]);
       });
 
       it("lets an unknown top-level field win over every other fault", async () => {

@@ -247,11 +247,17 @@ describe("Channel assignment", () => {
 
     const profileError = new ApiError(new Response(null, { status: 404 }), {
       error: {
-        code: "brand_profile_not_found",
+        code: "not_found",
         message: "The brand profile was not found.",
         request_id: "req_test",
         retryable: false,
-        details: [],
+        details: [
+          {
+            code: "not_found",
+            field: "brand_profile",
+            message: "The brand profile was not found.",
+          },
+        ],
       },
     });
     act(() => actions.confirmMutate.mock.calls[0]?.[1]?.onError?.(profileError));

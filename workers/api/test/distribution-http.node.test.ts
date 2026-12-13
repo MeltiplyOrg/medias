@@ -117,6 +117,7 @@ async function send({ body, headers, key = "key-1", method = "GET", path, servic
       headers: {
         Authorization: "Bearer test-only.jwt",
         "X-Request-ID": "request-1",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...(key === null || method === "GET" ? {} : { "Idempotency-Key": key }),
         ...headers,
       },
@@ -431,7 +432,7 @@ describe("Distributions HTTP contract", () => {
         service: { updateDistribution },
       });
       expect({ status: response.status, text: response.text }).toEqual({
-        status: 400,
+        status: code === "validation_error" ? 422 : 400,
         text: envelope(code, message),
       });
       expect(updateDistribution.calls).toEqual([]);

@@ -29,6 +29,10 @@ export class JobStore {
         name TEXT PRIMARY KEY, cron TEXT NOT NULL,
         scheduled_time INTEGER NOT NULL, delivered INTEGER NOT NULL, outcome TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS job_replays (
+        idempotency_key TEXT PRIMARY KEY, queue TEXT NOT NULL, id TEXT NOT NULL,
+        created INTEGER NOT NULL
+      );
     `);
   }
 
@@ -194,6 +198,63 @@ export class JobStore {
     return this.db
       .prepare("SELECT queue, count(*) AS count FROM jobs GROUP BY queue ORDER BY queue")
       .all();
+  }
+
+  queueSnapshots() {
+    return this.db
+      .prepare(
+        `SELECT queue, count(*) AS count, min(created) AS oldest_created,
+                sum(CASE WHEN available > ? THEN 1 ELSE 0 END) AS delayed_count,
+                max(attempts) AS max_attempts
+         FROM jobs GROUP BY queue ORDER BY queue`,
+      )
+      .all(this.now());
+  }
+
+  deadLetterItems(limit = 50) {
+    const deadLetterQueues = Object.entries(this.queues)
+      .filter(([, config]) => config.deadLetter)
+      .map(([name]) => name);
+    if (!deadLetterQueues.length || !Number.isInteger(limit) || limit < 1 || limit > 100) return [];
+    const placeholders = deadLetterQueues.map(() => "?").join(", ");
+    return this.db
+      .prepare(
+        `SELECT id, queue, created, attempts FROM jobs
+         WHERE queue IN (${placeholders}) ORDER BY created, id LIMIT ?`,
+      )
+      .all(...deadLetterQueues, limit);
+  }
+
+  replayJob(queue, id, idempotencyKey) {
+    const config = this.queues[queue];
+    if (!config?.deadLetter) return 0;
+    this.db.exec("BEGIN IMMEDIATE");
+    try {
+      const prior = this.db
+        .prepare("SELECT queue, id FROM job_replays WHERE idempotency_key = ?")
+        .get(idempotencyKey);
+      if (prior) {
+        this.db.exec("COMMIT");
+        return prior.queue === queue && prior.id === id ? 1 : 0;
+      }
+      const moved = this.db
+        .prepare(
+          "UPDATE jobs SET queue = ?, attempts = 0, available = ? WHERE queue = ? AND id = ?",
+        )
+        .run(config.source, this.now(), queue, id).changes;
+      if (moved === 1) {
+        this.db
+          .prepare(
+            "INSERT INTO job_replays (idempotency_key, queue, id, created) VALUES (?, ?, ?, ?)",
+          )
+          .run(idempotencyKey, queue, id, this.now());
+      }
+      this.db.exec("COMMIT");
+      return moved;
+    } catch (error) {
+      this.db.exec("ROLLBACK");
+      throw error;
+    }
   }
 
   metrics(queue) {

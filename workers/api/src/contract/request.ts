@@ -8,6 +8,13 @@ import { unknownField } from "./fields";
 
 const JSON_BODY_MAXIMUM_BYTES = 512 * 1024;
 const keyRule = "A non-empty Idempotency-Key of at most 200 characters is required.";
+const jsonMediaType = "application/json";
+
+export function hasJsonContentType(request: Request): boolean {
+  return (
+    request.headers.get("Content-Type")?.split(";", 1)[0]?.trim().toLowerCase() === jsonMediaType
+  );
+}
 
 // The key rule of every `/api/v1` mutation: trimmed, 1 to 200 characters.
 export const sharedIdempotencyKey = z.string().trim().min(1, keyRule).max(200, keyRule);
@@ -48,12 +55,20 @@ export async function jsonBody(
   }
   try {
     if (optional && !raw.trim()) return {};
+    if (!hasJsonContentType(c.req.raw)) {
+      throw new CoreApiError(
+        415,
+        "unsupported_media_type",
+        "The request body must use Content-Type application/json.",
+      );
+    }
     const value: unknown = JSON.parse(raw);
     if (!Predicate.isObject(value)) {
       throw new TypeError("body is not an object");
     }
     return value;
-  } catch {
+  } catch (cause) {
+    if (cause instanceof CoreApiError) throw cause;
     throw new CoreApiError(400, "invalid_request", "The request body must be valid JSON.");
   }
 }
@@ -61,6 +76,6 @@ export async function jsonBody(
 export function rejectUnknownKeys(body: object, allowed: readonly string[]): void {
   const allowedKeys = new Set(allowed);
   if (Object.keys(body).some((key) => !allowedKeys.has(key))) {
-    throw new CoreApiError(400, "validation_error", unknownField);
+    throw new CoreApiError(422, "validation_error", unknownField);
   }
 }

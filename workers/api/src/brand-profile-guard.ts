@@ -6,7 +6,7 @@ import { executeTypedQuery, typedSql, type TableRow } from "@meltiply/database/t
 import { CoreApiError } from "./api-errors";
 
 function brandProfileNotFoundError(): CoreApiError {
-  return new CoreApiError(404, "brand_profile_not_found", "The brand profile was not found.");
+  return new CoreApiError(404, "not_found", "The brand profile was not found.");
 }
 
 export function inactiveBrandProfileError(

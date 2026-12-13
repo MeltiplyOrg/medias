@@ -268,6 +268,7 @@ export const completePlatformOAuth = defineQuery({
   public: true,
   params: platformParams,
   query: callbackQuery,
+  allowUnknownQuery: true,
   status: 302,
   success: {
     description:
@@ -319,7 +320,7 @@ export const confirmOAuthSelection = defineMutation({
   body: OAuthSelectionConfirmRequest,
   status: 204,
   success: { description: "Chosen account connected to the Brand Profile.", schema: noInput },
-  errors: [400, 401, 403, 404, 409, 503],
+  errors: [400, 401, 403, 404, 409, 422, 503],
 });
 
 export const disconnectPlatformAccount = defineMutation({

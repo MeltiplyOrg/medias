@@ -101,6 +101,16 @@ const envelope = (code: string, message: string, retryable = false) =>
   `{"error":{"code":"${code}","details":[],"issues":[],"message":"${message}","request_id":"request-1","retryable":${retryable}}}`;
 
 const selectionMissing = "The OAuth account selection does not exist or has expired.";
+const selectionMissingEnvelope = JSON.stringify({
+  error: {
+    code: "not_found",
+    details: [{ code: "not_found", field: "oauth_selection", message: selectionMissing }],
+    issues: [{ constraint: "not_found", field: "oauth_selection", message: selectionMissing }],
+    message: selectionMissing,
+    request_id: "request-1",
+    retryable: false,
+  },
+});
 const unknownField = "The request contains an unknown field.";
 const accountRule = "account_id must be a non-empty string under 255 characters.";
 
@@ -156,6 +166,7 @@ async function send({
       headers: {
         ...(authenticated ? { Authorization: "Bearer test-only.jwt" } : {}),
         "X-Request-ID": "request-1",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...(key === null || method === "GET" ? {} : { "Idempotency-Key": key }),
         ...headers,
       },
@@ -196,7 +207,6 @@ describe("Platform and Channel HTTP contract", () => {
     it.each<[string, string | undefined]>([
       ["", undefined],
       [`?brand_profile_id=${brandProfileId}`, brandProfileId],
-      ["?org_id=attacker-org&limit=5", undefined],
       [`?brand_profile_id=${brandProfileId}&brand_profile_id=nope`, brandProfileId],
     ])("lists accounts for query %j", async (query, expected) => {
       const listPlatformAccounts = recorded(() => Effect.succeed([account]));
@@ -209,6 +219,15 @@ describe("Platform and Channel HTTP contract", () => {
       expect(response.status).toBe(200);
       expect(JSON.parse(response.text)).toEqual({ accounts: [account] });
       expect(listPlatformAccounts.calls).toEqual([[env, claims, expected]]);
+    });
+
+    it("rejects an undeclared account-list query parameter", async () => {
+      const response = await send({ path: "/api/v1/platforms?org_id=attacker-org&limit=5" });
+      expect(response.status).toBe(400);
+      expect(JSON.parse(response.text).error).toMatchObject({
+        code: "invalid_request",
+        message: 'The query parameter "org_id" is not supported.',
+      });
     });
 
     it("documents an empty Brand Profile filter as the unfiltered workspace view", async () => {
@@ -405,7 +424,7 @@ describe("Platform and Channel HTTP contract", () => {
       expect(consume.calls).toHaveLength(1);
     });
 
-    it("ignores provider parameters outside the contract", async () => {
+    it("accepts provider parameters outside the contract", async () => {
       const consume = recorded(async () => null);
       const response = await send({
         authenticated: false,
@@ -444,7 +463,7 @@ describe("Platform and Channel HTTP contract", () => {
       });
       expect({ status: response.status, text: response.text }).toEqual({
         status: 404,
-        text: envelope("not_found", selectionMissing),
+        text: selectionMissingEnvelope,
       });
       expect(getSelection.calls).toEqual([]);
     });
@@ -519,7 +538,7 @@ describe("Platform and Channel HTTP contract", () => {
         path: confirmPath(await ownSelection()),
       });
       expect({ status: response.status, text: response.text }).toEqual({
-        status: 400,
+        status: code === "validation_error" ? 422 : 400,
         text: envelope(code, message),
       });
     });
@@ -539,7 +558,7 @@ describe("Platform and Channel HTTP contract", () => {
         path: confirmPath(await ownSelection()),
       });
       expect({ status: response.status, text: response.text }).toEqual({
-        status: 400,
+        status: 422,
         text: envelope("validation_error", message),
       });
     });
@@ -568,7 +587,7 @@ describe("Platform and Channel HTTP contract", () => {
         path: confirmPath("short"),
       });
       expect({ status: response.status, text: response.text }).toEqual({
-        status: 400,
+        status: 422,
         text: envelope("validation_error", unknownField),
       });
     });
@@ -597,7 +616,7 @@ describe("Platform and Channel HTTP contract", () => {
       });
       expect({ status: response.status, text: response.text }).toEqual({
         status: 404,
-        text: envelope("not_found", selectionMissing),
+        text: selectionMissingEnvelope,
       });
     });
 
@@ -662,13 +681,13 @@ describe("Platform and Channel HTTP contract", () => {
       const response = await send({ method: "DELETE", path: selectionPath("short") });
       expect({ status: response.status, text: response.text }).toEqual({
         status: 404,
-        text: envelope("not_found", selectionMissing),
+        text: selectionMissingEnvelope,
       });
     });
 
     it.each([
       [{ status: "cancelled" as const }, 204, ""],
-      [{ status: "not_found" as const }, 404, envelope("not_found", selectionMissing)],
+      [{ status: "not_found" as const }, 404, selectionMissingEnvelope],
       [
         { message: "A claim is active.", status: "conflict" as const },
         409,

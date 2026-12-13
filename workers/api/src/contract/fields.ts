@@ -102,7 +102,7 @@ export function closedObject<Shape extends z.ZodRawShape>(
 export function bodyUuid(name: string) {
   return z
     .string({ error: `${name} must be a string.` })
-    .refine(isUuid, { error: `${name} must be a valid UUID.`, params: { code: "invalid_request" } })
+    .refine(isUuid, `${name} must be a valid UUID.`)
     .meta({ format: "uuid" });
 }
 

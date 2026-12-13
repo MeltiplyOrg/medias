@@ -244,7 +244,7 @@ describe("authClient.setupStatus", () => {
   });
 });
 
-const json = { "content-type": "application/json" };
+const json = { "content-type": "application/json", "x-meltiply-language": "en" };
 const posted = (path: string, body: unknown, headers: Record<string, string> = {}) => ({
   url: `${AUTH}/${path}`,
   method: "POST",

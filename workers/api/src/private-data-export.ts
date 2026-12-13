@@ -266,7 +266,8 @@ function exportedEntitlements(row: EntitlementExportRow | null) {
     overrides: {
       connected_accounts: row.override_connected_accounts,
       daily_publishes: row.override_daily_publishes,
-      storage_bytes: row.override_storage_bytes === null ? null : Number(row.override_storage_bytes),
+      storage_bytes:
+        row.override_storage_bytes === null ? null : Number(row.override_storage_bytes),
     },
     plan_tier: row.plan_tier,
     polar_customer_id: row.polar_customer_id,
@@ -378,10 +379,7 @@ function mapMembershipCollections(rows: ExportRows) {
   };
 }
 
-export function buildWorkspaceExport(
-  client: EffectTransactionClient,
-  workspaceId: string,
-) {
+export function buildWorkspaceExport(client: EffectTransactionClient, workspaceId: string) {
   return Effect.gen(function* () {
     const workspaceResult = yield* client.query<WorkspaceExportOrgRow>(
       "SELECT id, name, slug, created_at, updated_at FROM organizations WHERE id = $1",
@@ -389,9 +387,7 @@ export function buildWorkspaceExport(
     );
     const workspace = workspaceResult.rows[0];
     if (!workspace) {
-      return yield* Effect.fail(
-        new CoreApiError(404, "workspace_not_found", "The workspace was not found."),
-      );
+      return yield* Effect.fail(new CoreApiError(404, "not_found", "The workspace was not found."));
     }
     const rows = yield* loadExportRows(client, workspaceId);
     const sections = [

@@ -312,7 +312,7 @@ describe("API eager Outbox relay", () => {
       text: "",
     });
 
-    expect(response.status).toEqual(400);
+    expect(response.status).toEqual(422);
     expect(relayCalls).toEqual(0);
   });
 

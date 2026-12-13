@@ -95,6 +95,7 @@ function harness(failure: Failure = () => undefined) {
         body: init.body === undefined ? undefined : JSON.stringify(init.body),
         headers: {
           Authorization: `Bearer ${as}`,
+          ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
           ...(init.key === null || init.key === undefined ? {} : { "Idempotency-Key": init.key }),
         },
         method: init.method,
@@ -169,7 +170,7 @@ describe("workspace lifecycle routes", () => {
         const other = calls(foreign)[index]!;
         const missing = await failureOf(await request(call.path, call));
         const hidden = await failureOf(await request(other.path, other));
-        expect(missing).toEqual([404, "workspace_not_found", "The workspace was not found."]);
+        expect(missing).toEqual([404, "not_found", "The workspace was not found."]);
         expect(hidden).toEqual(missing);
       }
     });
@@ -225,7 +226,7 @@ describe("workspace lifecycle routes", () => {
       ] as const;
       for (const [body, message] of failures) {
         const response = await request(path, { body, key: "k", method: "PATCH" });
-        expect(await failureOf(response)).toEqual([400, "validation_error", message]);
+        expect(await failureOf(response)).toEqual([422, "validation_error", message]);
       }
       const keyless = await request(path, { body: { name: "Ok" }, method: "PATCH" });
       expect(await failureOf(keyless)).toEqual([
@@ -252,7 +253,7 @@ describe("workspace lifecycle routes", () => {
         method: "POST",
       });
       expect(await failureOf(invalid)).toEqual([
-        400,
+        422,
         "validation_error",
         "email must be a valid email address.",
       ]);
@@ -261,7 +262,7 @@ describe("workspace lifecycle routes", () => {
         method: "PATCH",
       });
       expect(await failureOf(role)).toEqual([
-        400,
+        422,
         "validation_error",
         "role must be admin, editor, or viewer.",
       ]);
@@ -341,7 +342,7 @@ describe("workspace lifecycle routes", () => {
         });
         expect(await failureOf(missing)).toEqual([
           404,
-          "invitation_not_found",
+          "not_found",
           "The invitation was not found.",
         ]);
       } finally {
@@ -462,11 +463,7 @@ describe("workspace lifecycle routes", () => {
         const other = await request(`/api/v1/workspaces/${unknown}/audit?limit=0`, {
           method: "GET",
         });
-        expect(await failureOf(other)).toEqual([
-          404,
-          "workspace_not_found",
-          "The workspace was not found.",
-        ]);
+        expect(await failureOf(other)).toEqual([404, "not_found", "The workspace was not found."]);
       } finally {
         await database((query) =>
           query("UPDATE organizations SET name = 'Alpha Creator''s workspace' WHERE id = $1", [
@@ -522,7 +519,7 @@ describe("workspace lifecycle routes", () => {
         method: "POST",
       });
       expect(await failureOf(reason)).toEqual([
-        400,
+        422,
         "validation_error",
         "reason must be at most 500 characters.",
       ]);
@@ -532,7 +529,7 @@ describe("workspace lifecycle routes", () => {
         method: "POST",
       });
       expect(await failureOf(reasonType)).toEqual([
-        400,
+        422,
         "validation_error",
         "reason must be a string or null.",
       ]);
@@ -546,14 +543,14 @@ describe("workspace lifecycle routes", () => {
         [{ password: "x" }, "validation_error", "target_user_id must be a string."],
         [
           { password: "x", target_user_id: "nope" },
-          "invalid_request",
+          "validation_error",
           "target_user_id must be a valid UUID.",
         ],
         [{ target_user_id: gammaUserId }, "validation_error", "password must be a string."],
       ] as const;
       for (const [body, code, message] of cases) {
         expect(await failureOf(await request(path, { body, key: "k", method: "POST" }))).toEqual([
-          400,
+          422,
           code,
           message,
         ]);
@@ -582,7 +579,7 @@ describe("workspace lifecycle routes", () => {
         [{ extra: 1 }, "The request contains an unknown field."],
       ] as const) {
         const response = await request("/api/v1/onboarding", { body, key: "k", method: "PATCH" });
-        expect(await failureOf(response)).toEqual([400, "validation_error", message]);
+        expect(await failureOf(response)).toEqual([422, "validation_error", message]);
       }
       const missingKey = await request("/api/v1/onboarding", {
         body: { step: "ready" },

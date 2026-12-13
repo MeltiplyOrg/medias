@@ -85,6 +85,7 @@ async function send({ body, key = "key-1", method, path, role = "admin", storedR
       headers: {
         Authorization: "Bearer test-only.jwt",
         "X-Request-ID": "request-1",
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...(key === null ? {} : { "Idempotency-Key": key }),
       },
       method,
@@ -97,7 +98,7 @@ async function send({ body, key = "key-1", method, path, role = "admin", storedR
 const envelope = (code: string, message: string) =>
   `{"error":{"code":"${code}","details":[],"issues":[],"message":"${message}","request_id":"request-1","retryable":false}}`;
 
-const invalid = (message: string) => ({ status: 400, text: envelope("validation_error", message) });
+const invalid = (message: string) => ({ status: 422, text: envelope("validation_error", message) });
 
 const nameRule = "name must contain 1 to 100 non-control characters and cannot be blank.";
 const descriptionRule =
@@ -213,7 +214,7 @@ describe("Brand Profile request errors are byte-stable", () => {
   ])("reports an absent profile on %s %s", async (method, path, body) => {
     await expect(send({ body, method, path })).resolves.toEqual({
       status: 404,
-      text: envelope("brand_profile_not_found", "The brand profile was not found."),
+      text: envelope("not_found", "The brand profile was not found."),
     });
   });
 

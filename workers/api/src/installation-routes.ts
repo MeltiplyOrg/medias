@@ -19,6 +19,7 @@ import {
   requireWorkspaceAdminEffect,
 } from "./authorization";
 import * as installation from "./contract/installation";
+import * as installationRuntime from "./contract/installation-runtime";
 import { getWorkspaceEntitlements } from "./contract/entitlements";
 import { loadWorkspaceEntitlementOrDefault } from "@meltiply/database/entitlements";
 import { loadEntitlementUsageEffect } from "./entitlements";
@@ -104,11 +105,7 @@ function loadMemberEffect(
         return row
           ? Effect.succeed(row)
           : Effect.fail(
-              new CoreApiError(
-                404,
-                "member_not_found",
-                "The member was not found in this workspace.",
-              ),
+              new CoreApiError(404, "not_found", "The member was not found in this workspace."),
             );
       }),
     );
@@ -173,7 +170,109 @@ function reauthenticateEffect(
   });
 }
 
+function runtimeUnavailable() {
+  return new CoreApiError(
+    503,
+    "runtime_unavailable",
+    "Runtime operations are unavailable on this installation.",
+  );
+}
+
 export function registerInstallationRoutes(app: Hono<ApiWorkerEnvironment>): void {
+  registerQuery(
+    app,
+    installationRuntime.getInstallationRuntime,
+    (c) =>
+      Effect.gen(function* () {
+        const runtime = c.env.SELFHOST_RUNTIME;
+        if (!runtime) {
+          return { available: false, checked_at: new Date().toISOString() };
+        }
+        const status = yield* Effect.tryPromise({
+          catch: () => runtimeUnavailable(),
+          try: () => runtime.status(),
+        });
+        return {
+          available: true,
+          checked_at: status.checked_at,
+          dead_letters: status.dead_letters.map((item) => ({
+            attempts: item.attempts,
+            created_at: item.created_at,
+            id: item.id,
+            queue: item.queue,
+          })),
+          dispatcher: {
+            last_error_at: status.dispatcher.last_error_at,
+            last_run_at: status.dispatcher.last_run_at,
+            status: status.dispatcher.status,
+          },
+          mail: { configured: status.mail.configured },
+          processor: {
+            checked_at: status.processor.checked_at,
+            status: status.processor.status,
+          },
+          queues: status.queues.map((queue) => ({
+            backlog_count: queue.backlog_count,
+            dead_letter: queue.dead_letter,
+            delayed_count: queue.delayed_count,
+            name: queue.name,
+            oldest_message_at: queue.oldest_message_at,
+          })),
+          schedules: status.schedules.map((schedule) => ({
+            delivered_at: schedule.delivered_at,
+            name: schedule.name,
+            outcome: schedule.outcome,
+            scheduled_at: schedule.scheduled_at,
+          })),
+        };
+      }),
+    undefined,
+    { before: installationOwnerGuard },
+  );
+
+  registerMutation(
+    app,
+    installationRuntime.replayInstallationDeadLetter,
+    (c, { idempotencyKey: key, params }) =>
+      Effect.gen(function* () {
+        const actor = requireActor(c);
+        const runtime = c.env.SELFHOST_RUNTIME;
+        if (!runtime) return yield* Effect.fail(runtimeUnavailable());
+        const requestHash = yield* hashIdempotencyRequestEffect(JSON.stringify(params));
+        const result = yield* idempotentInstallationMutation(
+          actor.workspace.id,
+          "installation.runtime.dead_letter_replay",
+          key,
+          requestHash,
+          (client) =>
+            Effect.gen(function* () {
+              const replay = yield* Effect.tryPromise({
+                catch: () => runtimeUnavailable(),
+                try: () => runtime.replayDeadLetter(params.queue, params.job_id, key),
+              });
+              if (replay.replayed === 0) {
+                return yield* Effect.fail(
+                  new CoreApiError(404, "not_found", "The dead-letter item was not found."),
+                );
+              }
+              yield* recordWorkspaceAuditEffect(client, {
+                action: "runtime.dead_letter_replayed",
+                actor: auditActorFromResolved(actor),
+                after: { queue: params.queue, status: "replayed" },
+                orgId: actor.workspace.id,
+                requestId: c.get("requestId"),
+                targetId: params.job_id,
+                targetType: "runtime_dead_letter",
+              });
+              return { body: { replayed: 1 }, status: 200 };
+            }),
+        );
+        return new VerbatimJson(result.body, result.replayed);
+      }),
+    undefined,
+    { before: installationOwnerGuard },
+  );
+
   registerQuery(app, installation.getInstallation, (c) =>
     Effect.gen(function* () {
       const actor = requireActor(c);
@@ -196,7 +295,7 @@ export function registerInstallationRoutes(app: Hono<ApiWorkerEnvironment>): voi
           const row = workspace.rows[0];
           if (!row) {
             return yield* Effect.fail(
-              new CoreApiError(404, "workspace_not_found", "The workspace was not found."),
+              new CoreApiError(404, "not_found", "The workspace was not found."),
             );
           }
           return {
@@ -225,7 +324,7 @@ export function registerInstallationRoutes(app: Hono<ApiWorkerEnvironment>): voi
       const actor = requireActor(c);
       if (workspaceId !== actor.workspace.id) {
         return yield* Effect.fail(
-          new CoreApiError(404, "workspace_not_found", "The workspace was not found."),
+          new CoreApiError(404, "not_found", "The workspace was not found."),
         );
       }
       const body = yield* withSystemTransactionEffect((client) =>
@@ -332,7 +431,7 @@ export function registerInstallationRoutes(app: Hono<ApiWorkerEnvironment>): voi
           yield* requireWorkspaceAdminEffect(actor);
           if (workspaceId !== actor.workspace.id) {
             return yield* Effect.fail(
-              new CoreApiError(404, "workspace_not_found", "The workspace was not found."),
+              new CoreApiError(404, "not_found", "The workspace was not found."),
             );
           }
         }),

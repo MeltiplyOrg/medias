@@ -1044,7 +1044,8 @@ paths:
     parameters:
       - $ref: "#/components/parameters/MemberId"
     post:
-      tags: [Installation]
+      tags:
+        - Installation
       operationId: suspendInstallationMember
       summary: Suspend a member
       description: |
@@ -1076,6 +1077,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/RateLimited"
   /installation/members/{memberId}/reactivate:
@@ -1110,7 +1113,8 @@ paths:
     parameters:
       - $ref: "#/components/parameters/MemberId"
     delete:
-      tags: [Installation]
+      tags:
+        - Installation
       operationId: deleteInstallationMember
       summary: Permanently delete a member account
       description: |
@@ -1138,11 +1142,14 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/RateLimited"
   /installation/ownership-transfer:
     post:
-      tags: [Installation]
+      tags:
+        - Installation
       operationId: transferInstallationOwnership
       summary: Transfer installation ownership
       description: |
@@ -1172,11 +1179,14 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/RateLimited"
   /onboarding:
     get:
-      tags: [Onboarding]
+      tags:
+        - Onboarding
       operationId: getOnboarding
       summary: Read first-run setup progress
       description: |
@@ -1200,7 +1210,8 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
     patch:
-      tags: [Onboarding]
+      tags:
+        - Onboarding
       operationId: saveOnboarding
       summary: Save the reached setup screen
       description: |
@@ -1231,6 +1242,8 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/RateLimited"
   /onboarding/complete:
@@ -1265,7 +1278,8 @@ paths:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Installation]
+      tags:
+        - Installation
       operationId: getReportingPolicy
       summary: Read installation improvement-reporting policy
       description: |
@@ -1285,7 +1299,8 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
     put:
-      tags: [Installation]
+      tags:
+        - Installation
       operationId: updateReportingPreferences
       summary: Change installation improvement-reporting choices
       description: |
@@ -1319,13 +1334,16 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/RateLimited"
   /installation/reporting/feedback:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Installation]
+      tags:
+        - Installation
       operationId: getReportingFeedback
       summary: Read the one-time discovery-source answer
       description: |
@@ -1344,7 +1362,8 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
     post:
-      tags: [Installation]
+      tags:
+        - Installation
       operationId: submitReportingFeedback
       summary: Share the one-time discovery-source answer
       description: |
@@ -1376,13 +1395,16 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/RateLimited"
   /installation/reporting/diagnostics:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     post:
-      tags: [Installation]
+      tags:
+        - Installation
       operationId: ingestDiagnosticReport
       summary: Submit a sanitized diagnostic report
       description: |
@@ -1410,6 +1432,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
   /workspaces/{workspaceId}/audit:
     parameters:
       - $ref: "#/components/parameters/WorkspaceIdPath"
@@ -1888,7 +1912,8 @@ paths:
       - $ref: "#/components/parameters/SelectionId"
       - $ref: "#/components/parameters/XWorkspaceId"
     post:
-      tags: [Platforms]
+      tags:
+        - Platforms
       operationId: confirmOAuthSelection
       summary: Confirm and connect chosen platform account
       description: |
@@ -1917,6 +1942,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
   /platforms/{account_id}:
@@ -2219,12 +2246,15 @@ paths:
   /queues/{queue_id}:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
-      - name: queue_id
-        in: path
+      - schema:
+          type: string
+          format: uuid
         required: true
-        schema: { type: string, format: uuid }
+        name: queue_id
+        in: path
     get:
-      tags: [Queues]
+      tags:
+        - Queues
       operationId: getQueue
       summary: Inspect an active publishing Queue
       responses:
@@ -2232,34 +2262,15 @@ paths:
           description: Queue configuration; list its Posts with the queue_id Post filter.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/PublishingQueue" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    patch:
-      tags: [Queues]
-      operationId: updateQueue
-      summary: Edit a Queue without moving existing reservations
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/UpdateQueueRequest" }
-      responses:
-        "200":
-          description: Updated configuration; only new allocations use the changed slots.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/PublishingQueue" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/Conflict" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
+              schema:
+                $ref: "#/components/schemas/PublishingQueue"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
     delete:
-      tags: [Queues]
+      tags:
+        - Queues
       operationId: deleteQueue
       summary: Retire a Queue after all reservations reach terminal outcomes
       parameters:
@@ -2268,24 +2279,68 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/DeleteQueueRequest" }
+            schema:
+              $ref: "#/components/schemas/DeleteQueueRequest"
       responses:
-        "204": { description: Queue retired; historical membership remains readable on Posts. }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/Conflict" }
+        "204":
+          description: Queue retired; historical membership remains readable on Posts.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+    patch:
+      tags:
+        - Queues
+      operationId: updateQueue
+      summary: Edit a Queue without moving existing reservations
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateQueueRequest"
+      responses:
+        "200":
+          description: Updated configuration; only new allocations use the changed slots.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PublishingQueue"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
   /queues/{queue_id}/posts/{post_id}:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
       - $ref: "#/components/parameters/PostId"
-      - name: queue_id
-        in: path
+      - schema:
+          type: string
+          format: uuid
         required: true
-        schema: { type: string, format: uuid }
+        name: queue_id
+        in: path
     delete:
-      tags: [Queues]
+      tags:
+        - Queues
       operationId: removePostFromQueue
       summary: Cancel editable pending outcomes and release a Queue reservation
       description: |
@@ -2298,18 +2353,27 @@ paths:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/RemovePostFromQueueRequest" }
+            schema:
+              $ref: "#/components/schemas/RemovePostFromQueueRequest"
       responses:
         "200":
           description: Post with cancelled pending outcomes and no active Queue membership.
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Post" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/Conflict" }
+              schema:
+                $ref: "#/components/schemas/Post"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
   /posts/{post_id}/schedule:
     parameters:
       - $ref: "#/components/parameters/PostId"
@@ -3788,6 +3852,8 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
   /users/me/deletion:
     get:
       tags:
@@ -3849,6 +3915,64 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+  /installation/runtime:
+    get:
+      tags:
+        - Installation
+      operationId: getInstallationRuntime
+      summary: Read self-host runtime operations status
+      description: |
+        Returns queue backlog counts, dead-letter counts and identifiers, processor and
+        dispatcher statuses, cron delivery timestamps, and mail configuration state for a
+        self-hosted installation. Job payloads, recipient addresses, tokens, and secrets are
+        never exposed. Installation Owner only.
+      responses:
+        "200":
+          description: Runtime operations status.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RuntimeStatus"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /installation/runtime/dead-letters/{queue}/{job_id}/replay:
+    parameters:
+      - $ref: "#/components/parameters/RuntimeQueueName"
+      - $ref: "#/components/parameters/RuntimeJobId"
+    post:
+      tags:
+        - Installation
+      operationId: replayInstallationDeadLetter
+      summary: Replay a self-host dead-letter item
+      description: |
+        Moves one selected dead-letter job back to its source infrastructure queue. The
+        standard Idempotency-Key is required, replaying the same job is safe to repeat, and
+        successful replays are written to the workspace audit log. Installation Owner only.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Replayed dead-letter count.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RuntimeReplayResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "503":
+          $ref: "#/components/responses/ServiceUnavailable"
 components:
   securitySchemes:
     bearerAuth:
@@ -4134,6 +4258,21 @@ components:
         format: uuid
       required: true
       name: userId
+      in: path
+    RuntimeQueueName:
+      schema:
+        type: string
+        pattern: ^[a-z0-9][a-z0-9-]*$
+      required: true
+      description: Dead-letter queue that holds the selected job.
+      name: queue
+      in: path
+    RuntimeJobId:
+      schema:
+        type: string
+        format: uuid
+      required: true
+      name: job_id
       in: path
   responses:
     BadRequest:
@@ -9825,4 +9964,151 @@ components:
             - DELETE
       required:
         - confirmation
+      additionalProperties: false
+    RuntimeStatus:
+      type: object
+      properties:
+        available:
+          type: boolean
+        checked_at:
+          type: string
+          format: date-time
+        dead_letters:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuntimeDeadLetterStatus"
+        dispatcher:
+          type: object
+          properties:
+            last_error_at:
+              type:
+                - string
+                - "null"
+              format: date-time
+            last_run_at:
+              type:
+                - string
+                - "null"
+              format: date-time
+            status:
+              type: string
+          required:
+            - last_error_at
+            - last_run_at
+            - status
+          additionalProperties: false
+        mail:
+          type: object
+          properties:
+            configured:
+              type: boolean
+          required:
+            - configured
+          additionalProperties: false
+        processor:
+          type: object
+          properties:
+            checked_at:
+              type: string
+              format: date-time
+            status:
+              type: string
+          required:
+            - checked_at
+            - status
+          additionalProperties: false
+        queues:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuntimeQueueStatus"
+        schedules:
+          type: array
+          items:
+            $ref: "#/components/schemas/RuntimeScheduleStatus"
+      required:
+        - available
+        - checked_at
+      additionalProperties: false
+    RuntimeDeadLetterStatus:
+      type: object
+      properties:
+        attempts:
+          type: integer
+          minimum: 0
+        created_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        id:
+          type: string
+          format: uuid
+        queue:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9-]*$
+      required:
+        - attempts
+        - created_at
+        - id
+        - queue
+      additionalProperties: false
+    RuntimeQueueStatus:
+      type: object
+      properties:
+        backlog_count:
+          type: integer
+          minimum: 0
+        dead_letter:
+          type: boolean
+        delayed_count:
+          type: integer
+          minimum: 0
+        name:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9-]*$
+        oldest_message_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+      required:
+        - backlog_count
+        - dead_letter
+        - delayed_count
+        - name
+        - oldest_message_at
+      additionalProperties: false
+    RuntimeScheduleStatus:
+      type: object
+      properties:
+        delivered_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        name:
+          type: string
+          pattern: ^[a-z0-9][a-z0-9-]*$
+        outcome:
+          type: string
+        scheduled_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+      required:
+        - delivered_at
+        - name
+        - outcome
+        - scheduled_at
+      additionalProperties: false
+    RuntimeReplayResponse:
+      type: object
+      properties:
+        replayed:
+          type: number
+          enum:
+            - 1
+      required:
+        - replayed
       additionalProperties: false

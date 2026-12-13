@@ -81,7 +81,7 @@ function requireUserRow(
 ): Effect.Effect<OperatorUserRow, CoreApiError> {
   return row
     ? Effect.succeed(row)
-    : Effect.fail(new CoreApiError(404, "user_not_found", "The user was not found."));
+    : Effect.fail(new CoreApiError(404, "not_found", "The user was not found."));
 }
 
 export function membershipsEffect(client: EffectTransactionClient, userIds: string[]) {

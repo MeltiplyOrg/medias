@@ -31,6 +31,7 @@ type WorkspaceScopedOperationName =
   | "getCalendar"
   | "getCurrentUser"
   | "getDistribution"
+  | "getInstallationRuntimeStatus"
   | "getDistributionAnalytics"
   | "getOAuthSelection"
   | "getPlatformPublishingRequirements"
@@ -44,6 +45,7 @@ type WorkspaceScopedOperationName =
   | "listPosts"
   | "listQueues"
   | "removePostFromQueue"
+  | "replayInstallationDeadLetter"
   | "retryDistribution"
   | "schedulePost"
   | "startPlatformOAuth"
@@ -137,6 +139,8 @@ function scopedOperations(workspaceId: string | null): WorkspaceScopedOperations
     getCurrentUser: (...args) => api.getCurrentUser(workspaceId, ...args),
     getDistribution: (...args) => api.getDistribution(workspaceId, ...args),
     getDistributionAnalytics: (...args) => api.getDistributionAnalytics(workspaceId, ...args),
+    getInstallationRuntimeStatus: (...args) =>
+      api.getInstallationRuntimeStatus(workspaceId, ...args),
     getOAuthSelection: (...args) => api.getOAuthSelection(workspaceId, ...args),
     getPlatformPublishingRequirements: (...args) =>
       api.getPlatformPublishingRequirements(workspaceId, ...args),
@@ -150,6 +154,8 @@ function scopedOperations(workspaceId: string | null): WorkspaceScopedOperations
     listPosts: (...args) => api.listPosts(workspaceId, ...args),
     listQueues: (...args) => api.listQueues(workspaceId, ...args),
     removePostFromQueue: (...args) => api.removePostFromQueue(workspaceId, ...args),
+    replayInstallationDeadLetter: (...args) =>
+      api.replayInstallationDeadLetter(workspaceId, ...args),
     retryDistribution: (...args) => api.retryDistribution(workspaceId, ...args),
     schedulePost: (...args) => api.schedulePost(workspaceId, ...args),
     startPlatformOAuth: (...args) => api.startPlatformOAuth(workspaceId, ...args),

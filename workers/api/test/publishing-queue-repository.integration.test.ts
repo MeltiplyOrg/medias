@@ -403,7 +403,7 @@ describe("PublishingQueueRepository", () => {
 
         expect(
           await failureOf(repository, tenant.editor, (tx) => tx.lockQueuedPost(randomUUID())),
-        ).toEqual(new CoreApiError(404, "post_not_found", "The post was not found."));
+        ).toEqual(new CoreApiError(404, "not_found", "The post was not found."));
       });
 
       it("the released read model", async () => {

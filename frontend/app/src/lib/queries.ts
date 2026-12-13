@@ -89,6 +89,7 @@ export const queryKeys = {
   onboarding: () => ["onboarding"] as const,
   reportingPolicy: () => ["reporting-policy"] as const,
   reportingFeedback: () => ["reporting-feedback"] as const,
+  installationRuntime: () => ["installation-runtime"] as const,
   workspaceAudit: (params?: AuditQueryParams) =>
     params === undefined
       ? (["workspace-audit"] as const)
@@ -207,6 +208,7 @@ export const mutationInvalidations = {
   billing: () => [queryKeys.workspaceEntitlements(), queryKeys.workspaceAudit()],
   reportingPreferences: () => [queryKeys.reportingPolicy(), queryKeys.workspaceAudit()],
   reportingFeedback: () => [queryKeys.reportingFeedback(), queryKeys.workspaceAudit()],
+  runtimeReplay: () => [queryKeys.installationRuntime(), queryKeys.workspaceAudit()],
 } satisfies Record<string, (...args: string[]) => QueryKey[]>;
 
 export async function invalidateQueryKeys(queryClient: QueryClient, keys: QueryKey[]) {
@@ -1635,6 +1637,25 @@ export function useUpdateReportingPreferences(scope: SessionScope) {
     (api, input: { diagnostics: boolean; usage: boolean }, idempotencyKey) =>
       api.updateReportingPreferences(input, { idempotencyKey }),
     mutationInvalidations.reportingPreferences,
+  );
+}
+
+export function useInstallationRuntime(scope: SessionScope, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.installationRuntime(),
+    queryFn: ({ signal }) =>
+      runApiQuery(scope, (api) => api.getInstallationRuntimeStatus(), signal),
+    enabled: scope.isSignedIn && enabled,
+    refetchInterval: (query) => (query.state.error ? false : 10_000),
+  });
+}
+
+export function useReplayInstallationDeadLetter(scope: SessionScope) {
+  return useIdempotentMutation(
+    scope,
+    (api, input: { jobId: string; queue: string }, idempotencyKey) =>
+      api.replayInstallationDeadLetter(input.queue, input.jobId, { idempotencyKey }),
+    mutationInvalidations.runtimeReplay,
   );
 }
 

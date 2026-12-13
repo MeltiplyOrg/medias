@@ -179,10 +179,22 @@ describe("route schemas and openapi.yaml", () => {
 
   it("keeps inline path parameters and the workspace header first on Queue paths", () => {
     const families = [queueRoutes];
-    const stripped = specification.replace(
-      '  /queues/{queue_id}:\n    parameters:\n      - $ref: "#/components/parameters/XWorkspaceId"\n      - name: queue_id\n',
-      '  /queues/{queue_id}:\n    parameters:\n      - name: queue_id\n        in: path\n        required: true\n        schema: { type: string, format: uuid }\n      - $ref: "#/components/parameters/XWorkspaceId"\n      - name: queue_id\n',
-    );
+    const strippedDocument = YAML.parse(specification) as {
+      paths: Record<string, { parameters?: unknown[] }>;
+    };
+    const queuePath = strippedDocument.paths["/queues/{queue_id}"];
+    if (!queuePath) throw new TypeError("Queue path missing from the OpenAPI fixture.");
+    const parameters = queuePath.parameters ?? [];
+    queuePath.parameters = [
+      {
+        name: "queue_id",
+        in: "path",
+        required: true,
+        schema: { type: "string", format: "uuid" },
+      },
+      ...parameters,
+    ];
+    const stripped = YAML.stringify(strippedDocument);
     expect(stripped).not.toBe(specification);
     expect(drifted(families, stripped)).toEqual(["paths /queues/{queue_id}"]);
 

@@ -631,9 +631,9 @@ describe("durable setup progress", () => {
         method: "PATCH",
       });
 
-    expect((await patch({ step: "finish" })).status).toBe(400);
-    expect((await patch({ tracker: true })).status).toBe(400);
-    expect((await patch({})).status).toBe(400);
+    expect((await patch({ step: "finish" })).status).toBe(422);
+    expect((await patch({ tracker: true })).status).toBe(422);
+    expect((await patch({})).status).toBe(422);
     expect(
       (
         await onboardingRequest(app, token, "", {

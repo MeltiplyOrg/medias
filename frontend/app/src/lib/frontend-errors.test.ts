@@ -15,10 +15,6 @@ describe("userFacingErrorMessage", () => {
       "brand_profile_deleted",
       "That Brand Profile has been deleted. Pick another active Brand Profile or create a new one.",
     ],
-    [
-      "brand_profile_not_found",
-      "That Brand Profile is no longer available. Choose another active Brand Profile or create a new one.",
-    ],
     ["conflict", "This changed while you were working. Refresh and try again."],
     [
       "connected_account_limit_reached",
@@ -74,6 +70,26 @@ describe("userFacingErrorMessage", () => {
     ["a thrown null", null, GENERIC],
   ])("%s", (_example, error, message) => {
     expect(userFacingErrorMessage(error)).toEqual(message);
+  });
+
+  it.each([
+    [
+      "default_text must be a string of at most 10000 characters.",
+      "Post text must be at most 10,000 characters.",
+    ],
+    [
+      "default_text must not contain unsupported control characters.",
+      "Post text contains unsupported control characters.",
+    ],
+    ["Slots must be unique.", "Slots must be unique."],
+    [
+      "Each slot time must use HH:mm in 24-hour format.",
+      "Each slot time must use HH:mm in 24-hour format.",
+    ],
+  ])("distinguishes post-text validation: %s", (serverMessage, message) => {
+    expect(
+      userFacingErrorMessage({ code: "validation_error", message: serverMessage, status: 400 }),
+    ).toEqual(message);
   });
 
   it("shows connected account counts from error details", () => {

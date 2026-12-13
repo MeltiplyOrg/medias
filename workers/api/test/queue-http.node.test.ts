@@ -154,6 +154,17 @@ describe("Queues HTTP contract", () => {
       expect(listed.calls[0]?.slice(2)).toEqual([brandProfileId, 20, undefined]);
     });
 
+    it("rejects an undeclared query parameter before service execution", async () => {
+      const response = await send({
+        dependencies: guarded,
+        path: `/api/v1/queues?brand_profile_id=${brandProfileId}&extra=1`,
+      });
+      expect([response.status, response.text]).toEqual([
+        400,
+        badRequest('The query parameter "extra" is not supported.'),
+      ]);
+    });
+
     it.each([
       ["a missing Brand Profile", "", "brand_profile_id must be a valid UUID."],
       ["an empty Brand Profile", "?brand_profile_id=", "brand_profile_id must be a valid UUID."],
@@ -187,7 +198,7 @@ describe("Queues HTTP contract", () => {
         `?brand_profile_id=${brandProfileId}&cursor=`,
         "cursor must be a valid UUID.",
       ],
-    ])("answers %s with a 400", async (_example, query, message) => {
+    ])("answers %s with a 422", async (_example, query, message) => {
       const response = await send({ dependencies: guarded, path: `/api/v1/queues${query}` });
       expect([response.status, response.text]).toEqual([400, badRequest(message)]);
     });
@@ -211,7 +222,7 @@ describe("Queues HTTP contract", () => {
       const response = await list(`?brand_profile_id=${"00000000-0000-4000-8000-000000000999"}`);
       expect([response.status, response.text]).toEqual([
         404,
-        envelope("brand_profile_not_found", "The brand profile was not found."),
+        envelope("not_found", "The brand profile was not found."),
       ]);
     });
   });
@@ -275,6 +286,42 @@ describe("Queues HTTP contract", () => {
       expect([response.status, JSON.parse(response.text).name]).toEqual([201, "🚀".repeat(count)]);
     });
 
+    it("accepts application/json with or without a charset", async () => {
+      for (const contentType of ["application/json", "application/json; charset=utf-8"]) {
+        const response = await send({
+          body: configuration,
+          dependencies: stored().dependencies,
+          headers: { "Content-Type": contentType },
+          method: "POST",
+          path: "/api/v1/queues",
+        });
+        expect(response.status).toBe(201);
+      }
+    });
+
+    it.each([
+      ["text/plain", "text/plain"],
+      ["a missing Content-Type", ""],
+    ])("rejects %s without creating a Queue", async (_example, contentType) => {
+      const { dependencies, store } = stored();
+      const before = store.queues.length;
+      const response = await send({
+        body: configuration,
+        dependencies,
+        headers: { "Content-Type": contentType },
+        method: "POST",
+        path: "/api/v1/queues",
+      });
+      expect([response.status, response.text]).toEqual([
+        415,
+        envelope(
+          "unsupported_media_type",
+          "The request body must use Content-Type application/json.",
+        ),
+      ]);
+      expect(store.queues).toHaveLength(before);
+    });
+
     it.each(["editor", "viewer"] satisfies Role[])("refuses a %s", async (role) => {
       const response = await create(configuration, { role });
       expect([response.status, response.text]).toEqual([403, refused]);
@@ -296,56 +343,44 @@ describe("Queues HTTP contract", () => {
     });
 
     it.each([
-      [
-        "a blank name",
-        { ...configuration, name: "   " },
-        "name: Too small: expected string to have >=1 characters",
-      ],
+      ["a blank name", { ...configuration, name: "   " }, "name must contain 1 to 100 characters."],
       [
         "a name of 101 characters",
         { ...configuration, name: "n".repeat(101) },
-        "name: Too big: expected string to have <=100 characters",
+        "name must contain 1 to 100 characters.",
       ],
       [
         "a name of 101 emoji",
         { ...configuration, name: "🚀".repeat(101) },
-        "name: Too big: expected string to have <=100 characters",
+        "name must contain 1 to 100 characters.",
       ],
-      [
-        "a numeric name",
-        { ...configuration, name: 5 },
-        "name: Invalid input: expected string, received number",
-      ],
+      ["a numeric name", { ...configuration, name: 5 }, "name must contain 1 to 100 characters."],
       [
         "a name with a newline",
         { ...configuration, name: "first\nsecond" },
-        "name: name must not contain control characters.",
+        "name must not contain control characters.",
       ],
       [
         "a name with a tab",
         { ...configuration, name: "first\tsecond" },
-        "name: name must not contain control characters.",
+        "name must not contain control characters.",
       ],
       [
         "a name with a bidirectional control",
         { ...configuration, name: "first\u202Esecond" },
-        "name: name must not contain control characters.",
+        "name must not contain control characters.",
       ],
       [
         "an unsupported timezone",
         { ...configuration, timezone: "Not/A_Zone" },
-        "timezone: Use a supported IANA timezone",
+        "Use a supported IANA timezone.",
       ],
       [
         "a UTC-offset timezone",
         { ...configuration, timezone: "+02:00" },
-        "timezone: Use a supported IANA timezone",
+        "Use a supported IANA timezone.",
       ],
-      [
-        "no slots",
-        { ...configuration, slots: [] },
-        "slots: Too small: expected array to have >=1 items",
-      ],
+      ["no slots", { ...configuration, slots: [] }, "Provide at least one publishing slot."],
       [
         "169 slots",
         {
@@ -355,29 +390,33 @@ describe("Queues HTTP contract", () => {
             weekday: index % 7,
           })),
         },
-        "slots: Too big: expected array to have <=168 items",
+        "Use at most 168 publishing slots.",
       ],
-      ["a repeated slot", { ...configuration, slots: [slot, slot] }, "slots: Slots must be unique"],
+      ["a repeated slot", { ...configuration, slots: [slot, slot] }, "Slots must be unique."],
       [
         "a weekday of 7",
         { ...configuration, slots: [{ time: "09:00", weekday: 7 }] },
-        "slots.0.weekday: Too big: expected number to be <=6",
+        "Each slot weekday must be an integer from 0 through 6.",
       ],
       [
         "a time of 24:00",
         { ...configuration, slots: [{ time: "24:00", weekday: 1 }] },
-        "slots.0.time: Invalid string: must match pattern /^(?:[01][0-9]|2[0-3]):[0-5][0-9]$/",
+        "Each slot time must use HH:mm in 24-hour format.",
       ],
       [
         "an unknown slot field",
         { ...configuration, slots: [{ ...slot, extra: 1 }] },
-        'slots.0: Unrecognized key: "extra"',
+        "The request contains an unknown field.",
       ],
-      ["an unknown field", { ...configuration, extra: 1 }, ': Unrecognized key: "extra"'],
+      [
+        "an unknown field",
+        { ...configuration, extra: 1 },
+        "The request contains an unknown field.",
+      ],
       [
         "a malformed Brand Profile",
         { ...configuration, brand_profile_id: "nope" },
-        "brand_profile_id: Invalid UUID",
+        "brand_profile_id must be a valid UUID.",
       ],
     ])("answers %s with a 422 listing the schema issues", async (_example, body, message) => {
       const response = await send({
@@ -405,7 +444,7 @@ describe("Queues HTTP contract", () => {
       });
       expect(everything.text).toBe(
         unprocessable(
-          "brand_profile_id: Invalid input: expected string, received undefined; name: Invalid input: expected string, received undefined; timezone: Invalid input: expected string, received undefined; slots: Invalid input: expected array, received undefined",
+          "brand_profile_id must be a string; name must contain 1 to 100 characters; Use a supported IANA timezone; slots must be an array of publishing times",
         ),
       );
       expect(keyless.text).toBe(noKey);
@@ -461,25 +500,21 @@ describe("Queues HTTP contract", () => {
     });
 
     it.each([
-      [
-        "a missing Brand Profile",
-        { name: "x" },
-        "brand_profile_id: Invalid input: expected string, received undefined",
-      ],
+      ["a missing Brand Profile", { name: "x" }, "brand_profile_id must be a string."],
       [
         "a blank name",
         { brand_profile_id: brandProfileId, name: "" },
-        "name: Too small: expected string to have >=1 characters",
+        "name must contain 1 to 100 characters.",
       ],
       [
         "an unsupported timezone",
         { brand_profile_id: brandProfileId, timezone: "nope" },
-        "timezone: Use a supported IANA timezone",
+        "Use a supported IANA timezone.",
       ],
       [
         "an unknown field",
         { brand_profile_id: brandProfileId, extra: 1 },
-        ': Unrecognized key: "extra"',
+        "The request contains an unknown field.",
       ],
     ])("answers %s with a 422", async (_example, body, message) => {
       const response = await send({
@@ -534,17 +569,9 @@ describe("Queues HTTP contract", () => {
     });
 
     it.each([
-      [
-        "a missing Brand Profile",
-        {},
-        "brand_profile_id: Invalid input: expected string, received undefined",
-      ],
-      [
-        "a numeric Brand Profile",
-        { brand_profile_id: 5 },
-        "brand_profile_id: Invalid input: expected string, received number",
-      ],
-      ["an unknown field", { ...scope, x: 1 }, ': Unrecognized key: "x"'],
+      ["a missing Brand Profile", {}, "brand_profile_id must be a string."],
+      ["a numeric Brand Profile", { brand_profile_id: 5 }, "brand_profile_id must be a string."],
+      ["an unknown field", { ...scope, x: 1 }, "The request contains an unknown field."],
     ])("answers %s with a 422 listing the schema issues", async (_example, body, message) => {
       const response = await send({
         body,
@@ -559,8 +586,11 @@ describe("Queues HTTP contract", () => {
       const noBody = await send({ dependencies: guarded, method: "DELETE", path: queuePath });
       const keyless = await retire(scope, "admin", stored().dependencies, null);
       expect([noBody.status, noBody.text]).toEqual([
-        400,
-        badRequest("The request body must be valid JSON."),
+        415,
+        envelope(
+          "unsupported_media_type",
+          "The request body must use Content-Type application/json.",
+        ),
       ]);
       expect(keyless.text).toBe(noKey);
     });

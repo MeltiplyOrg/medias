@@ -293,7 +293,7 @@ const service = createCoreApiService();
 const currentUsagePeriod = isoPeriodKey(new Date());
 
 const assetTestPeriod = "2026-07";
-let usageBeforeAssetTests: { storage_bytes: string; uploads: string } | undefined;
+let usageBeforeAssetTests: { storage_bytes: string; uploads: string } | null | undefined;
 
 async function seedLifecycleUser(subject: string, email: string, name: string): Promise<void> {
   await systemTransaction((client) =>
@@ -361,6 +361,7 @@ function lifecycleInvitationHarness(options: {
         body: init.body,
         headers: {
           Authorization: `Bearer ${as}`,
+          ...(init.body === undefined ? {} : { "Content-Type": "application/json" }),
           ...init.headers,
         },
         method: init.method,
@@ -593,6 +594,15 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
       }),
     );
     await seedPostCompositionFixtures();
+    const usageBefore = await systemTransaction((client) =>
+      client.query<{ storage_bytes: string; uploads: string }>(
+        `SELECT uploads::text, storage_bytes::text
+         FROM usage_records
+         WHERE org_id = $1 AND period = $2`,
+        [alpha.organizationId, assetTestPeriod],
+      ),
+    );
+    usageBeforeAssetTests = usageBefore.rows[0] ?? null;
   });
 
   afterAll(async () => {
@@ -614,13 +624,25 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
            )`,
         );
         yield* client.query("DELETE FROM assets WHERE title LIKE 'Integration asset %'");
-        if (usageBeforeAssetTests) {
+        if (usageBeforeAssetTests === null) {
+          yield* client.query("DELETE FROM usage_records WHERE org_id = $1 AND period = $2", [
+            alpha.organizationId,
+            assetTestPeriod,
+          ]);
+        } else if (usageBeforeAssetTests !== undefined) {
           yield* client.query(
-            `UPDATE usage_records
-           SET uploads = $1, storage_bytes = $2, updated_at = now()
-           WHERE org_id = '20000000-0000-4000-8000-000000000001'
-             AND period = $3`,
-            [usageBeforeAssetTests.uploads, usageBeforeAssetTests.storage_bytes, assetTestPeriod],
+            `INSERT INTO usage_records (org_id, period, uploads, storage_bytes)
+           VALUES ($1, $2, $3, $4)
+           ON CONFLICT (org_id, period) DO UPDATE
+           SET uploads = EXCLUDED.uploads,
+               storage_bytes = EXCLUDED.storage_bytes,
+               updated_at = now()`,
+            [
+              alpha.organizationId,
+              assetTestPeriod,
+              usageBeforeAssetTests.uploads,
+              usageBeforeAssetTests.storage_bytes,
+            ],
           );
         }
         yield* client.query("DELETE FROM organizations WHERE id = $1", [organizationActorOrgId]);
@@ -991,7 +1013,7 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
       for (const profileId of ["a0000000-0000-4000-8000-000000000098", betaBrandProfileId]) {
         await expect(
           runBound(service.listPlatformAccounts(env, alpha, profileId)),
-        ).rejects.toMatchObject({ code: "brand_profile_not_found", status: 404 });
+        ).rejects.toMatchObject({ code: "not_found", status: 404 });
       }
       await systemTransaction((client) =>
         client.query(
@@ -1001,7 +1023,7 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
       );
       await expect(
         runBound(service.listPlatformAccounts(env, alpha, emptyProfileId)),
-      ).rejects.toMatchObject({ code: "brand_profile_not_found", status: 404 });
+      ).rejects.toMatchObject({ code: "not_found", status: 404 });
     } finally {
       await systemTransaction((client) =>
         client.query("DELETE FROM brand_profiles WHERE id = $1", [emptyProfileId]),
@@ -3496,7 +3518,7 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
           invalidKey,
         ),
       ).rejects.toMatchObject({
-        code: "platform_account_not_found",
+        code: "not_found",
         message: "The platform account was not found.",
         status: 404,
       });
@@ -4526,7 +4548,7 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
       ]);
 
       await expect(runBound(posts.getPost(env, alpha, postId))).rejects.toMatchObject({
-        code: "post_not_found",
+        code: "not_found",
         status: 404,
       });
       const listed = await runBound(posts.listPosts(env, alpha, { limit: 100, offset: 0 }));
@@ -5541,7 +5563,7 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
         ),
       ).resolves.toEqual({ ...draft, replayed: true });
       await expect(runBound(posts.getPost(env, beta, postId))).rejects.toMatchObject({
-        code: "post_not_found",
+        code: "not_found",
         status: 404,
       });
       await expect(runBound(posts.getPost(env, alpha, postId))).resolves.toMatchObject({
@@ -5561,7 +5583,7 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
         ),
       ).resolves.toMatchObject({ replayed: false });
       await expect(runBound(posts.getPost(env, alpha, postId))).rejects.toMatchObject({
-        code: "post_not_found",
+        code: "not_found",
         status: 404,
       });
       const rows = await systemTransaction((client) =>
