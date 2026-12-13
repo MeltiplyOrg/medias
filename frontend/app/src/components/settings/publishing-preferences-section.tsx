@@ -1,10 +1,23 @@
 import { errorMessage } from "@meltiply/domain";
-import React, { useId, useMemo, useState } from "react";
+import { isMailSenderAddress } from "@meltiply/domain/mail-content";
+import React, { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 
 import { useSessionScope } from "@/hooks/use-session-scope";
-import { useI18n } from "@/lib/i18n";
-import { usePublishingPreferences, useUpdatePublishingPreferences } from "@/lib/queries";
+import { useI18n, type TranslationValues } from "@/lib/i18n";
+import { ApiError } from "@/lib/api";
+import {
+  clearPublishingPreferenceDraft,
+  readPublishingPreferenceDraft,
+  savePublishingPreferenceDraft,
+  settingsDraftKey,
+  type PublishingPreferenceDraft,
+} from "@/lib/settings-drafts";
+import {
+  useCurrentUser,
+  usePublishingPreferences,
+  useUpdatePublishingPreferences,
+} from "@/lib/queries";
 import { QueueTimezonePicker } from "@/components/posts/queue-timezone-picker";
 import { toast } from "@meltiply/ui/toast";
 import { Alert } from "@meltiply/ui/alert";
@@ -22,6 +35,94 @@ import type {
 
 const MAX_TEMPLATES = 10;
 
+interface PreferenceValidationState {
+  conflictNotice: string | null;
+  key: string | null;
+  validationActive: boolean;
+}
+
+function emptyPreferenceValidationState(key: string | null): PreferenceValidationState {
+  return {
+    conflictNotice: null,
+    key,
+    validationActive: false,
+  };
+}
+
+type ValidationTarget =
+  | { kind: "recipients" }
+  | { kind: "recipient"; index: number }
+  | { kind: "template-name"; templateId: string }
+  | { kind: "template-body"; templateId: string };
+
+interface ValidationIssue {
+  message: string;
+  target: ValidationTarget;
+}
+
+interface GroupedValidationIssues {
+  recipientErrors: Record<number, string>;
+  recipientsError: string | null;
+  templateErrors: Record<string, string>;
+}
+
+function groupedValidationIssues(issues: readonly ValidationIssue[]): GroupedValidationIssues {
+  const recipientErrors: Record<number, string> = {};
+  const templateErrors: Record<string, string> = {};
+  let recipientsError: string | null = null;
+  for (const issue of issues) {
+    if (issue.target.kind === "recipient") recipientErrors[issue.target.index] = issue.message;
+    else if (issue.target.kind === "recipients") recipientsError = issue.message;
+    else templateErrors[`${issue.target.templateId}.${issue.target.kind}`] = issue.message;
+  }
+  return { recipientErrors, recipientsError, templateErrors };
+}
+
+function validationElementId(target: ValidationTarget): string {
+  switch (target.kind) {
+    case "recipients":
+      return "email-add-recipient";
+    case "recipient":
+      return `email-recipient-${target.index}`;
+    case "template-name":
+      return `signature-${target.templateId}-name`;
+    case "template-body":
+      return `signature-${target.templateId}-body`;
+  }
+}
+
+function canonicalDraft(draft: PublishingPreferencesUpdate): PublishingPreferencesUpdate {
+  return {
+    notifications: {
+      channels: {
+        email: {
+          enabled: draft.notifications.channels.email.enabled,
+          recipients: [...draft.notifications.channels.email.recipients],
+        },
+      },
+      events: {
+        channel_disconnected: draft.notifications.events.channel_disconnected,
+        publication_failed: draft.notifications.events.publication_failed,
+      },
+    },
+    signature_templates: draft.signature_templates.map((template, position) => ({
+      body: template.body,
+      id: template.id,
+      is_default: template.is_default,
+      name: template.name,
+      position,
+    })),
+    timezone: draft.timezone,
+  };
+}
+
+function sameDraft(left: PublishingPreferencesUpdate, right: PublishingPreferencesUpdate): boolean {
+  return JSON.stringify(canonicalDraft(left)) === JSON.stringify(canonicalDraft(right));
+}
+
+const signaturePlaceholderPattern = /\{([^{}]+)\}/g;
+const supportedSignaturePlaceholders = new Set(["brand_profile", "channel", "platform"]);
+
 function templateFieldId(template: Pick<SignatureTemplate, "id">, suffix: string): string {
   return `signature-${template.id}-${suffix}`;
 }
@@ -36,32 +137,83 @@ function draftOf(data: PublishingPreferences | undefined): PublishingPreferences
     : null;
 }
 
-function validateEmailNotifications(
+function validatePublishingDraft(
   draft: PublishingPreferencesUpdate,
-  t: (message: string) => string,
-): string | null {
+  t: (message: string, values?: TranslationValues) => string,
+): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
   const email = draft.notifications.channels.email;
-  if (!email.enabled) return null;
-  if (email.recipients.length === 0) return t("Add at least one recipient before enabling email.");
-  if (email.recipients.some((recipient) => recipient.trim().length === 0)) {
-    return t("Enter an email address for every recipient.");
+  if (email.enabled) {
+    if (email.recipients.length === 0) {
+      issues.push({
+        message: t("Add at least one recipient before enabling email."),
+        target: { kind: "recipients" },
+      });
+    }
+    email.recipients.forEach((recipient, index) => {
+      const normalized = recipient.trim().toLowerCase();
+      if (normalized.length === 0) {
+        issues.push({
+          message: t("Enter an email address for every recipient."),
+          target: { kind: "recipient", index },
+        });
+      } else if (!isMailSenderAddress(normalized, true)) {
+        issues.push({
+          message: t("Use valid email recipients."),
+          target: { kind: "recipient", index },
+        });
+      }
+    });
   }
-  return null;
+  if (draft.signature_templates.length > 0) {
+    const defaults = draft.signature_templates.filter((template) => template.is_default).length;
+    if (defaults !== 1) {
+      issues.push({
+        message: t("Choose exactly one default signature template."),
+        target: { kind: "template-name", templateId: draft.signature_templates[0]?.id ?? "" },
+      });
+    }
+  }
+  for (const template of draft.signature_templates) {
+    if (template.name.trim().length === 0 || template.name.trim().length > 80) {
+      issues.push({
+        message: t("Signature template names must be between 1 and 80 characters."),
+        target: { kind: "template-name", templateId: template.id },
+      });
+    }
+    if (template.body.trim().length === 0 || template.body.trim().length > 1_000) {
+      issues.push({
+        message: t("Signature template bodies must be between 1 and 1000 characters."),
+        target: { kind: "template-body", templateId: template.id },
+      });
+    } else {
+      for (const match of template.body.matchAll(signaturePlaceholderPattern)) {
+        const placeholder = match[1];
+        if (placeholder === undefined || !supportedSignaturePlaceholders.has(placeholder)) {
+          issues.push({
+            message: t("Unsupported signature placeholder: {placeholder}.", {
+              placeholder: `{${match[1] ?? ""}}`,
+            }),
+            target: { kind: "template-body", templateId: template.id },
+          });
+        }
+      }
+    }
+  }
+  return issues;
 }
 
 function EmailRecipientRow({
-  fieldId,
   index,
   recipient,
-  emailError,
+  error,
   saving,
   onPatchRecipient,
   onRemoveRecipient,
 }: {
-  fieldId: string;
   index: number;
   recipient: string;
-  emailError: string | null;
+  error: string | null;
   saving: boolean;
   onPatchRecipient: (index: number, recipient: string) => void;
   onRemoveRecipient: (index: number) => void;
@@ -70,21 +222,27 @@ function EmailRecipientRow({
   return (
     <div className="flex items-end gap-2">
       <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-        <label htmlFor={`${fieldId}-recipient-${index}`} className="text-xs font-medium text-ink-3">
+        <label htmlFor={`email-recipient-${index}`} className="text-xs font-medium text-ink-3">
           {t("Recipient {number}", { number: index + 1 })}
         </label>
         <Input
-          id={`${fieldId}-recipient-${index}`}
+          id={`email-recipient-${index}`}
           type="email"
           autoComplete="email"
           inputMode="email"
           maxLength={254}
           value={recipient}
-          aria-invalid={emailError !== null && recipient.trim().length === 0 ? true : undefined}
+          aria-invalid={error !== null ? true : undefined}
+          aria-describedby={error !== null ? `email-recipient-${index}-error` : undefined}
           disabled={saving}
           placeholder="name@example.com"
           onChange={(event) => onPatchRecipient(index, event.target.value)}
         />
+        {error && (
+          <p id={`email-recipient-${index}-error`} role="alert" className="text-xs text-red">
+            {error}
+          </p>
+        )}
       </div>
       <Button
         type="button"
@@ -103,7 +261,8 @@ function EmailRecipientRow({
 interface EmailNotificationFieldProps {
   email: PublishingPreferencesUpdate["notifications"]["channels"]["email"];
   emailAvailable: boolean;
-  emailError: string | null;
+  recipientErrors: Record<number, string>;
+  recipientsError: string | null;
   saving: boolean;
   onToggle: (checked: boolean) => void;
   onPatchRecipient: (index: number, recipient: string) => void;
@@ -111,10 +270,22 @@ interface EmailNotificationFieldProps {
   onAddRecipient: () => void;
 }
 
+function RecipientNormalizationNote(): React.ReactElement {
+  const { t } = useI18n();
+  return (
+    <p className="text-xs leading-relaxed text-ink-3">
+      {t(
+        "Recipient addresses are trimmed, lowercased, and deduplicated; signature names and text are trimmed when saved.",
+      )}
+    </p>
+  );
+}
+
 function EmailNotificationField({
   email,
   emailAvailable,
-  emailError,
+  recipientErrors,
+  recipientsError,
   saving,
   onToggle,
   onPatchRecipient,
@@ -122,7 +293,6 @@ function EmailNotificationField({
   onAddRecipient,
 }: EmailNotificationFieldProps) {
   const { t } = useI18n();
-  const fieldId = useId();
   return (
     <div className="rounded-control border border-line p-3">
       <label className="flex min-h-11 items-center justify-between gap-4">
@@ -152,28 +322,30 @@ function EmailNotificationField({
           {email.recipients.map((recipient, index) => (
             <EmailRecipientRow
               key={index}
-              fieldId={fieldId}
               index={index}
               recipient={recipient}
-              emailError={emailError}
+              error={recipientErrors[index] ?? null}
               saving={saving}
               onPatchRecipient={onPatchRecipient}
               onRemoveRecipient={onRemoveRecipient}
             />
           ))}
           {email.recipients.length === 0 && (
-            <p className="text-xs text-ink-2">
-              {t("Add at least one recipient before enabling email.")}
+            <p
+              id="email-recipients-error"
+              role={recipientsError ? "alert" : undefined}
+              className={recipientsError ? "text-xs text-red" : "text-xs text-ink-2"}
+            >
+              {recipientsError ?? t("Add at least one recipient before enabling email.")}
             </p>
           )}
-          {emailError && (
-            <p role="alert" className="text-xs text-red">
-              {emailError}
-            </p>
-          )}
+          <RecipientNormalizationNote />
           <Button
+            id="email-add-recipient"
             type="button"
             variant="outline"
+            aria-invalid={recipientsError ? true : undefined}
+            aria-describedby={recipientsError ? "email-recipients-error" : undefined}
             size="sm"
             disabled={saving || email.recipients.length >= 20}
             onClick={onAddRecipient}
@@ -187,30 +359,243 @@ function EmailNotificationField({
   );
 }
 
-export function PublishingPreferencesSection(): React.ReactElement {
+function withEmailRecipients(
+  current: PublishingPreferencesUpdate | null,
+  updateRecipients: (recipients: readonly string[]) => string[],
+): PublishingPreferencesUpdate | null {
+  const email = current?.notifications.channels.email;
+  if (current === null || !email) return current;
+  return {
+    ...current,
+    notifications: {
+      ...current.notifications,
+      channels: {
+        email: { ...email, recipients: updateRecipients(email.recipients) },
+      },
+    },
+  };
+}
+
+function validationIssuesFor(
+  validationActive: boolean,
+  draft: PublishingPreferencesUpdate | null,
+  t: (key: string) => string,
+): ValidationIssue[] {
+  return validationActive && draft !== null ? validatePublishingDraft(draft, t) : [];
+}
+
+function hasNotificationDeliveryWarning(
+  draft: PublishingPreferencesUpdate,
+  emailAvailable: boolean,
+): boolean {
+  return (
+    Object.values(draft.notifications.events).some(Boolean) &&
+    (!emailAvailable ||
+      !draft.notifications.channels.email.enabled ||
+      !draft.notifications.channels.email.recipients.some((recipient) =>
+        isMailSenderAddress(recipient.trim().toLowerCase(), true),
+      ))
+  );
+}
+
+function TemplateFieldError({
+  fieldId,
+  message,
+}: {
+  fieldId: string;
+  message: string | undefined;
+}): React.ReactElement | null {
+  if (!message) return null;
+  return (
+    <p id={`${fieldId}-error`} role="alert" className="text-xs text-red">
+      {message}
+    </p>
+  );
+}
+
+function ConflictPreferencesAlert({
+  active,
+  notice,
+  onReload,
+}: {
+  active: boolean;
+  notice: string | null;
+  onReload: () => void;
+}): React.ReactElement | null {
+  const { t } = useI18n();
+  if (!active) return null;
+  return (
+    <Alert variant="warning" className="items-center justify-between gap-3">
+      <span>
+        {notice ??
+          t(
+            "Publishing preferences changed in another session. Review the latest version before saving your edits.",
+          )}
+      </span>
+      <Button type="button" variant="outline" size="sm" onClick={onReload}>
+        {t("Reload latest")}
+      </Button>
+    </Alert>
+  );
+}
+
+function CustomTimezonePicker({
+  hidden,
+  value,
+  saving,
+  onChange,
+}: {
+  hidden: boolean;
+  value: string;
+  saving: boolean;
+  onChange: (timezone: string) => void;
+}): React.ReactElement | null {
+  const { t } = useI18n();
+  if (hidden) return null;
+  return (
+    <QueueTimezonePicker
+      value={value}
+      label={t("Publishing timezone")}
+      disabled={saving}
+      onChange={onChange}
+    />
+  );
+}
+
+function NotificationDeliveryWarningAlert({ show }: { show: boolean }): React.ReactElement | null {
+  const { t } = useI18n();
+  if (!show) return null;
+  return (
+    <Alert variant="warning">
+      {t(
+        "Notification events are on, but no delivery channel is ready. Enable email and add at least one valid recipient, or no email alerts will be delivered.",
+      )}
+    </Alert>
+  );
+}
+
+function SavePreferencesFooter({
+  canReset,
+  conflictActive,
+  dirty,
+  saving,
+  onReset,
+  onSave,
+}: {
+  canReset: boolean;
+  conflictActive: boolean;
+  dirty: boolean;
+  saving: boolean;
+  onReset: () => void;
+  onSave: () => void;
+}): React.ReactElement {
   const { t, language } = useI18n();
+  return (
+    <div className="flex justify-end gap-2 border-t border-line pt-4">
+      {canReset && (
+        <Button type="button" variant="ghost" disabled={saving} onClick={onReset}>
+          {t("Reset")}
+        </Button>
+      )}
+      <Button type="button" disabled={saving || !dirty || conflictActive} onClick={onSave}>
+        <MorphingText
+          value={saving ? t("Saving…") : t("Save preferences")}
+          locale={language}
+          morphDigits={false}
+        />
+      </Button>
+    </div>
+  );
+}
+
+type PublishingDraftUpdater = (
+  current: PublishingPreferencesUpdate | null,
+) => PublishingPreferencesUpdate | null;
+
+function useScopedPublishingPreferenceDraft(
+  scope: ReturnType<typeof useSessionScope>,
+  data: PublishingPreferences | undefined,
+) {
+  const currentUser = useCurrentUser(scope);
+  const draftWorkspaceId = scope.workspaceId ?? currentUser.data?.active_organization.id ?? null;
+  const draftKey = settingsDraftKey({
+    principalId: currentUser.data?.id ?? null,
+    workspaceId: draftWorkspaceId,
+  });
+  const [draftState, setDraftState] = useState<{
+    key: string | null;
+    value: PublishingPreferenceDraft | null;
+  }>(() => ({ key: draftKey, value: readPublishingPreferenceDraft(draftKey) }));
+  const edited =
+    draftState.key === draftKey ? draftState.value : readPublishingPreferenceDraft(draftKey);
+
+  function clearStoredDraft() {
+    clearPublishingPreferenceDraft(draftKey);
+    setDraftState({ key: draftKey, value: null });
+  }
+
+  function setDraft(updater: PublishingDraftUpdater) {
+    setDraftState((previous) => {
+      const prior =
+        previous.key === draftKey ? previous.value : readPublishingPreferenceDraft(draftKey);
+      const base = prior?.value ?? draftOf(data);
+      const next = updater(base);
+      const server = draftOf(data);
+      if (next === null || !data || server === null) return previous;
+      if (sameDraft(next, server)) {
+        clearPublishingPreferenceDraft(draftKey);
+        return { key: draftKey, value: null };
+      }
+      const record = {
+        baseUpdatedAt: prior?.baseUpdatedAt ?? data.updated_at,
+        value: next,
+      };
+      savePublishingPreferenceDraft(draftKey, record);
+      return { key: draftKey, value: record };
+    });
+  }
+
+  return { clearStoredDraft, draftKey, edited, setDraft };
+}
+
+export function PublishingPreferencesSection(): React.ReactElement {
+  const { t } = useI18n();
   const scope = useSessionScope();
   const query = usePublishingPreferences(scope);
   const update = useUpdatePublishingPreferences(scope);
-  const [edited, setEdited] = useState<{
-    source: typeof query.data;
-    value: PublishingPreferencesUpdate;
-  } | null>(null);
+  const { clearStoredDraft, draftKey, edited, setDraft } = useScopedPublishingPreferenceDraft(
+    scope,
+    query.data,
+  );
   const [saving, setSaving] = useState(false);
-  const [emailError, setEmailError] = useState<string | null>(null);
+  const [validationState, setValidationState] = useState(() =>
+    emptyPreferenceValidationState(draftKey),
+  );
+  const validation =
+    validationState.key === draftKey ? validationState : emptyPreferenceValidationState(draftKey);
+  const { conflictNotice } = validation;
   const browserTimeZone = useMemo(() => Intl.DateTimeFormat().resolvedOptions().timeZone, []);
-  const draft: PublishingPreferencesUpdate | null =
-    edited && edited.source === query.data ? edited.value : draftOf(query.data);
+  const serverDraft = draftOf(query.data);
+  const draft: PublishingPreferencesUpdate | null = edited?.value ?? serverDraft;
+  const validationIssues = validationIssuesFor(validation.validationActive, draft, t);
+  const { recipientErrors, recipientsError, templateErrors } =
+    groupedValidationIssues(validationIssues);
+  const dirty = edited !== null && serverDraft !== null && !sameDraft(edited.value, serverDraft);
+  const versionConflict =
+    edited !== null && query.data !== undefined && edited.baseUpdatedAt !== query.data.updated_at;
+  const conflictActive = versionConflict || conflictNotice !== null;
 
-  function setDraft(
-    updater: (current: PublishingPreferencesUpdate | null) => PublishingPreferencesUpdate | null,
-  ) {
-    setEdited((previous) => {
-      const base =
-        previous && previous.source === query.data ? previous.value : draftOf(query.data);
-      const next = updater(base);
-      return next !== null && query.data ? { source: query.data, value: next } : previous;
-    });
+  function patchValidation(patch: Partial<Omit<PreferenceValidationState, "key">>) {
+    setValidationState((current) => ({
+      ...(current.key === draftKey ? current : emptyPreferenceValidationState(draftKey)),
+      ...patch,
+      key: draftKey,
+    }));
+  }
+
+  function clearDraft() {
+    clearStoredDraft();
+    patchValidation({ conflictNotice: null, validationActive: false });
   }
 
   if (query.error) {
@@ -308,90 +693,96 @@ export function PublishingPreferencesSection(): React.ReactElement {
   }
 
   function patchRecipient(index: number, recipient: string) {
-    setDraft((current) => {
-      const email = current?.notifications.channels.email;
-      if (current === null || !email) return current;
-      return {
-        ...current,
-        notifications: {
-          ...current.notifications,
-          channels: {
-            email: {
-              ...email,
-              recipients: email.recipients.map((value, position) =>
-                position === index ? recipient : value,
-              ),
-            },
-          },
-        },
-      };
-    });
+    setDraft((current) =>
+      withEmailRecipients(current, (recipients) =>
+        recipients.map((value, position) => (position === index ? recipient : value)),
+      ),
+    );
   }
 
   function removeRecipient(index: number) {
-    setDraft((current) => {
-      const email = current?.notifications.channels.email;
-      if (current === null || !email) return current;
-      return {
-        ...current,
-        notifications: {
-          ...current.notifications,
-          channels: {
-            email: {
-              ...email,
-              recipients: email.recipients.filter((_, position) => position !== index),
-            },
-          },
-        },
-      };
-    });
+    setDraft((current) =>
+      withEmailRecipients(current, (recipients) =>
+        recipients.filter((_, position) => position !== index),
+      ),
+    );
+  }
+
+  function presentValidationIssues(issues: readonly ValidationIssue[]) {
+    const first = issues[0];
+    if (!first) return;
+    patchValidation({ validationActive: true });
+    document.getElementById(validationElementId(first.target))?.focus();
+    toast(first.message, { description: first.message, variant: "error" });
   }
 
   async function save() {
-    if (draft === null || saving) return;
+    if (draft === null || saving || !dirty || conflictActive) return;
     const email = draft.notifications.channels.email;
-    const recipientError = validateEmailNotifications(draft, t);
-    if (recipientError) {
-      setEmailError(recipientError);
-      toast(recipientError, { description: recipientError, variant: "error" });
+    const issues = validatePublishingDraft(draft, t);
+    if (issues.length > 0) {
+      presentValidationIssues(issues);
       return;
     }
-    setEmailError(null);
+    patchValidation({ conflictNotice: null, validationActive: false });
     setSaving(true);
     try {
       const templates = draft.signature_templates.map((template, position) => ({
         ...template,
         position,
       }));
+      const expectedUpdatedAt = edited?.baseUpdatedAt ?? query.data?.updated_at;
+      if (!expectedUpdatedAt) return;
       await update.mutateAsync({
-        notifications: {
-          ...draft.notifications,
-          channels: {
-            email: {
-              enabled: emailAvailable ? email.enabled : false,
-              recipients: email.recipients,
+        expectedUpdatedAt,
+        input: {
+          notifications: {
+            ...draft.notifications,
+            channels: {
+              email: {
+                enabled: emailAvailable ? email.enabled : false,
+                recipients: email.enabled
+                  ? email.recipients
+                  : email.recipients.filter((recipient) => recipient.trim().length > 0),
+              },
             },
           },
+          signature_templates: templates,
+          timezone: draft.timezone,
         },
-        signature_templates: templates,
-        timezone: draft.timezone,
       });
+      clearDraft();
       toast(t("Publishing preferences saved"), {
         description: t("Scheduling and displayed dates now use these choices."),
         variant: "success",
       });
     } catch (cause) {
-      toast(t("Publishing preferences could not be saved"), {
-        description: errorMessage(cause, t("Try again in a moment.")),
-        variant: "error",
-      });
+      const message = errorMessage(cause, t("Try again in a moment."));
+      if (cause instanceof ApiError && cause.status === 409) {
+        patchValidation({ conflictNotice: message });
+      } else {
+        toast(t("Publishing preferences could not be saved"), {
+          description: message,
+          variant: "error",
+        });
+      }
     } finally {
       setSaving(false);
     }
   }
 
+  const notificationDeliveryWarning = hasNotificationDeliveryWarning(draft, emailAvailable);
+
   return (
     <section className="space-y-8" aria-label={t("Publishing preferences")}>
+      <ConflictPreferencesAlert
+        active={conflictActive}
+        notice={conflictNotice}
+        onReload={() => {
+          clearDraft();
+          void query.refetch();
+        }}
+      />
       <div className="space-y-4">
         <div>
           <h2 className="text-(length:--font-size-ui) font-semibold">{t("Publishing timezone")}</h2>
@@ -415,16 +806,14 @@ export function PublishingPreferencesSection(): React.ReactElement {
             }
           />
         </label>
-        {!usesDeviceTimeZone && (
-          <QueueTimezonePicker
-            value={displayTimeZone}
-            label={t("Publishing timezone")}
-            disabled={saving}
-            onChange={(timezone) =>
-              setDraft((current) => (current === null ? current : { ...current, timezone }))
-            }
-          />
-        )}
+        <CustomTimezonePicker
+          hidden={usesDeviceTimeZone}
+          value={displayTimeZone}
+          saving={saving}
+          onChange={(timezone) =>
+            setDraft((current) => (current === null ? current : { ...current, timezone }))
+          }
+        />
         <p className="text-xs text-ink-3">
           {t(
             "Spring-forward gaps move forward by the missing hour; repeated fall-back times use the earlier occurrence.",
@@ -474,8 +863,20 @@ export function PublishingPreferencesSection(): React.ReactElement {
                       id={templateFieldId(template, "name")}
                       value={template.name}
                       maxLength={80}
+                      aria-invalid={
+                        templateErrors[`${template.id}.template-name`] ? true : undefined
+                      }
+                      aria-describedby={
+                        templateErrors[`${template.id}.template-name`]
+                          ? `${templateFieldId(template, "name")}-error`
+                          : undefined
+                      }
                       disabled={saving}
                       onChange={(event) => patchTemplate(index, { name: event.target.value })}
+                    />
+                    <TemplateFieldError
+                      fieldId={templateFieldId(template, "name")}
+                      message={templateErrors[`${template.id}.template-name`]}
                     />
                   </div>
                   <Button
@@ -547,9 +948,19 @@ export function PublishingPreferencesSection(): React.ReactElement {
                     value={template.body}
                     maxLength={1000}
                     rows={3}
+                    aria-invalid={templateErrors[`${template.id}.template-body`] ? true : undefined}
+                    aria-describedby={
+                      templateErrors[`${template.id}.template-body`]
+                        ? `${templateFieldId(template, "body")}-error`
+                        : undefined
+                    }
                     disabled={saving}
                     placeholder={t("Follow {brand_profile} on {platform}: {channel}")}
                     onChange={(event) => patchTemplate(index, { body: event.target.value })}
+                  />
+                  <TemplateFieldError
+                    fieldId={templateFieldId(template, "body")}
+                    message={templateErrors[`${template.id}.template-body`]}
                   />
                   <span className="self-end text-(length:--font-size-micro) text-ink-3">
                     {template.body.length}/1000
@@ -605,7 +1016,8 @@ export function PublishingPreferencesSection(): React.ReactElement {
           <EmailNotificationField
             email={draft.notifications.channels.email}
             emailAvailable={emailAvailable}
-            emailError={emailError}
+            recipientErrors={recipientErrors}
+            recipientsError={recipientsError}
             saving={saving}
             onToggle={(checked) =>
               setDraft((current) =>
@@ -625,28 +1037,22 @@ export function PublishingPreferencesSection(): React.ReactElement {
                     },
               )
             }
-            onPatchRecipient={(index, recipient) => {
-              setEmailError(null);
-              patchRecipient(index, recipient);
-            }}
-            onRemoveRecipient={(index) => {
-              setEmailError(null);
-              removeRecipient(index);
-            }}
+            onPatchRecipient={(index, recipient) => patchRecipient(index, recipient)}
+            onRemoveRecipient={(index) => removeRecipient(index)}
             onAddRecipient={addRecipient}
           />
+          <NotificationDeliveryWarningAlert show={notificationDeliveryWarning} />
         </div>
       </div>
 
-      <div className="flex justify-end border-t border-line pt-4">
-        <Button type="button" disabled={saving} onClick={() => void save()}>
-          <MorphingText
-            value={saving ? t("Saving…") : t("Save preferences")}
-            locale={language}
-            morphDigits={false}
-          />
-        </Button>
-      </div>
+      <SavePreferencesFooter
+        canReset={edited !== null}
+        conflictActive={conflictActive}
+        dirty={dirty}
+        saving={saving}
+        onReset={clearDraft}
+        onSave={() => void save()}
+      />
     </section>
   );
 }

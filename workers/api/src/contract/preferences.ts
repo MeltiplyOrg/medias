@@ -122,6 +122,14 @@ const PublishingPreferencesUpdate = z
 
 export type PublishingPreferencesBody = z.output<typeof PublishingPreferencesUpdate>;
 
+const ExpectedUpdatedAt = z.object({
+  "X-Expected-Updated-At": z.string().meta({
+    description:
+      "Required optimistic-concurrency precondition. The replacement applies only while the current updated_at exactly equals this value; a newer stored document fails with 409 version_conflict.",
+    format: "date-time",
+  }),
+});
+
 export const getPublishingPreferences = defineQuery({
   method: "get",
   path: "/publishing-preferences",
@@ -142,13 +150,14 @@ export const updatePublishingPreferences = defineMutation({
   operationId: "updatePublishingPreferences",
   summary: "Replace owner publishing preferences",
   description:
-    "Atomically replaces the complete timezone, signature template list, and\nnotification choices. A template list carries the full desired order,\nso create, edit, reorder, delete, and default selection are one\nreplacement. An enabled email channel requires at least one valid\nrecipient. Changing the display timezone never rewrites a stored\nSchedule instant. Requires the workspace admin role.\n",
+    "Atomically replaces the complete timezone, signature template list, and\nnotification choices. A template list carries the full desired order,\nso create, edit, reorder, delete, and default selection are one\nreplacement. An enabled email channel requires at least one valid\nrecipient. Send the current updated_at in X-Expected-Updated-At; a\nstale replacement fails with 409 version_conflict instead of overwriting\na newer document. Changing the display timezone never rewrites a stored\nSchedule instant. Requires the workspace admin role.\n",
   params: noInput,
+  requestHeaders: ExpectedUpdatedAt,
   body: PublishingPreferencesUpdate,
   status: 200,
   success: { description: "Preferences replaced.", schema: PublishingPreferences },
   responseHeaders: { "Idempotency-Replayed": "IdempotencyReplayed" },
-  errors: [400, 401, 403, 422],
+  errors: [400, 401, 403, 409, 422],
 });
 
 export const preferencesRoutes: RouteFamily = {

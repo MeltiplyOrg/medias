@@ -27,6 +27,7 @@ const NOW = new Date("2026-02-01T00:00:00.000Z");
 const first = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const second = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
 const path = "/api/v1/publishing-preferences";
+const versionHeaders = { "X-Expected-Updated-At": "1970-01-01T00:00:00.000Z" };
 const mailEnvironment = fakeEnv({
   ALLOWED_ORIGINS: "http://localhost:3000",
   APP_URL: "http://localhost:3000",
@@ -63,7 +64,14 @@ function unreached() {
 }
 
 async function put(body: RequestBody, key: string | null = "key-1") {
-  return send({ body, dependencies: unreached(), key, method: "PUT", path });
+  return send({
+    body,
+    dependencies: unreached(),
+    key,
+    headers: versionHeaders,
+    method: "PUT",
+    path,
+  });
 }
 
 const choices = "Notification choices must include booleans and a recipient array.";
@@ -137,6 +145,7 @@ describe("Publishing preferences HTTP contract", () => {
           timezone: "Europe/Paris",
         },
         dependencies,
+        headers: versionHeaders,
         method: "PUT",
         path,
       });
@@ -162,6 +171,7 @@ describe("Publishing preferences HTTP contract", () => {
       const response = await send({
         body: { notifications: quiet, signature_templates: [], timezone: null },
         dependencies,
+        headers: versionHeaders,
         method: "PUT",
         path,
       });
@@ -178,6 +188,7 @@ describe("Publishing preferences HTTP contract", () => {
         body: { ...valid, notifications },
         dependencies,
         environment: mailEnvironment,
+        headers: versionHeaders,
         method: "PUT",
         path,
       });
@@ -213,6 +224,7 @@ describe("Publishing preferences HTTP contract", () => {
           },
         },
         dependencies: { publishingPreferencesService: { get: unexpected, replace } },
+        headers: versionHeaders,
         method: "PUT",
         path,
       });
@@ -498,7 +510,14 @@ describe("Publishing preferences HTTP contract", () => {
     describe("business validation", () => {
       const replace = (body: RequestBody, environment = mailEnvironment) => {
         const { dependencies } = stored();
-        return send({ body, dependencies, environment, method: "PUT", path });
+        return send({
+          body,
+          dependencies,
+          environment,
+          headers: versionHeaders,
+          method: "PUT",
+          path,
+        });
       };
       const withTemplates = (signature_templates: RequestBody[]) => ({
         ...valid,
@@ -555,7 +574,7 @@ describe("Publishing preferences HTTP contract", () => {
           withTemplates([{ ...template, body: "Hi {bogus}" }]),
           "Unsupported signature placeholder: {bogus}.",
         ],
-        ["an invalid recipient", email(false, ["bad"]), "Use valid email recipients."],
+        ["an invalid recipient", email(true, ["bad"]), "Use valid email recipients."],
         [
           "email without a recipient",
           email(true, []),
@@ -577,6 +596,14 @@ describe("Publishing preferences HTTP contract", () => {
         ]);
       });
 
+      it("accepts malformed recipients while email is disabled", async () => {
+        const response = await replace(email(false, ["", "bad", " Ops@Example.com "]));
+        expect([
+          response.status,
+          JSON.parse(response.text).notifications.channels.email.recipients,
+        ]).toEqual([200, ["bad", "ops@example.com"]]);
+      });
+
       it("accepts twenty recipients that normalise to fewer", async () => {
         const recipients = Array.from({ length: 20 }, (_, index) => `User${index % 2}@Example.com`);
         const response = await replace(email(false, recipients));
@@ -590,7 +617,14 @@ describe("Publishing preferences HTTP contract", () => {
     describe("authorization and idempotency", () => {
       it.each(["editor", "viewer"] satisfies Role[])("refuses a %s", async (role) => {
         const { dependencies } = stored();
-        const response = await send({ body: valid, dependencies, method: "PUT", path, role });
+        const response = await send({
+          body: valid,
+          dependencies,
+          headers: versionHeaders,
+          method: "PUT",
+          path,
+          role,
+        });
         expect([response.status, response.text]).toEqual([
           403,
           envelope("workspace_admin_required", "The workspace admin role is required."),
@@ -600,10 +634,17 @@ describe("Publishing preferences HTTP contract", () => {
       it("replays a repeated key, and treats a missing position as zero", async () => {
         const { dependencies } = stored();
         const without = { ...template, position: undefined };
-        const firstSave = await send({ body: valid, dependencies, method: "PUT", path });
+        const firstSave = await send({
+          body: valid,
+          dependencies,
+          headers: versionHeaders,
+          method: "PUT",
+          path,
+        });
         const replay = await send({
           body: { ...valid, signature_templates: [without] },
           dependencies,
+          headers: versionHeaders,
           method: "PUT",
           path,
         });
@@ -614,10 +655,11 @@ describe("Publishing preferences HTTP contract", () => {
 
       it("rejects a repeated key with a different payload, position included", async () => {
         const { dependencies } = stored();
-        await send({ body: valid, dependencies, method: "PUT", path });
+        await send({ body: valid, dependencies, headers: versionHeaders, method: "PUT", path });
         const changed = await send({
           body: { ...valid, signature_templates: [{ ...template, position: 5 }] },
           dependencies,
+          headers: versionHeaders,
           method: "PUT",
           path,
         });
@@ -632,7 +674,7 @@ describe("Publishing preferences HTTP contract", () => {
 
       it("reads back what was saved", async () => {
         const { dependencies } = stored();
-        await send({ body: valid, dependencies, method: "PUT", path });
+        await send({ body: valid, dependencies, headers: versionHeaders, method: "PUT", path });
         const read = await send({ dependencies, path, role: "viewer" });
         expect(JSON.parse(read.text).signature_templates).toEqual([template]);
       });

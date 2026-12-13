@@ -1639,7 +1639,8 @@ paths:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Publishing]
+      tags:
+        - Publishing
       operationId: getPublishingPreferences
       summary: Read owner publishing preferences
       description: |
@@ -1659,7 +1660,8 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
     put:
-      tags: [Publishing]
+      tags:
+        - Publishing
       operationId: updatePublishingPreferences
       summary: Replace owner publishing preferences
       description: |
@@ -1667,10 +1669,19 @@ paths:
         notification choices. A template list carries the full desired order,
         so create, edit, reorder, delete, and default selection are one
         replacement. An enabled email channel requires at least one valid
-        recipient. Changing the display timezone never rewrites a stored
+        recipient. Send the current updated_at in X-Expected-Updated-At; a
+        stale replacement fails with 409 version_conflict instead of overwriting
+        a newer document. Changing the display timezone never rewrites a stored
         Schedule instant. Requires the workspace admin role.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
+        - schema:
+            type: string
+            format: date-time
+          required: true
+          description: Required optimistic-concurrency precondition. The replacement applies only while the current updated_at exactly equals this value; a newer stored document fails with 409 version_conflict.
+          name: X-Expected-Updated-At
+          in: header
       requestBody:
         required: true
         content:
@@ -1693,6 +1704,8 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
   /platforms/capabilities:

@@ -202,6 +202,12 @@ describe("validateNotifications", () => {
     expect(validateNotifications(quiet, false)).toEqual(quiet);
   });
 
+  it("email disabled keeps malformed recipients without blocking unrelated saves", () => {
+    expect(
+      validateNotifications(emailing(false, ["", "not-an-address", " A@Example.com "]), true),
+    ).toEqual(emailing(false, ["not-an-address", "a@example.com"]));
+  });
+
   it("email enabled without mail", () => {
     expect(thrownBy(() => validateNotifications(emailing(true, ["a@example.com"]), false))).toEqual(
       new CoreApiError(

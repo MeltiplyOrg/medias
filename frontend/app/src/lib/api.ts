@@ -70,6 +70,7 @@ const runtimeFetch: typeof globalThis.fetch = (input, init) => {
 };
 
 export interface ApiRequestOptions {
+  expectedUpdatedAt?: string;
   idempotencyKey?: string;
   signal?: AbortSignal;
 }
@@ -319,14 +320,19 @@ export function getPublishingPreferences(workspaceId: string | null, options?: A
 export function updatePublishingPreferences(
   workspaceId: string | null,
   input: PublishingPreferencesUpdate,
-  options?: ApiRequestOptions,
+  options: ApiRequestOptions & { expectedUpdatedAt: string },
 ) {
   return unwrapOp<"updatePublishingPreferences">(
     (signal) =>
       client().PUT("/publishing-preferences", {
         body: input,
         headers: workspaceHeaders(workspaceId),
-        params: { header: { "Idempotency-Key": mutationKey(options?.idempotencyKey) } },
+        params: {
+          header: {
+            "Idempotency-Key": mutationKey(options.idempotencyKey),
+            "X-Expected-Updated-At": options.expectedUpdatedAt,
+          },
+        },
         signal,
       }),
     options?.signal,

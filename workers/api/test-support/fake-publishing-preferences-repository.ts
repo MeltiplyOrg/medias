@@ -37,9 +37,20 @@ class FakePublishingPreferencesTransaction
     return row ? structuredClone(row) : undefined;
   });
 
-  savePreferences(organizationId: string, preferences: SavedPreferences) {
+  savePreferences(
+    organizationId: string,
+    preferences: SavedPreferences,
+    expectedUpdatedAt: string,
+  ) {
     return Effect.sync(() => {
       const previous = this.store.preferences.get(organizationId);
+      const previousTimestamp =
+        previous?.updated_at instanceof Date
+          ? previous.updated_at.getTime()
+          : Date.parse(previous?.updated_at ?? "");
+      if (previous !== undefined && previousTimestamp !== Date.parse(expectedUpdatedAt)) {
+        return undefined;
+      }
       const row: PreferenceRow = {
         notification_preferences: structuredClone(preferences.notifications),
         signature_templates: structuredClone(preferences.signatures),

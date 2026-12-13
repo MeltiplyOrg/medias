@@ -1,5 +1,5 @@
 import { errorMessage, isWorkspaceRole } from "@meltiply/domain";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import { Navigate } from "@tanstack/react-router";
 import { Crown, MoreHorizontal, ShieldCheck, UserPlus, Users } from "lucide-react";
 
@@ -7,6 +7,12 @@ import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { workspaceRoleLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import {
+  clearWorkspaceNameDraft,
+  readWorkspaceNameDraft,
+  saveWorkspaceNameDraft,
+  settingsDraftKey,
+} from "@/lib/settings-drafts";
 import {
   useCreateWorkspaceInvitation,
   useDeleteInstallationMember,
@@ -68,7 +74,7 @@ import {
 import type { WorkspaceMember, WorkspaceRole } from "@/types";
 
 const ROLE_ORDER: readonly WorkspaceRole[] = ["admin", "editor", "viewer"];
-
+const inviteEmailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function assignableRoles(installationOwner: boolean): readonly WorkspaceRole[] {
   return installationOwner ? ROLE_ORDER : (["editor", "viewer"] as const);
 }
@@ -86,6 +92,10 @@ export default function SettingsPage({
   const { canManageSettings, isInstallationOwner, isLoading, user } = useWorkspace();
   const scope = useSessionScope();
   const workspaceId = user?.orgId ?? "";
+  const workspaceNameDraftKey = settingsDraftKey({
+    principalId: user?.id ?? null,
+    workspaceId: workspaceId || null,
+  });
 
   const installation = useInstallation(scope, workspaceId, canManageSettings && !!workspaceId);
   const membersQuery = useWorkspaceMembers(scope, workspaceId, canManageSettings && !!workspaceId);
@@ -123,17 +133,39 @@ export default function SettingsPage({
   const deleteMember = useDeleteInstallationMember(scope);
   const transferOwner = useTransferInstallationOwnership(scope);
   const renameWorkspace = useRenameWorkspace(scope);
+  const serverWorkspaceName = installation.data?.workspace.name ?? "";
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteError, setInviteError] = useState<string | null>(null);
   const [inviteRole, setInviteRole] = useState<WorkspaceRole>("editor");
+  const inviteEmailRef = useRef<HTMLInputElement | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkspaceMember | null>(null);
   const [removeTarget, setRemoveTarget] = useState<WorkspaceMember | null>(null);
   const [deleteConfirmation, setDeleteConfirmation] = useState("");
   const [transferOpen, setTransferOpen] = useState(false);
   const [transferTarget, setTransferTarget] = useState("");
   const [transferPassword, setTransferPassword] = useState("");
-  const [workspaceNameDraft, setWorkspaceNameDraft] = useState<string | null>(null);
+  const [workspaceNameDraftState, setWorkspaceNameDraftState] = useState<{
+    key: string | null;
+    value: string | null;
+  }>(() => ({ key: workspaceNameDraftKey, value: readWorkspaceNameDraft(workspaceNameDraftKey) }));
+  const workspaceNameDraft =
+    workspaceNameDraftState.key === workspaceNameDraftKey
+      ? workspaceNameDraftState.value
+      : readWorkspaceNameDraft(workspaceNameDraftKey);
+  const setWorkspaceNameDraft = useCallback(
+    (value: string | null) => {
+      if (value === null || value === serverWorkspaceName) {
+        clearWorkspaceNameDraft(workspaceNameDraftKey);
+        setWorkspaceNameDraftState({ key: workspaceNameDraftKey, value: null });
+        return;
+      }
+      saveWorkspaceNameDraft(workspaceNameDraftKey, value);
+      setWorkspaceNameDraftState({ key: workspaceNameDraftKey, value });
+    },
+    [serverWorkspaceName, workspaceNameDraftKey],
+  );
 
   const applyAuditFilters = useCallback((patch: Partial<AuditFilters>) => {
     setAuditFilters((previous) => ({ ...previous, ...patch }));
@@ -149,7 +181,7 @@ export default function SettingsPage({
   }, []);
 
   const members = useMemo(() => membersQuery.data?.members ?? [], [membersQuery.data]);
-  const workspaceNameValue = workspaceNameDraft ?? installation.data?.workspace.name ?? "";
+  const workspaceNameValue = workspaceNameDraft ?? serverWorkspaceName;
   const invitations = invitationsQuery.data?.invitations ?? [];
   const roles = assignableRoles(isInstallationOwner);
   const transferCandidates = useMemo(
@@ -197,19 +229,34 @@ export default function SettingsPage({
   };
 
   const runInvite = async () => {
+    const email = inviteEmail.trim().toLowerCase();
+    if (!inviteEmailPattern.test(email)) {
+      setInviteError(t("Enter a valid email address."));
+      inviteEmailRef.current?.focus();
+      return;
+    }
+    if (invitations.some((invitation) => invitation.email.toLowerCase() === email)) {
+      setInviteError(t("A pending invitation already exists for this address."));
+      inviteEmailRef.current?.focus();
+      return;
+    }
     try {
       await invite.mutateAsync({
-        email: inviteEmail.trim(),
+        email,
         role: inviteRole,
         workspaceId,
       });
       setInviteEmail("");
+      setInviteError(null);
       setInviteOpen(false);
       toast(t("Invitation sent"), {
         description: t("The invitation email carries a single-use acceptance link."),
         variant: "success",
       });
     } catch (cause) {
+      const message = errorMessage(cause, t("Try again in a moment."));
+      setInviteError(message);
+      inviteEmailRef.current?.focus();
       failureToast(t("The invitation could not be sent"))(cause);
     }
   };
@@ -561,7 +608,11 @@ export default function SettingsPage({
                   className="w-full max-w-sm"
                   maxLength={200}
                   value={workspaceNameValue}
-                  onChange={(event) => setWorkspaceNameDraft(event.target.value)}
+                  onChange={(event) =>
+                    setWorkspaceNameDraft(
+                      event.target.value === serverWorkspaceName ? null : event.target.value,
+                    )
+                  }
                 />
                 <Button
                   type="button"
@@ -578,6 +629,16 @@ export default function SettingsPage({
                     morphDigits={false}
                   />
                 </Button>
+                {workspaceNameDraft !== null && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={renameWorkspace.isPending}
+                    onClick={() => setWorkspaceNameDraft(null)}
+                  >
+                    {t("Cancel")}
+                  </Button>
+                )}
               </div>
             </div>
             <div className="grid gap-3 border-t border-line pt-5 sm:grid-cols-[180px_minmax(0,1fr)]">
@@ -653,7 +714,13 @@ export default function SettingsPage({
         </TabsContent>
       </Tabs>
 
-      <CenterDialog open={inviteOpen} onOpenChange={setInviteOpen}>
+      <CenterDialog
+        open={inviteOpen}
+        onOpenChange={(open) => {
+          setInviteOpen(open);
+          if (!open) setInviteError(null);
+        }}
+      >
         <CenterDialogContent closeLabel={t("Close")} aria-describedby={undefined}>
           <CenterDialogHeader>
             <CenterDialogTitle>{t("Invite a member")}</CenterDialogTitle>
@@ -668,11 +735,22 @@ export default function SettingsPage({
               </label>
               <Input
                 id="invite-email"
+                ref={inviteEmailRef}
                 type="email"
                 autoComplete="off"
                 value={inviteEmail}
-                onChange={(event) => setInviteEmail(event.target.value)}
+                aria-invalid={inviteError ? true : undefined}
+                aria-describedby={inviteError ? "invite-email-error" : undefined}
+                onChange={(event) => {
+                  setInviteEmail(event.target.value);
+                  setInviteError(null);
+                }}
               />
+              {inviteError && (
+                <p id="invite-email-error" role="alert" className="text-xs text-red">
+                  {inviteError}
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <label htmlFor="invite-role" className="text-sm font-medium text-ink">

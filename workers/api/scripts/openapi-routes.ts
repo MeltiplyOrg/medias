@@ -81,11 +81,16 @@ function goneResponse(operation: QueryOperation | MutationOperation) {
   );
 }
 
+function requestBodySchema(operation: QueryOperation | MutationOperation) {
+  return operation.method !== "get" &&
+    operation.body instanceof z.ZodType &&
+    objectShape(operation.body)
+    ? operation.body
+    : undefined;
+}
+
 function route(tag: string, operation: QueryOperation | MutationOperation) {
-  const body =
-    operation.method !== "get" && operation.body instanceof z.ZodType && objectShape(operation.body)
-      ? operation.body
-      : undefined;
+  const body = requestBodySchema(operation);
   const bodyRequired = operation.method === "get" ? true : !operation.bodyOptional;
   const query = operation.method === "get" ? objectShape(operation.query) : undefined;
   const redirect = operation.method === "get" ? operation.redirect : undefined;
@@ -105,6 +110,7 @@ function route(tag: string, operation: QueryOperation | MutationOperation) {
     request: {
       ...(params ? { params } : {}),
       ...(query ? { query } : {}),
+      ...(operation.requestHeaders ? { headers: operation.requestHeaders } : {}),
       ...(body ? { body: { required: bodyRequired, content: content(body) } } : {}),
     },
     responses: {
@@ -217,7 +223,7 @@ function familyNodes(family: RouteFamily): ContractNode[] {
           parameters.set(component, withoutSchemaDescription(parameter));
           return [reference("parameters", component)];
         }
-        if (parameter.in !== "path") return [parameter];
+        if (parameter.in !== "path") return [withoutSchemaDescription(parameter)];
         if (family.inlinePathParameters?.includes(parameter.name)) {
           inline.set(parameter.name, withoutSchemaDescription(parameter));
           return [];

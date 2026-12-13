@@ -112,6 +112,7 @@ describe("API requests", () => {
         workspace: headers.get("x-workspace-id"),
         idempotency: headers.get("idempotency-key"),
         credentials: init?.credentials ?? request.credentials,
+        expectedUpdatedAt: headers.get("x-expected-updated-at"),
       });
       return Promise.resolve(answer(request.url));
     });
@@ -129,6 +130,7 @@ describe("API requests", () => {
     workspace: null,
     idempotency: null,
     credentials: "same-origin",
+    expectedUpdatedAt: null,
   };
 
   it("a successful read without a workspace", async () => {
@@ -185,6 +187,23 @@ describe("API requests", () => {
     );
 
     expect(requests.map(({ idempotency }) => idempotency)).toEqual(["key-1"]);
+  });
+
+  it("a publishing replacement with a version precondition", async () => {
+    await Effect.runPromise(
+      api.updatePublishingPreferences(
+        null,
+        {} as Parameters<typeof api.updatePublishingPreferences>[1],
+        {
+          expectedUpdatedAt: "2026-01-01T00:00:00.000Z",
+          idempotencyKey: "key-1",
+        },
+      ),
+    );
+
+    expect(requests.map(({ expectedUpdatedAt }) => expectedUpdatedAt)).toEqual([
+      "2026-01-01T00:00:00.000Z",
+    ]);
   });
 
   it("a write without an idempotency key", async () => {

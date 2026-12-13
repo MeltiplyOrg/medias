@@ -6,7 +6,13 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { renderTestRoutes, TestMemoryRouter } from "@/test/router";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-const { mutation, workspace } = vi.hoisted(() => {
+import {
+  clearSettingsDrafts,
+  readWorkspaceNameDraft,
+  settingsDraftKey,
+} from "@/lib/settings-drafts";
+
+const { inviteMutation, mutation, workspace } = vi.hoisted(() => {
   const workspace = {
     canManageSettings: true,
     canManageConfiguration: true,
@@ -23,7 +29,8 @@ const { mutation, workspace } = vi.hoisted(() => {
     },
   };
   const mutation = () => ({ isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() });
-  return { mutation, workspace };
+  const inviteMutation = { isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() };
+  return { inviteMutation, mutation, workspace };
 });
 
 vi.mock("@/context/workspace.context", () => ({
@@ -153,7 +160,7 @@ vi.mock("@/lib/queries", () => ({
     error: null,
     isPending: false,
   }),
-  useCreateWorkspaceInvitation: mutation,
+  useCreateWorkspaceInvitation: () => inviteMutation,
   useResendWorkspaceInvitation: mutation,
   useRevokeWorkspaceInvitation: mutation,
   useUpdateWorkspaceMember: mutation,
@@ -173,7 +180,10 @@ function LanguageProbe() {
   return <button onClick={() => setLanguage("es")}>Use Spanish</button>;
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  clearSettingsDrafts();
+});
 
 async function renderSettings() {
   return renderTestRoutes(
@@ -236,6 +246,80 @@ describe("settings administration surface", () => {
     expect(screen.getByRole("table", { name: "Audit log" })).toBeInTheDocument();
     expect(screen.getByText("member.role_changed")).toBeInTheDocument();
     expect(screen.getByText(/alpha@meltiply.local/)).toBeInTheDocument();
+  });
+
+  it.each([
+    ["not-an-address", "Enter a valid email address."],
+    ["pending.invitee@meltiply.local", "A pending invitation already exists for this address."],
+  ])("keeps invite error %s inside the dialog", async (email, message) => {
+    inviteMutation.mutateAsync.mockReset();
+    await renderSettings();
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Invite" })[0]);
+    const input = screen.getByLabelText("Email address");
+    fireEvent.change(input, { target: { value: email } });
+    fireEvent.click(screen.getByRole("button", { name: "Send invitation" }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(message);
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    expect(input).toHaveAttribute("aria-describedby", "invite-email-error");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(inviteMutation.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("disables pristine workspace saves and preserves an unsaved rename across remounts", async () => {
+    const first = await renderSettings();
+    const openWorkspaceTab = () => {
+      const tab = screen.getByRole("tab", { name: "Workspace" });
+      fireEvent.mouseDown(tab);
+      fireEvent.click(tab);
+    };
+    openWorkspaceTab();
+
+    const input = screen.getByLabelText("Workspace name");
+    expect(screen.getByRole("button", { name: "Save name" })).toBeDisabled();
+    fireEvent.change(input, { target: { value: "Renamed Studio" } });
+    expect(screen.getByRole("button", { name: "Save name" })).not.toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+    fireEvent.change(input, { target: { value: "Shared Studio" } });
+    expect(
+      readWorkspaceNameDraft(
+        settingsDraftKey({ principalId: workspace.user.id, workspaceId: workspace.user.orgId }),
+      ),
+    ).toBeNull();
+    fireEvent.change(input, { target: { value: "Renamed Studio" } });
+    first.unmount();
+
+    const second = await renderSettings();
+    openWorkspaceTab();
+    expect(screen.getByLabelText("Workspace name")).toHaveValue("Renamed Studio");
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+    expect(screen.getByLabelText("Workspace name")).toHaveValue("Shared Studio");
+    second.unmount();
+  });
+
+  it("keeps a trailing space after the current workspace name as a draft", async () => {
+    await renderSettings();
+    const tab = screen.getByRole("tab", { name: "Workspace" });
+    fireEvent.mouseDown(tab);
+    fireEvent.click(tab);
+
+    const input = screen.getByLabelText("Workspace name");
+    const draftKey = settingsDraftKey({
+      principalId: workspace.user.id,
+      workspaceId: workspace.user.orgId,
+    });
+    fireEvent.change(input, { target: { value: "Shared Studio " } });
+
+    expect(input).toHaveValue("Shared Studio ");
+    expect(readWorkspaceNameDraft(draftKey)).toBe("Shared Studio ");
+    expect(screen.getByRole("button", { name: "Save name" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+
+    fireEvent.change(input, { target: { value: "Shared Studio Inc" } });
+    expect(readWorkspaceNameDraft(draftKey)).toBe("Shared Studio Inc");
+    expect(screen.getByRole("button", { name: "Save name" })).not.toBeDisabled();
   });
 
   it("opens the row menu for remove and owner-only delete", async () => {
