@@ -13,6 +13,7 @@ import { Button } from "@meltiply/ui/button";
 import { SelectionCheckbox } from "@meltiply/ui/input";
 import { Card, CardFooter } from "@meltiply/ui/card";
 import { cn } from "@meltiply/ui/utils";
+import { MediaPreview } from "@/components/media/media-preview";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { useI18n } from "@/lib/i18n";
 import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
@@ -64,7 +65,6 @@ export const PostCard = React.memo(function PostCard({
   const dateFormat = postDateFormatters(timeZone).day;
   const providers = resolveRowProviders(post);
   const preview = resolveRowPreviewAttachment(post);
-  const image = preview?.asset.thumbnail_url ?? preview?.asset.download_url;
   const attachments = post.post?.attachments.length ?? 0;
   const analytics =
     post.post?.status !== "draft" && post.channels.some((channel) => channel.status === "published")
@@ -94,16 +94,17 @@ export const PostCard = React.memo(function PostCard({
         {resolveRowCaption(post) || t("Untitled post")}
       </Button>
       <div className="relative flex h-35 items-center justify-center overflow-hidden rounded-chip bg-inset">
-        {image ? (
+        {preview ? (
           <>
-            <img
-              src={image}
+            <MediaPreview
+              assetId={preview.asset_id}
+              assetType={preview.asset.asset_type}
+              enabled={preview.asset.status === "ready"}
               alt=""
-              loading="lazy"
-              decoding="async"
               className="size-full object-cover"
+              empty={<FileText className="size-6 text-ink-3" />}
             />
-            {preview?.asset.asset_type === "video" && (
+            {preview.asset.asset_type === "video" && (
               <Play className="absolute size-5.5 text-ink-inverse" />
             )}
           </>

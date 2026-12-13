@@ -51,8 +51,16 @@ function compositionErrors(input: SubmissionInput): string[] {
   const errors: string[] = [];
   const reselect = attachments.filter(needsFileReselection);
   const starting = attachments.filter(
-    (attachment) => attachment.assetId === null && !needsFileReselection(attachment),
+    (attachment) =>
+      attachment.assetId === null &&
+      !needsFileReselection(attachment) &&
+      attachment.uploadStatus !== "failed" &&
+      attachment.uploadStatus !== "cancelled",
   );
+  const terminalFailures = attachments.filter((attachment) => {
+    if (needsFileReselection(attachment)) return false;
+    return attachmentPhase(attachment, t).failed;
+  });
   if (reselect.length > 0) {
     errors.push(t("Select the same local file again to resume this upload, or remove it."));
   }
@@ -69,6 +77,17 @@ function compositionErrors(input: SubmissionInput): string[] {
       t("Wait for {count} attachment(s) to finish starting their upload, or remove them.", {
         count: starting.length,
       }),
+    );
+  }
+  for (const attachment of terminalFailures) {
+    errors.push(
+      type === "draft"
+        ? t("Attachment {file} failed. Retry or replace it, or remove it before saving.", {
+            file: attachment.name,
+          })
+        : t("Attachment {file} failed. Retry or replace it, or remove it before submitting.", {
+            file: attachment.name,
+          }),
     );
   }
   if (codePointLength(sharedContent) > 10_000) {
@@ -212,21 +231,15 @@ function attachmentErrors(draft: ChannelDraft, t: Translate): string[] {
   const acceptedAssetTypes = new Set(capability?.asset_types ?? []);
   for (const attachment of draft.attachments) {
     const assetType = attachment.assetType;
-    if (assetType && acceptedAssetTypes.size > 0 && !acceptedAssetTypes.has(assetType)) {
+    if (assetType && capability && acceptedAssetTypes.size === 0) {
+      errors.push(t("{name}: this channel does not accept media attachments.", { name }));
+    } else if (assetType && capability && !acceptedAssetTypes.has(assetType)) {
       errors.push(
         t("{name}: this channel does not accept {type} media.", { name, type: assetType }),
       );
     }
     const phase = attachmentPhase(attachment, t);
-    if (phase.failed) {
-      errors.push(
-        t("{name}: attachment {file} is not usable — {reason}", {
-          name,
-          file: attachment.name,
-          reason: phase.message ?? t("Failed"),
-        }),
-      );
-    } else if (!phase.ready) {
+    if (!phase.failed && !phase.ready) {
       errors.push(
         t("{name}: wait for attachment {file} to finish processing before publishing.", {
           name,
@@ -240,7 +253,11 @@ function attachmentErrors(draft: ChannelDraft, t: Translate): string[] {
 
 function channelErrors(draft: ChannelDraft, t: Translate): string[] {
   const rules = contentRulesFor(draft);
+  const name = platformAccountName(draft.channel);
   return [
+    ...(draft.capability?.publish === false
+      ? [t("{name}: publishing is not available for this channel.", { name })]
+      : []),
     ...captionErrors(draft, rules, t),
     ...mediaCountErrors(draft, rules, t),
     ...(draft.capability ? combinationErrors(draft, draft.capability, t) : []),

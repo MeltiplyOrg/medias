@@ -487,6 +487,10 @@
     "updateReportingPreferences": {
       "state": "specified",
       "evidenceAndGate": "Owner-only reporting consent mutation with Audit; real-PostgreSQL HTTP acceptance required."
+    },
+    "deleteAsset": {
+      "state": "specified",
+      "evidenceAndGate": "Deletion route, in-use conflict protection, audit, idempotency, and durable cleanup lifecycle implemented; hosted staging acceptance remains separate."
     }
   }
 }

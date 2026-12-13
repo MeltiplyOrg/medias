@@ -17,6 +17,7 @@ export function attachmentEntry(assetId: string | null, changes: Partial<Attachm
     uploadStatus: null,
     percent: 100,
     assetStatus: "ready",
+    failureCode: null,
     failureMessage: null,
     previewUrl: "",
     task: null,

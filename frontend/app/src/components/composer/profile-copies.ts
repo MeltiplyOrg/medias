@@ -10,6 +10,7 @@ export interface ProfileCopy {
   postId?: string;
   revision?: number;
   updatedAt?: string;
+  attachmentIds?: string[];
   assets: Map<string, string>;
   scheduledIntent?: string;
 }
@@ -195,6 +196,7 @@ export async function persistProfileCopies({
       copy.postId = saved.id;
       copy.revision = saved.revision;
       copy.updatedAt = saved.updated_at;
+      copy.attachmentIds = saved.attachments.map((attachment) => attachment.asset_id);
       delete copy.scheduledIntent;
       onProgress({ profileId, phase: "saved" });
     } catch (error) {
@@ -234,6 +236,7 @@ export async function persistProfileCopies({
       const scheduled = await schedule({ id: copy.postId, input: intent.input });
       copy.revision = scheduled.revision;
       copy.updatedAt = scheduled.updated_at;
+      copy.attachmentIds = scheduled.attachments.map((attachment) => attachment.asset_id);
       copy.scheduledIntent = intent.fingerprint;
       onProgress({ profileId, phase: "scheduled" });
     } catch (error) {

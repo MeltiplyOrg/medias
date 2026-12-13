@@ -175,6 +175,7 @@ function assetService(overrides: Partial<AssetApiService> = {}): AssetApiService
     completeUploadSession: notImplemented,
     createUploadPartUrls: notImplemented,
     createUploadSession: notImplemented,
+    deleteAsset: notImplemented,
     getAsset: notImplemented,
     getAssetDownloadUrl: notImplemented,
     getAssetPreviewUrl: notImplemented,
@@ -394,6 +395,10 @@ describe("core API routes", () => {
     {
       method: "DELETE",
       path: "/api/v1/asset-upload-sessions/00000000-0000-4000-8000-000000000601",
+    },
+    {
+      method: "DELETE",
+      path: "/api/v1/assets/00000000-0000-4000-8000-000000000602",
     },
     {
       body: { brand_profile_id: brandProfileId },

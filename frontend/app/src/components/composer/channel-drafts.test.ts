@@ -40,6 +40,19 @@ describe("Channel drafts", () => {
     ]);
   });
 
+  it("falls back to the account capability before platform capabilities load", () => {
+    const account = {
+      ...channel("four", "threads", "Threads"),
+      capabilities: capability("threads", { asset_types: ["image"], publish: false }),
+    };
+    const [fallback] = channelDrafts({
+      ...sources,
+      capabilityByPlatform: new Map(),
+      channels: [account],
+    });
+    expect(fallback.capability).toEqual(account.capabilities);
+  });
+
   it("bounds shared text by the tightest known caption limit", () => {
     expect(sharedCaptionLimit(drafts)).toBe(500);
     expect(sharedCaptionLimit([])).toBeNull();

@@ -64,7 +64,10 @@ function toSourceUser(profile: ContractUserProfile): UserProfile {
 }
 
 function channelIsSelectable(account: PlatformAccount): boolean {
-  return !["revoked", "expired", "reconnect_required"].includes(account.connection_status);
+  return (
+    account.capabilities.publish !== false &&
+    !["revoked", "expired", "reconnect_required"].includes(account.connection_status)
+  );
 }
 
 export function WorkspaceProvider({ children }: { children: ReactNode }) {

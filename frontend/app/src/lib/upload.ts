@@ -301,6 +301,32 @@ function discardPendingUploadCreation(file: File, storage: Storage | null): void
   storage?.removeItem(pendingCreateStorageKey(file));
 }
 
+const inMemoryPendingCreations = new Map<string, { count: number; idempotencyKey: string }>();
+
+function reserveUploadCreationKey(file: File, owner: UploadOwner) {
+  const identity = JSON.stringify({ file: fingerprint(file), owner });
+  let reservation = inMemoryPendingCreations.get(identity);
+  if (reservation) {
+    reservation.count += 1;
+  } else {
+    reservation = {
+      count: 1,
+      idempotencyKey: `upload-create-${createMutationKey()}`,
+    };
+    inMemoryPendingCreations.set(identity, reservation);
+  }
+  let released = false;
+  return {
+    idempotencyKey: reservation.idempotencyKey,
+    release: () => {
+      if (released) return;
+      released = true;
+      reservation.count -= 1;
+      if (reservation.count === 0) inMemoryPendingCreations.delete(identity);
+    },
+  };
+}
+
 function isResumableUpload(value: unknown): value is ResumableUpload {
   if (!value || typeof value !== "object") return false;
   return (
@@ -435,6 +461,8 @@ class BrowserAssetUploadTask implements AssetUploadTask {
   readonly #providedStorage: Storage | null | undefined;
   readonly #workspaceId: string | null;
   readonly #brandProfileId: string;
+  readonly #createIdempotencyKey: string;
+  readonly #releaseCreateIdempotencyKey: () => void;
   readonly #waiters = new Set<() => void>();
   #cancelled = false;
   #manualPause = false;
@@ -453,6 +481,12 @@ class BrowserAssetUploadTask implements AssetUploadTask {
     this.#providedStorage = options.storage;
     this.#workspaceId = options.workspaceId;
     this.#brandProfileId = options.brandProfileId;
+    const creation = reserveUploadCreationKey(this.#file, {
+      brandProfileId: this.#brandProfileId,
+      workspaceId: this.#workspaceId,
+    });
+    this.#createIdempotencyKey = creation.idempotencyKey;
+    this.#releaseCreateIdempotencyKey = creation.release;
     this.#offline = typeof navigator !== "undefined" && navigator.onLine === false;
     if (typeof window !== "undefined") {
       window.addEventListener("offline", this.#handleOffline);
@@ -475,7 +509,8 @@ class BrowserAssetUploadTask implements AssetUploadTask {
           window.removeEventListener("offline", this.#handleOffline);
           window.removeEventListener("online", this.#handleOnline);
         }
-      });
+      })
+      .finally(() => this.#releaseCreateIdempotencyKey());
   }
 
   #storageForAccess(): Storage | null {
@@ -815,7 +850,7 @@ class BrowserAssetUploadTask implements AssetUploadTask {
         } else {
           const owner = { brandProfileId: this.#brandProfileId, workspaceId: this.#workspaceId };
           const pending = pendingUploadCreation(this.#file, owner, this.#storageForAccess());
-          const idempotencyKey = pending?.idempotencyKey ?? `upload-create-${createMutationKey()}`;
+          const idempotencyKey = pending?.idempotencyKey ?? this.#createIdempotencyKey;
           if (!pending) {
             savePendingUploadCreation(this.#file, owner, idempotencyKey, this.#storageForAccess());
           }

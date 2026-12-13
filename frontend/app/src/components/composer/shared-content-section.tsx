@@ -3,6 +3,7 @@ import { Layers } from "lucide-react";
 import { MorphingText } from "@meltiply/ui/morphing-text";
 import { Textarea } from "@meltiply/ui/textarea";
 import { Trans, useI18n } from "@/lib/i18n";
+import { platformAccountName } from "@/lib/platform-accounts";
 import { AttachmentSection } from "./attachment-section";
 import { CaptionCount } from "./caption-count";
 import { ComposerSection } from "./composer-section";
@@ -20,6 +21,14 @@ export function SharedContentSection({
   const { sharedContent, setSharedContent } = state.content;
   const { ownerProfileId, postId } = state.identity;
   const limit = Math.min(channels.sharedCaptionLimit ?? 10_000, 10_000);
+  const textOnlyChannel = channels.drafts.find(
+    (draft) => draft.capability && draft.capability.asset_types.length === 0,
+  );
+  const mediaRejection = textOnlyChannel
+    ? t("{name}: this channel does not accept media attachments.", {
+        name: platformAccountName(textOnlyChannel.channel),
+      })
+    : null;
   return (
     <ComposerSection icon={Layers} title={t("Shared Content")}>
       <div className="flex flex-col gap-4">
@@ -58,6 +67,7 @@ export function SharedContentSection({
         <AttachmentSection
           attachments={state.attachments}
           hasOwner={ownerProfileId !== null}
+          mediaRejection={mediaRejection}
           pollAssets={postId === null}
         />
       </div>

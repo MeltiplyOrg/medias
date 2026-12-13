@@ -20,7 +20,7 @@ import type * as ApiModule from "@/lib/api";
 
 import { AppAuthProvider, useMeltiplyAuth } from "@/components/auth/auth-provider";
 import { WorkspaceProvider } from "@/context/workspace.context";
-import { createAssetUpload, type AssetUploadTask } from "@/lib/upload";
+import { createAssetUpload, type AssetUploadTask, type UploadAssetFileOptions } from "@/lib/upload";
 import type {
   Asset,
   BrandProfile,
@@ -44,13 +44,24 @@ vi.mock("@/lib/upload", async (importActual) => {
 });
 
 const apiControl = vi.hoisted(() => ({
+  deleteAssetCalls: [] as Parameters<(typeof ApiModule)["deleteAsset"]>[],
   getPostImplementation: undefined as undefined | typeof getPost,
   updatePostImplementation: undefined as undefined | typeof updatePost,
+}));
+const toastControl = vi.hoisted(() => ({ toast: vi.fn() }));
+
+vi.mock("@meltiply/ui/toast", async (original) => ({
+  ...(await original<object>()),
+  toast: toastControl.toast,
 }));
 
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof ApiModule>()),
   getPlatformPublishingRequirements: vi.fn(),
+  deleteAsset: (...args: Parameters<(typeof ApiModule)["deleteAsset"]>) => {
+    apiControl.deleteAssetCalls.push(args);
+    return Effect.succeed(undefined);
+  },
   getPost: vi.fn((...args: Parameters<typeof getPost>) => {
     const implementation = apiControl.getPostImplementation;
     if (!implementation) throw new Error("getPost response is not configured");
@@ -106,19 +117,46 @@ function apiFailure(status: number, code: string, message: string) {
 }
 
 const cancelledUploadTasks = new WeakSet<AssetUploadTask>();
+const uploadControl = {
+  cancelCalls: 0,
+  interactive: false,
+  pauseCalls: 0,
+  reject: undefined as undefined | ((error: Error) => void),
+  resolve: undefined as undefined | ((asset: Asset) => void),
+  resumeCalls: 0,
+};
 
-function neverSettlingUploadTask(): AssetUploadTask {
-  const { promise } = Promise.withResolvers<Asset>();
+function controlledUploadTask(options: UploadAssetFileOptions): AssetUploadTask {
+  const { promise, reject, resolve } = Promise.withResolvers<Asset>();
+  uploadControl.reject = reject;
+  uploadControl.resolve = resolve;
   const task: AssetUploadTask = {
     cancel: () => {
+      uploadControl.cancelCalls += 1;
       cancelledUploadTasks.add(task);
+      if (uploadControl.interactive) options.onStatusChange?.("cancelled");
       return Promise.resolve();
     },
-    pause: vi.fn(),
-    resume: vi.fn(),
+    pause: () => {
+      uploadControl.pauseCalls += 1;
+      if (uploadControl.interactive) options.onStatusChange?.("paused");
+    },
+    resume: () => {
+      uploadControl.resumeCalls += 1;
+      if (uploadControl.interactive) options.onStatusChange?.("uploading");
+    },
     result: promise,
   };
   return task;
+}
+
+function resetUploadControl(): void {
+  uploadControl.cancelCalls = 0;
+  uploadControl.interactive = false;
+  uploadControl.pauseCalls = 0;
+  uploadControl.reject = undefined;
+  uploadControl.resolve = undefined;
+  uploadControl.resumeCalls = 0;
 }
 
 function ProfileSwitchProbe({ profileId }: { profileId: string }) {
@@ -222,10 +260,13 @@ beforeEach(() => {
     session: { expiresAt: futureSessionExpiry, id: "session-1", userId: "user-1" },
     user: { email: "user@example.com", id: "user-1" },
   });
-  vi.mocked(createAssetUpload).mockReset().mockImplementation(neverSettlingUploadTask);
+  vi.mocked(createAssetUpload).mockReset().mockImplementation(controlledUploadTask);
   vi.mocked(getPost).mockReset();
   vi.mocked(updatePost).mockReset();
   vi.mocked(schedulePost).mockReset();
+  apiControl.deleteAssetCalls.length = 0;
+  resetUploadControl();
+  toastControl.toast.mockReset();
   apiControl.getPostImplementation = undefined;
   apiControl.updatePostImplementation = () =>
     Effect.succeed({ ...hydratedPost, revision: hydratedPost.revision + 1 });
@@ -519,8 +560,7 @@ describe("Composer and collection scope", () => {
     expect(textarea).toHaveValue("profile b draft");
   });
 
-  it("gives same-millisecond file selections distinct attachment keys", async () => {
-    const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  it("visibly dedupes same-fingerprint file selections", async () => {
     const { container } = renderComposer({ brandProfiles: composerProfiles });
     await waitFor(() => expect(composerTextarea()).toBeEnabled());
     await screen.findByRole("button", { name: "Alpha Brand" });
@@ -530,18 +570,230 @@ describe("Composer and collection scope", () => {
     fireEvent.change(fileInput!, {
       target: {
         files: [
-          new File(["same"], "clip.mp4", { type: "video/mp4" }),
-          new File(["same"], "clip.mp4", { type: "video/mp4" }),
+          new File(["same"], "clip.mp4", { lastModified: 123, type: "video/mp4" }),
+          new File(["same"], "clip.mp4", { lastModified: 123, type: "video/mp4" }),
         ],
       },
     });
 
-    expect(await screen.findAllByText(/clip\.mp4/)).toHaveLength(2);
-    const duplicateKeyWarnings = consoleError.mock.calls.filter((call) =>
-      String(call[0]).includes("same key"),
+    await waitFor(() =>
+      expect(
+        [...container.querySelectorAll("span.truncate")].filter((element) =>
+          element.textContent?.includes("clip.mp4"),
+        ),
+      ).toHaveLength(1),
     );
-    expect(duplicateKeyWarnings).toHaveLength(0);
-    consoleError.mockRestore();
+    expect(toastControl.toast).toHaveBeenCalledWith(
+      "clip.mp4 is already attached. The duplicate was not added.",
+      expect.objectContaining({ variant: "warning" }),
+    );
+  });
+
+  it("keeps two different rapid file selections", async () => {
+    const { container } = renderComposer({ brandProfiles: composerProfiles });
+    await waitFor(() => expect(composerTextarea()).toBeEnabled());
+
+    const fileInput = container.querySelector<HTMLInputElement>('input[type="file"]');
+    fireEvent.change(fileInput!, {
+      target: {
+        files: [
+          new File(["first"], "cover.png", { lastModified: 123, type: "image/png" }),
+          new File(["second"], "clip.mp4", { lastModified: 123, type: "video/mp4" }),
+        ],
+      },
+    });
+
+    expect(await screen.findByText(/cover\.png/)).toBeVisible();
+    expect(await screen.findByText(/clip\.mp4/)).toBeVisible();
+    expect(vi.mocked(createAssetUpload)).toHaveBeenCalledTimes(2);
+    expect(toastControl.toast).not.toHaveBeenCalledWith(
+      expect.stringContaining("is already attached"),
+      expect.anything(),
+    );
+  });
+
+  it("keeps Pause and Cancel visible and labelled with the picked filename at rest", async () => {
+    renderComposer({ brandProfiles: composerProfiles });
+    await waitFor(() => expect(composerTextarea()).toBeEnabled());
+
+    fireEvent.change(screen.getByLabelText("Add Media"), {
+      target: { files: [new File(["bytes"], "clip.mp4", { type: "video/mp4" })] },
+    });
+
+    const pause = await screen.findByRole("button", { name: "Pause upload of clip.mp4" });
+    const cancel = screen.getByRole("button", { name: "Cancel upload of clip.mp4" });
+    expect(pause.parentElement?.className).not.toContain("opacity-0");
+    expect(cancel.parentElement?.className).not.toContain("opacity-0");
+  });
+
+  it("exercises pause, resume, and cancel through focusable tile controls", async () => {
+    uploadControl.interactive = true;
+    renderComposer({ brandProfiles: composerProfiles });
+    await waitFor(() => expect(composerTextarea()).toBeEnabled());
+
+    fireEvent.change(screen.getByLabelText("Add Media"), {
+      target: { files: [new File(["bytes"], "clip.mp4", { type: "video/mp4" })] },
+    });
+    const pause = await screen.findByRole("button", { name: "Pause upload of clip.mp4" });
+    pause.focus();
+    expect(pause).toHaveFocus();
+    fireEvent.click(pause);
+    expect(uploadControl.pauseCalls).toBe(1);
+
+    const resume = await screen.findByRole("button", { name: "Resume upload of clip.mp4" });
+    resume.focus();
+    expect(resume).toHaveFocus();
+    fireEvent.click(resume);
+    expect(uploadControl.resumeCalls).toBe(1);
+
+    const cancel = await screen.findByRole("button", { name: "Cancel upload of clip.mp4" });
+    cancel.focus();
+    expect(cancel).toHaveFocus();
+    fireEvent.click(cancel);
+    expect(uploadControl.cancelCalls).toBe(1);
+    expect(screen.queryByText(/clip\.mp4/)).not.toBeInTheDocument();
+  });
+
+  it("blocks media attachment immediately when every selected Channel is text-only", async () => {
+    const account = { ...instagramAccount, brand_profile_id: "profile-a" };
+    renderComposer({
+      accounts: [account],
+      brandProfiles: composerProfiles,
+    });
+    await waitFor(() => expect(composerTextarea()).toBeEnabled());
+
+    fireEvent.change(screen.getByLabelText("Add Media"), {
+      target: { files: [new File(["bytes"], "clip.mp4", { type: "video/mp4" })] },
+    });
+
+    expect(createAssetUpload).not.toHaveBeenCalled();
+    expect(toastControl.toast).toHaveBeenCalledWith(
+      "Alpha Instagram: this channel does not accept media attachments.",
+      expect.objectContaining({ variant: "error" }),
+    );
+    expect(screen.queryByText(/clip\.mp4/)).not.toBeInTheDocument();
+  });
+
+  it("offers a labelled retry for processing-failed media while the local file remains", async () => {
+    renderComposer({ brandProfiles: composerProfiles });
+    await waitFor(() => expect(composerTextarea()).toBeEnabled());
+
+    fireEvent.change(screen.getByLabelText("Add Media"), {
+      target: { files: [new File(["bytes"], "clip.mp4", { type: "video/mp4" })] },
+    });
+    await screen.findByText(/clip\.mp4/);
+    const failedAsset: Asset = {
+      id: "00000000-0000-4000-8000-000000000111",
+      org_id: "00000000-0000-4000-8000-000000000001",
+      brand_profile_id: "00000000-0000-4000-8000-000000000002",
+      uploaded_by: null,
+      asset_type: "video",
+      title: "clip",
+      status: "failed",
+      file_size: 5,
+      mime_type: "video/mp4",
+      width: null,
+      height: null,
+      duration_sec: null,
+      thumbnail_url: null,
+      download_url: null,
+      failure: {
+        code: "processing_failed",
+        message: "ffmpeg stderr: /tmp/private/input.mov exited 1",
+        retryable: false,
+        last_occurred_at: "2026-01-01T00:00:00.000Z",
+      },
+      created_at: "2026-01-01T00:00:00.000Z",
+      updated_at: "2026-01-01T00:00:00.000Z",
+    };
+    await act(async () => uploadControl.resolve?.(failedAsset));
+
+    expect(await screen.findByText(/could not be processed/)).toBeVisible();
+    expect(screen.queryByText(/\/tmp\/private|ffmpeg stderr/)).not.toBeInTheDocument();
+    const retry = screen.getByRole("button", { name: "Retry upload of clip.mp4" });
+    expect(retry.parentElement?.className).not.toContain("opacity-0");
+    fireEvent.click(retry);
+    fireEvent.click(retry);
+    fireEvent.click(retry);
+    expect(vi.mocked(createAssetUpload)).toHaveBeenCalledTimes(2);
+    await act(async () =>
+      uploadControl.resolve?.({
+        ...failedAsset,
+        failure: null,
+        status: "ready",
+      }),
+    );
+    expect(await screen.findByText("Ready")).toBeVisible();
+  });
+
+  it("names a creation-failed attachment on save and allows saving after removal", async () => {
+    renderComposer({
+      brandProfiles: composerProfiles,
+      initialPostId: hydratedPost.id,
+      post: hydratedPost,
+    });
+    await waitFor(() => expect(composerTextarea()).toHaveValue(hydratedPost.default_text));
+
+    fireEvent.change(screen.getByLabelText("Add Media"), {
+      target: { files: [new File(["bytes"], "clip.mp4", { type: "video/mp4" })] },
+    });
+    await act(async () => uploadControl.reject?.(new TypeError("network connection failed")));
+    expect(await screen.findByText(/upload was interrupted/i)).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(
+      await screen.findByText(
+        "Attachment clip.mp4 failed. Retry or replace it, or remove it before saving.",
+      ),
+    ).toBeVisible();
+    expect(updatePost).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove attachment 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updatePost).toHaveBeenCalledTimes(1));
+  });
+
+  it("offers replace and explicit guidance for a reopened processing-failed attachment", async () => {
+    const template = contractSuccessBody<Post>("getPost");
+    const templateAttachment = template.attachments[0];
+    if (!templateAttachment) throw new Error("getPost example attachment missing");
+    const failedAsset: Asset = {
+      ...templateAttachment.asset,
+      brand_profile_id: "profile-a",
+      failure: {
+        code: "processing_failed",
+        last_occurred_at: "2026-01-01T00:00:00.000Z",
+        message: "ffmpeg stderr: /tmp/private/input.png exited 1",
+        retryable: false,
+      },
+      status: "failed",
+      title: "broken.png",
+    };
+    renderComposer({
+      brandProfiles: composerProfiles,
+      initialPostId: hydratedPost.id,
+      post: {
+        ...hydratedPost,
+        attachments: [{ ...templateAttachment, asset: failedAsset }],
+      },
+    });
+    await waitFor(() => expect(composerTextarea()).toHaveValue(hydratedPost.default_text));
+
+    expect(
+      await screen.findByText(/could not be processed\. Export it again, then replace or remove/),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Replace attachment 1" })).toBeEnabled();
+    expect(screen.queryByRole("button", { name: /Retry upload of/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/\/tmp\/private|ffmpeg stderr/)).not.toBeInTheDocument();
+
+    fireEvent.click(
+      screen.getByRole("button", {
+        name: "Remove attachment 1 and queue unused media for deletion on save",
+      }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updatePost).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(updatePost).mock.lastCall?.[2]).toMatchObject({ attachment_ids: [] });
   });
 
   it("keeps an in-flight upload when the collection profile changes", async () => {
@@ -661,6 +913,38 @@ describe("Composer attachment ownership", () => {
     await waitFor(() =>
       expect(screen.queryByText("An error has occurred.")).not.toBeInTheDocument(),
     );
+  });
+});
+
+describe("Composer media deletion", () => {
+  it("deletes an unused removed asset after the draft save succeeds", async () => {
+    const serverAttachment = contractSuccessBody<Post>("getPost").attachments[0];
+    const post: Post = { ...hydratedPost, attachments: [serverAttachment] };
+    apiControl.updatePostImplementation = () =>
+      Effect.succeed({ ...post, attachments: [], revision: 2 });
+    renderComposer({ brandProfiles: composerProfiles, initialPostId: post.id, post });
+    await waitFor(() => expect(composerTextarea()).toHaveValue(post.default_text));
+
+    fireEvent.click(screen.getByRole("button", { name: /Remove attachment 1/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(apiControl.deleteAssetCalls).toHaveLength(1));
+    expect(apiControl.deleteAssetCalls[0]?.[1]).toBe(serverAttachment.asset_id);
+  });
+
+  it("does not delete a removed asset that the saved post still attaches", async () => {
+    const serverAttachment = contractSuccessBody<Post>("getPost").attachments[0];
+    const post: Post = { ...hydratedPost, attachments: [serverAttachment] };
+    apiControl.updatePostImplementation = () => Effect.succeed({ ...post, revision: 2 });
+    renderComposer({ brandProfiles: composerProfiles, initialPostId: post.id, post });
+    await waitFor(() => expect(composerTextarea()).toHaveValue(post.default_text));
+
+    fireEvent.click(screen.getByRole("button", { name: /Remove attachment 1/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(updatePost).toHaveBeenCalledTimes(1));
+    await screen.findByText(/Saved to your workspace at/);
+    expect(apiControl.deleteAssetCalls).toHaveLength(0);
   });
 });
 
@@ -846,7 +1130,7 @@ describe("Composer revision conflicts", () => {
     await waitFor(() => expect(composerTextarea()).toHaveValue(post.default_text));
     expect(screen.getByText("Attached Media (1)")).toBeVisible();
 
-    fireEvent.click(screen.getByRole("button", { name: "Remove attachment 1" }));
+    fireEvent.click(screen.getByRole("button", { name: /Remove attachment 1/ }));
     expect(screen.getByText("Attached Media (0)")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByText("This post changed since you opened it.")).toBeVisible();

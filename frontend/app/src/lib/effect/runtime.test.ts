@@ -52,6 +52,7 @@ const unstubbedShape: ApiClientServiceShape = {
   exportWorkspaceData: unstubbed("exportWorkspaceData"),
   getCurrentAccountDeletion: unstubbed("getCurrentAccountDeletion"),
   getWorkspaceDeletion: unstubbed("getWorkspaceDeletion"),
+  deleteAsset: unstubbed("deleteAsset"),
   deleteBrandProfile: unstubbed("deleteBrandProfile"),
   deleteInstallationMember: unstubbed("deleteInstallationMember"),
   deletePost: unstubbed("deletePost"),

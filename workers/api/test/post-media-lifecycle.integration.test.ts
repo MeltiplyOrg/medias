@@ -1510,6 +1510,85 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     expect((await assetRow(upload.assetId)).status).toBe("deleted");
   }, 90_000);
 
+  it("manually deletes an unused ready Asset through the audited deletion lifecycle", async () => {
+    const upload = await processedAsset({ title: "Manual delete lifecycle" });
+    await lapseWriterHolds(upload.assetId);
+    const key = nextKey("delete-asset");
+    const deleted = await api(`/api/v1/assets/${upload.assetId}`, {
+      idempotencyKey: key,
+      method: "DELETE",
+    });
+
+    expect(deleted.status).toBe(204);
+    expect((await assetRow(upload.assetId)).status).toBe("deleting");
+    const deletionEvent = await assetMessage(upload.assetId, "asset.deletion.requested");
+    expect(deletionEvent.payload).toMatchObject({ asset_id: upload.assetId, manual: true });
+    const audit = await systemTransaction(async (client) => {
+      const result = await client.query<{
+        action: string;
+        after_state: { status?: string };
+        actor_email: string;
+        target_id: string;
+        target_type: string;
+      }>(
+        `SELECT action, target_type, target_id, actor_email, after_state
+           FROM workspace_audit_entries
+          WHERE org_id = $1 AND target_id = $2 AND action = 'asset.deletion.requested'`,
+        [organizationId, upload.assetId],
+      );
+      return result.rows;
+    });
+    expect(audit).toHaveLength(1);
+    expect(audit[0]).toMatchObject({
+      action: "asset.deletion.requested",
+      actor_email: `${subject}@example.test`,
+      after_state: { status: "deleting" },
+      target_id: upload.assetId,
+      target_type: "asset",
+    });
+
+    await expect(deliver(upload.assetId, "asset.deletion.requested")).resolves.toBe("processed");
+    expect((await assetRow(upload.assetId)).status).toBe("deleted");
+    expect(harness.keysFor(upload.assetId)).toEqual([]);
+    expect(await residentCharge(upload.assetId)).toBe(0n);
+
+    const replay = await api(`/api/v1/assets/${upload.assetId}`, {
+      idempotencyKey: key,
+      method: "DELETE",
+    });
+    expect(replay.status).toBe(204);
+    expect(replay.body).toBeNull();
+  });
+
+  it("refuses manual deletion while any saved Post still uses the Asset", async () => {
+    const upload = await processedAsset({ title: "Manual delete retained" });
+    const post = await createPost({
+      attachmentIds: [upload.assetId],
+      defaultText: "Retained manual delete copy",
+    });
+
+    const response = await api(`/api/v1/assets/${upload.assetId}`, {
+      idempotencyKey: nextKey("delete-retained-asset"),
+      method: "DELETE",
+    });
+
+    expect(response.status).toBe(409);
+    expect(errorCode(response.body)).toBe("asset_in_use");
+    expect((await assetRow(upload.assetId)).status).toBe("ready");
+    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(2);
+    expect(attachmentIdsOf((await api(`/api/v1/posts/${post.id}`)).body)).toEqual([upload.assetId]);
+    const events = await systemTransaction(async (client) => {
+      const result = await client.query<{ count: string }>(
+        `SELECT count(*)::text AS count
+           FROM outbox_events
+          WHERE org_id = $1 AND aggregate_id = $2 AND topic = 'asset.deletion.requested'`,
+        [organizationId, upload.assetId],
+      );
+      return Number(result.rows[0]!.count);
+    });
+    expect(events).toBe(0);
+  });
+
   it("keeps an Asset another retained Post still references when one Post is deleted", async () => {
     const upload = await processedAsset({
       title: "Lifecycle shared reference",

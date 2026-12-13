@@ -73,6 +73,7 @@ function TileAction({
       size="icon"
       aria-label={label}
       disabled={disabled}
+      title={label}
       onClick={onClick}
       className={cn(
         "size-5 rounded-full bg-surface/80 text-ink shadow",
@@ -101,7 +102,7 @@ function TileActions({ attachment, index, count, attachments, canReplace, onRepl
   const reselect = needsFileReselection(attachment);
   const cancellable = uploadStatus !== null && !terminalUploadStatuses.has(uploadStatus);
   return (
-    <div className="absolute top-1 right-1 flex max-w-full flex-wrap justify-end gap-0.5 opacity-100 transition-opacity [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100">
+    <div className="absolute top-1 right-1 flex max-w-full flex-wrap justify-end gap-0.5 opacity-100">
       <TileAction
         label={t("Move attachment {index} earlier", position)}
         disabled={index === 0}
@@ -127,7 +128,8 @@ function TileActions({ attachment, index, count, attachments, canReplace, onRepl
       >
         <Replace className="size-3" />
       </TileAction>
-      {uploadStatus === "failed" && attachment.hasLocalFile && (
+      {(((uploadStatus === "failed" || uploadStatus === "cancelled") && attachment.hasLocalFile) ||
+        (attachment.assetStatus === "failed" && attachment.hasLocalFile)) && (
         <TileAction
           label={t("Retry upload of {name}", { name })}
           onClick={() => attachments.retry(key)}
@@ -149,7 +151,9 @@ function TileActions({ attachment, index, count, attachments, canReplace, onRepl
         label={
           cancellable
             ? t("Cancel upload of {name}", { name })
-            : t("Remove attachment {index}", position)
+            : attachment.assetId
+              ? t("Remove attachment {index} and queue unused media for deletion on save", position)
+              : t("Remove attachment {index}", position)
         }
         danger
         onClick={() => attachments.remove(key)}
@@ -223,7 +227,11 @@ export function AttachmentTile({ pollAsset, ...props }: TileProps & { pollAsset:
         </div>
       )}
       {phase.message && (
-        <p className="absolute inset-x-0 top-1 px-1 text-(length:--font-size-micro) leading-tight text-red">
+        <p
+          className={`absolute inset-x-0 top-7 px-1 text-(length:--font-size-micro) leading-tight ${
+            phase.failed ? "text-red" : "text-ink-2"
+          }`}
+        >
           {phase.message}
         </p>
       )}

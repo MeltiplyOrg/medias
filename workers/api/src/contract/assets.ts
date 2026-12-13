@@ -287,6 +287,20 @@ export const getAsset = defineQuery({
   errors: [401, 404],
 });
 
+export const deleteAsset = defineMutation({
+  method: "delete",
+  path: "/assets/{asset_id}",
+  operationId: "deleteAsset",
+  summary: "Delete an unused asset",
+  description:
+    "Requests deletion of a ready or failed Asset that is not attached to any\nsaved Post. The operation returns 204 once the Asset is marked deleting and\nthe durable deletion job is queued; original, rendition, thumbnail, and\nstaging objects are then deleted asynchronously and the Asset becomes\ndeleted. Attached Posts, active uploads or processing, and provider media\nholds are rejected with 409 rather than broken.\n",
+  params: assetParams,
+  body: noInput,
+  status: 204,
+  success: { description: "Asset deletion queued or prior deletion replayed.", schema: noInput },
+  errors: [401, 403, 404, 409],
+});
+
 function signedAssetUrl(details: {
   readonly path: `/${string}`;
   readonly operationId: string;
@@ -331,6 +345,7 @@ export const assetRoutes: RouteFamily = {
     createUploadPartUrls,
     completeUploadSession,
     getAsset,
+    deleteAsset,
     getAssetDownloadUrl,
     getAssetPreviewUrl,
   ],

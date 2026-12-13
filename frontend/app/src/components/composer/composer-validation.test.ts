@@ -93,11 +93,106 @@ describe("composer validation", () => {
     ).toEqual(["Queue mismatch detail."]);
   });
 
+  it("names a creation-failed attachment and offers retry or removal when saving a draft", () => {
+    expect(
+      validateSubmission(
+        submission({
+          type: "draft",
+          attachments: [attachmentEntry(null, { name: "broken.png", uploadStatus: "failed" })],
+        }),
+      ),
+    ).toContain("Attachment broken.png failed. Retry or replace it, or remove it before saving.");
+  });
+
+  it("does not silently include a cancelled upload in a saved draft", () => {
+    expect(
+      validateSubmission(
+        submission({
+          type: "draft",
+          attachments: [
+            attachmentEntry(null, { name: "cancelled.png", uploadStatus: "cancelled" }),
+          ],
+        }),
+      ),
+    ).toContain(
+      "Attachment cancelled.png failed. Retry or replace it, or remove it before saving.",
+    );
+  });
+
+  it("blocks publication submits once when a terminal upload failure is omitted by channel overrides", () => {
+    for (const type of ["now", "schedule", "queue"] as const) {
+      for (const uploadStatus of ["failed", "cancelled"] as const) {
+        const failed = attachmentEntry(null, { name: "broken.png", uploadStatus });
+        for (const channelAttachments of [[], [failed]]) {
+          const errors = validateSubmission(
+            submission({
+              type,
+              attachments: [failed],
+              drafts: [draft("facebook", { attachments: channelAttachments })],
+            }),
+          );
+          expect(
+            errors.filter(
+              (error) =>
+                error ===
+                "Attachment broken.png failed. Retry or replace it, or remove it before submitting.",
+            ),
+          ).toHaveLength(1);
+          expect(errors).not.toContain(
+            "Wait for 1 attachment(s) to finish starting their upload, or remove them.",
+          );
+        }
+      }
+    }
+  });
+
+  it("still reports truly starting uploads as starting", () => {
+    expect(
+      validateSubmission(
+        submission({
+          type: "draft",
+          attachments: [attachmentEntry(null, { name: "starting.png", uploadStatus: "creating" })],
+        }),
+      ),
+    ).toContain("Wait for 1 attachment(s) to finish starting their upload, or remove them.");
+  });
+
+  it("rejects media when the destination accepts no asset types", () => {
+    const textOnly = draft("facebook", {
+      attachments: [attachmentEntry("first")],
+      capability: capability("facebook", { asset_types: [] }),
+    });
+    expect(validateSubmission(submission({ drafts: [textOnly] }))).toContain(
+      "facebook: this channel does not accept media attachments.",
+    );
+  });
+
+  it("rejects a publish=false destination before submit", () => {
+    const unavailable = draft("facebook", {
+      capability: capability("facebook", { publish: false }),
+    });
+    expect(validateSubmission(submission({ drafts: [unavailable] }))).toContain(
+      "facebook: publishing is not available for this channel.",
+    );
+  });
+
+  it("accepts publishable matching media", () => {
+    const publishable = draft("facebook", {
+      attachments: [attachmentEntry("first")],
+      capability: capability("facebook", { asset_types: ["image"] }),
+    });
+    expect(validateSubmission(submission({ drafts: [publishable] }))).toEqual([]);
+  });
+
   it("applies caption and media limits to each Channel", () => {
     const limited = draft("facebook", {
       content: "Too long",
       attachments: [attachmentEntry("a"), attachmentEntry("b", { assetStatus: "processing" })],
-      capability: capability("facebook", { max_caption_length: 3, max_media_count: 1 }),
+      capability: capability("facebook", {
+        asset_types: ["image"],
+        max_caption_length: 3,
+        max_media_count: 1,
+      }),
     });
     expect(validateSubmission(submission({ drafts: [limited] }))).toEqual([
       "facebook: text exceeds the 3-character limit for this platform.",

@@ -18,6 +18,7 @@ import { Button } from "@meltiply/ui/button";
 import { MorphingText } from "@meltiply/ui/morphing-text";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@meltiply/ui/tooltip";
 import { Input } from "@meltiply/ui/input";
+import { MediaPreview } from "@/components/media/media-preview";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { StatusBadge } from "./status-badge";
 import { BroadcastControls } from "./broadcast-controls";
@@ -527,22 +528,21 @@ export function usePostDetailSurface({
                 </span>
               </h3>
               <div className="flex items-center gap-2 overflow-x-auto">
-                {attachments.map((attachment) => {
-                  const path =
-                    attachment.asset.thumbnail_url ?? attachment.asset.download_url ?? null;
-                  return (
-                    <div
-                      key={attachment.asset_id}
-                      className="size-12 shrink-0 overflow-hidden rounded-control border border-line bg-page flex items-center justify-center"
-                    >
-                      {path ? (
-                        <img src={path} alt="" className="size-full object-cover" />
-                      ) : (
-                        <Images className="size-4 text-ink-3" />
-                      )}
-                    </div>
-                  );
-                })}
+                {attachments.map((attachment) => (
+                  <div
+                    key={attachment.asset_id}
+                    className="size-12 shrink-0 overflow-hidden rounded-control border border-line bg-page flex items-center justify-center"
+                  >
+                    <MediaPreview
+                      assetId={attachment.asset_id}
+                      assetType={attachment.asset.asset_type}
+                      enabled={attachment.asset.status === "ready"}
+                      alt={attachment.asset.title}
+                      className="size-full object-cover"
+                      empty={<Images className="size-4 text-ink-3" />}
+                    />
+                  </div>
+                ))}
                 <span className="text-[11px] text-ink-3 shrink-0">
                   {t("{count} ordered attachment(s)", { count: attachments.length })}
                 </span>

@@ -60,7 +60,7 @@ function applyPostHydration(input: HydrationOptions): void {
   }
   if (input.discardLocalEdits) input.setAttachments(postAttachmentEntries(input.post));
   input.markClean(input.post.updated_at);
-  input.removedAssetIdsRef.current = new Set();
+  if (input.discardLocalEdits) input.removedAssetIdsRef.current = new Set();
 }
 
 function usePostAttachmentMerge({

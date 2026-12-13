@@ -423,6 +423,31 @@ describe("createAssetUpload", () => {
     expect(storage.length).toEqual(0);
   });
 
+  it("shares one create idempotency key across simultaneous same-file retries", async () => {
+    const storage = new MemoryStorage();
+    const file = new File([new Uint8Array([1, 2, 3])], "cover.png", { type: "image/png" });
+    const api = new FakeUploadApi(
+      singleSession("session-concurrent-create", "https://upload.example.test/concurrent-create"),
+    );
+    const tasks = Array.from({ length: 3 }, () =>
+      createAssetUpload({
+        api,
+        brandProfileId: BRAND_PROFILE_ID,
+        file,
+        retryBaseDelayMs: 0,
+        storage,
+        workspaceId: "workspace-1",
+      }),
+    );
+
+    await Promise.all(tasks.map((task) => task.result));
+
+    expect(api.creations).toHaveLength(3);
+    expect(new Set(api.creations.map((creation) => creation.options?.idempotencyKey))).toHaveLength(
+      1,
+    );
+  });
+
   it("uses a fresh create key for the same file under another Brand Profile", async () => {
     const storage = new MemoryStorage();
     const file = new File([new Uint8Array([1, 2, 3])], "cover.png", { type: "image/png" });

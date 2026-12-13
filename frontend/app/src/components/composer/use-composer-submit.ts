@@ -4,7 +4,8 @@ import { ApiError } from "@/lib/api";
 import { userFacingErrorMessage } from "@/lib/frontend-errors";
 import { useI18n } from "@/lib/i18n";
 import { wallClockToInstant } from "@/lib/publishing-preferences";
-import { useCreatePost, useSchedulePost, useUpdatePost } from "@/lib/queries";
+import { toast } from "@meltiply/ui/toast";
+import { useCreatePost, useDeleteAsset, useSchedulePost, useUpdatePost } from "@/lib/queries";
 import type { Post } from "@/types";
 import type { PublishMode } from "./composer-content";
 import { clearRecovery } from "./composer-recovery";
@@ -78,6 +79,41 @@ function submitRequest(
   };
 }
 
+async function deleteRemovedAssets(
+  removedAssetIds: readonly string[],
+  deleteAsset: ReturnType<typeof useDeleteAsset>["mutateAsync"],
+  t: SubmitEffects["t"],
+): Promise<void> {
+  let inUse = 0;
+  let failed = 0;
+  for (let offset = 0; offset < removedAssetIds.length; offset += 4) {
+    const results = await Promise.allSettled(
+      removedAssetIds.slice(offset, offset + 4).map((assetId) => deleteAsset(assetId)),
+    );
+    for (const result of results) {
+      if (result.status !== "rejected") continue;
+      if (result.reason instanceof ApiError && result.reason.code === "asset_in_use") {
+        inUse += 1;
+      } else {
+        failed += 1;
+      }
+    }
+  }
+  if (inUse > 0) {
+    const message = t("{count} removed asset(s) are still used by another post and were kept.", {
+      count: inUse,
+    });
+    toast(message, { description: message, variant: "info" });
+  }
+  if (failed > 0) {
+    const message = t(
+      "{count} removed asset(s) could not be deleted now; unused media is reclaimed automatically.",
+      { count: failed },
+    );
+    toast(message, { description: message, variant: "warning" });
+  }
+}
+
 function useSubmitEffects(
   state: ComposerState,
   resetComposer: () => void,
@@ -89,6 +125,7 @@ function useSubmitEffects(
   const createPost = useCreatePost(scope);
   const updatePost = useUpdatePost(scope);
   const schedulePost = useSchedulePost(scope);
+  const deleteAsset = useDeleteAsset(scope);
   const { identity, status, outcome, attachments } = state;
 
   return () => {
@@ -116,7 +153,16 @@ function useSubmitEffects(
       adoptSavedPost: (saved) => {
         syncSavedPostRevision(saved);
         outcome.setRevisionConflict(false);
+        const stillAttachedAssetIds = new Set(
+          saved.attachments.map((attachment) => attachment.asset_id),
+        );
+        const removedAssetIds = [...attachments.removedAssetIdsRef.current].filter(
+          (assetId) => !stillAttachedAssetIds.has(assetId),
+        );
         attachments.removedAssetIdsRef.current = new Set();
+        if (removedAssetIds.length > 0) {
+          void deleteRemovedAssets(removedAssetIds, deleteAsset.mutateAsync, t);
+        }
         status.markClean(saved.updated_at);
       },
       releaseComposition: () => {
