@@ -90,10 +90,11 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
       try {
         const result = queryClient
           ? forceRefresh
-            ? await queryClient.fetchQuery({ ...authSessionQueryOptions(), staleTime: 0 })
+            ? await authClient.getSession()
             : await queryClient.ensureQueryData(authSessionQueryOptions())
           : await authClient.getSession();
         if (read !== latestSessionRead.current) return;
+        if (queryClient && forceRefresh) queryClient.setQueryData(authSessionQueryKey, result);
         const principalChanged = queryClient
           ? reconcileAuthSessionPrincipal(queryClient, result)
           : false;

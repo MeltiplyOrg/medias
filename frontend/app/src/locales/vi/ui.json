@@ -1345,5 +1345,18 @@
   "No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": "Hiện chưa có kênh hỗ trợ phân tích nào được kết nối. Kết nối lại một kênh để đồng bộ các bài viết đã xuất bản trong khoảng này.",
   "This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": "Mã định danh ngẫu nhiên này chỉ được tạo khi báo cáo có thể gửi, chỉ chủ sở hữu bản cài đặt mới nhìn thấy và được giữ lại nếu báo cáo bị tắt sau đó để bản cài đặt không tích lũy các mã định danh thay thế. Không có báo cáo mới nào được gửi khi báo cáo đang tắt.",
   "Try a longer range, or open Channels to connect an analytics-capable Channel.": "Hãy thử khoảng dài hơn hoặc mở Kênh để kết nối một kênh hỗ trợ phân tích.",
-  "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": "Hãy thử khoảng dài hơn hoặc mở Kênh để kết nối lại một kênh hỗ trợ phân tích và tiếp tục đồng bộ."
+  "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": "Hãy thử khoảng dài hơn hoặc mở Kênh để kết nối lại một kênh hỗ trợ phân tích và tiếp tục đồng bộ.",
+  "Hide password": "Ẩn mật khẩu",
+  "Show password": "Hiện mật khẩu",
+  "Meltiply backup codes": "Mã dự phòng Meltiply",
+  "Each code works once. Keep these codes private.": "Mỗi mã chỉ dùng được một lần. Hãy giữ riêng tư các mã này.",
+  "New passwords do not match.": "Mật khẩu mới không khớp.",
+  "Copy backup codes": "Sao chép mã dự phòng",
+  "Download backup codes": "Tải xuống mã dự phòng",
+  "Backup codes copied.": "Đã sao chép mã dự phòng.",
+  "Could not copy backup codes. Select and copy them manually.": "Không thể sao chép mã dự phòng. Hãy chọn và sao chép thủ công.",
+  "Confirm new password": "Xác nhận mật khẩu mới",
+  "This account is suspended. Contact a workspace administrator to restore access.": "Tài khoản này đã bị đình chỉ. Hãy liên hệ với quản trị viên không gian làm việc để khôi phục quyền truy cập.",
+  "Too many authentication attempts. Try again in about 1 minute.": "Quá nhiều lần thử xác thực. Hãy thử lại sau khoảng 1 phút.",
+  "Too many authentication attempts. Try again in about {minutes} minutes.": "Quá nhiều lần thử xác thực. Hãy thử lại sau khoảng {minutes} phút."
 }

@@ -1345,5 +1345,18 @@
   "No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": "No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.",
   "This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": "This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.",
   "Try a longer range, or open Channels to connect an analytics-capable Channel.": "Try a longer range, or open Channels to connect an analytics-capable Channel.",
-  "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing."
+  "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.",
+  "Hide password": "Hide password",
+  "Show password": "Show password",
+  "Meltiply backup codes": "Meltiply backup codes",
+  "Each code works once. Keep these codes private.": "Each code works once. Keep these codes private.",
+  "New passwords do not match.": "New passwords do not match.",
+  "Copy backup codes": "Copy backup codes",
+  "Download backup codes": "Download backup codes",
+  "Backup codes copied.": "Backup codes copied.",
+  "Could not copy backup codes. Select and copy them manually.": "Could not copy backup codes. Select and copy them manually.",
+  "Confirm new password": "Confirm new password",
+  "This account is suspended. Contact a workspace administrator to restore access.": "This account is suspended. Contact a workspace administrator to restore access.",
+  "Too many authentication attempts. Try again in about 1 minute.": "Too many authentication attempts. Try again in about 1 minute.",
+  "Too many authentication attempts. Try again in about {minutes} minutes.": "Too many authentication attempts. Try again in about {minutes} minutes."
 }

@@ -94,6 +94,10 @@ describe("PostTableView loading", () => {
         <PostTableView {...tableProps()} />
       </I18nProvider>,
     );
+    // The sample rows are identical, and axe in jsdom slows down with every extra one.
+    for (const extra of Array.from(container.querySelectorAll("[data-post-row]")).slice(2))
+      extra.remove();
+    expect(container.querySelectorAll("[data-post-row]")).toHaveLength(2);
     const result = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(result.violations).toEqual([]);
   });

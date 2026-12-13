@@ -317,6 +317,9 @@ if (typeof window !== "undefined") {
     return new JsdomAnimation(timing);
   };
   Element.prototype.checkVisibility = () => true;
+  document.execCommand ??= () => true;
+  URL.createObjectURL ??= () => "blob:jsdom-download";
+  URL.revokeObjectURL ??= () => {};
   document.elementFromPoint = () => null;
   document.elementsFromPoint = () => [];
   window.matchMedia ??= (query: string): MediaQueryList => mediaQueryList(query, false);
