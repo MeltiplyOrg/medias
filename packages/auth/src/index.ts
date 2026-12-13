@@ -186,7 +186,7 @@ function authMail(email: BetterAuthEmailConfig) {
  * session credential on `/api/auth/*` only; `/api/v1` accepts only the short-lived JWT.
  */
 export async function createBetterAuth(config: BetterAuthConfig): Promise<BetterAuthInstance> {
-  const { betterAuth } = await import("better-auth");
+  const { APIError, betterAuth } = await import("better-auth");
   const { admin, bearer, deviceAuthorization, jwt, twoFactor } =
     await import("better-auth/plugins");
   const device = deviceAuthorizationSettings(config.deviceAuthorization, config.baseURL);
@@ -222,7 +222,11 @@ export async function createBetterAuth(config: BetterAuthConfig): Promise<Better
         create: {
           before: async (session, context) => {
             if (config.isAccountActive && !(await config.isAccountActive(session.userId))) {
-              return false;
+              throw new APIError("FORBIDDEN", {
+                code: "ACCOUNT_SUSPENDED",
+                message:
+                  "This account is suspended. Contact a workspace administrator to restore access.",
+              });
             }
             return {
               data: { ...session, clientChannel: sessionClientChannel(context, session.userId) },

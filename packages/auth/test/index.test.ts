@@ -192,10 +192,10 @@ describe("createBetterAuth", () => {
 
     const response = await signUp(auth, "new@example.test");
 
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(403);
     expect(await response.json()).toEqual({
-      code: "FAILED_TO_CREATE_SESSION",
-      message: "Failed to create session",
+      code: "ACCOUNT_SUSPENDED",
+      message: "This account is suspended. Contact a workspace administrator to restore access.",
     });
     expect(database.session).toEqual(snapshot.database.session);
   });
@@ -296,6 +296,47 @@ describe("createBetterAuth", () => {
 
     expect(response.status).toBe(200);
     expect(channelOf((await record(response)).token)).toEqual("web");
+  });
+
+  it("a suspended sign-in with correct credentials explains the block until reactivation", async () => {
+    let active = false;
+    const { auth, database } = await setup({ isAccountActive: async () => active });
+
+    const suspended = await post(auth, "/api/auth/sign-in/email", {
+      email: EMAIL,
+      password: PASSWORD,
+    });
+
+    expect(suspended.status).toBe(403);
+    expect(await suspended.json()).toEqual({
+      code: "ACCOUNT_SUSPENDED",
+      message: "This account is suspended. Contact a workspace administrator to restore access.",
+    });
+    expect(database.session).toEqual(snapshot.database.session);
+
+    active = true;
+    const reactivated = await post(auth, "/api/auth/sign-in/email", {
+      email: EMAIL,
+      password: PASSWORD,
+    });
+
+    expect(reactivated.status).toBe(200);
+  });
+
+  it("a suspended sign-in with a wrong password keeps the credential failure generic", async () => {
+    const { auth, database } = await setup({ isAccountActive: async () => false });
+
+    const response = await post(auth, "/api/auth/sign-in/email", {
+      email: EMAIL,
+      password: "wrong password value",
+    });
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({
+      code: "INVALID_EMAIL_OR_PASSWORD",
+      message: "Invalid email or password",
+    });
+    expect(database.session).toEqual(snapshot.database.session);
   });
 
   it("a browser session lookup", async () => {

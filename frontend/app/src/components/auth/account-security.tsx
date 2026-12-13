@@ -15,14 +15,18 @@ import {
   CenterAlertDialogTitle,
 } from "@meltiply/ui/center-alert-dialog";
 import { useMeltiplyAuth } from "./auth-provider";
+import { BackupCodesPanel } from "./backup-codes-panel";
+import { PasswordField } from "./password-field";
 import { authClient } from "@/lib/auth-client";
 import { useI18n } from "@/lib/i18n";
 
 export function AccountSecurity(): React.ReactElement {
-  const { user, signOut } = useMeltiplyAuth();
+  const { refreshSession, user, signOut } = useMeltiplyAuth();
   const { t } = useI18n();
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [confirmPasswordError, setConfirmPasswordError] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [enrollment, setEnrollment] = useState<{ totpURI?: string; backupCodes?: string[] } | null>(
     null,
@@ -50,12 +54,37 @@ export function AccountSecurity(): React.ReactElement {
     await signOut();
   };
 
+  const updateCurrentPassword = (value: string) => {
+    setPassword(value);
+    setError(null);
+  };
+  const updateNewPassword = (value: string) => {
+    setNewPassword(value);
+    setConfirmPasswordError(null);
+    setError(null);
+  };
+  const updateConfirmPassword = (value: string) => {
+    setConfirmPassword(value);
+    setConfirmPasswordError(null);
+    setError(null);
+  };
+  const updateCode = (value: string) => {
+    setCode(value);
+    setError(null);
+  };
+
+  const backupCodes = enrollment?.backupCodes ?? [];
+
   const act = async (
     action: "enable" | "disable" | "generate-backup-codes" | "confirm" | "password" | "cancel",
   ) => {
     if (busy) return;
     if (!password) {
       setError(t("Enter your current password to continue."));
+      return;
+    }
+    if (action === "password" && newPassword !== confirmPassword) {
+      setConfirmPasswordError(t("New passwords do not match."));
       return;
     }
     setBusy(true);
@@ -72,10 +101,16 @@ export function AccountSecurity(): React.ReactElement {
           action === "cancel" ? "disable" : action,
           password,
         );
-        if (action === "disable" || action === "cancel") {
+        if (action === "disable") {
           setEnrollment(null);
           await signOutAfterSecurityChange();
-        } else setEnrollment(result);
+        } else if (action === "cancel") {
+          await refreshSession();
+          setEnrollment(null);
+          setCode("");
+        } else {
+          setEnrollment(result);
+        }
       }
     } catch (cause) {
       setError(errorMessage(cause, t("Could not update account security.")));
@@ -91,26 +126,21 @@ export function AccountSecurity(): React.ReactElement {
           "Protect your account. Changes to your password or authenticator sign out previous sessions.",
         )}
       </p>
-      {error && <Alert variant="destructive">{error}</Alert>}
+      {error && blocker.status !== "blocked" && <Alert variant="destructive">{error}</Alert>}
       {blocker.status === "blocked" && (
-        <Alert variant="destructive">
+        <Alert variant="warning" role="status">
           {t("Finish or cancel the current security action before leaving this section.")}
         </Alert>
       )}
       <div className="space-y-5">
-        <div className="space-y-2">
-          <label htmlFor="security-password" className="text-sm font-medium text-ink">
-            {t("Current password")}
-          </label>
-          <Input
-            id="security-password"
-            type="password"
-            autoComplete="current-password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            disabled={busy}
-          />
-        </div>
+        <PasswordField
+          id="security-password"
+          label={t("Current password")}
+          autoComplete="current-password"
+          value={password}
+          onChange={updateCurrentPassword}
+          disabled={busy}
+        />
         {enrollment ? (
           <div className="space-y-4">
             {enrollment.totpURI && (
@@ -130,17 +160,7 @@ export function AccountSecurity(): React.ReactElement {
                 </p>
               </div>
             )}
-            <div className="space-y-2">
-              <h3 className="text-sm font-medium text-ink">{t("Save your backup codes")}</h3>
-              <p className="text-xs text-ink-2">
-                {t(
-                  "Store these somewhere safe before continuing. Each code works once. New codes invalidate the previous set.",
-                )}
-              </p>
-              <pre className="select-text rounded-control border border-line bg-inset p-3 font-mono text-sm text-ink">
-                {enrollment.backupCodes?.join("\n")}
-              </pre>
-            </div>
+            <BackupCodesPanel busy={busy} codes={backupCodes} />
             {enrollment.totpURI ? (
               <form
                 onSubmit={(event) => {
@@ -158,7 +178,7 @@ export function AccountSecurity(): React.ReactElement {
                   inputMode="numeric"
                   required
                   value={code}
-                  onChange={(event) => setCode(event.target.value)}
+                  onChange={(event) => updateCode(event.target.value)}
                   disabled={busy}
                 />
                 <div className="flex flex-wrap gap-2">
@@ -251,18 +271,28 @@ export function AccountSecurity(): React.ReactElement {
                 void act("password");
               }}
             >
-              <label htmlFor="security-new-password" className="text-sm font-medium text-ink">
-                {t("New password")}
-              </label>
-              <Input
+              <PasswordField
                 id="security-new-password"
-                type="password"
+                label={t("New password")}
                 autoComplete="new-password"
                 minLength={8}
                 maxLength={128}
                 required
                 value={newPassword}
-                onChange={(event) => setNewPassword(event.target.value)}
+                onChange={updateNewPassword}
+                onInvalid={() => setError(null)}
+                disabled={busy}
+              />
+              <PasswordField
+                id="security-confirm-password"
+                label={t("Confirm new password")}
+                autoComplete="new-password"
+                maxLength={128}
+                required
+                value={confirmPassword}
+                onChange={updateConfirmPassword}
+                onInvalid={() => setError(null)}
+                error={confirmPasswordError}
                 disabled={busy}
               />
               <Button type="submit" disabled={busy}>

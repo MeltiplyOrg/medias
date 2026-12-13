@@ -1,6 +1,6 @@
 import { Option, Schema } from "effect";
 
-import { captureAuthJwt, clearAuthJwt } from "./auth-token";
+import { authJwtGeneration, captureAuthJwt, clearAuthJwt } from "./auth-token";
 import { getApiBaseUrl } from "./env";
 
 export interface AuthUser {
@@ -58,9 +58,41 @@ const authTokenResultSchema = Schema.Struct({
 });
 
 const authErrorBodySchema = Schema.Struct({
-  error: Schema.optional(Schema.Struct({ message: Schema.optional(Schema.String) })),
+  code: Schema.optional(Schema.String),
+  error: Schema.optional(
+    Schema.Struct({
+      code: Schema.optional(Schema.String),
+      message: Schema.optional(Schema.String),
+    }),
+  ),
   message: Schema.optional(Schema.String),
 });
+
+export class AuthRequestError extends Error {
+  readonly code: string | undefined;
+  readonly retryAfterSeconds: number | undefined;
+  readonly status: number;
+
+  constructor(
+    message: string,
+    options: { code?: string | undefined; retryAfterSeconds?: number | undefined; status: number },
+  ) {
+    super(message);
+    this.name = "AuthRequestError";
+    this.code = options.code;
+    this.retryAfterSeconds = options.retryAfterSeconds;
+    this.status = options.status;
+  }
+}
+
+function retryAfterSeconds(header: string | null): number | undefined {
+  if (!header) return undefined;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds);
+  const date = Date.parse(header);
+  if (Number.isNaN(date)) return undefined;
+  return Math.max(0, Math.ceil((date - Date.now()) / 1000));
+}
 
 interface SignInCredentials {
   email: string;
@@ -76,15 +108,22 @@ interface SignUpCredentials extends SignInCredentials {
 
 async function parseAuthError(response: Response): Promise<Error> {
   const fallback = `Authentication request failed with status ${response.status}`;
+  const details = {
+    retryAfterSeconds: retryAfterSeconds(
+      response.headers.get("Retry-After") ?? response.headers.get("X-Retry-After"),
+    ),
+    status: response.status,
+  };
   try {
     const parsed = Schema.decodeUnknownOption(authErrorBodySchema)(await response.json());
     if (Option.isSome(parsed)) {
       const message = parsed.value.message || parsed.value.error?.message;
-      if (message) return new Error(message);
+      const code = parsed.value.code || parsed.value.error?.code;
+      if (message) return new AuthRequestError(message, { ...details, code });
     }
-    return new Error(fallback);
+    return new AuthRequestError(fallback, details);
   } catch {
-    return new Error(fallback);
+    return new AuthRequestError(fallback, details);
   }
 }
 
@@ -110,13 +149,14 @@ async function requireOk(response: Response): Promise<Response> {
 }
 
 async function getSession(): Promise<AuthSessionResult | null> {
+  const generation = authJwtGeneration();
   const response = await requireOk(
     await authFetch("get-session", { headers: { Accept: "application/json" }, method: "GET" }),
   );
-  captureAuthJwt(response);
+  captureAuthJwt(response, generation);
   const parsed = Schema.decodeUnknownOption(authSessionResultSchema)(await response.json());
   if (Option.isNone(parsed)) {
-    clearAuthJwt();
+    clearAuthJwt(generation);
     return null;
   }
   return parsed.value;
@@ -246,6 +286,7 @@ async function manageTwoFactor(
   password: string,
 ): Promise<{ totpURI?: string; backupCodes?: string[] }> {
   const response = await requireOk(await postAuthJson(`two-factor/${action}`, { password }));
+  if (action === "disable") clearAuthJwt();
   const data: unknown = await response.json();
   if (!data || typeof data !== "object") throw new Error("Invalid security response.");
   const totpURI =

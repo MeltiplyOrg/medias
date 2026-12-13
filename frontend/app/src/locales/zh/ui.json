@@ -1345,5 +1345,18 @@
   "No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": "当前未连接支持分析的频道。重新连接一个频道以同步此时间范围内已发布的帖子。",
   "This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": "只有当报告可以发送时才会创建此随机标识符；只有安装所有者可以看到它；如果之后关闭报告，系统会保留它，以免安装累积替代标识符。报告关闭期间不会发送新报告。",
   "Try a longer range, or open Channels to connect an analytics-capable Channel.": "尝试更长的时间范围，或打开频道以连接支持分析的频道。",
-  "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": "尝试更长的时间范围，或打开频道重新连接支持分析的频道并恢复同步。"
+  "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": "尝试更长的时间范围，或打开频道重新连接支持分析的频道并恢复同步。",
+  "Hide password": "隐藏密码",
+  "Show password": "显示密码",
+  "Meltiply backup codes": "Meltiply 备用代码",
+  "Each code works once. Keep these codes private.": "每个代码仅可使用一次。请保密这些代码。",
+  "New passwords do not match.": "新密码不一致。",
+  "Copy backup codes": "复制备用代码",
+  "Download backup codes": "下载备用代码",
+  "Backup codes copied.": "备用代码已复制。",
+  "Could not copy backup codes. Select and copy them manually.": "无法复制备用代码。请手动选择并复制。",
+  "Confirm new password": "确认新密码",
+  "This account is suspended. Contact a workspace administrator to restore access.": "此账户已被暂停。请联系工作区管理员以恢复访问权限。",
+  "Too many authentication attempts. Try again in about 1 minute.": "身份验证尝试次数过多。请约 1 分钟后重试。",
+  "Too many authentication attempts. Try again in about {minutes} minutes.": "身份验证尝试次数过多。请约 {minutes} 分钟后重试。"
 }

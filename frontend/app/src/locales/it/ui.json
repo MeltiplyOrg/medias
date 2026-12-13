@@ -1345,5 +1345,18 @@
   "No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.": "Al momento nessun canale con analisi è collegato. Ricollegane uno per sincronizzare le pubblicazioni pubblicate in questo intervallo.",
   "This random identifier is created only when reporting can send, is visible only to the Installation Owner, and is kept if reporting is later turned off so the installation does not accumulate replacement identifiers. No new reports are sent while reporting is off.": "Questo identificatore casuale viene creato solo quando i report possono essere inviati, è visibile solo al proprietario dell’installazione e viene mantenuto se i report vengono disattivati in seguito, così l’installazione non accumula identificatori sostitutivi. Non vengono inviati nuovi report mentre i report sono disattivati.",
   "Try a longer range, or open Channels to connect an analytics-capable Channel.": "Prova un intervallo più lungo o apri Canali per collegare un canale con analisi.",
-  "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": "Prova un intervallo più lungo o apri Canali per ricollegare un canale con analisi e riprendere la sincronizzazione."
+  "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.": "Prova un intervallo più lungo o apri Canali per ricollegare un canale con analisi e riprendere la sincronizzazione.",
+  "Hide password": "Nascondi password",
+  "Show password": "Mostra password",
+  "Meltiply backup codes": "Codici di backup di Meltiply",
+  "Each code works once. Keep these codes private.": "Ogni codice funziona una volta. Mantieni privati questi codici.",
+  "New passwords do not match.": "Le nuove password non corrispondono.",
+  "Copy backup codes": "Copia codici di backup",
+  "Download backup codes": "Scarica codici di backup",
+  "Backup codes copied.": "Codici di backup copiati.",
+  "Could not copy backup codes. Select and copy them manually.": "Impossibile copiare i codici di backup. Selezionali e copiali manualmente.",
+  "Confirm new password": "Conferma nuova password",
+  "This account is suspended. Contact a workspace administrator to restore access.": "Questo account è sospeso. Contatta un amministratore dello spazio di lavoro per ripristinare l'accesso.",
+  "Too many authentication attempts. Try again in about 1 minute.": "Troppi tentativi di autenticazione. Riprova tra circa 1 minuto.",
+  "Too many authentication attempts. Try again in about {minutes} minutes.": "Troppi tentativi di autenticazione. Riprova tra circa {minutes} minuti."
 }

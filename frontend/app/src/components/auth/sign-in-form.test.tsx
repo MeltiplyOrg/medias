@@ -298,4 +298,165 @@ describe("SignInForm cloud mode", () => {
     });
     expect(screen.getByText("Email verified. Sign in to continue.")).toBeInTheDocument();
   });
+
+  async function submitSignIn() {
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    });
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "ada@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Password1!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+  }
+
+  it("shows the Retry-After wait and holds sign-in retry while rate limited", async () => {
+    useCloudApi(true);
+    let attempts = 0;
+    server.use(
+      http.post("http://localhost:8787/api/auth/sign-in/email", () => {
+        attempts += 1;
+        return HttpResponse.json(
+          {
+            error: {
+              code: "rate_limited",
+              message: "Too many authentication attempts. Retry later.",
+            },
+          },
+          { headers: { "Retry-After": "120" }, status: 429 },
+        );
+      }),
+    );
+    renderSignInForm();
+
+    await submitSignIn();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Too many authentication attempts. Try again in about 2 minutes."),
+      ).toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+    expect(attempts).toBe(1);
+  });
+
+  it("scopes a sign-in rate-limit hold away from recovery and sign-up", async () => {
+    const capture = useCloudApi(true);
+    let resetAttempts = 0;
+    server.use(
+      http.post("http://localhost:8787/api/auth/sign-in/email", () =>
+        HttpResponse.json(
+          { message: "Too many authentication attempts. Retry later." },
+          { headers: { "Retry-After": "120" }, status: 429 },
+        ),
+      ),
+      http.post("http://localhost:8787/api/auth/request-password-reset", () => {
+        resetAttempts += 1;
+        return HttpResponse.json({});
+      }),
+    );
+    renderSignInForm();
+    await submitSignIn();
+    await waitFor(() => {
+      expect(screen.getByText(/Try again in about 2 minutes/)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Forgot password?" }));
+
+    expect(screen.queryByText(/Try again in about 2 minutes/)).toBeNull();
+    const sendReset = screen.getByRole("button", { name: "Send reset link" });
+    expect(sendReset).not.toBeDisabled();
+    fireEvent.click(sendReset);
+    await waitFor(() => expect(resetAttempts).toBe(1));
+
+    fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
+
+    expect(screen.getByText(/Try again in about 2 minutes/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sign in" })).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(screen.getByRole("heading", { name: "Create your account." })).toBeInTheDocument();
+    expect(screen.queryByText(/Try again in about 2 minutes/)).toBeNull();
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ada Lovelace" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Password1!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await waitFor(() => expect(capture.signUpBody).toBeDefined());
+    expect(screen.getByRole("heading", { name: "Check your email." })).toBeInTheDocument();
+    expect(screen.queryByText(/Try again in about 2 minutes/)).toBeNull();
+  });
+
+  it("clears the rate-limit alert when the wait ends", async () => {
+    useCloudApi(true);
+    server.use(
+      http.post("http://localhost:8787/api/auth/sign-in/email", () =>
+        HttpResponse.json(
+          { message: "Too many authentication attempts. Retry later." },
+          { headers: { "Retry-After": "1" }, status: 429 },
+        ),
+      ),
+    );
+    renderSignInForm();
+    await submitSignIn();
+    await waitFor(() => {
+      expect(screen.getByText(/Try again in about 1 minute/)).toBeInTheDocument();
+    });
+
+    await waitFor(
+      () => {
+        expect(screen.queryByText(/Try again in about 1 minute/)).toBeNull();
+        expect(screen.getByRole("button", { name: "Sign in" })).not.toBeDisabled();
+      },
+      { timeout: 2_500 },
+    );
+  });
+
+  it("keeps bad-credentials copy distinct from rate-limit copy", async () => {
+    useCloudApi(true);
+    server.use(
+      http.post("http://localhost:8787/api/auth/sign-in/email", () =>
+        HttpResponse.json(
+          { code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid email or password" },
+          { status: 401 },
+        ),
+      ),
+    );
+    renderSignInForm();
+
+    await submitSignIn();
+
+    await waitFor(() => {
+      expect(screen.getByText("Invalid email or password")).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Too many authentication attempts/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Sign in" })).not.toBeDisabled();
+  });
+
+  it("shows actionable suspended-account copy instead of a session failure", async () => {
+    useCloudApi(true);
+    server.use(
+      http.post("http://localhost:8787/api/auth/sign-in/email", () =>
+        HttpResponse.json(
+          {
+            code: "ACCOUNT_SUSPENDED",
+            message:
+              "This account is suspended. Contact a workspace administrator to restore access.",
+          },
+          { status: 403 },
+        ),
+      ),
+    );
+    renderSignInForm();
+
+    await submitSignIn();
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "This account is suspended. Contact a workspace administrator to restore access.",
+        ),
+      ).toBeInTheDocument();
+    });
+    expect(screen.queryByText("Failed to create session")).toBeNull();
+  });
 });
