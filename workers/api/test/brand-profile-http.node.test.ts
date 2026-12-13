@@ -116,9 +116,11 @@ describe("Brand Profile request errors are byte-stable", () => {
     [{ ...valid, name: "   " }, nameRule],
     [{ ...valid, name: "a\u0007" }, nameRule],
     [{ ...valid, name: "a".repeat(101) }, nameRule],
+    [{ ...valid, name: "🚀".repeat(101) }, nameRule],
     [{ ...valid, description: 5 }, "description must be a string or null."],
     [{ ...valid, description: "" }, descriptionRule],
     [{ ...valid, description: "a".repeat(281) }, descriptionRule],
+    [{ ...valid, description: "🚀".repeat(281) }, descriptionRule],
     [{ color: 5, description: 5, name: "a" }, "description must be a string or null."],
     [{ name: "a" }, "color must be a string."],
     [{ color: null, name: "a" }, "color must be a string."],
@@ -140,6 +142,24 @@ describe("Brand Profile request errors are byte-stable", () => {
     [{ color: "red" }, "color is invalid."],
   ])("rejects update body %j", async (body, message) => {
     await expect(send({ body, method: "PATCH", path: item })).resolves.toEqual(invalid(message));
+  });
+
+  it.each([99, 100])("accepts a unicode name of %d code points", async (count) => {
+    const response = await send({
+      body: {
+        ...valid,
+        name: "🚀".repeat(count),
+        description: "🚀".repeat(280),
+      },
+      key: `unicode-name-${count}`,
+      method: "POST",
+      path: collection,
+    });
+    expect(response.status).toBe(201);
+    expect(JSON.parse(response.text)).toMatchObject({
+      name: "🚀".repeat(count),
+      description: "🚀".repeat(280),
+    });
   });
 
   it.each(["{", "[]", "null", "5", ""])("rejects the unreadable body %j", async (body) => {

@@ -1386,5 +1386,22 @@
   "Rejected": "已拒绝",
   "Not chosen yet": "尚未选择",
   "Withdrawing consent clears saved theme, language, and local work recovery on this device.": "撤回同意会清除此设备上已保存的主题、语言和本地工作恢复。",
-  "Current choice": "当前选择"
+  "Current choice": "当前选择",
+  "Select the same local file again to resume this upload, or remove it.": "再次选择同一个本地文件以继续此上传，或将其移除。",
+  "Select the same file for attachment {index}": "为附件 {index} 选择同一个文件",
+  "This post changed since you opened it.": "此帖子在你打开后已更改。",
+  "Your current edits are still here. Keep editing to preserve them while you copy or reconcile changes, or reload the latest version and discard your unsaved edits.": "你当前的修改仍在这里。继续编辑以在复制或协调更改时保留它们，或重新加载最新版本并放弃未保存的修改。",
+  "Reloading…": "正在重新加载…",
+  "Reload latest and discard edits": "重新加载最新版本并放弃修改",
+  "Post text exceeds the 10000-character limit.": "帖子文本超过 10000 个字符的限制。",
+  "Choose a future date and time to schedule this post.": "请选择将来的日期和时间来安排此帖子。",
+  "Choose a Queue before submitting.": "提交前请选择队列。",
+  "Choose exactly one destination Brand Profile before adding this post to a Queue.": "将此帖子添加到队列前，请只选择一个目标品牌资料。",
+  "Post owner {owner} does not match Queue/destination profile {destination}. Select {owner} as the only destination profile, or compose the post from {destination}.": "帖子所有者 {owner} 与队列/目标资料 {destination} 不匹配。请选择 {owner} 作为唯一目标资料，或从 {destination} 编写帖子。",
+  "This post has copies in other Brand Profiles. Add the owning profile's post to its Queue instead.": "此帖子在其他品牌资料中有副本。请改为将所属资料的帖子添加到其队列中。",
+  "This composition has unsaved changes. Save it as a draft before leaving, discard it, or keep editing.": "此编写内容有未保存的更改。离开前将其保存为草稿、放弃它，或继续编辑。",
+  "Remove line breaks, tabs, and direction control characters.": "移除换行符、制表符和方向控制字符。",
+  "Remove control characters.": "移除控制字符。",
+  "Use at most {limit} characters.": "最多使用 {limit} 个字符。",
+  "Unsaved changes are not kept in this browser; interrupted uploads must be restarted.": "未保存的更改不会保留在此浏览器中；中断的上传必须重新开始。"
 }

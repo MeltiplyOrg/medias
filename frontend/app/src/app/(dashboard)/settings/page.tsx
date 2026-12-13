@@ -67,6 +67,11 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@meltiply/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
 import {
+  CodepointCount,
+  InputError,
+  singleLineInputError,
+} from "@/components/workspace/codepoint-input";
+import {
   AUDIT_PAGE_SIZE,
   AuditLogTable,
   type AuditFilters,
@@ -182,6 +187,7 @@ export default function SettingsPage({
 
   const members = useMemo(() => membersQuery.data?.members ?? [], [membersQuery.data]);
   const workspaceNameValue = workspaceNameDraft ?? serverWorkspaceName;
+  const workspaceNameError = singleLineInputError(workspaceNameValue, 200, t);
   const invitations = invitationsQuery.data?.invitations ?? [];
   const roles = assignableRoles(isInstallationOwner);
   const transferCandidates = useMemo(
@@ -263,7 +269,7 @@ export default function SettingsPage({
 
   const runWorkspaceRename = async () => {
     const name = workspaceNameValue.trim();
-    if (!name) return;
+    if (!name || workspaceNameError) return;
     try {
       await renameWorkspace.mutateAsync({ name, workspaceId });
       setWorkspaceNameDraft(null);
@@ -602,43 +608,53 @@ export default function SettingsPage({
               <label htmlFor="workspace-name" className="text-sm font-medium text-ink">
                 {t("Workspace name")}
               </label>
-              <div className="flex flex-wrap gap-2">
-                <Input
-                  id="workspace-name"
-                  className="w-full max-w-sm"
-                  maxLength={200}
-                  value={workspaceNameValue}
-                  onChange={(event) =>
-                    setWorkspaceNameDraft(
-                      event.target.value === serverWorkspaceName ? null : event.target.value,
-                    )
-                  }
-                />
-                <Button
-                  type="button"
-                  disabled={
-                    renameWorkspace.isPending ||
-                    !workspaceNameValue.trim() ||
-                    workspaceNameValue.trim() === installation.data?.workspace.name
-                  }
-                  onClick={() => void runWorkspaceRename()}
-                >
-                  <MorphingText
-                    value={renameWorkspace.isPending ? t("Saving…") : t("Save name")}
-                    locale={language}
-                    morphDigits={false}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Input
+                    id="workspace-name"
+                    className="w-full max-w-sm"
+                    value={workspaceNameValue}
+                    onChange={(event) =>
+                      setWorkspaceNameDraft(
+                        event.target.value === serverWorkspaceName ? null : event.target.value,
+                      )
+                    }
+                    aria-describedby="workspace-name-count workspace-name-error"
+                    aria-invalid={workspaceNameError !== null}
                   />
-                </Button>
-                {workspaceNameDraft !== null && (
                   <Button
                     type="button"
-                    variant="ghost"
-                    disabled={renameWorkspace.isPending}
-                    onClick={() => setWorkspaceNameDraft(null)}
+                    disabled={
+                      renameWorkspace.isPending ||
+                      !workspaceNameValue.trim() ||
+                      workspaceNameError !== null ||
+                      workspaceNameValue.trim() === installation.data?.workspace.name
+                    }
+                    onClick={() => void runWorkspaceRename()}
                   >
-                    {t("Cancel")}
+                    <MorphingText
+                      value={renameWorkspace.isPending ? t("Saving…") : t("Save name")}
+                      locale={language}
+                      morphDigits={false}
+                    />
                   </Button>
-                )}
+                  {workspaceNameDraft !== null && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={renameWorkspace.isPending}
+                      onClick={() => setWorkspaceNameDraft(null)}
+                    >
+                      {t("Cancel")}
+                    </Button>
+                  )}
+                  <CodepointCount
+                    id="workspace-name-count"
+                    value={workspaceNameValue}
+                    limit={200}
+                  />
+                </div>
+                <InputError id="workspace-name-error" message={workspaceNameError} />
               </div>
             </div>
             <div className="grid gap-3 border-t border-line pt-5 sm:grid-cols-[180px_minmax(0,1fr)]">

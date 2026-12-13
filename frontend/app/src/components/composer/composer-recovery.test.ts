@@ -31,7 +31,7 @@ afterEach(() => {
 });
 
 describe("composer recovery", () => {
-  it("round-trips an interrupted composition without unstarted uploads", () => {
+  it("round-trips an interrupted composition without idle unstarted uploads", () => {
     writeCookieConsent({ functional: true });
     writeRecovery("scope", recoveryRecord(composition, null));
     const record = readRecovery("scope");
@@ -41,6 +41,35 @@ describe("composer recovery", () => {
     expect(record && recoveredProfileCopies(record).get("profile-b")?.assets.get("a")).toBe("b");
     clearRecovery("scope");
     expect(readRecovery("scope")).toBeNull();
+  });
+
+  it("round-trips an interrupted upload row and copy revision", () => {
+    const interrupted = attachmentEntry(null, {
+      assetStatus: "pending_upload",
+      hasLocalFile: true,
+      key: "upload-local",
+      name: "clip.mp4",
+      percent: 42,
+      uploadStatus: "uploading",
+    });
+    const value = {
+      ...composition,
+      attachments: [interrupted],
+      profileCopies: new Map([["profile-b", { assets: new Map(), postId: "copy", revision: 2 }]]),
+    };
+    writeCookieConsent({ functional: true });
+    writeRecovery("scope", recoveryRecord(value, null));
+    const record = readRecovery("scope");
+
+    expect(record?.attachments).toEqual([
+      expect.objectContaining({
+        assetId: null,
+        assetStatus: "pending_upload",
+        name: "clip.mp4",
+        percent: 42,
+      }),
+    ]);
+    expect(record && recoveredProfileCopies(record).get("profile-b")?.revision).toBe(2);
   });
 
   it("keeps nothing for an empty new composition, but keeps a saved Post emptied by edits", () => {

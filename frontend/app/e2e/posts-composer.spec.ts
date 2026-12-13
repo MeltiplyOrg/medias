@@ -284,6 +284,13 @@ async function composerRecoveryKeys(page: Page): Promise<string[]> {
   );
 }
 
+async function makeFunctionalConsentUndecided(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+    window.dispatchEvent(new Event("meltiply:cookie-consent"));
+  });
+}
+
 test("keeps a saved text-only draft across reload and a separate session", async ({
   page,
   browser,
@@ -351,6 +358,51 @@ test("restores unsaved edits on a reopened saved draft after a reload", async ({
   await editPostFromRow(page, row);
   await expect(composerTextarea(page)).toHaveValue(unsavedCaption);
   await expect(page.getByText(/Unsaved changes are kept in this browser/i)).toBeVisible();
+});
+
+test("prompts from the sidebar, command palette, and browser Back without recovery consent", async ({
+  page,
+}) => {
+  await openIsolatedOwnerWorkspace(page);
+  const navigation = page.getByRole("complementary");
+  await navigation.getByRole("button", { name: "Channels", exact: true }).click();
+  await expect(page).toHaveURL(/\/channels(?:\?|$)/);
+  await navigation.getByRole("button", { name: "Posts", exact: true }).click();
+  await expect(page).toHaveURL(/\/posts(?:\?|$)/);
+  await makeFunctionalConsentUndecided(page);
+  await openComposer(page);
+
+  const caption = "Unsaved leave guard regression caption";
+  await composerTextarea(page).fill(caption);
+  await expect(
+    page.getByText(
+      /Unsaved changes are not kept in this browser; interrupted uploads must be restarted/i,
+    ),
+  ).toBeVisible();
+  const leaveDialog = page.getByRole("alertdialog", { name: "Save this Post before leaving?" });
+
+  await page.getByRole("button", { name: "Queues", exact: true }).first().click();
+  await expect(leaveDialog).toBeVisible();
+  await leaveDialog.getByRole("button", { name: "Keep editing", exact: true }).click();
+  await expect(composerTextarea(page)).toHaveValue(caption);
+  await expect(page).toHaveURL(/\/posts(?:\?|$)/);
+
+  await page.keyboard.press("Control+K");
+  await page.getByRole("textbox", { name: "Search pages and Brand Profiles" }).fill("Queues");
+  await page
+    .getByRole("dialog", { name: "Search and jump to" })
+    .getByRole("button", { name: "Queues", exact: true })
+    .click();
+  await expect(leaveDialog).toBeVisible();
+  await leaveDialog.getByRole("button", { name: "Keep editing", exact: true }).click();
+  await expect(composerTextarea(page)).toHaveValue(caption);
+  await expect(page).toHaveURL(/\/posts(?:\?|$)/);
+
+  await page.goBack();
+  await expect(leaveDialog).toBeVisible();
+  await leaveDialog.getByRole("button", { name: "Keep editing", exact: true }).click();
+  await expect(composerTextarea(page)).toHaveValue(caption);
+  await expect(page).toHaveURL(/\/posts(?:\?|$)/);
 });
 
 test("uploads media in the composer and saves the ordered attachments", async ({ page }) => {

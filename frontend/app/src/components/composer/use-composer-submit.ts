@@ -5,6 +5,7 @@ import { userFacingErrorMessage } from "@/lib/frontend-errors";
 import { useI18n } from "@/lib/i18n";
 import { wallClockToInstant } from "@/lib/publishing-preferences";
 import { useCreatePost, useSchedulePost, useUpdatePost } from "@/lib/queries";
+import type { Post } from "@/types";
 import type { PublishMode } from "./composer-content";
 import { clearRecovery } from "./composer-recovery";
 import {
@@ -13,7 +14,7 @@ import {
   type SubmitEffects,
   type SubmitRequest,
 } from "./composer-submit";
-import { validateSubmission } from "./composer-validation";
+import { queueValidationError, validateSubmission } from "./composer-validation";
 import type { ChannelDraftModel } from "./use-channel-drafts";
 import type { ComposerState } from "./use-composer-state";
 
@@ -25,6 +26,7 @@ function submissionErrors(
 ): string[] {
   const { identity, content, targets, outcome, schedule } = state;
   const { selectedProfileIds } = targets;
+  const scheduledInstant = wallClockToInstant(schedule.scheduleDate, schedule.timeZone);
   return validateSubmission({
     type,
     drafts: channels.drafts,
@@ -33,12 +35,16 @@ function submissionErrors(
     ownerProfileId: identity.ownerProfileId,
     profileNames: identity.profileNames,
     sharedContent: content.sharedContent,
-    scheduleIsValid: wallClockToInstant(schedule.scheduleDate, schedule.timeZone) !== null,
-    queueIsValid:
-      schedule.selectedQueue !== undefined &&
-      selectedProfileIds.length === 1 &&
-      selectedProfileIds[0] === identity.ownerProfileId &&
-      outcome.profileCopiesRef.current.size === 0,
+    scheduleIsValid: scheduledInstant !== null,
+    scheduleIsPast: scheduledInstant !== null && Date.parse(scheduledInstant) <= Date.now(),
+    queueError: queueValidationError({
+      copyCount: outcome.profileCopiesRef.current.size,
+      ownerProfileId: identity.ownerProfileId,
+      profileNames: identity.profileNames,
+      queueSelected: schedule.selectedQueueId.length > 0,
+      selectedProfileIds,
+      t,
+    }),
     capabilitiesPending: targets.capabilitiesPending,
     providerErrors: channels.providerErrors,
     t,
@@ -64,6 +70,7 @@ function submitRequest(
     files: attachments.filesRef.current,
     sharedContent: content.sharedContent,
     postId: identity.postId,
+    expectedRevision: identity.revision,
     workspaceId,
     queueId: schedule.selectedQueueId,
     scheduledAt: () => wallClockToInstant(schedule.scheduleDate, schedule.timeZone),
@@ -87,6 +94,11 @@ function useSubmitEffects(
   return () => {
     const namespace = identity.recoveryNamespaceRef.current;
     const composerIdentity = identity.composerIdentityRef.current;
+    const syncSavedPostRevision = (saved: Pick<Post, "id" | "revision" | "updated_at">) => {
+      identity.setCreatedPostId(saved.id);
+      identity.setRevision(saved.revision);
+      identity.setHydratedPostId(saved.id);
+    };
     return {
       t,
       copiesRef: outcome.profileCopiesRef,
@@ -100,11 +112,12 @@ function useSubmitEffects(
       markDirty: status.markDirty,
       clearRecovery: () => clearRecovery(namespace),
       markClean: status.markClean,
+      syncSavedPostRevision,
       adoptSavedPost: (saved) => {
-        identity.setCreatedPostId(saved.id);
+        syncSavedPostRevision(saved);
+        outcome.setRevisionConflict(false);
         attachments.removedAssetIdsRef.current = new Set();
         status.markClean(saved.updated_at);
-        identity.setHydratedPostId(saved.id);
       },
       releaseComposition: () => {
         identity.setCreatedPostId(null);
@@ -152,8 +165,18 @@ export function useComposerSubmit(
         error instanceof ApiError
           ? error.details.flatMap((detail) => (detail.message ? [detail.message] : []))
           : [];
-      if (details.length > 0) outcome.setValidationErrors(details);
-      else outcome.setErrorMessage(userFacingErrorMessage(error, language));
+      if (error instanceof ApiError && error.code === "post_revision_conflict") {
+        outcome.setValidationErrors([]);
+        outcome.setErrorMessage(null);
+        outcome.setRevisionConflict(true);
+      } else if (details.length > 0) outcome.setValidationErrors(details);
+      else if (
+        error instanceof ApiError &&
+        error.code === "validation_error" &&
+        (error.status === 400 || error.status === 422)
+      ) {
+        outcome.setValidationErrors([error.message]);
+      } else outcome.setErrorMessage(userFacingErrorMessage(error, language));
       return false;
     } finally {
       outcome.setIsSubmitting(false);

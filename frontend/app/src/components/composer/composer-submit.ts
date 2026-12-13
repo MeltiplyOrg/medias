@@ -1,7 +1,7 @@
 import type { RefObject } from "react";
 import { toast } from "@meltiply/ui/toast";
 import type { useCreatePost, useSchedulePost, useUpdatePost } from "@/lib/queries";
-import type { CreatePostInput, Post } from "@/types";
+import type { CreatePostInput, Post, UpdatePostInput } from "@/types";
 import { assetIdsOf, type AttachmentEntry } from "./attachment-state";
 import type { PublishMode } from "./composer-content";
 import type { PostTargetDraft } from "./platform-settings";
@@ -17,6 +17,7 @@ export interface SubmitRequest {
   files: ReadonlyMap<string, File>;
   sharedContent: string;
   postId: string | null;
+  expectedRevision: number | null;
   workspaceId: string | null;
   queueId: string;
   scheduledAt: () => string | null;
@@ -36,7 +37,8 @@ export interface SubmitEffects {
   markDirty: () => void;
   clearRecovery: () => void;
   markClean: (savedAt: string | null) => void;
-  adoptSavedPost: (post: Post) => void;
+  syncSavedPostRevision: (post: Pick<Post, "id" | "revision" | "updated_at">) => void;
+  adoptSavedPost: (post: Pick<Post, "id" | "revision" | "updated_at">) => void;
   releaseComposition: () => void;
   refreshWorkspace: () => Promise<void>;
   onPostSuccess: (() => void) | undefined;
@@ -67,6 +69,7 @@ function persistCopies(
     profileIds: request.selectedProfileIds,
     sourceProfileId: request.brandProfileId,
     sourcePostId: request.postId,
+    sourceRevision: request.expectedRevision,
     sharedContent: request.sharedContent,
     targetsByProfile: targetsByProfile(request, "draft"),
     publicationTargetsByProfile:
@@ -90,9 +93,7 @@ function persistCopies(
     signal,
     create: effects.create,
     update: effects.update,
-    schedule: async (variables) => {
-      await effects.schedule(variables);
-    },
+    schedule: effects.schedule,
     onProgress: (progress) => {
       if (signal.aborted) return;
       effects.setProgress((previous) => [
@@ -115,6 +116,19 @@ export async function submitProfileCopies(
   const succeeded = await persistCopies(request, effects, mode, controller.signal);
   if (controller.signal.aborted || effects.isStale()) return false;
   const anchor = effects.copiesRef.current.get(request.brandProfileId);
+  const sourceRevision =
+    mode === "draft" &&
+    request.selectedProfileIds.includes(request.brandProfileId) &&
+    anchor?.postId &&
+    anchor.revision !== undefined &&
+    anchor.updatedAt
+      ? {
+          id: anchor.postId,
+          revision: anchor.revision,
+          updated_at: anchor.updatedAt,
+        }
+      : null;
+  if (sourceRevision) effects.syncSavedPostRevision(sourceRevision);
   await effects.refreshWorkspace();
   if (!succeeded) {
     effects.markDirty();
@@ -126,6 +140,7 @@ export async function submitProfileCopies(
     return false;
   }
   effects.clearRecovery();
+  if (sourceRevision) effects.adoptSavedPost(sourceRevision);
   effects.markClean(
     anchor?.updatedAt ??
       effects.copiesRef.current.get(request.selectedProfileIds[0])?.updatedAt ??
@@ -172,7 +187,17 @@ export async function submitSinglePost(
     default_text: request.sharedContent,
     targets: request.buildTargets(),
   };
-  const saved = postId ? await effects.update({ id: postId, input }) : await effects.create(input);
+  const saved = postId
+    ? await effects.update({
+        id: postId,
+        input: {
+          ...input,
+          ...(request.expectedRevision === null
+            ? {}
+            : { expected_revision: request.expectedRevision }),
+        } satisfies UpdatePostInput,
+      })
+    : await effects.create(input);
   effects.adoptSavedPost(saved);
 
   if (type === "draft") {

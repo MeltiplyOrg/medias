@@ -1,4 +1,4 @@
-import { isUuid } from "@meltiply/domain";
+import { hasSingleLineControlCharacters, isUuid } from "@meltiply/domain";
 import { z } from "zod";
 
 import { limitQuery } from "./fields";
@@ -17,7 +17,15 @@ const QueueSlot = z
   })
   .meta({ id: "QueueSlot" });
 
-const queueName = z.string().trim().min(1).max(100);
+const queueName = z
+  .string()
+  .trim()
+  .min(1)
+  .max(100)
+  .refine(
+    (value) => !hasSingleLineControlCharacters(value),
+    "name must not contain control characters.",
+  );
 
 const queueTimezone = z
   .string()

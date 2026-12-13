@@ -7,7 +7,6 @@ import { useI18n } from "@/lib/i18n";
 import { captionWithSignature } from "@/lib/publishing-preferences";
 import { CaptionCount } from "./caption-count";
 import type { ChannelDraft } from "./channel-drafts";
-import { clampCaption } from "./composer-content";
 import type { ChannelOverride } from "./composer-recovery";
 
 export function ChannelCaption({
@@ -36,7 +35,7 @@ export function ChannelCaption({
           onChange={(event: React.ChangeEvent<HTMLTextAreaElement>) =>
             onChange({
               hasOverride: true,
-              content: clampCaption(event.target.value, captionLimit),
+              content: event.target.value,
             })
           }
           autoGrow

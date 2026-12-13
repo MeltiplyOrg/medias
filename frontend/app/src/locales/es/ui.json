@@ -1386,5 +1386,22 @@
   "Rejected": "Rechazadas",
   "Not chosen yet": "Aún sin elegir",
   "Withdrawing consent clears saved theme, language, and local work recovery on this device.": "Retirar el consentimiento borra el tema, el idioma y la recuperación del trabajo local guardados en este dispositivo.",
-  "Current choice": "Elección actual"
+  "Current choice": "Elección actual",
+  "Select the same local file again to resume this upload, or remove it.": "Vuelve a seleccionar el mismo archivo local para reanudar esta subida, o elimínalo.",
+  "Select the same file for attachment {index}": "Selecciona el mismo archivo para el adjunto {index}",
+  "This post changed since you opened it.": "Esta publicación cambió desde que la abriste.",
+  "Your current edits are still here. Keep editing to preserve them while you copy or reconcile changes, or reload the latest version and discard your unsaved edits.": "Tus ediciones actuales siguen aquí. Sigue editando para conservarlas mientras copias o concilias los cambios, o recarga la versión más reciente y descarta tus ediciones sin guardar.",
+  "Reloading…": "Recargando…",
+  "Reload latest and discard edits": "Recargar la versión más reciente y descartar las ediciones",
+  "Post text exceeds the 10000-character limit.": "El texto de la publicación supera el límite de 10000 caracteres.",
+  "Choose a future date and time to schedule this post.": "Elige una fecha y hora futuras para programar esta publicación.",
+  "Choose a Queue before submitting.": "Elige una cola antes de enviar.",
+  "Choose exactly one destination Brand Profile before adding this post to a Queue.": "Elige exactamente un perfil de marca de destino antes de añadir esta publicación a una cola.",
+  "Post owner {owner} does not match Queue/destination profile {destination}. Select {owner} as the only destination profile, or compose the post from {destination}.": "El perfil propietario de la publicación {owner} no coincide con el perfil de cola/destino {destination}. Selecciona {owner} como único perfil de destino o redacta la publicación desde {destination}.",
+  "This post has copies in other Brand Profiles. Add the owning profile's post to its Queue instead.": "Esta publicación tiene copias en otros perfiles de marca. Añade en su lugar la publicación del perfil propietario a su cola.",
+  "This composition has unsaved changes. Save it as a draft before leaving, discard it, or keep editing.": "Esta composición tiene cambios sin guardar. Guárdala como borrador antes de salir, descártala o sigue editando.",
+  "Remove line breaks, tabs, and direction control characters.": "Elimina los saltos de línea, las tabulaciones y los caracteres de control de dirección.",
+  "Remove control characters.": "Elimina los caracteres de control.",
+  "Use at most {limit} characters.": "Usa como máximo {limit} caracteres.",
+  "Unsaved changes are not kept in this browser; interrupted uploads must be restarted.": "Los cambios sin guardar no se conservan en este navegador; las subidas interrumpidas deben reiniciarse."
 }

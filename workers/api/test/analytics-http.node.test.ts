@@ -340,6 +340,16 @@ describe("Analytics HTTP contract", () => {
     it.each([
       ["a malformed id", "/api/v1/analytics/nope", "distribution_id must be a valid UUID."],
       ["a bad start", `${path}?start=nope`, "start must be an RFC3339 timestamp."],
+      [
+        "a nonexistent start date",
+        `${path}?start=2026-02-30T00:00:00Z`,
+        "start must be an RFC3339 timestamp.",
+      ],
+      [
+        "a start at hour twenty-four",
+        `${path}?start=2026-01-01T24:00:00Z`,
+        "start must be an RFC3339 timestamp.",
+      ],
       ["a bad end", `${path}?end=2026-01-01`, "end must be an RFC3339 timestamp."],
       ["a limit of zero", `${path}?limit=0`, "limit must be between 1 and 500."],
       ["a limit above 500", `${path}?limit=501`, "limit must be between 1 and 500."],

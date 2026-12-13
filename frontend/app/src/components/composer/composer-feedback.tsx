@@ -1,11 +1,14 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { AlertCircle, X } from "lucide-react";
 import { Alert } from "@meltiply/ui/alert";
 import { Button } from "@meltiply/ui/button";
 import { MorphingText } from "@meltiply/ui/morphing-text";
+import { useSessionScope } from "@/hooks/use-session-scope";
+import { getPost } from "@/lib/api";
+import { runQueryEffect } from "@/lib/effect";
 import { userFacingErrorMessage } from "@/lib/frontend-errors";
 import { useI18n } from "@/lib/i18n";
-import type { ProfileCopyProgress } from "./profile-copies";
+import { rebaseProfileCopyRevisions, type ProfileCopyProgress } from "./profile-copies";
 import type { PublishMode } from "./composer-content";
 import type { ComposerState } from "./use-composer-state";
 
@@ -97,12 +100,62 @@ function ProfileProgressList({
   );
 }
 
-export function ComposerFeedback({
-  identity,
-  outcome,
-  schedule,
-  profileMismatch,
-}: ComposerState & { profileMismatch: boolean }) {
+function RevisionConflictAlert({ state }: { state: ComposerState }) {
+  const { identity, outcome, forcePostHydrationRef } = state;
+  const { t } = useI18n();
+  const scope = useSessionScope();
+  const [isReloading, setIsReloading] = useState(false);
+
+  const reloadLatest = async () => {
+    setIsReloading(true);
+    try {
+      const result = await identity.postQuery.refetch();
+      const latest = result.data;
+      if (!latest) return;
+      await rebaseProfileCopyRevisions(outcome.profileCopiesRef.current, (copyPostId) =>
+        copyPostId === latest.id
+          ? Promise.resolve(latest)
+          : runQueryEffect(getPost(scope.workspaceId, copyPostId)),
+      );
+      identity.setRevision(latest.revision);
+      forcePostHydrationRef.current = true;
+      identity.setHydratedPostId(null);
+      outcome.setRevisionConflict(false);
+    } finally {
+      setIsReloading(false);
+    }
+  };
+
+  return (
+    <Alert variant="destructive" className="flex-col items-start">
+      <div className="flex items-center gap-2 font-semibold">
+        <AlertCircle className="size-4 shrink-0" />
+        {t("This post changed since you opened it.")}
+      </div>
+      <p>
+        {t(
+          "Your current edits are still here. Keep editing to preserve them while you copy or reconcile changes, or reload the latest version and discard your unsaved edits.",
+        )}
+      </p>
+      <div className="flex flex-wrap gap-2 self-end">
+        <Button
+          type="button"
+          variant="outline"
+          disabled={isReloading}
+          onClick={() => outcome.setRevisionConflict(false)}
+        >
+          {t("Keep editing")}
+        </Button>
+        <Button type="button" disabled={isReloading} onClick={() => void reloadLatest()}>
+          {isReloading ? t("Reloading…") : t("Reload latest and discard edits")}
+        </Button>
+      </div>
+    </Alert>
+  );
+}
+
+export function ComposerFeedback(state: ComposerState & { profileMismatch: boolean }) {
+  const { identity, outcome, schedule, profileMismatch } = state;
   const { t, language } = useI18n();
   const { ownerProfileId, profileNames, postQuery } = identity;
   const { errorMessage, validationErrors, profileProgress } = outcome;
@@ -136,6 +189,7 @@ export function ComposerFeedback({
         </ErrorAlert>
       )}
 
+      {outcome.revisionConflict && <RevisionConflictAlert state={state} />}
       {errorMessage && (
         <ErrorAlert>
           <div className="flex-1">

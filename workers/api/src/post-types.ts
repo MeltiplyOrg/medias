@@ -47,6 +47,7 @@ interface CreatePostInput {
 interface UpdatePostInput {
   attachmentIds?: string[];
   brandProfileId: string;
+  expectedRevision?: number;
   defaultText?: string;
   targets?: PostTargetInput[];
   title?: string;

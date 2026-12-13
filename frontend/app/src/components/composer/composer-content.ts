@@ -1,5 +1,3 @@
-import { codePointLength } from "@meltiply/domain";
-
 import type { Post } from "@/types";
 
 export const PUBLISH_MODES = ["draft", "queue", "schedule", "now"] as const;
@@ -14,11 +12,6 @@ export function publishModeAction(
   if (mode === "schedule") return t("Schedule Post");
   if (mode === "queue") return t("Add to Queue");
   return t("Publish Now");
-}
-
-export function clampCaption(text: string, limit: number | null): string {
-  if (limit === null || codePointLength(text) <= limit) return text;
-  return [...text].slice(0, limit).join("");
 }
 
 export function attachmentOverridesFromPost(post: Post) {

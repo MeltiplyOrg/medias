@@ -34,7 +34,8 @@ vi.mock("@/lib/i18n", async (importOriginal) => {
   return {
     ...actual,
     useI18n: () => ({
-      t: (value: string) => actual.translate("en", value),
+      t: (value: string, values?: Parameters<typeof actual.translate>[2]) =>
+        actual.translate("en", value, values),
     }),
   };
 });
@@ -185,6 +186,28 @@ describe("Brand Profile dialog failure surface", () => {
     expect(within(openDialog).getByLabelText("Profile name")).toHaveValue("Renamed brand");
     expect(within(actionRegion(openDialog)).getByRole("alert")).toHaveTextContent("Update failed");
     expect(onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe("Brand Profile unicode boundaries", () => {
+  it("counts the name in code points without truncating an over-limit paste", () => {
+    const { dialog } = renderEditor({ editing: false });
+    const input = within(dialog).getByLabelText("Profile name");
+
+    fireEvent.change(input, { target: { value: "🚀".repeat(99) } });
+    expect(within(dialog).getByText("99/100 characters")).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Create profile" })).toBeEnabled();
+
+    fireEvent.change(input, { target: { value: "🚀".repeat(101) } });
+    expect(input).toHaveValue("🚀".repeat(101));
+    expect(within(dialog).getByText("101/100 characters")).toBeVisible();
+    expect(within(dialog).getByText("Use at most 100 characters.")).toBeVisible();
+    expect(within(dialog).getByRole("button", { name: "Create profile" })).toBeDisabled();
+
+    fireEvent.change(input, { target: { value: "🚀".repeat(100) } });
+    expect(within(dialog).getByText("100/100 characters")).toBeVisible();
+    expect(within(dialog).queryByText("Use at most 100 characters.")).toBeNull();
+    expect(within(dialog).getByRole("button", { name: "Create profile" })).toBeEnabled();
   });
 });
 

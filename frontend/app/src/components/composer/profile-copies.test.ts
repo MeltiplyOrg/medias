@@ -1,9 +1,14 @@
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import type { ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api";
 import type { Asset, CreatePostInput, Post, SchedulePostInput, UpdatePostInput } from "@/types";
-import { persistProfileCopies, type ProfileCopy, type ProfileCopyProgress } from "./profile-copies";
+import {
+  persistProfileCopies,
+  rebaseProfileCopyRevisions,
+  type ProfileCopy,
+  type ProfileCopyProgress,
+} from "./profile-copies";
 
 const saved: Post = {
   analytics: null,
@@ -28,6 +33,7 @@ function setup(
     mode?: "draft" | "now" | "schedule";
     readAsset?: (workspaceId: string | null, assetId: string) => Effect.Effect<Asset, ApiError>;
     readinessTimeoutMs?: number;
+    updateError?: ApiError;
   } = {},
 ) {
   const created: CreatePostInput[] = [];
@@ -37,7 +43,7 @@ function setup(
   const copies = new Map<string, ProfileCopy>();
   const controller = new AbortController();
 
-  const run = () =>
+  const run = (sharedContent = "Caption") =>
     persistProfileCopies({
       attachments: [{ assetId: "asset-a", mimeType: "image/png", name: "image.png" }],
       copies,
@@ -56,17 +62,26 @@ function setup(
       readinessTimeoutMs: options.readinessTimeoutMs ?? 50,
       schedule: async (variables) => {
         scheduled.push(variables);
+        return {
+          ...saved,
+          id: variables.id,
+          revision: 3,
+          status: "active",
+          updated_at: "2026-10-01T10:05:00.000Z",
+        };
       },
       scheduledAt: null,
-      sharedContent: "Caption",
+      sharedContent,
       signal: controller.signal,
       sourcePostId: null,
+      sourceRevision: null,
       sourceProfileId: "profile-a",
       targetsByProfile: new Map([
         ["profile-a", [{ attachment_ids: null, overrides: {}, platform_account_id: "channel-a" }]],
       ]),
       update: async (variables) => {
         updated.push(variables);
+        if (options.updateError) throw options.updateError;
         return saved;
       },
       workspaceId: null,
@@ -142,6 +157,15 @@ describe("persistProfileCopies", () => {
     expect(scheduled).toHaveLength(1);
   });
 
+  it("uses the post revision returned by scheduling when retrying an edit", async () => {
+    const { copies, run, updated } = setup();
+
+    expect(await run()).toEqual(true);
+    expect(copies.get("profile-a")?.revision).toBe(3);
+    expect(await run("Edited caption")).toEqual(true);
+    expect(updated[0]?.input.expected_revision).toBe(3);
+  });
+
   it("fails without scheduling when an asset finishes in a failed state", async () => {
     const { progress, run, scheduled } = setup({
       readAsset: () =>
@@ -158,5 +182,41 @@ describe("persistProfileCopies", () => {
       phase: "failed",
       profileId: "profile-a",
     });
+  });
+
+  it("rebases retained copy revisions from their latest posts", async () => {
+    const copies = new Map<string, ProfileCopy>([
+      ["profile-a", { assets: new Map(), postId: "post-a", revision: 1 }],
+      ["profile-b", { assets: new Map(), postId: "post-b", revision: 4 }],
+      ["profile-c", { assets: new Map() }],
+    ]);
+
+    await rebaseProfileCopyRevisions(copies, async (postId) => ({
+      ...saved,
+      id: postId,
+      revision: postId === "post-a" ? 2 : 5,
+      updated_at: "2026-10-01T10:06:00.000Z",
+    }));
+
+    expect(copies.get("profile-a")).toMatchObject({ revision: 2 });
+    expect(copies.get("profile-b")).toMatchObject({ revision: 5 });
+    expect(copies.get("profile-c")?.revision).toBeUndefined();
+  });
+
+  it("propagates a post revision conflict for the composer conflict UI", async () => {
+    const conflict = new ApiError(new Response(null, { status: 409 }), {
+      error: {
+        code: "post_revision_conflict",
+        details: [],
+        message: "The post changed since you opened it.",
+        request_id: "request-1",
+        retryable: false,
+      },
+    });
+    const { copies, progress, run } = setup({ mode: "draft", updateError: conflict });
+    copies.set("profile-a", { assets: new Map(), postId: "post-a", revision: 1 });
+
+    await expect(run()).rejects.toBe(conflict);
+    expect(progress.at(-1)?.phase).not.toEqual("failed");
   });
 });

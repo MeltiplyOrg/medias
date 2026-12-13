@@ -20,6 +20,7 @@ import type { Asset } from "@/types";
 import {
   activeUploadStatuses,
   attachmentPhase,
+  needsFileReselection,
   terminalUploadStatuses,
   type AttachmentEntry,
 } from "./attachment-state";
@@ -97,6 +98,7 @@ function TileActions({ attachment, index, count, attachments, canReplace, onRepl
   const { key, name, uploadStatus, task } = attachment;
   const isActive = uploadStatus !== null && activeUploadStatuses.has(uploadStatus);
   const position = { index: index + 1 };
+  const reselect = needsFileReselection(attachment);
   const cancellable = uploadStatus !== null && !terminalUploadStatuses.has(uploadStatus);
   return (
     <div className="absolute top-1 right-1 flex max-w-full flex-wrap justify-end gap-0.5 opacity-100 transition-opacity [@media(hover:hover)_and_(pointer:fine)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100">
@@ -115,7 +117,11 @@ function TileActions({ attachment, index, count, attachments, canReplace, onRepl
         <ChevronDown className="size-3" />
       </TileAction>
       <TileAction
-        label={t("Replace attachment {index}", position)}
+        label={
+          reselect
+            ? t("Select the same file for attachment {index}", position)
+            : t("Replace attachment {index}", position)
+        }
         disabled={!canReplace}
         onClick={onReplace}
       >

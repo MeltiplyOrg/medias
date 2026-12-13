@@ -1,7 +1,12 @@
 import type { Dispatch, RefObject, SetStateAction } from "react";
 import { userFacingErrorMessage } from "@/lib/frontend-errors";
 import type { Language } from "@/lib/i18n";
-import { createAssetUpload, type AssetUploadStatus, type AssetUploadTask } from "@/lib/upload";
+import {
+  createAssetUpload,
+  resumableUploadForFile,
+  type AssetUploadStatus,
+  type AssetUploadTask,
+} from "@/lib/upload";
 import type { Asset } from "@/types";
 import {
   terminalUploadStatuses,
@@ -98,6 +103,8 @@ export function beginUpload(
   const task = createAssetUpload({
     brandProfileId: context.brandProfileId,
     file,
+    resumeSessionId: resumableUploadForFile(file, context.brandProfileId, context.workspaceId)
+      ?.sessionId,
     onProgress: (percent) => patch({ percent }),
     onSessionStart: (assetId) => {
       patch({ assetId });

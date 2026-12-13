@@ -52,8 +52,26 @@ describe("contract field primitives", () => {
 
   it("rfc3339 accepts valid timestamps and rejects invalid ones", () => {
     const schema = rfc3339("scheduled_at");
-    expect(schema.parse("2026-01-15T10:30:00Z")).toBe("2026-01-15T10:30:00Z");
-    for (const bad of ["2026-01-15", "2026-99-01T00:00:00Z", "2026-01-15T10:30:00"]) {
+    for (const valid of [
+      "2026-01-15T10:30:00Z",
+      "2028-02-29T23:59:59.999Z",
+      "2026-01-15T10:30:00+05:45",
+    ]) {
+      expect(schema.parse(valid)).toBe(valid);
+    }
+    for (const bad of [
+      "2026-01-15",
+      "2026-99-01T00:00:00Z",
+      "2026-01-15T10:30:00",
+      "2026-02-30T00:00:00Z",
+      "2026-04-31T00:00:00Z",
+      "2027-02-29T00:00:00Z",
+      "2026-01-15T24:00:00Z",
+      "2026-01-15T10:60:00Z",
+      "2026-01-15T10:30:60Z",
+      "2026-01-15T10:30:00+24:00",
+      "2026-01-15T10:30:00+05:60",
+    ]) {
       expect(schema.safeParse(bad).success).toBe(false);
     }
   });
@@ -72,6 +90,9 @@ describe("contract field primitives", () => {
     expect(blank.error?.issues[0]?.message).toBe(
       "name must contain 1 to 200 characters without control characters.",
     );
+    expect(schema.parse("🚀".repeat(199))).toBe("🚀".repeat(199));
+    expect(schema.parse("🚀".repeat(200))).toBe("🚀".repeat(200));
+    expect(schema.safeParse("🚀".repeat(201)).success).toBe(false);
   });
 
   it("rejectUnknownKeys rejects extra keys and sharedIdempotencyKey trims 1-200 chars", () => {

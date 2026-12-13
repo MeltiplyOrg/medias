@@ -54,7 +54,11 @@ import type {
   SchedulePostInput,
   UpdatePostInput,
 } from "./post-types";
-import { releaseQueueMembershipEffect, reserveQueueSlotEffect } from "./publishing-queue-store";
+import {
+  releaseQueueMembershipEffect,
+  requireQueueEffect,
+  reserveQueueSlotEffect,
+} from "./publishing-queue-store";
 
 type Schemas = components["schemas"];
 type Platform = Schemas["Platform"];
@@ -89,7 +93,7 @@ interface PostRow extends Record<string, unknown> {
 
 type PostMutationRow = Pick<
   PostRow,
-  "id" | "org_id" | "brand_profile_id" | "title" | "default_text" | "queue_membership"
+  "id" | "org_id" | "brand_profile_id" | "title" | "default_text" | "revision" | "queue_membership"
 >;
 
 interface TargetRow extends Record<string, unknown> {
@@ -460,7 +464,7 @@ export function lockPostEffect(
          FROM posts
         WHERE id = $1 AND org_id = public.auth_active_org_id() AND deleted_at IS NULL
         FOR UPDATE`
-    : `SELECT id, org_id, brand_profile_id, title, default_text, ${postQueueMembershipColumn}
+    : `SELECT id, org_id, brand_profile_id, title, default_text, revision, ${postQueueMembershipColumn}
          FROM posts
         WHERE id = $1 AND org_id = public.auth_active_org_id() AND deleted_at IS NULL
         FOR UPDATE`;
@@ -1348,6 +1352,18 @@ export function createPostApiService(
               catch: toCoreApiErrorOrRethrow,
             });
             yield* requireActiveBrandProfileEffect(client, organizationId, post.brand_profile_id);
+            if (
+              input.expectedRevision !== undefined &&
+              input.expectedRevision !== Number(post.revision)
+            ) {
+              return yield* Effect.fail(
+                new CoreApiError(
+                  409,
+                  "post_revision_conflict",
+                  "The post changed since you opened it.",
+                ),
+              );
+            }
             const currentAttachmentIds = yield* loadPostAttachmentIdsEffect(client, postId);
             const attachmentIds = input.attachmentIds ?? currentAttachmentIds;
             const attachmentChange = input.attachmentIds !== undefined;
@@ -1421,6 +1437,15 @@ export function createPostApiService(
               catch: toCoreApiErrorOrRethrow,
             });
             yield* requireActiveBrandProfileEffect(client, organizationId, post.brand_profile_id);
+            const now = new Date();
+            if (input.scheduledAt != null && input.scheduledAt.getTime() <= now.getTime()) {
+              return yield* Effect.fail(
+                new CoreApiError(422, "validation_error", "scheduled_at must be in the future."),
+              );
+            }
+            if (input.queueId) {
+              yield* requireQueueEffect(client, input.queueId, post.brand_profile_id);
+            }
             if (!input.queueId && post.queue_membership !== null) {
               return yield* Effect.fail(
                 new CoreApiError(
@@ -1464,7 +1489,6 @@ export function createPostApiService(
                 ? new Map<string, Schemas["PostAttachment"][]>([[postId, []]])
                 : undefined;
             yield* validateCompositionEffect(post.title, post.default_text, attachmentIds, targets);
-            const now = new Date();
             const existing = yield* client.query<DistributionSummaryRow>(
               `SELECT distribution.id, distribution.platform_account_id,
                       distribution.status,

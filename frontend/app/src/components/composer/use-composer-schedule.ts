@@ -50,7 +50,18 @@ function useScheduleDate(
     },
     [timeZone],
   );
-  return { scheduleDate, setScheduleDate, editScheduleDate, loadScheduledInstant };
+  const resetScheduleDate = useCallback(() => {
+    touchedRef.current = false;
+    timeZoneRef.current = timeZone;
+    setScheduleDate(initialScheduleDate(undefined));
+  }, [timeZone]);
+  return {
+    scheduleDate,
+    setScheduleDate,
+    editScheduleDate,
+    loadScheduledInstant,
+    resetScheduleDate,
+  };
 }
 
 export function useComposerSchedule({
@@ -83,6 +94,12 @@ export function useComposerSchedule({
     [queues, selectedQueueId],
   );
   const reset = useCallback(() => setSelectedQueueId(""), []);
+  const { resetScheduleDate } = date;
+  const loadDraftSchedule = useCallback(() => {
+    setPublishMode("draft");
+    setSelectedQueueId("");
+    resetScheduleDate();
+  }, [resetScheduleDate]);
   return {
     ...date,
     timeZone,
@@ -93,6 +110,7 @@ export function useComposerSchedule({
     queueQuery,
     queues,
     selectedQueue,
+    loadDraftSchedule,
     reset,
   };
 }

@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 import { mediaUploadExtension } from "@meltiply/domain";
-import { getAsset, getAssetBlob, type ApiError } from "@/lib/api";
+import { ApiError, getAsset, getAssetBlob } from "@/lib/api";
 import { runQueryEffect } from "@/lib/effect";
 import { createAssetUpload } from "@/lib/upload";
 import type { Asset, CreatePostInput, Post, SchedulePostInput, UpdatePostInput } from "@/types";
@@ -8,6 +8,7 @@ import type { PostTargetDraft } from "./platform-settings";
 
 export interface ProfileCopy {
   postId?: string;
+  revision?: number;
   updatedAt?: string;
   assets: Map<string, string>;
   scheduledIntent?: string;
@@ -26,10 +27,23 @@ export interface ProfileCopyProgress {
   error?: unknown;
 }
 
+export async function rebaseProfileCopyRevisions(
+  copies: Map<string, ProfileCopy>,
+  readPost: (postId: string) => Promise<Post>,
+): Promise<void> {
+  for (const copy of copies.values()) {
+    if (!copy.postId) continue;
+    const post = await readPost(copy.postId);
+    copy.revision = post.revision;
+    copy.updatedAt = post.updated_at;
+  }
+}
+
 export async function persistProfileCopies({
   profileIds,
   sourceProfileId,
   sourcePostId,
+  sourceRevision,
   attachments,
   sharedContent,
   targetsByProfile,
@@ -50,6 +64,7 @@ export async function persistProfileCopies({
   profileIds: readonly string[];
   sourceProfileId: string;
   sourcePostId: string | null;
+  sourceRevision: number | null;
   attachments: readonly CopyAttachment[];
   sharedContent: string;
   targetsByProfile: ReadonlyMap<string, readonly PostTargetDraft[]>;
@@ -61,7 +76,7 @@ export async function persistProfileCopies({
   signal: AbortSignal;
   create: (input: CreatePostInput) => Promise<Post>;
   update: (variables: { id: string; input: UpdatePostInput }) => Promise<Post>;
-  schedule: (variables: { id: string; input: SchedulePostInput }) => Promise<void>;
+  schedule: (variables: { id: string; input: SchedulePostInput }) => Promise<Post>;
   onProgress: (progress: ProfileCopyProgress) => void;
   readAsset?: (workspaceId: string | null, assetId: string) => Effect.Effect<Asset, ApiError>;
   readinessTimeoutMs?: number;
@@ -166,13 +181,25 @@ export async function persistProfileCopies({
       }
       onProgress({ profileId, phase: "saving" });
       const id = copy.postId ?? (profileId === sourceProfileId ? sourcePostId : null);
-      const saved = id ? await update({ id, input: profileInput }) : await create(profileInput);
+      const expectedRevision =
+        copy.revision ?? (profileId === sourceProfileId ? sourceRevision : null);
+      const saved = id
+        ? await update({
+            id,
+            input: {
+              ...profileInput,
+              ...(expectedRevision === null ? {} : { expected_revision: expectedRevision }),
+            },
+          })
+        : await create(profileInput);
       copy.postId = saved.id;
+      copy.revision = saved.revision;
       copy.updatedAt = saved.updated_at;
       delete copy.scheduledIntent;
       onProgress({ profileId, phase: "saved" });
     } catch (error) {
       signal.throwIfAborted();
+      if (error instanceof ApiError && error.code === "post_revision_conflict") throw error;
       saveFailed = true;
       onProgress({ profileId, phase: "failed", error });
     }
@@ -204,7 +231,9 @@ export async function persistProfileCopies({
           throw new Error(asset.failure?.message ?? "An attachment could not finish processing.");
       }
       onProgress({ profileId, phase: "scheduling" });
-      await schedule({ id: copy.postId, input: intent.input });
+      const scheduled = await schedule({ id: copy.postId, input: intent.input });
+      copy.revision = scheduled.revision;
+      copy.updatedAt = scheduled.updated_at;
       copy.scheduledIntent = intent.fingerprint;
       onProgress({ profileId, phase: "scheduled" });
     } catch (error) {

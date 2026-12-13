@@ -15,7 +15,7 @@ export function CaptionCount({
   const count = codePointLength(caption);
   return (
     <span
-      className={cn(className, limit !== null && count >= limit && "text-red")}
+      className={cn(className, limit !== null && count > limit && "text-red")}
       title={limit === null ? t("Character limit unavailable") : undefined}
     >
       {t("{count}/{limit} characters", { count, limit: limit ?? "—" })}

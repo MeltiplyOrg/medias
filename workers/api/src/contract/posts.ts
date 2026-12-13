@@ -124,11 +124,19 @@ const UpdatePostRequest = withoutNullAttachments(
   z.strictObject({
     ...composition,
     brand_profile_id: composition.brand_profile_id.meta({ description: ownerRule }),
+    expected_revision: z
+      .int({ error: "expected_revision must be a non-negative integer." })
+      .min(0, "expected_revision must be a non-negative integer.")
+      .optional()
+      .meta({
+        description:
+          "Optional optimistic-concurrency precondition. When supplied, the save succeeds only while the Post still has this revision; a stale value is a 409 post_revision_conflict. Omitted values preserve the previous unconditional patch behavior.",
+      }),
   }),
 ).meta({
   id: "UpdatePostRequest",
   description:
-    "Patch-style save of the same Post. Omitted fields stay unchanged;\nattachment_ids replaces the whole ordered set and targets replaces\nthe saved target set. The request must name the Post's owning Brand\nProfile (mismatch is a 422 validation error) and cannot leave the\nPost without text, attachments, or provider-hosted content; claims to\nAssets already claimed for deletion are rejected.\n",
+    "Patch-style save of the same Post. Omitted fields stay unchanged;\nattachment_ids replaces the whole ordered set and targets replaces\nthe saved target set. The request must name the Post's owning Brand\nProfile (mismatch is a 422 validation error) and cannot leave the\nPost without text, attachments, or provider-hosted content; claims to\nAssets already claimed for deletion are rejected. expected_revision\nis an optional optimistic-concurrency precondition: when supplied, a\nstale value is a 409 post_revision_conflict, while callers that omit\nit keep the previous unconditional patch behavior.\n",
 });
 
 const DeletePostRequest = z
@@ -160,6 +168,7 @@ const SchedulePostRequest = preflight(
 });
 
 export type CreatePostBody = z.output<typeof CreatePostRequest>;
+export type UpdatePostBody = z.output<typeof UpdatePostRequest>;
 export type SchedulePostBody = z.output<typeof SchedulePostRequest>;
 
 export const postParams = z.object({

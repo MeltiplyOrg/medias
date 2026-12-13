@@ -6,6 +6,7 @@ export function useComposerOutcome(composerIdentity: string) {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [validationErrors, setValidationErrors] = useState<string[]>([]);
   const [profileProgress, setProfileProgress] = useState<ProfileCopyProgress[]>([]);
+  const [revisionConflict, setRevisionConflict] = useState(false);
   const profileCopiesRef = useRef(new Map<string, ProfileCopy>());
   const batchAbortRef = useRef<AbortController | null>(null);
   const [previousIdentity, setPreviousIdentity] = useState(composerIdentity);
@@ -19,6 +20,7 @@ export function useComposerOutcome(composerIdentity: string) {
     profileCopiesRef.current.clear();
     setErrorMessage(null);
     setValidationErrors([]);
+    setRevisionConflict(false);
   }, []);
   return {
     isSubmitting,
@@ -29,6 +31,8 @@ export function useComposerOutcome(composerIdentity: string) {
     setValidationErrors,
     profileProgress,
     setProfileProgress,
+    revisionConflict,
+    setRevisionConflict,
     profileCopiesRef,
     batchAbortRef,
     reset,

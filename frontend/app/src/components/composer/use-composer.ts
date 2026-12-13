@@ -24,6 +24,7 @@ export function useComposer({
     postId: state.identity.postId,
     selectedProfileIds: state.targets.selectedProfileIds,
     setErrorMessage: state.outcome.setErrorMessage,
+    setRevisionConflict: state.outcome.setRevisionConflict,
   });
   const channels = useChannelDrafts(state);
   const submit = useComposerSubmit(state, channels, resetComposer, onPostSuccess);

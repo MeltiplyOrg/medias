@@ -8,6 +8,8 @@ import {
   defaultWorkspaceEntitlementRecord,
   entitlementLimitsForPlanTier,
   errorMessage,
+  hasControlCharacters,
+  hasSingleLineControlCharacters,
   isAcceptedMediaType,
   isAccountUsable,
   isDevelopmentEnvironment,
@@ -57,6 +59,29 @@ describe("codePointLength", () => {
     ["a unit just above the low surrogates", "\uD800\uE000", 2],
   ])("%s", (_example, text, length) => {
     expect(codePointLength(text)).toEqual(length);
+  });
+});
+
+describe("hasControlCharacters", () => {
+  it.each([
+    ["plain unicode text", "Queue 🚀", false],
+    ["a newline", "first\nsecond", true],
+    ["a tab", "first\tsecond", true],
+    ["a bidirectional control", "first\u202Esecond", false],
+  ])("%s", (_example, text, expected) => {
+    expect(hasControlCharacters(text)).toEqual(expected);
+  });
+});
+
+describe("hasSingleLineControlCharacters", () => {
+  it.each([
+    ["plain unicode text", "Queue 🚀", false],
+    ["a newline", "first\nsecond", true],
+    ["a tab", "first\tsecond", true],
+    ["a left-to-right mark", "first\u200Esecond", true],
+    ["a right-to-left isolate", "first\u2067second", true],
+  ])("%s", (_example, text, expected) => {
+    expect(hasSingleLineControlCharacters(text)).toEqual(expected);
   });
 });
 
