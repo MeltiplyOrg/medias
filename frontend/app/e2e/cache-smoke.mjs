@@ -92,14 +92,14 @@ export async function capabilityNavigation({ origin, cookie, label, progressFixt
         (response) =>
           new URL(response.url()).pathname === "/api/v1/platforms/capabilities" && response.ok(),
       ),
-      page.getByRole("button", { name: "Channels", exact: true }).click(),
+      page.getByRole("link", { name: "Channels", exact: true }).click(),
     ]);
     assert.equal(await capabilities.finished(), null);
     await expect(page.getByRole("heading", { name: "Channels", exact: true })).toBeVisible();
     assert.equal(reads, 1);
     await Promise.all([
       waitForAnalytics(page),
-      page.getByRole("button", { name: "Analytics", exact: true }).click(),
+      page.getByRole("link", { name: "Analytics", exact: true }).click(),
     ]);
     await expect(page.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();
     assert.equal(analyticsReads.length, 2);
@@ -113,7 +113,7 @@ export async function capabilityNavigation({ origin, cookie, label, progressFixt
     );
     const warmChannels = channelReads;
     const warmProfiles = profileReads;
-    await page.getByRole("button", { name: "Channels", exact: true }).click();
+    await page.getByRole("link", { name: "Channels", exact: true }).click();
     await page.evaluate(() => {
       globalThis.dispatchEvent(new Event("focus"));
       globalThis.dispatchEvent(new Event("online"));
@@ -139,7 +139,7 @@ export async function capabilityNavigation({ origin, cookie, label, progressFixt
       "Warm navigation/focus must not reload Brand Profiles",
     );
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.getByRole("button", { name: "Analytics", exact: true }).click();
+    await page.getByRole("link", { name: "Analytics", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();
     const refresh = page.getByRole("button", { name: "Refresh analytics", exact: true });
     await expect(refresh).toBeEnabled();
@@ -173,7 +173,7 @@ export async function capabilityNavigation({ origin, cookie, label, progressFixt
       }
     }
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.getByRole("button", { name: "Channels", exact: true }).click();
+    await page.getByRole("link", { name: "Channels", exact: true }).click();
     const [reloadedCapabilities] = await Promise.all([
       page.waitForResponse(
         (response) =>

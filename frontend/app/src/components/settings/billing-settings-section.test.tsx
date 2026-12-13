@@ -21,6 +21,7 @@ import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
 import { AppAuthProvider } from "@/components/auth/auth-provider";
 import { WorkspaceProvider } from "@/context/workspace.context";
 import { I18nProvider } from "@/lib/i18n";
+import { TestMemoryRouter } from "@/test/router";
 import type { WorkspaceEntitlements } from "@/types";
 
 import { BillingSettingsSection } from "./billing-settings-section";
@@ -169,7 +170,9 @@ function renderBilling() {
       <AppAuthProvider>
         <WorkspaceProvider>
           <I18nProvider>
-            <BillingSettingsSection />
+            <TestMemoryRouter initialEntries={["/settings/billing"]}>
+              <BillingSettingsSection />
+            </TestMemoryRouter>
           </I18nProvider>
         </WorkspaceProvider>
       </AppAuthProvider>
@@ -178,7 +181,7 @@ function renderBilling() {
 }
 
 describe("BillingSettingsSection", () => {
-  it("renders nothing when billing is not configured (selfhost)", async () => {
+  it("explains when billing is not configured (selfhost)", async () => {
     state.entitlements = entitlements({
       billing: {
         cancel_at_period_end: false,
@@ -194,7 +197,14 @@ describe("BillingSettingsSection", () => {
 
     await waitFor(() => expect(state.entitlementsRequests).toBeGreaterThan(0));
     await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull());
-    expect(screen.queryByRole("heading", { name: "Billing" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Billing" })).toBeInTheDocument();
+    expect(
+      screen.getByText("Billing is not configured for this installation."),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Back to Settings" })).toHaveAttribute(
+      "href",
+      "/settings",
+    );
     expect(screen.queryByRole("button", { name: "Upgrade to Pro" })).toBeNull();
   });
 
