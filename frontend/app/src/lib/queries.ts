@@ -44,6 +44,7 @@ import type {
   PostQueryParams,
   Post,
   PostListResponse,
+  MyWorkspace,
   PublishingPreferencesUpdate,
   SchedulePostInput,
   CreateQueueInput,
@@ -51,6 +52,7 @@ import type {
   UpdateBrandProfileInput,
   UpdateDistributionInput,
   UpdatePostInput,
+  UserProfile,
   WorkspaceRole,
 } from "@/types";
 
@@ -199,6 +201,7 @@ export const mutationInvalidations = {
     queryKeys.workspaceMembers(),
     queryKeys.workspaceInvitations(),
     queryKeys.currentUser(),
+    queryKeys.myWorkspaces(),
     queryKeys.workspaceAudit(),
   ],
   billing: () => [queryKeys.workspaceEntitlements(), queryKeys.workspaceAudit()],
@@ -836,8 +839,15 @@ export function usePublishingPreferences(scope: SessionScope, enabled = true) {
 export function useUpdatePublishingPreferences(scope: SessionScope) {
   return useIdempotentMutation(
     scope,
-    (api, input: PublishingPreferencesUpdate, idempotencyKey) =>
-      api.updatePublishingPreferences(input, { idempotencyKey }),
+    (
+      api,
+      variables: { expectedUpdatedAt: string; input: PublishingPreferencesUpdate },
+      idempotencyKey,
+    ) =>
+      api.updatePublishingPreferences(variables.input, {
+        expectedUpdatedAt: variables.expectedUpdatedAt,
+        idempotencyKey,
+      }),
     mutationInvalidations.publishingPreferences,
   );
 }
@@ -1233,11 +1243,45 @@ export function useCalendar(scope: SessionScope, params?: CalendarQueryParams) {
 }
 
 export function useInstallation(scope: SessionScope, workspaceId: string, enabled = true) {
-  return useQuery({
+  const queryClient = useQueryClient();
+  const query = useQuery({
     queryKey: queryKeys.installation(),
     queryFn: ({ signal }) => runApiQuery(scope, (api) => api.getInstallation(workspaceId), signal),
     enabled: scope.isSignedIn && enabled,
+    refetchOnMount: "always",
+    staleTime: 0,
   });
+  const workspace = query.data?.workspace;
+  useEffect(() => {
+    if (!workspace) return;
+    queryClient.setQueryData<MyWorkspace[]>(queryKeys.myWorkspaces(), (current) =>
+      current?.map((candidate) =>
+        candidate.id === workspace.id
+          ? {
+              ...candidate,
+              name: workspace.name,
+              role: workspace.role,
+              slug: workspace.slug,
+              updated_at: workspace.updated_at,
+            }
+          : candidate,
+      ),
+    );
+    queryClient.setQueryData<UserProfile>(queryKeys.currentUser(), (current) =>
+      current?.active_organization.id === workspace.id
+        ? {
+            ...current,
+            active_organization: {
+              ...current.active_organization,
+              name: workspace.name,
+              role: workspace.role,
+              slug: workspace.slug,
+            },
+          }
+        : current,
+    );
+  }, [queryClient, workspace]);
+  return query;
 }
 
 function useAnalyticsWindow(scope: SessionScope, range: AnalyticsRangePreset) {

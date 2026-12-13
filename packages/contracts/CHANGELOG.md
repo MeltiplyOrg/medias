@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- **Breaking:** [contract-change:9795f2ba8f18ef89c104d3c80a166177d6be4f8c9a036b418090bbdfe43634c7]
+  `PUT /publishing-preferences` now requires the `X-Expected-Updated-At`
+  optimistic-concurrency header and may return 409 `version_conflict`. Clients
+  must read the current document and send its `updated_at` when replacing it;
+  requests omitting the precondition now fail with 400 instead of writing. No
+  deprecation window applies.
 - **Breaking:** [contract-change:8507c6b7d5ba26a37e14748cfde9889c0da6d972b59cd9cd006ee51e2e654a14]
   `GET /health` and `GET /ready` responses now permit the minimal public
   self-host bodies the server already emits: `Health.version`,

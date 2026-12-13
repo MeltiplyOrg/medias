@@ -702,7 +702,7 @@ describe("API Worker foundation", () => {
     const response = await app.fetch(
       new Request("http://example.test/api/v1/publishing-preferences", {
         headers: {
-          "Access-Control-Request-Headers": "Content-Type, Idempotency-Key",
+          "Access-Control-Request-Headers": "Content-Type, Idempotency-Key, X-Expected-Updated-At",
           "Access-Control-Request-Method": "PUT",
           Origin: origin,
         },
@@ -714,6 +714,9 @@ describe("API Worker foundation", () => {
     expect(response.status).toBe(204);
     expect(response.headers.get("Access-Control-Allow-Origin")).toBe(origin);
     expect(response.headers.get("Access-Control-Allow-Methods")?.split(/,\s*/)).toContain("PUT");
+    expect(response.headers.get("Access-Control-Allow-Headers")?.split(/,\s*/)).toContain(
+      "X-Expected-Updated-At",
+    );
   });
 
   it("serves credentials-aware CORS preflights for the Better Auth surface", async () => {

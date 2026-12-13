@@ -13,6 +13,12 @@ import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
 import { authSessionRefreshedEvent } from "@/lib/runtime-events";
 import { authSessionQueryKey } from "@/lib/auth-session";
 import { authClient } from "@/lib/auth-client";
+import {
+  clearSettingsDrafts,
+  readWorkspaceNameDraft,
+  saveWorkspaceNameDraft,
+  settingsDraftKey,
+} from "@/lib/settings-drafts";
 
 import { AppAuthProvider, RequireAuth, useMeltiplyAuth } from "./auth-provider";
 
@@ -114,6 +120,7 @@ afterEach(() => {
   sessionUserState.id = "user-1";
   vi.restoreAllMocks();
   vi.useRealTimers();
+  clearSettingsDrafts();
 });
 
 describe("Better Auth JWT session lifecycle", () => {
@@ -197,6 +204,8 @@ describe("Better Auth JWT session lifecycle", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("primary")).toHaveTextContent("first@example.com:ws-1"),
     );
+    const firstUserDraftKey = settingsDraftKey({ principalId: "user-1", workspaceId: "ws-1" });
+    saveWorkspaceNameDraft(firstUserDraftKey, "Private draft");
 
     await act(async () => {
       window.dispatchEvent(new CustomEvent(authSessionRefreshedEvent));
@@ -205,6 +214,7 @@ describe("Better Auth JWT session lifecycle", () => {
       expect(screen.getByLabelText("primary")).toHaveTextContent("other@example.com:personal"),
     );
     expect(getSessionMock).toHaveBeenCalledTimes(2);
+    expect(readWorkspaceNameDraft(firstUserDraftKey)).toBeNull();
   });
 
   it("restores the selected workspace for the same user after a reload", async () => {
@@ -459,11 +469,14 @@ describe("Better Auth JWT session lifecycle", () => {
       expect(screen.getByLabelText("primary")).toHaveTextContent("user@example.com:personal"),
     );
     queryClient.setQueryData(["posts"], { cached: true });
+    const draftKey = settingsDraftKey({ principalId: "user-1", workspaceId: "ws-1" });
+    saveWorkspaceNameDraft(draftKey, "Private draft");
 
     await act(async () => {
       screen.getByText("sign-out").click();
     });
     await waitFor(() => expect(queryClient.getQueryData(["posts"])).toBeUndefined());
+    expect(readWorkspaceNameDraft(draftKey)).toBeNull();
   });
 
   it("ignores a session read that resolves after sign-out", async () => {

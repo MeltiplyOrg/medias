@@ -24,6 +24,7 @@ import { authSessionRefreshedEvent } from "@/lib/runtime-events";
 import { exitImpersonation } from "@/lib/impersonation";
 import { readFunctionalStorage, writeFunctionalStorage } from "@meltiply/ui/cookie-consent";
 import { WorkspaceLoadingSkeleton } from "@/components/layout/workspace-loading-skeleton";
+import { clearSettingsDrafts } from "@/lib/settings-drafts";
 
 export interface MeltiplyAuthContextValue {
   brandProfileId: string | null;
@@ -72,6 +73,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
   );
 
   const clearSession = useCallback(() => {
+    clearSettingsDrafts();
     const trackedPrincipalCleared = queryClient ? clearAuthSessionPrincipal(queryClient) : false;
     if (!trackedPrincipalCleared && userIdRef.current !== null) resetPrivateCache(null);
     userIdRef.current = null;
@@ -98,6 +100,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
         const nextUser = result?.user ?? null;
         const nextUserId = nextUser?.id ?? null;
         if (nextUserId !== userIdRef.current) {
+          clearSettingsDrafts();
           if (!principalChanged && userIdRef.current !== null) resetPrivateCache(result);
           userIdRef.current = nextUserId;
           const restoredWorkspaceId =

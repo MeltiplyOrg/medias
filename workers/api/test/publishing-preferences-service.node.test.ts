@@ -70,6 +70,7 @@ const untouched = {
   timezone: null,
   updated_at: "1970-01-01T00:00:00.000Z",
 };
+const INITIAL_VERSION = untouched.updated_at;
 const down = new DatabaseError({ message: "database down" });
 
 function setup() {
@@ -112,7 +113,7 @@ describe("PublishingPreferencesService", () => {
     it("a document to normalize", async () => {
       const { service, store } = setup();
 
-      const result = await run(service.replace(env, admin, update, "key-1"));
+      const result = await run(service.replace(env, admin, update, "key-1", INITIAL_VERSION));
 
       expect(result).toEqual({ replayed: false, value: saved });
       expect([...store.preferences]).toEqual([[ORG, stored]]);
@@ -128,7 +129,9 @@ describe("PublishingPreferencesService", () => {
     it("no timezone", async () => {
       const { service, store } = setup();
 
-      await run(service.replace(env, admin, { ...update, timezone: null }, "key-1"));
+      await run(
+        service.replace(env, admin, { ...update, timezone: null }, "key-1", INITIAL_VERSION),
+      );
 
       expect(store.preferences.get(ORG)).toEqual({ ...stored, timezone: null });
     });
@@ -141,7 +144,7 @@ describe("PublishingPreferencesService", () => {
       };
 
       const result = await runWithMail(
-        service.replace(mailEnv, admin, { ...update, notifications }, "key-1"),
+        service.replace(mailEnv, admin, { ...update, notifications }, "key-1", INITIAL_VERSION),
       );
 
       expect(result.value).toEqual({ ...saved, email_available: true, notifications });
@@ -155,7 +158,7 @@ describe("PublishingPreferencesService", () => {
       };
 
       const error = await failure(
-        service.replace(env, admin, { ...update, notifications }, "key-1"),
+        service.replace(env, admin, { ...update, notifications }, "key-1", INITIAL_VERSION),
       );
 
       expect(error).toEqual(
@@ -172,7 +175,7 @@ describe("PublishingPreferencesService", () => {
       const { service, store } = setup();
 
       const error = await failure(
-        service.replace(env, admin, { ...update, timezone: "Not/AZone" }, "key-1"),
+        service.replace(env, admin, { ...update, timezone: "Not/AZone" }, "key-1", INITIAL_VERSION),
       );
 
       expect(error).toEqual(
@@ -184,7 +187,9 @@ describe("PublishingPreferencesService", () => {
     it("an Editor", async () => {
       const { service, store } = setup();
 
-      const error = await failure(service.replace(env, claims("editor"), update, "key-1"));
+      const error = await failure(
+        service.replace(env, claims("editor"), update, "key-1", INITIAL_VERSION),
+      );
 
       expect(error).toEqual(
         new CoreApiError(
@@ -199,7 +204,9 @@ describe("PublishingPreferencesService", () => {
     it("someone outside the Workspace", async () => {
       const { service } = setup();
 
-      const error = await failure(service.replace(env, claims("stranger"), update, "key-1"));
+      const error = await failure(
+        service.replace(env, claims("stranger"), update, "key-1", INITIAL_VERSION),
+      );
 
       expect(error).toEqual(
         new ActiveOrganizationRequiredError({
@@ -208,21 +215,73 @@ describe("PublishingPreferencesService", () => {
       );
     });
 
+    it("a save with the stored version succeeds", async () => {
+      const { service, store } = setup();
+      store.preferences.set(ORG, structuredClone(stored));
+
+      const result = await run(
+        service.replace(env, admin, update, "key-1", stored.updated_at.toISOString()),
+      );
+
+      expect(result.replayed).toBe(false);
+      expect(store.preferences.get(ORG)?.timezone).toBe("Europe/Paris");
+    });
+
+    it("a stale save conflicts without overwriting newer preferences", async () => {
+      const { service, store } = setup();
+      store.preferences.set(ORG, structuredClone(stored));
+
+      const error = await failure(
+        service.replace(env, admin, update, "key-1", "2026-01-01T00:00:00.000Z"),
+      );
+
+      expect(error).toEqual(
+        new CoreApiError(
+          409,
+          "version_conflict",
+          "Publishing preferences changed in another session. Reload the latest version before saving.",
+        ),
+      );
+      expect(store.preferences.get(ORG)).toEqual(stored);
+      expect(store.idempotencyKeys.size).toEqual(0);
+    });
+
+    it("a missing version precondition", async () => {
+      const { service, store } = setup();
+
+      const error = await failure(service.replace(env, admin, update, "key-1"));
+
+      expect(error).toEqual(
+        new CoreApiError(400, "invalid_request", "The version precondition is required."),
+      );
+      expect(store.preferences.size).toEqual(0);
+    });
+
+    it("an invalid version precondition", async () => {
+      const { service } = setup();
+
+      const error = await failure(service.replace(env, admin, update, "key-1", "2026-01-01"));
+
+      expect(error).toEqual(
+        new CoreApiError(400, "invalid_request", "The version precondition is invalid."),
+      );
+    });
+
     it("the same request twice", async () => {
       const { service } = setup();
-      await run(service.replace(env, admin, update, "key-1"));
+      await run(service.replace(env, admin, update, "key-1", INITIAL_VERSION));
 
-      const result = await run(service.replace(env, admin, update, "key-1"));
+      const result = await run(service.replace(env, admin, update, "key-1", INITIAL_VERSION));
 
       expect(result).toEqual({ replayed: true, value: saved });
     });
 
     it("a key reused for another document", async () => {
       const { service } = setup();
-      await run(service.replace(env, admin, update, "key-1"));
+      await run(service.replace(env, admin, update, "key-1", INITIAL_VERSION));
 
       const error = await failure(
-        service.replace(env, admin, { ...update, timezone: null }, "key-1"),
+        service.replace(env, admin, { ...update, timezone: null }, "key-1", INITIAL_VERSION),
       );
 
       expect(error).toEqual(
@@ -238,16 +297,18 @@ describe("PublishingPreferencesService", () => {
       const { service, store } = setup();
       store.failNextCommit(down);
 
-      expect(await failure(service.replace(env, admin, update, "key-1"))).toEqual(down);
+      expect(await failure(service.replace(env, admin, update, "key-1", INITIAL_VERSION))).toEqual(
+        down,
+      );
       expect(store.preferences.size).toEqual(0);
     });
 
     it("a retry after a failed commit", async () => {
       const { service, store } = setup();
       store.failNextCommit(down);
-      await failure(service.replace(env, admin, update, "key-1"));
+      await failure(service.replace(env, admin, update, "key-1", INITIAL_VERSION));
 
-      const result = await run(service.replace(env, admin, update, "key-1"));
+      const result = await run(service.replace(env, admin, update, "key-1", INITIAL_VERSION));
 
       expect(result).toEqual({ replayed: false, value: saved });
     });

@@ -55,11 +55,12 @@ afterAll(() => {
 });
 
 function WorkspaceProbe() {
-  const { selectedWorkspaceId, workspaces } = useWorkspace();
+  const { canManageSettings, canWriteContent, selectedWorkspaceId, workspaces } = useWorkspace();
   const { workspaceId } = useMeltiplyAuth();
   return (
     <output aria-label="selection">
-      {workspaceId ?? selectedWorkspaceId ?? "default"}:{workspaces.map((w) => w.id).join(",")}
+      {workspaceId ?? selectedWorkspaceId ?? "default"}:{workspaces.map((w) => w.id).join(",")}:
+      {canManageSettings ? "manage" : "no-manage"}:{canWriteContent ? "write" : "no-write"}
     </output>
   );
 }
@@ -119,6 +120,48 @@ describe("WorkspaceProvider selected workspace", () => {
       expect(screen.getByLabelText("selection")).toHaveTextContent("ws-team:ws-team"),
     );
     expect(localStorage.getItem("meltiply.selected-workspace.user-1")).toBe("ws-team");
+  });
+
+  it("uses the selected workspace membership role instead of the active user payload role", async () => {
+    writeCookieConsent({ functional: true });
+    state.workspaces = [
+      {
+        id: "ws-team",
+        name: "Shared Studio",
+        slug: "shared-studio",
+        role: "editor",
+        is_personal: false,
+        created_at: "2026-01-02T00:00:00.000Z",
+        updated_at: "2026-01-02T00:00:00.000Z",
+      },
+    ];
+    localStorage.setItem("meltiply.selected-workspace.user-1", "ws-team");
+
+    renderWorkspace();
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("selection")).toHaveTextContent(
+        "ws-team:ws-team:no-manage:write",
+      ),
+    );
+  });
+
+  it("fails closed when workspace memberships cannot load", async () => {
+    writeCookieConsent({ functional: true });
+    server.use(
+      http.all("http://localhost:8787/api/v1/workspaces", () =>
+        HttpResponse.json(
+          { error: { code: "offline", details: [], message: "offline", retryable: true } },
+          { status: 500 },
+        ),
+      ),
+    );
+
+    renderWorkspace();
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("selection")).toHaveTextContent("no-manage:no-write"),
+    );
   });
 
   it("falls back to the default when the saved workspace is no longer allowed", async () => {
