@@ -1,5 +1,7 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
-import { Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "@tanstack/react-router";
+import { fromDate, parseDate, toCalendarDate } from "@internationalized/date";
+import { canonicalizeTimeZone } from "@meltiply/domain";
 import { CalendarClock, MoreHorizontal, Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
 import { Button } from "@meltiply/ui/button";
 import { Empty, EmptyDescription, EmptyIcon, EmptyTitle } from "@meltiply/ui/empty";
@@ -36,6 +38,7 @@ import {
   CenterAlertDialogCancel,
   CenterAlertDialogAction,
 } from "@meltiply/ui/center-alert-dialog";
+import { useMeltiplyAuth } from "@/components/auth/auth-provider";
 import { useWorkspace } from "@/context/workspace.context";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
 import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
@@ -44,11 +47,14 @@ import {
   useCreateQueue,
   useUpdateQueue,
   useDeleteQueue,
+  useQueue,
   useQueues,
   useRemovePostFromQueue,
 } from "@/lib/queries";
 import { useI18n } from "@/lib/i18n";
-import { userFacingErrorMessage } from "@/lib/frontend-errors";
+import { queueValidationErrorMessage, userFacingErrorMessage } from "@/lib/frontend-errors";
+import { useSearchParams } from "@/lib/navigation";
+import { queueCalendarParams, type QueueCalendarPeriod } from "@/lib/queues-search";
 import type { PublishingQueue, Post } from "@/types";
 import { QueueCalendar } from "@/components/posts/queue-calendar";
 import { TimeOfDayField } from "@/components/posts/time-of-day-field";
@@ -84,7 +90,7 @@ function queueWeekdayLabels(language: string): string[] {
   );
 }
 
-function QueueEditor({
+export function QueueEditor({
   queue,
   brandProfileId,
   onSaved,
@@ -105,7 +111,7 @@ function QueueEditor({
   const [name, setName] = useState(queue?.name ?? "");
   const [timezonePanelOpen, setTimezonePanelOpen] = useState(false);
   const [timezone, setTimezone] = useState(
-    queue?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
+    queue?.timezone ?? canonicalizeTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone),
   );
   const [slots, setSlots] = useState(() =>
     (queue?.slots ?? [{ weekday: 1, time: "09:00" }]).map((slot) => ({
@@ -114,8 +120,19 @@ function QueueEditor({
     })),
   );
   const [error, setError] = useState<string | null>(null);
+  const [editingTimeKeys, setEditingTimeKeys] = useState<readonly string[]>([]);
   const nameError = singleLineInputError(name, 100, t, { rejectDirectionalControls: true });
   const busy = create.isPending || update.isPending;
+  const timeEditing = editingTimeKeys.length > 0;
+  function setSlotTimeEditing(key: string, editing: boolean) {
+    setEditingTimeKeys((previous) =>
+      editing
+        ? previous.includes(key)
+          ? previous
+          : [...previous, key]
+        : previous.filter((entry) => entry !== key),
+    );
+  }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
@@ -123,6 +140,7 @@ function QueueEditor({
       setError(nameError);
       return;
     }
+    if (timeEditing) return;
     const input = {
       brand_profile_id: brandProfileId,
       name: name.trim(),
@@ -138,7 +156,7 @@ function QueueEditor({
       });
       onSaved();
     } catch (cause) {
-      setError(userFacingErrorMessage(cause, language));
+      setError(queueValidationErrorMessage(cause, language));
     }
   }
   return (
@@ -239,15 +257,17 @@ function QueueEditor({
                             ),
                           )
                         }
+                        onEditingChange={(editing) => setSlotTimeEditing(slot.key, editing)}
                       />
                     </div>
                     <Button
                       type="button"
                       variant="ghost"
                       disabled={slots.length === 1}
-                      onClick={() =>
-                        setSlots((previous) => previous.filter((entry) => entry.key !== slot.key))
-                      }
+                      onClick={() => {
+                        setSlotTimeEditing(slot.key, false);
+                        setSlots((previous) => previous.filter((entry) => entry.key !== slot.key));
+                      }}
                       aria-label={t("Remove slot {number}", { number: index + 1 })}
                     >
                       {t("Remove")}
@@ -277,7 +297,10 @@ function QueueEditor({
             </Alert>
           )}
           <CenterDialogFooter>
-            <Button type="submit" disabled={busy || !name.trim() || nameError !== null}>
+            <Button
+              type="submit"
+              disabled={busy || !name.trim() || nameError !== null || timeEditing}
+            >
               <MorphingText
                 value={busy ? t("Saving…") : t("Save Queue")}
                 locale={language}
@@ -336,6 +359,10 @@ type Confirmation =
 export default function QueuesPage() {
   const { t, language } = useI18n();
   const scope = useSessionScope();
+  const { brandProfileSelectionVersion } = useMeltiplyAuth();
+  const navigate = useNavigate();
+  const searchParams = useSearchParams();
+  const urlCalendar = useMemo(() => queueCalendarParams(searchParams), [searchParams]);
   const scrollRef = useSmoothScrollContainer();
   const queueListRef = useRef<HTMLDivElement>(null);
   const {
@@ -345,14 +372,121 @@ export default function QueuesPage() {
     canManageConfiguration,
     isLoading: workspaceLoading,
   } = useWorkspace();
+  const urlBrandProfileId = brandProfiles.find(
+    (profile) => profile.id === urlCalendar.brandProfileId,
+  )?.id;
+  const shouldResolveLinkedQueue =
+    urlCalendar.queueId !== undefined && urlBrandProfileId === undefined;
+  const linkedQueue = useQueue(scope, urlCalendar.queueId ?? null, shouldResolveLinkedQueue);
+  const resolvedBrandProfileId = shouldResolveLinkedQueue
+    ? brandProfiles.find((profile) => profile.id === linkedQueue.data?.brand_profile_id)?.id
+    : undefined;
   const activeProfileId =
+    urlBrandProfileId ??
+    resolvedBrandProfileId ??
     brandProfiles.find((profile) => profile.id === selectedBrandProfileId)?.id ??
     brandProfiles[0]?.id ??
     null;
-  const plans = useQueues(scope, activeProfileId);
+  const resolvingLinkedQueue = shouldResolveLinkedQueue && linkedQueue.isPending;
+  const plans = useQueues(scope, activeProfileId, !resolvingLinkedQueue);
   const queues = plans.data?.pages.flatMap((page) => page.items) ?? [];
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = queues.find((queue) => queue.id === selectedId) ?? queues[0] ?? null;
+  const selected = queues.find((queue) => queue.id === urlCalendar.queueId) ?? queues[0] ?? null;
+  const linkedQueueLoaded = queues.some((queue) => queue.id === urlCalendar.queueId);
+  const { fetchNextPage, hasNextPage, isError, isFetchingNextPage, isPending } = plans;
+  useEffect(() => {
+    if (
+      urlCalendar.queueId &&
+      !resolvingLinkedQueue &&
+      !linkedQueueLoaded &&
+      hasNextPage &&
+      !isFetchingNextPage &&
+      !isPending &&
+      !isError
+    ) {
+      void fetchNextPage();
+    }
+  }, [
+    urlCalendar.queueId,
+    resolvingLinkedQueue,
+    linkedQueueLoaded,
+    hasNextPage,
+    isFetchingNextPage,
+    isPending,
+    isError,
+    fetchNextPage,
+  ]);
+  const missingLinkedQueue =
+    urlCalendar.queueId !== undefined &&
+    !resolvingLinkedQueue &&
+    !linkedQueueLoaded &&
+    !plans.hasNextPage &&
+    plans.data !== undefined;
+  const calendarPeriod = urlCalendar.period ?? "week";
+  const calendarTimeZone = selected?.timezone ?? "UTC";
+  let calendarAnchor = toCalendarDate(fromDate(new Date(), calendarTimeZone));
+  if (urlCalendar.date) {
+    try {
+      calendarAnchor = parseDate(urlCalendar.date);
+    } catch {
+      calendarAnchor = toCalendarDate(fromDate(new Date(), calendarTimeZone));
+    }
+  }
+  function updateUrlCalendar(
+    changes: {
+      queueId?: string | null;
+      brandProfileId?: string | null;
+      date?: string | null;
+      period?: QueueCalendarPeriod | null;
+      viewTransition?: boolean;
+    },
+    replace = false,
+  ) {
+    const params = new URLSearchParams(searchParams);
+    const write = (
+      key: "queue_id" | "brand_profile_id" | "date" | "period",
+      value: string | null | undefined,
+    ) => {
+      if (value === undefined) return;
+      if (value === null) params.delete(key);
+      else params.set(key, value);
+    };
+    write("queue_id", changes.queueId);
+    write("date", changes.date);
+    write("period", changes.period);
+    write(
+      "brand_profile_id",
+      changes.brandProfileId === undefined ? activeProfileId : changes.brandProfileId,
+    );
+    const query = params.toString();
+    void navigate({
+      href: `/queues${query ? `?${query}` : ""}`,
+      replace,
+      viewTransition: changes.viewTransition,
+    });
+  }
+  const handledBrandProfileSelectionVersion = useRef(brandProfileSelectionVersion);
+  useEffect(() => {
+    if (handledBrandProfileSelectionVersion.current === brandProfileSelectionVersion) return;
+    if (selectedBrandProfileId === null) {
+      handledBrandProfileSelectionVersion.current = brandProfileSelectionVersion;
+      return;
+    }
+    if (!brandProfiles.some((profile) => profile.id === selectedBrandProfileId)) return;
+    handledBrandProfileSelectionVersion.current = brandProfileSelectionVersion;
+    const params = new URLSearchParams(searchParams);
+    params.delete("queue_id");
+    params.set("brand_profile_id", selectedBrandProfileId);
+    const query = params.toString();
+    void navigate({ href: `/queues${query ? `?${query}` : ""}`, replace: true });
+  }, [brandProfileSelectionVersion, brandProfiles, navigate, searchParams, selectedBrandProfileId]);
+
+  function changeCalendar(
+    anchor: typeof calendarAnchor,
+    period: QueueCalendarPeriod,
+    viewTransition = false,
+  ) {
+    updateUrlCalendar({ date: anchor.toString(), period, viewTransition });
+  }
   const [editor, setEditor] = useState<{
     queue: PublishingQueue | null;
     key: string;
@@ -383,7 +517,7 @@ export default function QueuesPage() {
           id: confirmation.queue.id,
           brandProfileId: confirmation.queue.brand_profile_id,
         });
-        if (selectedId === confirmation.queue.id) setSelectedId(null);
+        if (selected?.id === confirmation.queue.id) updateUrlCalendar({ queueId: null }, true);
         toast(t("Delete Queue"), {
           description: confirmation.queue.name,
           variant: "success",
@@ -438,7 +572,6 @@ export default function QueuesPage() {
             value={activeProfileId ?? ""}
             onValueChange={(value) => {
               setSelectedBrandProfileId(value);
-              setSelectedId(null);
             }}
           >
             <SelectTrigger
@@ -516,9 +649,19 @@ export default function QueuesPage() {
                 <h2 className="hidden px-2 pb-2 text-(length:--font-size-micro) font-semibold uppercase tracking-wide text-ink-3 lg:block">
                   {t("Publishing Queues")}
                 </h2>
+                {missingLinkedQueue && (
+                  <Alert role="alert" className="mb-2 text-xs">
+                    {t(
+                      "That linked Queue is no longer available. Showing the first Queue instead.",
+                    )}
+                  </Alert>
+                )}
                 {selected && (
                   <div className="flex min-w-0 items-center gap-2 lg:hidden">
-                    <Select value={selected.id} onValueChange={setSelectedId}>
+                    <Select
+                      value={selected.id}
+                      onValueChange={(queueId) => updateUrlCalendar({ queueId })}
+                    >
                       <SelectTrigger className="min-w-0 flex-1" aria-label={t("Choose a Queue")}>
                         <SelectValue />
                       </SelectTrigger>
@@ -544,7 +687,7 @@ export default function QueuesPage() {
                         data-sidebar-item=""
                         aria-label={queue.name}
                         aria-pressed={selected?.id === queue.id}
-                        onClick={() => setSelectedId(queue.id)}
+                        onClick={() => updateUrlCalendar({ queueId: queue.id })}
                         className={cn(
                           "relative z-10 h-auto min-h-11 min-w-0 flex-1 justify-start gap-2.5 px-2 py-2 text-left font-normal",
                           selected?.id === queue.id ? "hover:bg-secondary" : "hover:bg-transparent",
@@ -582,6 +725,9 @@ export default function QueuesPage() {
                 <QueueCalendar
                   key={`${selected.id}:${selected.timezone}`}
                   queue={selected}
+                  anchor={calendarAnchor}
+                  period={calendarPeriod}
+                  onCalendarChange={changeCalendar}
                   onRemove={(post) => {
                     if (!selected) return;
                     setConfirmation({ kind: "remove", queue: selected, post });

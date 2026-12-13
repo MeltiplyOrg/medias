@@ -1,6 +1,5 @@
 import React, { useMemo, useState } from "react";
 import { flushSync } from "react-dom";
-import { transitionViewEffect } from "@meltiply/ui/effects";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@meltiply/ui/button";
 import { SegmentedControl } from "@meltiply/ui/segmented-control";
@@ -135,9 +134,8 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
   const mode = timeline?.mode ?? localMode;
   function changeMode(next: CalendarPeriod) {
     if (next === mode) return;
-    const commit = () => flushSync(() => (timeline?.onModeChange ?? setLocalMode)(next));
-    if (timeline) transitionViewEffect(commit);
-    else commit();
+    if (timeline) timeline.onModeChange(next);
+    else flushSync(() => setLocalMode(next));
   }
   const publishingTimeZone = usePublishingTimeZone();
   const timeZone = timeline?.timeZone ?? publishingTimeZone;

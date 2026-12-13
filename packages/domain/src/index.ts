@@ -1,4 +1,8 @@
 import type { components } from "@meltiply/contracts/schema";
+import { SUPPORTED_TIMEZONES } from "./timezones";
+
+export { canonicalizeTimeZone } from "./timezone-aliases";
+export { SUPPORTED_TIMEZONES } from "./timezones";
 
 export const RFC4122_UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -7,6 +11,12 @@ export const MAXIMUM_NOTIFICATION_RECIPIENTS = 20;
 
 export function isUuid(value: unknown): value is string {
   return typeof value === "string" && RFC4122_UUID_PATTERN.test(value);
+}
+
+const supportedTimezoneSet = new Set(SUPPORTED_TIMEZONES);
+
+export function isSupportedTimeZone(value: string): boolean {
+  return supportedTimezoneSet.has(value);
 }
 
 /** The message of a non-empty `Error`, otherwise `fallback`. */
@@ -236,27 +246,26 @@ export const CLOUD_FREE_ENTITLEMENT_LIMITS: WorkspaceEntitlementLimits = Object.
 // Prices live only in Polar; this map is quota only. Enterprise is
 // negotiated per workspace through manual overrides, so its base limits are
 // the team ceiling until an override says otherwise.
-const WORKSPACE_PLAN_LIMITS: Readonly<
-  Record<WorkspacePlanTier, WorkspaceEntitlementLimits>
-> = Object.freeze({
-  enterprise: Object.freeze({
-    maxConnectedAccounts: 30,
-    maxDailyPublishes: 500,
-    maxStorageBytes: 26_843_545_600,
-  }),
-  free: CLOUD_FREE_ENTITLEMENT_LIMITS,
-  pro: Object.freeze({
-    maxConnectedAccounts: 10,
-    maxDailyPublishes: 100,
-    maxStorageBytes: 5_368_709_120,
-  }),
-  team: Object.freeze({
-    maxConnectedAccounts: 30,
-    maxDailyPublishes: 500,
-    maxStorageBytes: 26_843_545_600,
-  }),
-  trial: CLOUD_FREE_ENTITLEMENT_LIMITS,
-});
+const WORKSPACE_PLAN_LIMITS: Readonly<Record<WorkspacePlanTier, WorkspaceEntitlementLimits>> =
+  Object.freeze({
+    enterprise: Object.freeze({
+      maxConnectedAccounts: 30,
+      maxDailyPublishes: 500,
+      maxStorageBytes: 26_843_545_600,
+    }),
+    free: CLOUD_FREE_ENTITLEMENT_LIMITS,
+    pro: Object.freeze({
+      maxConnectedAccounts: 10,
+      maxDailyPublishes: 100,
+      maxStorageBytes: 5_368_709_120,
+    }),
+    team: Object.freeze({
+      maxConnectedAccounts: 30,
+      maxDailyPublishes: 500,
+      maxStorageBytes: 26_843_545_600,
+    }),
+    trial: CLOUD_FREE_ENTITLEMENT_LIMITS,
+  });
 
 export function entitlementLimitsForPlanTier(
   planTier: WorkspacePlanTier,

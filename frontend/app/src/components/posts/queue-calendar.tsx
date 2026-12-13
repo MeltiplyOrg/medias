@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDate, fromDate, toCalendarDate } from "@internationalized/date";
-import { flushSync } from "react-dom";
-import { transitionViewEffect } from "@meltiply/ui/effects";
 import { useNavigate } from "@tanstack/react-router";
+import { prefersReducedMotion } from "@meltiply/ui/effects";
 import { Clock, Globe2 } from "lucide-react";
 import { Alert } from "@meltiply/ui/alert";
 import { Button } from "@meltiply/ui/button";
@@ -22,17 +21,25 @@ import { usePostDetailSurface } from "./post-detail-surface";
 export function QueueCalendar({
   queue,
   onRemove,
+  anchor,
+  period,
+  onCalendarChange,
 }: {
   queue: PublishingQueue;
   onRemove: (post: Post) => void;
+  anchor: CalendarDate;
+  period: CalendarPeriod;
+  onCalendarChange: (
+    anchor: CalendarDate,
+    period: CalendarPeriod,
+    viewTransition?: boolean,
+  ) => void;
 }) {
   const { t, language } = useI18n();
   const navigateTo = useNavigate();
   const { integrations, canWriteContent } = useWorkspace();
   const scope = useSessionScope();
   const [now, setNow] = useState(() => new Date());
-  const [anchor, setAnchor] = useState(() => toCalendarDate(fromDate(new Date(), queue.timezone)));
-  const [period, setPeriod] = useState<CalendarPeriod>("week");
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   useEffect(() => {
     const refresh = () => setNow(new Date());
@@ -140,14 +147,13 @@ export function QueueCalendar({
     ),
   });
   function navigate(offset: number, unit: "days" | "months") {
-    setAnchor((day) => day.add({ [unit]: offset }));
+    onCalendarChange(anchor.add({ [unit]: offset }), period);
   }
   function inspectWeek(date: Date) {
-    transitionViewEffect(() =>
-      flushSync(() => {
-        setAnchor(new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate()));
-        setPeriod("week");
-      }),
+    onCalendarChange(
+      new CalendarDate(date.getFullYear(), date.getMonth() + 1, date.getDate()),
+      "week",
+      !prefersReducedMotion(),
     );
   }
   return (
@@ -205,7 +211,9 @@ export function QueueCalendar({
         calendarDays={range.days}
         onPrevMonth={() => navigate(-1, "months")}
         onNextMonth={() => navigate(1, "months")}
-        onToday={() => setAnchor(toCalendarDate(fromDate(new Date(), queue.timezone)))}
+        onToday={() =>
+          onCalendarChange(toCalendarDate(fromDate(new Date(), queue.timezone)), period)
+        }
         onWeekNavigate={(offset) => navigate(offset * 7, "days")}
         onCellClick={inspectWeek}
         onScheduleDate={inspectWeek}
@@ -213,7 +221,7 @@ export function QueueCalendar({
         canSchedule={false}
         timeline={{
           mode: period,
-          onModeChange: setPeriod,
+          onModeChange: (mode) => onCalendarChange(anchor, mode, !prefersReducedMotion()),
           timeZone: queue.timezone,
           now,
           slots,

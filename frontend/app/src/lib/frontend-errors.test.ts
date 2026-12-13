@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { apiErrorCode, userFacingErrorMessage } from "./frontend-errors";
+import spanishUi from "../locales/es/ui.json";
+
+import {
+  apiErrorCode,
+  queueValidationErrorMessage,
+  userFacingErrorMessage,
+} from "./frontend-errors";
 import { loadLanguage } from "./i18n";
 
 const GENERIC = "An error has occurred.";
@@ -152,6 +158,52 @@ describe("userFacingErrorMessage", () => {
     };
 
     expect(userFacingErrorMessage(error)).toEqual("This workspace is suspended.");
+  });
+
+  it.each([
+    ["Slots must be unique.", "Slots must be unique."],
+    ["Use a supported IANA timezone.", "Use a supported IANA timezone."],
+    ["name must contain 1 to 100 characters.", "name must contain 1 to 100 characters."],
+  ])("surfaces queue validation reason %s only in the queue editor", (serverMessage, message) => {
+    const error = { code: "validation_error", status: 422, message: serverMessage };
+
+    expect(queueValidationErrorMessage(error)).toEqual(message);
+  });
+
+  it.each(["Use a supported IANA timezone.", "name must contain 1 to 100 characters."])(
+    "keeps unallowlisted validation reason %s generic app-wide",
+    (serverMessage) => {
+      expect(
+        userFacingErrorMessage({ code: "validation_error", status: 422, message: serverMessage }),
+      ).toEqual(GENERIC);
+    },
+  );
+
+  it("keeps allowlisted queue validation translated in the queue editor", async () => {
+    await loadLanguage("es");
+
+    expect(
+      queueValidationErrorMessage(
+        { code: "validation_error", status: 422, message: "Slots must be unique." },
+        "es",
+      ),
+    ).toEqual(spanishUi["Slots must be unique."]);
+  });
+
+  it("does not expose queue validation details outside 422", () => {
+    const error = { code: "validation_error", status: 400, message: "internal detail" };
+
+    expect(queueValidationErrorMessage(error)).toEqual(GENERIC);
+  });
+
+  it("shows duplicate queue conflicts", () => {
+    expect(
+      userFacingErrorMessage({
+        code: "queue_name_conflict",
+        message: "database detail",
+        status: 409,
+      }),
+    ).toEqual("A Queue with this name already exists in this Brand Profile.");
   });
 
   it("shows a connected account limit in Spanish", async () => {

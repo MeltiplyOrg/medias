@@ -34,7 +34,7 @@ const queue = (id: string) => ({
   brand_profile_id: "profile-1",
   created_at: "2026-01-01T00:00:00.000Z",
   id,
-  name: "Weekly",
+  name: id === "queue-2" ? "Weekly overflow" : "Weekly",
   slots: [{ weekday: 1, time: "09:00" }],
   timezone: "UTC",
   updated_at: "2026-01-01T00:00:00.000Z",
@@ -242,6 +242,45 @@ describe("PublishingQueueService", () => {
       expect(store.queues).toHaveLength(2);
     });
 
+    it("a duplicate normalized name in the Brand Profile", async () => {
+      const { service, store } = setup();
+
+      const error = await failure(
+        create(service, admin, { ...configuration, name: "weekly   overflow" }),
+      );
+
+      expect(error).toEqual(
+        new CoreApiError(
+          409,
+          "queue_name_conflict",
+          "A Queue with this name already exists in this Brand Profile.",
+        ),
+      );
+      expect(store.queues).toHaveLength(2);
+    });
+
+    it("the same normalized name in another Brand Profile", async () => {
+      const { service, store } = setup();
+      store.brandProfiles.push({
+        ...store.brandProfiles[0]!,
+        id: "profile-2",
+        name: "Beta",
+      });
+
+      expect(
+        await run(
+          create(service, admin, {
+            ...configuration,
+            brand_profile_id: "profile-2",
+            name: "weekly",
+          }),
+        ),
+      ).toEqual({
+        replayed: false,
+        value: { ...created, brand_profile_id: "profile-2", name: "weekly" },
+      });
+    });
+
     it("a deleted Brand Profile", async () => {
       const { service } = setup();
 
@@ -302,6 +341,88 @@ describe("PublishingQueueService", () => {
 
       expect(result).toEqual({ replayed: false, value: renamed });
       expect(store.queues[0]).toEqual({ ...renamed, deleted_at: null, org_id: ORG });
+    });
+
+    it("renaming to a sibling's normalized name", async () => {
+      const { service, store } = setup();
+
+      expect(await failure(update(service, "queue-1", { name: "weekly   overflow" }))).toEqual(
+        new CoreApiError(
+          409,
+          "queue_name_conflict",
+          "A Queue with this name already exists in this Brand Profile.",
+        ),
+      );
+      expect(store.queues[0]?.name).toBe("Weekly");
+    });
+
+    it("keeping its own normalized name", async () => {
+      const { service } = setup();
+
+      const result = await run(update(service, "queue-1", { name: "weekly" }));
+
+      expect(result).toEqual({
+        replayed: false,
+        value: { ...queue("queue-1"), name: "weekly", updated_at: NOW.toISOString() },
+      });
+    });
+
+    it("edits slots and timezone on an existing duplicate-named Queue", async () => {
+      const { service, store } = setup();
+      store.queues[1]!.name = "weekly";
+      const slots = [{ weekday: 2, time: "10:00" }];
+
+      const result = await run(
+        update(service, "queue-1", { name: "Weekly", slots, timezone: "Europe/Paris" }),
+      );
+
+      expect(result).toEqual({
+        replayed: false,
+        value: {
+          ...queue("queue-1"),
+          slots,
+          timezone: "Europe/Paris",
+          updated_at: NOW.toISOString(),
+        },
+      });
+    });
+
+    it("edits a legacy timezone Queue without changing that timezone", async () => {
+      const { service, store } = setup();
+      store.queues[0]!.timezone = "Factory";
+
+      const result = await run(update(service, "queue-1", { name: "Renamed" }));
+
+      expect(result).toEqual({
+        replayed: false,
+        value: {
+          ...queue("queue-1"),
+          name: "Renamed",
+          timezone: "Factory",
+          updated_at: NOW.toISOString(),
+        },
+      });
+    });
+
+    it("keeps a legacy timezone when an update repeats it", async () => {
+      const { service, store } = setup();
+      store.queues[0]!.timezone = "Factory";
+
+      const result = await run(update(service, "queue-1", { timezone: "Factory" }));
+
+      expect(result).toEqual({
+        replayed: false,
+        value: { ...queue("queue-1"), timezone: "Factory", updated_at: NOW.toISOString() },
+      });
+    });
+
+    it("rejects changing a Queue to a legacy timezone", async () => {
+      const { service, store } = setup();
+
+      expect(await failure(update(service, "queue-1", { timezone: "Factory" }))).toEqual(
+        new CoreApiError(422, "validation_error", "Use a supported IANA timezone."),
+      );
+      expect(store.queues[0]?.timezone).toBe("UTC");
     });
 
     it("an unknown Queue", async () => {

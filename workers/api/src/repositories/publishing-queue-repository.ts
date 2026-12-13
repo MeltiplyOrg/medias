@@ -28,6 +28,11 @@ export interface PublishingQueueQueries {
   ): Effect.Effect<PublishingQueue[], DatabaseError>;
   queue(id: string): Effect.Effect<QueueRow | null, DatabaseError>;
   queueOwner(id: string): Effect.Effect<QueueOwner | null, DatabaseError>;
+  queueNameExists(
+    brandProfileId: string,
+    name: string,
+    excludeId?: string,
+  ): Effect.Effect<boolean, DatabaseError>;
   insertQueue(
     organizationId: string,
     input: QueueMutationInput,

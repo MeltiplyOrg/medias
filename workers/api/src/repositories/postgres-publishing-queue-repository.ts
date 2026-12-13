@@ -31,6 +31,20 @@ function publishingQueueQueries(client: EffectTransactionClient): PublishingQueu
         .pipe(Effect.map((result) => result.rows.map(mapQueue))),
     queue: (id) => selectQueueEffect(client, id),
     queueOwner: (id) => selectQueueOwnerEffect(client, id),
+    queueNameExists: (brandProfileId, name, excludeId) =>
+      client
+        .query<{ exists: boolean }>(
+          `SELECT EXISTS (
+             SELECT 1 FROM publishing_queues
+              WHERE brand_profile_id = $1
+                AND deleted_at IS NULL
+                AND ($3::uuid IS NULL OR id <> $3)
+                AND lower(btrim(regexp_replace(name, '\\s+', ' ', 'g'))) =
+                    lower(btrim(regexp_replace($2, '\\s+', ' ', 'g')))
+           ) AS exists`,
+          [brandProfileId, name, excludeId ?? null],
+        )
+        .pipe(Effect.map((result) => result.rows[0]?.exists === true)),
     insertQueue: (organizationId, input) =>
       written(
         `INSERT INTO publishing_queues (org_id, brand_profile_id, name, timezone, slots) VALUES ($1, $2, $3, $4, $5::jsonb) RETURNING ${queueColumns}`,

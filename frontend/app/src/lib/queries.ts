@@ -100,6 +100,7 @@ export const queryKeys = {
   assets: () => ["assets"] as const,
   queues: (brandProfileId?: string) =>
     brandProfileId === undefined ? (["queues"] as const) : (["queues", brandProfileId] as const),
+  queue: (id: string) => ["queues", "detail", id] as const,
   brandProfiles: () => ["brand-profiles"] as const,
   asset: (id: string) => ["assets", id] as const,
   assetPreview: (id: string) => ["assets", id, "preview-url"] as const,
@@ -801,6 +802,17 @@ export function useSchedulePost(scope: SessionScope) {
     mutationInvalidations.schedulePost,
   );
 }
+export function useQueue(scope: SessionScope, id: string | null, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.queue(id ?? ""),
+    queryFn:
+      id === null
+        ? skipToken
+        : ({ signal }) => runApiQuery(scope, (api) => api.getQueue(id), signal),
+    enabled: scope.isSignedIn && id !== null && enabled,
+  });
+}
+
 export function useQueues(scope: SessionScope, brandProfileId: string | null, enabled = true) {
   return useInfiniteQuery({
     queryKey: queryKeys.queues(brandProfileId ?? ""),

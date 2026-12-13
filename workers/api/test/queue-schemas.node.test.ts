@@ -25,6 +25,7 @@ describe("queueConfigurationSchema", () => {
   it.each([
     ["a name of 100 characters", { name: "n".repeat(100) }],
     ["a slot for every hour of the week", { slots: week }],
+    ["a timezone whose support is validated by the service", { timezone: "Not/A_Zone" }],
     [
       "the first and last minute of the week",
       {
@@ -41,8 +42,6 @@ describe("queueConfigurationSchema", () => {
   it.each([
     ["a blank name", { name: "   " }, ["name"]],
     ["a name of 101 characters", { name: "n".repeat(101) }, ["name"]],
-    ["an unknown timezone", { timezone: "Not/A_Zone" }, ["timezone"]],
-    ["a UTC offset instead of a zone", { timezone: "+01:00" }, ["timezone"]],
     ["no slot", { slots: [] }, ["slots"]],
     ["169 slots", { slots: [...week, { weekday: 0, time: "00:30" }] }, ["slots"]],
     ["weekday seven", { slots: [{ weekday: 7, time: "12:00" }] }, ["slots.0.weekday"]],

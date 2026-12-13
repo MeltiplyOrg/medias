@@ -1461,5 +1461,12 @@
   "Upload cancelled. Retry or remove this attachment.": "上传已取消。请重试或移除此附件。",
   "Attachment removed. Unused media is queued for deletion when this draft is saved.": "附件已移除。保存此草稿时，未使用的媒体将加入删除队列。",
   "Removing an attachment queues unused media for deletion when this draft is saved.": "移除附件后，未使用的媒体将在保存此草稿时加入删除队列。",
-  "Remove attachment {index} and queue unused media for deletion on save": "移除附件 {index}，并在保存时将未使用的媒体加入删除队列"
+  "Remove attachment {index} and queue unused media for deletion on save": "移除附件 {index}，并在保存时将未使用的媒体加入删除队列",
+  "That linked Queue is no longer available. Showing the first Queue instead.": "链接的队列不再可用。改为显示第一个队列。",
+  "Use a time from 00:00 to 23:59.": "请使用 00:00 到 23:59 之间的时间。",
+  "Finish entering the time before saving.": "请先输入完整时间，然后再保存。",
+  "Queue link not recognized": "无法识别队列链接",
+  "Queue links use the Queues page with a queue_id query parameter.": "队列链接使用“队列”页面和 queue_id 查询参数。",
+  "Open Queues": "打开队列",
+  "A Queue with this name already exists in this Brand Profile.": "此品牌资料中已存在同名队列。"
 }

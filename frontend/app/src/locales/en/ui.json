@@ -1461,5 +1461,12 @@
   "Upload cancelled. Retry or remove this attachment.": "Upload cancelled. Retry or remove this attachment.",
   "Attachment removed. Unused media is queued for deletion when this draft is saved.": "Attachment removed. Unused media is queued for deletion when this draft is saved.",
   "Removing an attachment queues unused media for deletion when this draft is saved.": "Removing an attachment queues unused media for deletion when this draft is saved.",
-  "Remove attachment {index} and queue unused media for deletion on save": "Remove attachment {index} and queue unused media for deletion on save"
+  "Remove attachment {index} and queue unused media for deletion on save": "Remove attachment {index} and queue unused media for deletion on save",
+  "That linked Queue is no longer available. Showing the first Queue instead.": "That linked Queue is no longer available. Showing the first Queue instead.",
+  "Use a time from 00:00 to 23:59.": "Use a time from 00:00 to 23:59.",
+  "Finish entering the time before saving.": "Finish entering the time before saving.",
+  "Queue link not recognized": "Queue link not recognized",
+  "Queue links use the Queues page with a queue_id query parameter.": "Queue links use the Queues page with a queue_id query parameter.",
+  "Open Queues": "Open Queues",
+  "A Queue with this name already exists in this Brand Profile.": "A Queue with this name already exists in this Brand Profile."
 }

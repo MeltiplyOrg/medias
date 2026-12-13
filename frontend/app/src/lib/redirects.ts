@@ -2,6 +2,10 @@ import { redirect } from "@tanstack/react-router";
 
 import { WORKSPACE_NAV_ITEMS } from "@/lib/navigation";
 
+export function redirectToQueueCalendar(queueId: string): never {
+  throw redirect({ href: `/queues?queue_id=${queueId}`, replace: true });
+}
+
 export function redirectToPosts(): never {
   throw redirect({ to: "/posts", replace: true });
 }

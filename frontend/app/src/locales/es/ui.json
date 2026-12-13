@@ -1461,5 +1461,12 @@
   "Upload cancelled. Retry or remove this attachment.": "Subida cancelada. Reinténtala o elimina este adjunto.",
   "Attachment removed. Unused media is queued for deletion when this draft is saved.": "Archivo adjunto eliminado. Los recursos no utilizados se ponen en cola para eliminarse cuando se guarda este borrador.",
   "Removing an attachment queues unused media for deletion when this draft is saved.": "Al quitar un adjunto, el contenido multimedia sin usar se pone en cola para eliminarse cuando se guarda este borrador.",
-  "Remove attachment {index} and queue unused media for deletion on save": "Eliminar archivo adjunto {index} y poner los recursos no utilizados en cola para eliminarse al guardar"
+  "Remove attachment {index} and queue unused media for deletion on save": "Eliminar archivo adjunto {index} y poner los recursos no utilizados en cola para eliminarse al guardar",
+  "That linked Queue is no longer available. Showing the first Queue instead.": "La cola vinculada ya no está disponible. Se muestra la primera cola en su lugar.",
+  "Use a time from 00:00 to 23:59.": "Usa una hora entre 00:00 y 23:59.",
+  "Finish entering the time before saving.": "Termina de introducir la hora antes de guardar.",
+  "Queue link not recognized": "Enlace de cola no reconocido",
+  "Queue links use the Queues page with a queue_id query parameter.": "Los enlaces a colas usan la página Colas con el parámetro de consulta queue_id.",
+  "Open Queues": "Abrir colas",
+  "A Queue with this name already exists in this Brand Profile.": "Ya existe una cola con este nombre en este perfil de marca."
 }

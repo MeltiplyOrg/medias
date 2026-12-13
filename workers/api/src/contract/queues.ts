@@ -7,7 +7,6 @@ import { Post } from "./post-schemas";
 import { postParams } from "./posts";
 import { providerOptionSchemas } from "./provider-options";
 
-const timezoneOffsetPattern = /^[+-]/;
 const brandProfileRule = "brand_profile_id must be a valid UUID.";
 
 const weekdayRule = "Each slot weekday must be an integer from 0 through 6.";
@@ -38,18 +37,7 @@ const queueName = z
     "name must not contain control characters.",
   );
 
-const queueTimezone = z
-  .string({ error: timezoneRule })
-  .min(1, timezoneRule)
-  .max(100, timezoneRule)
-  .refine((value) => {
-    try {
-      new Intl.DateTimeFormat("en", { timeZone: value });
-      return !timezoneOffsetPattern.test(value);
-    } catch {
-      return false;
-    }
-  }, timezoneRule);
+const queueTimezone = z.string({ error: timezoneRule }).min(1, timezoneRule).max(100, timezoneRule);
 
 const queueSlots = z
   .array(QueueSlot, { error: "slots must be an array of publishing times." })

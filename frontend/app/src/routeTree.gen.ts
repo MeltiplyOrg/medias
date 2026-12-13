@@ -27,6 +27,7 @@ import { Route as InvitationsAcceptRouteImport } from "./routes/invitations/acce
 import { Route as OperatorIndexRouteImport } from "./routes/operator.index";
 import { Route as SignInIndexRouteImport } from "./routes/sign-in.index";
 import { Route as SignInSplatRouteImport } from "./routes/sign-in.$";
+import { Route as AuthenticatedQueuesQueueIdRouteImport } from "./routes/_authenticated.queues_.$queueId";
 import { Route as AuthenticatedSettingsBillingRouteImport } from "./routes/_authenticated/settings/billing";
 import { Route as OperatorUsersUserIdRouteImport } from "./routes/operator.users.$userId";
 import { Route as OperatorWorkspacesWorkspaceIdRouteImport } from "./routes/operator.workspaces.$workspaceId";
@@ -120,6 +121,12 @@ const SignInSplatRoute = SignInSplatRouteImport.update({
   path: "/$",
   getParentRoute: () => SignInRoute,
 } as any);
+const AuthenticatedQueuesQueueIdRoute =
+  AuthenticatedQueuesQueueIdRouteImport.update({
+    id: "/queues_/$queueId",
+    path: "/queues/$queueId",
+    getParentRoute: () => AuthenticatedRoute,
+  } as any);
 const AuthenticatedSettingsBillingRoute =
   AuthenticatedSettingsBillingRouteImport.update({
     id: "/billing",
@@ -156,6 +163,7 @@ export interface FileRoutesByFullPath {
   "/sign-in/$": typeof SignInSplatRoute;
   "/operator/": typeof OperatorIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
+  "/queues/$queueId": typeof AuthenticatedQueuesQueueIdRoute;
   "/settings/billing": typeof AuthenticatedSettingsBillingRoute;
   "/operator/users/$userId": typeof OperatorUsersUserIdRoute;
   "/operator/workspaces/$workspaceId": typeof OperatorWorkspacesWorkspaceIdRoute;
@@ -176,6 +184,7 @@ export interface FileRoutesByTo {
   "/sign-in/$": typeof SignInSplatRoute;
   "/operator": typeof OperatorIndexRoute;
   "/sign-in": typeof SignInIndexRoute;
+  "/queues/$queueId": typeof AuthenticatedQueuesQueueIdRoute;
   "/settings/billing": typeof AuthenticatedSettingsBillingRoute;
   "/operator/users/$userId": typeof OperatorUsersUserIdRoute;
   "/operator/workspaces/$workspaceId": typeof OperatorWorkspacesWorkspaceIdRoute;
@@ -200,6 +209,7 @@ export interface FileRoutesById {
   "/sign-in/$": typeof SignInSplatRoute;
   "/operator/": typeof OperatorIndexRoute;
   "/sign-in/": typeof SignInIndexRoute;
+  "/_authenticated/queues_/$queueId": typeof AuthenticatedQueuesQueueIdRoute;
   "/_authenticated/settings/billing": typeof AuthenticatedSettingsBillingRoute;
   "/operator/users/$userId": typeof OperatorUsersUserIdRoute;
   "/operator/workspaces/$workspaceId": typeof OperatorWorkspacesWorkspaceIdRoute;
@@ -224,6 +234,7 @@ export interface FileRouteTypes {
     | "/sign-in/$"
     | "/operator/"
     | "/sign-in/"
+    | "/queues/$queueId"
     | "/settings/billing"
     | "/operator/users/$userId"
     | "/operator/workspaces/$workspaceId";
@@ -244,6 +255,7 @@ export interface FileRouteTypes {
     | "/sign-in/$"
     | "/operator"
     | "/sign-in"
+    | "/queues/$queueId"
     | "/settings/billing"
     | "/operator/users/$userId"
     | "/operator/workspaces/$workspaceId";
@@ -267,6 +279,7 @@ export interface FileRouteTypes {
     | "/sign-in/$"
     | "/operator/"
     | "/sign-in/"
+    | "/_authenticated/queues_/$queueId"
     | "/_authenticated/settings/billing"
     | "/operator/users/$userId"
     | "/operator/workspaces/$workspaceId";
@@ -413,6 +426,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof SignInSplatRouteImport;
       parentRoute: typeof SignInRoute;
     };
+    "/_authenticated/queues_/$queueId": {
+      id: "/_authenticated/queues_/$queueId";
+      path: "/queues/$queueId";
+      fullPath: "/queues/$queueId";
+      preLoaderRoute: typeof AuthenticatedQueuesQueueIdRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
     "/_authenticated/settings/billing": {
       id: "/_authenticated/settings/billing";
       path: "/billing";
@@ -456,6 +476,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedPostsRoute: typeof AuthenticatedPostsRoute;
   AuthenticatedQueuesRoute: typeof AuthenticatedQueuesRoute;
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRouteWithChildren;
+  AuthenticatedQueuesQueueIdRoute: typeof AuthenticatedQueuesQueueIdRoute;
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
@@ -464,6 +485,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedPostsRoute: AuthenticatedPostsRoute,
   AuthenticatedQueuesRoute: AuthenticatedQueuesRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRouteWithChildren,
+  AuthenticatedQueuesQueueIdRoute: AuthenticatedQueuesQueueIdRoute,
 };
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

@@ -322,6 +322,25 @@ describe("Queues HTTP contract", () => {
       expect(store.queues).toHaveLength(before);
     });
 
+    it.each(["Pacific/Kiritimati", "Asia/Kathmandu", "Australia/Lord_Howe"])(
+      "accepts the canonical picker timezone %s",
+      async (timezone) => {
+        const response = await create({ ...configuration, timezone });
+        expect([response.status, JSON.parse(response.text).timezone]).toEqual([201, timezone]);
+      },
+    );
+
+    it.each(["Not/A_Zone", "+02:00", "america/new_york", "GMT", "Factory"])(
+      "rejects the unsupported timezone %s with the service validation message",
+      async (timezone) => {
+        const response = await create({ ...configuration, timezone });
+        expect([response.status, response.text]).toEqual([
+          422,
+          unprocessable("Use a supported IANA timezone."),
+        ]);
+      },
+    );
+
     it.each(["editor", "viewer"] satisfies Role[])("refuses a %s", async (role) => {
       const response = await create(configuration, { role });
       expect([response.status, response.text]).toEqual([403, refused]);
@@ -369,16 +388,6 @@ describe("Queues HTTP contract", () => {
         "a name with a bidirectional control",
         { ...configuration, name: "first\u202Esecond" },
         "name must not contain control characters.",
-      ],
-      [
-        "an unsupported timezone",
-        { ...configuration, timezone: "Not/A_Zone" },
-        "Use a supported IANA timezone.",
-      ],
-      [
-        "a UTC-offset timezone",
-        { ...configuration, timezone: "+02:00" },
-        "Use a supported IANA timezone.",
       ],
       ["no slots", { ...configuration, slots: [] }, "Provide at least one publishing slot."],
       [
@@ -499,17 +508,21 @@ describe("Queues HTTP contract", () => {
       expect(replay.headers.get("Idempotency-Replayed")).toBe("true");
     });
 
+    it("rejects an unsupported timezone with the service validation message", async () => {
+      const response = await update({ brand_profile_id: brandProfileId, timezone: "Factory" });
+
+      expect([response.status, response.text]).toEqual([
+        422,
+        unprocessable("Use a supported IANA timezone."),
+      ]);
+    });
+
     it.each([
       ["a missing Brand Profile", { name: "x" }, "brand_profile_id must be a string."],
       [
         "a blank name",
         { brand_profile_id: brandProfileId, name: "" },
         "name must contain 1 to 100 characters.",
-      ],
-      [
-        "an unsupported timezone",
-        { brand_profile_id: brandProfileId, timezone: "nope" },
-        "Use a supported IANA timezone.",
       ],
       [
         "an unknown field",

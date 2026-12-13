@@ -1461,5 +1461,12 @@
   "Upload cancelled. Retry or remove this attachment.": "Upload abgebrochen. Wiederhole ihn oder entferne diesen Anhang.",
   "Attachment removed. Unused media is queued for deletion when this draft is saved.": "Anhang entfernt. Nicht verwendete Medien werden beim Speichern dieses Entwurfs zum Löschen vorgemerkt.",
   "Removing an attachment queues unused media for deletion when this draft is saved.": "Beim Entfernen eines Anhangs werden ungenutzte Medien zum Löschen vorgemerkt, sobald dieser Entwurf gespeichert wird.",
-  "Remove attachment {index} and queue unused media for deletion on save": "Anhang {index} entfernen und ungenutzte Medien beim Speichern zum Löschen vormerken"
+  "Remove attachment {index} and queue unused media for deletion on save": "Anhang {index} entfernen und ungenutzte Medien beim Speichern zum Löschen vormerken",
+  "That linked Queue is no longer available. Showing the first Queue instead.": "Die verknüpfte Warteschlange ist nicht mehr verfügbar. Stattdessen wird die erste Warteschlange angezeigt.",
+  "Use a time from 00:00 to 23:59.": "Verwenden Sie eine Uhrzeit zwischen 00:00 und 23:59.",
+  "Finish entering the time before saving.": "Geben Sie die Uhrzeit vollständig ein, bevor Sie speichern.",
+  "Queue link not recognized": "Warteschlangen-Link nicht erkannt",
+  "Queue links use the Queues page with a queue_id query parameter.": "Links zu Warteschlangen verwenden die Seite „Warteschlangen“ mit dem Abfrageparameter queue_id.",
+  "Open Queues": "Warteschlangen öffnen",
+  "A Queue with this name already exists in this Brand Profile.": "In diesem Markenprofil existiert bereits eine Warteschlange mit diesem Namen."
 }

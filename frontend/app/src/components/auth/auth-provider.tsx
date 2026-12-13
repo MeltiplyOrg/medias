@@ -28,6 +28,7 @@ import { clearSettingsDrafts } from "@/lib/settings-drafts";
 
 export interface MeltiplyAuthContextValue {
   brandProfileId: string | null;
+  brandProfileSelectionVersion: number;
   cacheScope: string;
   impersonating: boolean;
   isLoaded: boolean;
@@ -58,7 +59,8 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
   const [user, setUser] = useState<AuthUser | null>(null);
   const [workspaceId, setWorkspaceIdState] = useState<string | null>(null);
   const [impersonating, setImpersonating] = useState(false);
-  const [brandProfileId, setBrandProfileId] = useState<string | null>(null);
+  const [brandProfileId, setBrandProfileIdState] = useState<string | null>(null);
+  const [brandProfileSelectionVersion, setBrandProfileSelectionVersion] = useState(0);
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
   const userIdRef = useRef<string | null>(null);
   const workspaceIdRef = useRef<string | null>(null);
@@ -81,7 +83,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
     setUser(null);
     setImpersonating(false);
     setWorkspaceIdState(null);
-    setBrandProfileId(null);
+    setBrandProfileIdState(null);
   }, [queryClient, resetPrivateCache]);
 
   const resolveSession = useCallback(
@@ -108,7 +110,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
             nextUserId === null ? null : readSelectedWorkspaceId(nextUserId);
           workspaceIdRef.current = restoredWorkspaceId;
           setWorkspaceIdState(restoredWorkspaceId);
-          setBrandProfileId(null);
+          setBrandProfileIdState(null);
         }
         setUser(nextUser);
         setImpersonating(Boolean(result?.session.impersonatedBy));
@@ -122,6 +124,11 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
   );
 
   const refreshSession = useCallback(() => resolveSession(true), [resolveSession]);
+
+  const setBrandProfileId = useCallback((nextBrandProfileId: string | null) => {
+    setBrandProfileIdState(nextBrandProfileId);
+    setBrandProfileSelectionVersion((version) => version + 1);
+  }, []);
 
   const handleSignOut = useCallback(async () => {
     if (impersonating) {
@@ -145,7 +152,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
       }
       workspaceIdRef.current = nextWorkspaceId;
       setWorkspaceIdState(nextWorkspaceId);
-      setBrandProfileId(null);
+      setBrandProfileIdState(null);
       if (userIdRef.current !== null) {
         persistSelectedWorkspaceId(userIdRef.current, nextWorkspaceId);
       }
@@ -195,6 +202,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
   const value = useMemo<MeltiplyAuthContextValue>(
     () => ({
       brandProfileId,
+      brandProfileSelectionVersion,
       cacheScope,
       impersonating,
       isLoaded,
@@ -208,11 +216,13 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
     }),
     [
       brandProfileId,
+      brandProfileSelectionVersion,
       cacheScope,
       handleSignOut,
       impersonating,
       isLoaded,
       refreshSession,
+      setBrandProfileId,
       setWorkspaceId,
       user,
       workspaceId,

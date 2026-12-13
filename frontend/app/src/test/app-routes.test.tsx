@@ -9,6 +9,7 @@ import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
+import { createAppQueryClient } from "@/app/query-client";
 import { authSessionQueryKey } from "@/lib/auth-session";
 import { queryKeys } from "@/lib/queries";
 import { routeTree } from "@/routeTree.gen";
@@ -50,8 +51,122 @@ afterAll(() => {
   authServer.close();
 });
 
+const queueWorkspaceId = "123e4567-e89b-42d3-a456-426614174010";
+const queueAlphaProfileId = "123e4567-e89b-42d3-a456-426614174001";
+const queueBetaProfileId = "123e4567-e89b-42d3-a456-426614174002";
+
+function routeBrandProfile(id: string, name: string) {
+  return {
+    id,
+    org_id: queueWorkspaceId,
+    name,
+    description: null,
+    color: "blue",
+    deleted_at: null,
+    purge_at: null,
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+}
+
+function routeQueue(id: string, brandProfileId: string, name: string, timezone: string) {
+  return {
+    id,
+    brand_profile_id: brandProfileId,
+    name,
+    timezone,
+    slots: [{ weekday: 1, time: "09:00" }],
+    created_at: "2026-01-01T00:00:00.000Z",
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+}
+
+const routeQueues = [
+  routeQueue("123e4567-e89b-42d3-a456-426614174000", queueAlphaProfileId, "Weekly", "UTC"),
+  routeQueue(
+    "223e4567-e89b-42d3-a456-426614174000",
+    queueBetaProfileId,
+    "Launch",
+    "Asia/Kathmandu",
+  ),
+];
+
+function useQueueWorkspace() {
+  const listedProfiles: (string | null)[] = [];
+  const detailRequests: string[] = [];
+  authServer.use(
+    http.get("http://localhost:8787/api/v1/brand-profiles", () => {
+      return HttpResponse.json({
+        profiles: [
+          routeBrandProfile(queueAlphaProfileId, "Alpha"),
+          routeBrandProfile(queueBetaProfileId, "Beta"),
+        ],
+      });
+    }),
+    http.get("http://localhost:8787/api/v1/workspaces", () =>
+      HttpResponse.json({
+        workspaces: [
+          {
+            id: queueWorkspaceId,
+            name: "Shared Studio",
+            slug: "shared",
+            role: "admin",
+            is_personal: false,
+            created_at: "2026-01-01T00:00:00.000Z",
+            updated_at: "2026-01-01T00:00:00.000Z",
+          },
+        ],
+      }),
+    ),
+    http.get("http://localhost:8787/api/v1/queues", ({ request }) => {
+      const brandProfileId = new URL(request.url).searchParams.get("brand_profile_id");
+      listedProfiles.push(brandProfileId);
+      return HttpResponse.json({
+        items: routeQueues.filter((queue) => queue.brand_profile_id === brandProfileId),
+        next_cursor: null,
+      });
+    }),
+    http.get("http://localhost:8787/api/v1/queues/:queueId", ({ params }) => {
+      const queueId = String(params.queueId);
+      detailRequests.push(queueId);
+      const queue = routeQueues.find((entry) => entry.id === queueId);
+      if (queue) return HttpResponse.json(queue);
+      return HttpResponse.json(
+        {
+          error: {
+            code: "not_found",
+            message: "The Queue was not found in this Brand Profile.",
+            request_id: "queue-route-test",
+            retryable: false,
+            details: [],
+          },
+        },
+        { status: 404 },
+      );
+    }),
+  );
+  return { detailRequests, listedProfiles };
+}
+
+async function renderApplicationRoute(pathname: string) {
+  const location = await loadLocation(pathname);
+  render(
+    <QueryClientProvider client={location.queryClient}>
+      <RouterProvider router={location.router} />
+    </QueryClientProvider>,
+  );
+  return location;
+}
+
+async function chooseWorkspaceProfile(name: string) {
+  fireEvent.click(screen.getByRole("button", { name: "Search and jump to" }));
+  const input = await screen.findByRole("combobox", { name: "Search pages and Brand Profiles" });
+  fireEvent.change(input, { target: { value: name } });
+  fireEvent.click(await screen.findByRole("option", { name }));
+}
+
 async function loadLocation(pathname: string, options: { signedIn?: boolean } = {}) {
-  const queryClient = new QueryClient();
+  const queryClient = createAppQueryClient();
   queryClient.setQueryData(
     authSessionQueryKey,
     options.signedIn === false
@@ -368,5 +483,98 @@ describe("application routes", () => {
     expect(location.pathname).toBe("/channels/connect");
     expect(location.routeIds).toContain("/channels/connect");
     expect(location.routeIds).not.toContain("/_authenticated");
+  });
+  it("resolves a linked queue in another Brand Profile on a fresh load", async () => {
+    const network = useQueueWorkspace();
+    const linked = routeQueues[1];
+
+    await renderApplicationRoute(`/queues?queue_id=${linked.id}&date=2028-02-29&period=month`);
+
+    const button = await screen.findByRole("button", { name: "Launch" });
+    await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
+    expect(network.detailRequests).toContain(linked.id);
+    expect(network.listedProfiles).toContain(queueBetaProfileId);
+    expect(screen.queryByText(/linked Queue is no longer available/)).not.toBeInTheDocument();
+  });
+
+  it("uses a Brand Profile carried in the deep link before resolving the queue", async () => {
+    const network = useQueueWorkspace();
+    const linked = routeQueues[1];
+
+    await renderApplicationRoute(
+      `/queues?queue_id=${linked.id}&brand_profile_id=${queueBetaProfileId}`,
+    );
+
+    const button = await screen.findByRole("button", { name: "Launch" });
+    await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
+    expect(network.listedProfiles.at(-1)).toBe(queueBetaProfileId);
+    expect(network.detailRequests).not.toContain(linked.id);
+  });
+
+  it("carries the active Brand Profile into queue calendar links", async () => {
+    useQueueWorkspace();
+    const location = await renderApplicationRoute("/queues");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Weekly" }));
+
+    await waitFor(() => {
+      expect(location.router.state.location.searchStr).toContain(
+        `brand_profile_id=${queueAlphaProfileId}`,
+      );
+      expect(location.router.state.location.searchStr).toContain(`queue_id=${routeQueues[0].id}`);
+    });
+  });
+
+  it("lets an explicit workspace Brand Profile choice override a queue deep link", async () => {
+    useQueueWorkspace();
+    const linked = routeQueues[1];
+    const location = await renderApplicationRoute(
+      `/queues?queue_id=${linked.id}&brand_profile_id=${queueBetaProfileId}`,
+    );
+    expect(await screen.findByRole("button", { name: "Launch" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+
+    await chooseWorkspaceProfile("Alpha");
+
+    await waitFor(() => {
+      expect(location.router.state.location.searchStr).toContain(
+        `brand_profile_id=${queueAlphaProfileId}`,
+      );
+      expect(location.router.state.location.searchStr).not.toContain("queue_id=");
+    });
+    expect(await screen.findByRole("button", { name: "Weekly" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("keeps month-to-week navigation inside app history and restores month on Back", async () => {
+    useQueueWorkspace();
+    const linked = routeQueues[0];
+    const location = await renderApplicationRoute(
+      `/queues?queue_id=${linked.id}&date=2028-02-29&period=month`,
+    );
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: "View posts on Tuesday, February 29, 2028" }),
+    );
+    await waitFor(() => expect(location.router.state.location.searchStr).toContain("period=week"));
+    expect(location.router.state.location.pathname).toBe("/queues");
+
+    act(() => location.router.history.back());
+    await waitFor(() => expect(location.router.state.location.searchStr).toContain("period=month"));
+    expect(location.router.state.location.pathname).toBe("/queues");
+  });
+
+  it("explains when a linked queue is unavailable instead of hiding the fallback", async () => {
+    useQueueWorkspace();
+
+    await renderApplicationRoute("/queues?queue_id=323e4567-e89b-42d3-a456-426614174000");
+
+    expect(await screen.findByText(/linked Queue is no longer available/)).toBeInTheDocument();
+    const fallback = screen.getByRole("button", { name: "Weekly" });
+    expect(fallback).toHaveAttribute("aria-pressed", "true");
   });
 });

@@ -74,6 +74,7 @@ const unstubbedShape: ApiClientServiceShape = {
   getOnboarding: unstubbed("getOnboarding"),
   getPlatformPublishingRequirements: unstubbed("getPlatformPublishingRequirements"),
   getPost: unstubbed("getPost"),
+  getQueue: unstubbed("getQueue"),
   getPublishingPreferences: unstubbed("getPublishingPreferences"),
   getWorkspaceEntitlements: unstubbed("getWorkspaceEntitlements"),
   getReportingFeedback: unstubbed("getReportingFeedback"),

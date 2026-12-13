@@ -1461,5 +1461,12 @@
   "Upload cancelled. Retry or remove this attachment.": "Caricamento annullato. Riprova o rimuovi questo allegato.",
   "Attachment removed. Unused media is queued for deletion when this draft is saved.": "Allegato rimosso. I media inutilizzati vengono messi in coda per l’eliminazione quando questa bozza viene salvata.",
   "Removing an attachment queues unused media for deletion when this draft is saved.": "Rimuovendo un allegato, i contenuti multimediali inutilizzati vengono messi in coda per l’eliminazione quando questa bozza viene salvata.",
-  "Remove attachment {index} and queue unused media for deletion on save": "Rimuovi allegato {index} e metti in coda i media inutilizzati per l’eliminazione al salvataggio"
+  "Remove attachment {index} and queue unused media for deletion on save": "Rimuovi allegato {index} e metti in coda i media inutilizzati per l’eliminazione al salvataggio",
+  "That linked Queue is no longer available. Showing the first Queue instead.": "La coda collegata non è più disponibile. Viene mostrata la prima coda.",
+  "Use a time from 00:00 to 23:59.": "Usa un orario compreso tra 00:00 e 23:59.",
+  "Finish entering the time before saving.": "Finisci di inserire l’orario prima di salvare.",
+  "Queue link not recognized": "Link della coda non riconosciuto",
+  "Queue links use the Queues page with a queue_id query parameter.": "I link alle code usano la pagina Code con il parametro di query queue_id.",
+  "Open Queues": "Apri code",
+  "A Queue with this name already exists in this Brand Profile.": "In questo profilo di marca esiste già una coda con questo nome."
 }

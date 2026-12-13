@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { TestMemoryRouter } from "@/test/router";
@@ -121,6 +121,35 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.useRealTimers();
   clearSettingsDrafts();
+});
+
+describe("Brand Profile selection", () => {
+  it("versions every explicit pick, including repeated same-value picks", async () => {
+    function Probe() {
+      const { brandProfileSelectionVersion, setBrandProfileId } = useMeltiplyAuth();
+      return (
+        <>
+          <output aria-label="selection-version">{brandProfileSelectionVersion}</output>
+          <button onClick={() => setBrandProfileId("profile-1")}>pick-profile</button>
+        </>
+      );
+    }
+
+    render(
+      <AppAuthProvider>
+        <Probe />
+      </AppAuthProvider>,
+    );
+    const version = await screen.findByLabelText("selection-version");
+    const initial = version.textContent;
+
+    fireEvent.click(screen.getByRole("button", { name: "pick-profile" }));
+    expect(version).not.toHaveTextContent(initial ?? "");
+    const afterFirst = version.textContent;
+    fireEvent.click(screen.getByRole("button", { name: "pick-profile" }));
+    expect(version).not.toHaveTextContent(afterFirst ?? "");
+    expect(Number(version.textContent)).toBe(Number(initial) + 2);
+  });
 });
 
 describe("Better Auth JWT session lifecycle", () => {

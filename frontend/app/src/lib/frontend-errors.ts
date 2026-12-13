@@ -14,6 +14,7 @@ const publicMessages = new Map([
   ],
   ["daily_publish_limit_reached", "Daily publish limit reached. Try again tomorrow."],
   ["publishing_frozen", "Publishing is frozen for this workspace."],
+  ["queue_name_conflict", "A Queue with this name already exists in this Brand Profile."],
   ["quota_exceeded", "Your storage or upload quota has been reached."],
   ["rate_limited", "Too many requests. Wait a moment and try again."],
   [
@@ -54,12 +55,12 @@ function hasStringMessage(error: unknown): error is { message: string } {
   );
 }
 
-function errorStatus(error: unknown): number | undefined {
-  return hasNumericStatus(error) ? error.status : undefined;
+function errorStatus(cause: unknown): number | undefined {
+  return hasNumericStatus(cause) ? cause.status : undefined;
 }
 
-export function apiErrorCode(error: unknown): string | undefined {
-  return hasStringCode(error) ? error.code : undefined;
+export function apiErrorCode(cause: unknown): string | undefined {
+  return hasStringCode(cause) ? cause.code : undefined;
 }
 
 type ErrorDetailLike = { actual?: number; code: string; limit?: number };
@@ -127,34 +128,43 @@ function limitMessage(
   return undefined;
 }
 
-export function userFacingErrorMessage(error: unknown, language: Language = "en"): string {
-  const status = errorStatus(error);
+export function userFacingErrorMessage(cause: unknown, language: Language = "en"): string {
+  const status = errorStatus(cause);
   if (status !== undefined && status >= 500) {
     return translate(language, genericErrorMessage);
   }
 
-  const code = apiErrorCode(error);
+  const code = apiErrorCode(cause);
   if (code && genericErrorCodes.has(code)) {
     return translate(language, genericErrorMessage);
   }
-  if (code !== undefined && hasStringCode(error)) {
-    const details = hasDetails(error) ? error.details : [];
+  if (code !== undefined && hasStringCode(cause)) {
+    const details = hasDetails(cause) ? cause.details : [];
     const detail = limitDetail(details, code);
     const limit = detail === undefined ? undefined : limitMessage(detail, code, language);
     if (limit !== undefined) return limit;
   }
-  if (code === "validation_error" && hasStringMessage(error)) {
-    const validationMessage = validationErrorMessage(error.message, language);
+  if (code === "validation_error" && hasStringMessage(cause)) {
+    const validationMessage = validationErrorMessage(cause.message, language);
     if (validationMessage !== undefined) return validationMessage;
   }
   const publicMessage = code === undefined ? undefined : publicMessages.get(code);
   if (publicMessage !== undefined) {
     return translate(language, publicMessage);
   }
-
   if (status === 401 || status === 403) {
     return translate(language, "Your session no longer has access to this workspace.");
   }
   if (status === 404) return translate(language, "That item is no longer available.");
   return translate(language, genericErrorMessage);
+}
+
+export function queueValidationErrorMessage(cause: unknown, language: Language = "en"): string {
+  if (apiErrorCode(cause) !== "validation_error" || !hasStringMessage(cause)) {
+    return userFacingErrorMessage(cause, language);
+  }
+  const allowlisted = validationErrorMessage(cause.message, language);
+  if (allowlisted !== undefined) return allowlisted;
+  if (errorStatus(cause) === 422 && cause.message) return cause.message;
+  return userFacingErrorMessage(cause, language);
 }

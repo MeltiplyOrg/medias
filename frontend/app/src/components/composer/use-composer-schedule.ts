@@ -93,6 +93,9 @@ export function useComposerSchedule({
     () => queues.find((queue) => queue.id === selectedQueueId),
     [queues, selectedQueueId],
   );
+  const queueSelectionSettled =
+    !queueQuery.hasNextPage && !queueQuery.isPending && !queueQuery.isFetching;
+  const availableSelectedQueueId = selectedQueue || !queueSelectionSettled ? selectedQueueId : "";
   const reset = useCallback(() => setSelectedQueueId(""), []);
   const { resetScheduleDate } = date;
   const loadDraftSchedule = useCallback(() => {
@@ -105,7 +108,7 @@ export function useComposerSchedule({
     timeZone,
     publishMode,
     setPublishMode,
-    selectedQueueId,
+    selectedQueueId: availableSelectedQueueId,
     setSelectedQueueId,
     queueQuery,
     queues,

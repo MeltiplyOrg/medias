@@ -117,6 +117,20 @@ class FakePublishingQueueTransaction
     });
   }
 
+  queueNameExists(brandProfileId: string, name: string, excludeId?: string) {
+    const normalized = name.trim().replace(/\s+/g, " ").toLowerCase();
+    return Effect.sync(() =>
+      this.store.queues.some(
+        (queue) =>
+          queue.brand_profile_id === brandProfileId &&
+          queue.id !== excludeId &&
+          queue.deleted_at === null &&
+          queue.org_id === this.member?.organizationId &&
+          queue.name.trim().replace(/\s+/g, " ").toLowerCase() === normalized,
+      ),
+    );
+  }
+
   insertQueue(organizationId: string, input: QueueMutationInput) {
     return Effect.sync(() => {
       const now = this.store.now().toISOString();
