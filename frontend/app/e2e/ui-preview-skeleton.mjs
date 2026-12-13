@@ -215,7 +215,12 @@ async function verifyEntrySurface(browser, origin, { path, hold, label, action }
 const dashboardSurfaces = [
   { path: "/channels", hold: "/api/v1/platforms", label: "Loading…" },
   { path: "/analytics", hold: "/api/v1/analytics/", label: "Loading analytics…" },
-  { path: "/queues", hold: "/api/v1/queues", label: "Loading Queues…" },
+  {
+    path: "/queues",
+    hold: "/api/v1/queues",
+    label: "Loading Queues…",
+    profile: "Alpha Brand",
+  },
   {
     path: "/settings?section=publishing",
     hold: "/api/v1/publishing-preferences",
@@ -230,13 +235,17 @@ const dashboardSurfaces = [
   },
 ];
 
-async function verifyDashboardSurface(browser, origin, { path, hold, label, tab }) {
+async function verifyDashboardSurface(browser, origin, { path, hold, label, tab, profile }) {
   const context = await browser.newContext({ viewport: viewports.desktop });
   await context.addInitScript(gateRead, hold);
   const page = await context.newPage();
   try {
     await page.goto(`${origin}${path}`);
     if (tab) await page.getByRole("tab", { name: tab, exact: true }).click();
+    if (profile) {
+      await page.getByRole("combobox", { name: "Queue Brand Profile", exact: true }).click();
+      await page.getByRole("option", { name: profile, exact: true }).click();
+    }
     const skeleton = page.locator(`main [data-measured-skeleton="${label}"]`);
     await expect(skeleton.locator("[skullet-layer]").first()).toBeAttached();
     await settle(page);
@@ -266,6 +275,7 @@ const devBoxSurfaces = [
   {
     path: "/queues",
     label: "Loading Queues…",
+    profile: "Alpha Brand",
     loaded: (page) => page.getByRole("heading", { name: "Morning momentum" }).first(),
     heightDelta: [450, 490],
   },
@@ -298,13 +308,17 @@ function answerProfileAfterOnboarding() {
   };
 }
 
-async function verifyDevBoxTools(browser, origin, { path, label, loaded, heightDelta }) {
+async function verifyDevBoxTools(browser, origin, { path, label, loaded, heightDelta, profile }) {
   const context = await browser.newContext({ viewport: viewports.desktop });
   await context.addInitScript(answerProfileAfterOnboarding);
   const page = await context.newPage();
   try {
     await page.goto(`${origin}${path}`);
     await page.getByRole("button", { name: "Reject optional", exact: true }).click();
+    if (profile) {
+      await page.getByRole("combobox", { name: "Queue Brand Profile", exact: true }).click();
+      await page.getByRole("option", { name: profile, exact: true }).click();
+    }
     const content = loaded(page);
     await expect(content).toBeVisible();
     const skeleton = page.locator("main [data-measured-skeleton]");

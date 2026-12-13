@@ -89,6 +89,20 @@ function ChannelSelectionProbe() {
   return <output aria-label="channel-selection">{selectedChannelIds.join(",")}</output>;
 }
 
+function brandProfile(id: string): BrandProfile {
+  return {
+    color: "#b91c1c",
+    created_at: "2026-01-01T00:00:00.000Z",
+    deleted_at: null,
+    description: null,
+    id,
+    name: id,
+    org_id: "org-1",
+    purge_at: null,
+    updated_at: "2026-01-01T00:00:00.000Z",
+  };
+}
+
 function platformAccount(id: string, publish: boolean): PlatformAccount {
   const base = channelFixture(id, "tiktok");
   return {
@@ -227,20 +241,38 @@ describe("WorkspaceProvider selected workspace", () => {
     );
   });
 
+  it("does not silently use the first of multiple profiles as the composer owner", async () => {
+    state.brandProfiles = [brandProfile("profile-a"), brandProfile("profile-b")];
+
+    renderWorkspace(<ComposerIdentityProbe />);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("composer-identity")).toHaveTextContent(
+        "personal::all::new:none",
+      ),
+    );
+  });
+
+  it("does not adopt a persisted profile that is absent from the workspace", async () => {
+    writeCookieConsent({ functional: true });
+    state.brandProfiles = [brandProfile("profile-a"), brandProfile("profile-b")];
+    localStorage.setItem("meltiply.selected-brand-profile.user-1.personal", "profile-deleted");
+
+    renderWorkspace(<ComposerIdentityProbe />);
+
+    await waitFor(() =>
+      expect(screen.getByLabelText("composer-identity")).toHaveTextContent(
+        "personal::all::new:none",
+      ),
+    );
+    await waitFor(() =>
+      expect(localStorage.getItem("meltiply.selected-brand-profile.user-1.personal")).toBeNull(),
+    );
+  });
+
   it("repicks the composer owner profile when the selected workspace changes", async () => {
     writeCookieConsent({ functional: true });
-    const profile = (id: string): BrandProfile => ({
-      color: "#b91c1c",
-      created_at: "2026-01-01T00:00:00.000Z",
-      deleted_at: null,
-      description: null,
-      id,
-      name: id,
-      org_id: "org-1",
-      purge_at: null,
-      updated_at: "2026-01-01T00:00:00.000Z",
-    });
-    state.brandProfiles = [profile("profile-a")];
+    state.brandProfiles = [brandProfile("profile-a")];
     state.workspaces = [
       {
         id: "ws-b",
@@ -261,7 +293,7 @@ describe("WorkspaceProvider selected workspace", () => {
       ),
     );
 
-    state.brandProfiles = [profile("profile-b")];
+    state.brandProfiles = [brandProfile("profile-b")];
     fireEvent.click(screen.getByText("switch-to-b"));
 
     await waitFor(() =>

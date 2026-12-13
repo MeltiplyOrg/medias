@@ -62,7 +62,8 @@ export function useComposerReset({
   attachments,
   schedule,
 }: ComposerState): () => void {
-  const { composerIdentity, setCreatedPostId, setHydratedPostId, setRevision } = identity;
+  const { composerIdentity, ownerAdoption, setCreatedPostId, setHydratedPostId, setRevision } =
+    identity;
   const { markClean } = status;
   const { setSelectedChannelIds } = targets;
   const resetContent = content.reset;
@@ -98,11 +99,14 @@ export function useComposerReset({
       return;
     }
     if (seenIdentityRef.current === composerIdentity) return;
+    const adoptedOwner =
+      ownerAdoption?.from === seenIdentityRef.current && ownerAdoption.to === composerIdentity;
     seenIdentityRef.current = composerIdentity;
+    if (adoptedOwner) return;
     cancelUploads();
     setCreatedPostId(null);
     resetComposer();
-  }, [cancelUploads, composerIdentity, resetComposer, setCreatedPostId]);
+  }, [cancelUploads, composerIdentity, ownerAdoption, resetComposer, setCreatedPostId]);
 
   return resetComposer;
 }

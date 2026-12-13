@@ -6,9 +6,21 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { Effect } from "effect";
 import { useEffect } from "react";
+import { http, HttpResponse } from "msw/http";
+import { setupServer } from "msw/node";
+import { passthrough } from "msw/utils/passthrough";
 import {
   ApiError,
   getPlatformPublishingRequirements,
@@ -24,6 +36,7 @@ import { createAssetUpload, type AssetUploadTask, type UploadAssetFileOptions } 
 import type {
   Asset,
   BrandProfile,
+  CreatePostInput,
   PlatformAccount,
   Post,
   PublishingPreferences,
@@ -49,6 +62,24 @@ const apiControl = vi.hoisted(() => ({
   updatePostImplementation: undefined as undefined | typeof updatePost,
 }));
 const toastControl = vi.hoisted(() => ({ toast: vi.fn() }));
+const createdPosts: Extract<CreatePostInput, { brand_profile_id: string }>[] = [];
+const postCreationServer = setupServer(
+  http.post("http://localhost:8787/api/v1/posts", async ({ request }) => {
+    const body = (await request.json()) as Extract<CreatePostInput, { brand_profile_id: string }>;
+    if (body.default_text !== "draft survives owner adoption") return undefined;
+    createdPosts.push(body);
+    return HttpResponse.json(
+      {
+        ...contractSuccessBody<Post>("createPost"),
+        brand_profile_id: body.brand_profile_id,
+        default_text: body.default_text,
+      },
+      { status: 201 },
+    );
+  }),
+  http.all("http://localhost:8787/api/*", () => passthrough()),
+  http.post("/__frontend-telemetry", () => new HttpResponse(null, { status: 204 })),
+);
 
 vi.mock("@meltiply/ui/toast", async (original) => ({
   ...(await original<object>()),
@@ -182,11 +213,26 @@ function renderComposer(
     accounts?: PlatformAccount[];
     capabilities?: ReturnType<typeof platformCapability>[];
     brandProfiles?: BrandProfile[];
+    collectionProfileId?: string | null;
     onNavigate?: ComposerProps["onNavigate"];
     requirements?: TikTokPublishingRequirements | null;
     preferences?: PublishingPreferences;
   } = {},
 ) {
+  const collectionProfileId =
+    options.collectionProfileId === undefined && options.initialPostId === undefined
+      ? options.brandProfiles?.[0]?.id
+      : options.collectionProfileId;
+  if (
+    collectionProfileId &&
+    options.brandProfiles?.some((profile) => profile.id === collectionProfileId)
+  ) {
+    writeCookieConsent({ functional: true });
+    window.localStorage.setItem(
+      "meltiply.selected-brand-profile.user-1.personal",
+      collectionProfileId,
+    );
+  }
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
@@ -255,7 +301,16 @@ function renderComposer(
 
 const futureSessionExpiry = new Date("2099-07-18T16:00:00Z");
 
+beforeAll(() => {
+  postCreationServer.listen({ onUnhandledFrame: "error" });
+});
+
+afterAll(() => {
+  postCreationServer.close();
+});
+
 beforeEach(() => {
+  createdPosts.length = 0;
   vi.spyOn(authClient, "getSession").mockResolvedValue({
     session: { expiresAt: futureSessionExpiry, id: "session-1", userId: "user-1" },
     user: { email: "user@example.com", id: "user-1" },
@@ -356,11 +411,15 @@ const composerProfiles: BrandProfile[] = ["profile-a", "profile-b"].map((id, ind
 }));
 
 describe("Composer default ownership", () => {
-  it("preselects the first profile for a new Post without changing the collection filter", async () => {
-    renderComposer({ brandProfiles: composerProfiles });
+  it("requires an explicit owner in a multi-profile workspace instead of preselecting the first profile", async () => {
+    renderComposer({ brandProfiles: composerProfiles, collectionProfileId: null });
     expect(screen.getByRole("region", { name: "Post content" })).toBeInTheDocument();
-    fireEvent.pointerDown(await screen.findByRole("button", { name: "Alpha Brand" }));
-    expect(await screen.findByRole("menuitemcheckbox", { name: "Alpha Brand" })).toBeChecked();
+    expect(
+      await screen.findByText("Choose a Brand Profile to compose, schedule, or publish."),
+    ).toBeInTheDocument();
+    fireEvent.pointerDown(await screen.findByRole("button", { name: "Choose Brand Profiles" }));
+    expect(await screen.findByRole("menuitemcheckbox", { name: "Alpha Brand" })).not.toBeChecked();
+    expect(screen.getByRole("menuitemcheckbox", { name: "Beta Brand" })).not.toBeChecked();
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
     expect(screen.getByLabelText("Collection profile")).toHaveTextContent("all");
 
@@ -368,9 +427,86 @@ describe("Composer default ownership", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("Collection profile")).toHaveTextContent("profile-b"),
     );
-    fireEvent.pointerDown(await screen.findByRole("button", { name: "Alpha Brand" }));
-    expect(await screen.findByRole("menuitemcheckbox", { name: "Alpha Brand" })).toBeChecked();
-    expect(screen.getByRole("menuitemcheckbox", { name: "Beta Brand" })).not.toBeChecked();
+    fireEvent.pointerDown(await screen.findByRole("button", { name: "Beta Brand" }));
+    expect(await screen.findByRole("menuitemcheckbox", { name: "Beta Brand" })).toBeChecked();
+    expect(screen.getByRole("menuitemcheckbox", { name: "Alpha Brand" })).not.toBeChecked();
+  });
+
+  it("adopts a picked destination profile as owner without losing typed text", async () => {
+    writeCookieConsent({ functional: true });
+    window.localStorage.setItem(
+      "meltiply.composer.v2.personal::profile-b::new",
+      JSON.stringify({
+        version: 2,
+        updatedAt: "2026-10-01T12:00:00.000Z",
+        sharedContent: "older beta recovery",
+        scheduleDate: "",
+        attachments: [],
+        removedAssetIds: [],
+        channelOverrides: {},
+        attachmentOverrides: {},
+        profileIds: ["profile-b"],
+        selectedChannelIds: [],
+        profileCopies: {},
+      }),
+    );
+    renderComposer({ brandProfiles: composerProfiles, collectionProfileId: null });
+    const textarea = composerTextarea();
+    await waitFor(() => expect(textarea).toBeEnabled());
+    fireEvent.change(textarea, { target: { value: "draft survives owner adoption" } });
+
+    fireEvent.pointerDown(await screen.findByRole("button", { name: "Choose Brand Profiles" }));
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Beta Brand" }));
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+
+    await waitFor(() =>
+      expect(
+        window.localStorage.getItem("meltiply.composer.v2.personal::profile-b::new"),
+      ).toContain("draft survives owner adoption"),
+    );
+    await waitFor(() =>
+      expect(window.localStorage.getItem("meltiply.composer.v2.personal::all::new")).toBeNull(),
+    );
+    expect(textarea).toHaveValue("draft survives owner adoption");
+    expect(await screen.findByRole("button", { name: "Beta Brand" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Save Draft" }));
+    await waitFor(() => expect(createdPosts).toHaveLength(1));
+    expect(createdPosts[0]).toMatchObject({
+      brand_profile_id: "profile-b",
+      default_text: "draft survives owner adoption",
+    });
+  });
+
+  it("restores the adopted profile recovery when the current composer is empty", async () => {
+    writeCookieConsent({ functional: true });
+    window.localStorage.setItem(
+      "meltiply.composer.v2.personal::profile-b::new",
+      JSON.stringify({
+        version: 2,
+        updatedAt: "2026-10-01T12:00:00.000Z",
+        sharedContent: "beta recovery draft",
+        scheduleDate: "",
+        attachments: [],
+        removedAssetIds: [],
+        channelOverrides: {},
+        attachmentOverrides: {},
+        profileIds: ["profile-b"],
+        selectedChannelIds: [],
+        profileCopies: {},
+      }),
+    );
+    renderComposer({ brandProfiles: composerProfiles, collectionProfileId: null });
+    const textarea = composerTextarea();
+    await waitFor(() => expect(textarea).toBeEnabled());
+
+    fireEvent.pointerDown(await screen.findByRole("button", { name: "Choose Brand Profiles" }));
+    fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: "Beta Brand" }));
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+
+    await waitFor(() => expect(textarea).toHaveValue("beta recovery draft"));
+    expect(window.localStorage.getItem("meltiply.composer.v2.personal::profile-b::new")).toContain(
+      "beta recovery draft",
+    );
   });
 
   it("uses a reopened Post's owner without changing the collection filter", async () => {
@@ -1184,6 +1320,8 @@ describe("Composer caption bound", () => {
     renderComposer({
       accounts: [instagramAccount],
       capabilities: [platformCapability("instagram", 12)],
+      brandProfiles: composerProfiles,
+      collectionProfileId: null,
     });
     const textarea = composerTextarea();
     await waitFor(() => expect(textarea).toBeEnabled());
@@ -1201,6 +1339,8 @@ describe("Composer caption bound", () => {
     renderComposer({
       accounts: [instagramAccount],
       capabilities: [platformCapability("instagram", null)],
+      brandProfiles: composerProfiles,
+      collectionProfileId: null,
     });
     const textarea = composerTextarea();
     await waitFor(() => expect(textarea).toBeEnabled());

@@ -8,6 +8,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
+import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
 
 import { createAppQueryClient } from "@/app/query-client";
 import { authSessionQueryKey } from "@/lib/auth-session";
@@ -44,6 +45,8 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  localStorage.clear();
+  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
   authServer.resetHandlers();
 });
 
@@ -91,17 +94,18 @@ const routeQueues = [
   ),
 ];
 
-function useQueueWorkspace() {
+function useQueueWorkspace(
+  profiles = [
+    routeBrandProfile(queueAlphaProfileId, "Alpha"),
+    routeBrandProfile(queueBetaProfileId, "Beta"),
+  ],
+  queues = routeQueues,
+) {
   const listedProfiles: (string | null)[] = [];
   const detailRequests: string[] = [];
   authServer.use(
     http.get("http://localhost:8787/api/v1/brand-profiles", () => {
-      return HttpResponse.json({
-        profiles: [
-          routeBrandProfile(queueAlphaProfileId, "Alpha"),
-          routeBrandProfile(queueBetaProfileId, "Beta"),
-        ],
-      });
+      return HttpResponse.json({ profiles });
     }),
     http.get("http://localhost:8787/api/v1/workspaces", () =>
       HttpResponse.json({
@@ -122,14 +126,14 @@ function useQueueWorkspace() {
       const brandProfileId = new URL(request.url).searchParams.get("brand_profile_id");
       listedProfiles.push(brandProfileId);
       return HttpResponse.json({
-        items: routeQueues.filter((queue) => queue.brand_profile_id === brandProfileId),
+        items: queues.filter((queue) => queue.brand_profile_id === brandProfileId),
         next_cursor: null,
       });
     }),
     http.get("http://localhost:8787/api/v1/queues/:queueId", ({ params }) => {
       const queueId = String(params.queueId);
       detailRequests.push(queueId);
-      const queue = routeQueues.find((entry) => entry.id === queueId);
+      const queue = queues.find((entry) => entry.id === queueId);
       if (queue) return HttpResponse.json(queue);
       return HttpResponse.json(
         {
@@ -159,7 +163,7 @@ async function renderApplicationRoute(pathname: string) {
 }
 
 async function chooseWorkspaceProfile(name: string) {
-  fireEvent.click(screen.getByRole("button", { name: "Search and jump to" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Search and jump to" }));
   const input = await screen.findByRole("combobox", { name: "Search pages and Brand Profiles" });
   fireEvent.change(input, { target: { value: name } });
   fireEvent.click(await screen.findByRole("option", { name }));
@@ -511,9 +515,59 @@ describe("application routes", () => {
     expect(network.detailRequests).not.toContain(linked.id);
   });
 
+  it("waits for an explicit Brand Profile instead of silently using the first profile", async () => {
+    const network = useQueueWorkspace();
+
+    await renderApplicationRoute("/queues");
+
+    expect(await screen.findByText("Choose a Brand Profile")).toBeInTheDocument();
+    expect(network.listedProfiles).toEqual([]);
+    expect(screen.queryByRole("button", { name: "Weekly" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Launch" })).not.toBeInTheDocument();
+  });
+
+  it("uses the only Brand Profile when a workspace has exactly one", async () => {
+    const network = useQueueWorkspace(
+      [routeBrandProfile(queueAlphaProfileId, "Alpha")],
+      [routeQueues[0]],
+    );
+
+    await renderApplicationRoute("/queues");
+
+    expect(await screen.findByRole("button", { name: "Weekly" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(network.listedProfiles).toContain(queueAlphaProfileId);
+  });
+
+  it("restores the selected Queue Brand Profile after a full reload", async () => {
+    writeCookieConsent({ functional: true });
+    const network = useQueueWorkspace();
+    await renderApplicationRoute("/queues");
+
+    await chooseWorkspaceProfile("Beta");
+    expect(await screen.findByRole("button", { name: "Launch" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    cleanup();
+
+    await renderApplicationRoute("/queues");
+
+    expect(await screen.findByRole("button", { name: "Launch" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.queryByRole("button", { name: "Weekly" })).not.toBeInTheDocument();
+    expect(network.listedProfiles.at(-1)).toBe(queueBetaProfileId);
+  });
+
   it("carries the active Brand Profile into queue calendar links", async () => {
     useQueueWorkspace();
-    const location = await renderApplicationRoute("/queues");
+    const location = await renderApplicationRoute(
+      `/queues?brand_profile_id=${queueAlphaProfileId}`,
+    );
 
     fireEvent.click(await screen.findByRole("button", { name: "Weekly" }));
 
@@ -571,7 +625,9 @@ describe("application routes", () => {
   it("explains when a linked queue is unavailable instead of hiding the fallback", async () => {
     useQueueWorkspace();
 
-    await renderApplicationRoute("/queues?queue_id=323e4567-e89b-42d3-a456-426614174000");
+    await renderApplicationRoute(
+      `/queues?queue_id=323e4567-e89b-42d3-a456-426614174000&brand_profile_id=${queueAlphaProfileId}`,
+    );
 
     expect(await screen.findByText(/linked Queue is no longer available/)).toBeInTheDocument();
     const fallback = screen.getByRole("button", { name: "Weekly" });

@@ -86,6 +86,34 @@ describe("WorkspaceSwitcher", () => {
     expect(onSelect).toHaveBeenCalledWith("ws-team");
   });
 
+  it("canonicalizes the personal workspace as the default selection", async () => {
+    const onSelect = vi.fn();
+    renderSwitcher({
+      workspaces: [personalWorkspace, teamWorkspace],
+      selectedWorkspaceId: "ws-team",
+      onSelect,
+    });
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Switch workspace" }), { button: 0 });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Ada's Studio/ }));
+
+    expect(onSelect).toHaveBeenCalledWith(null);
+  });
+
+  it("keeps an explicit id for a personal workspace that is not first", async () => {
+    const onSelect = vi.fn();
+    renderSwitcher({
+      workspaces: [teamWorkspace, personalWorkspace],
+      selectedWorkspaceId: "ws-team",
+      onSelect,
+    });
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Switch workspace" }), { button: 0 });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Ada's Studio/ }));
+
+    expect(onSelect).toHaveBeenCalledWith("ws-personal");
+  });
+
   it("shows the selected workspace as active", async () => {
     renderSwitcher({
       workspaces: [personalWorkspace, teamWorkspace],
