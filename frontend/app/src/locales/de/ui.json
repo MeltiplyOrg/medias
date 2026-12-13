@@ -1358,5 +1358,13 @@
   "Confirm new password": "Neues Passwort bestätigen",
   "This account is suspended. Contact a workspace administrator to restore access.": "Dieses Konto ist gesperrt. Wenden Sie sich an einen Administrator des Arbeitsbereichs, um den Zugriff wiederherzustellen.",
   "Too many authentication attempts. Try again in about 1 minute.": "Zu viele Authentifizierungsversuche. Versuchen Sie es in etwa 1 Minute erneut.",
-  "Too many authentication attempts. Try again in about {minutes} minutes.": "Zu viele Authentifizierungsversuche. Versuchen Sie es in etwa {minutes} Minuten erneut."
+  "Too many authentication attempts. Try again in about {minutes} minutes.": "Zu viele Authentifizierungsversuche. Versuchen Sie es in etwa {minutes} Minuten erneut.",
+  "Page not found": "Seite nicht gefunden",
+  "This page does not exist. Check the link or return to Posts.": "Diese Seite existiert nicht. Prüfen Sie den Link oder kehren Sie zu Beiträgen zurück.",
+  "Go to Posts": "Zu Beiträgen",
+  "Pages and Brand Profiles": "Seiten und Markenprofile",
+  "Arrow keys to move · Enter to open · Esc to close": "Pfeiltasten zum Bewegen · Eingabe zum Öffnen · Esc zum Schließen",
+  "opens in a new tab": "wird in einem neuen Tab geöffnet",
+  "Billing is not configured for this installation.": "Die Abrechnung ist für diese Installation nicht konfiguriert.",
+  "Back to Settings": "Zurück zu Einstellungen"
 }

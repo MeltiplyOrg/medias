@@ -1,4 +1,4 @@
-import { forwardRef, useRef, useState } from "react";
+import { forwardRef, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { useRouter } from "@tanstack/react-router";
 import {
   CircleHelp,
@@ -22,6 +22,12 @@ import { useWorkspace } from "@/context/workspace.context";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { reportFrontendError } from "@/lib/frontend-telemetry";
+import {
+  hasCookieConsent,
+  readFunctionalStorage,
+  subscribeCookieConsent,
+  writeFunctionalStorage,
+} from "@meltiply/ui/cookie-consent";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
 import {
   DropdownMenu,
@@ -35,9 +41,11 @@ import {
 } from "@meltiply/ui/dropdown-menu";
 import { workspaceNavItems, type WorkspaceView } from "@/lib/navigation";
 import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
+import { RecoverableText } from "@/components/layout/recoverable-text";
 
 const PRIMARY_NAV_ITEMS = workspaceNavItems("primary");
 const UTILITY_NAV_ITEMS = workspaceNavItems("utility");
+const sidebarCollapsedStorageKey = "meltiply.sidebar-collapsed";
 
 const SidebarNavRow = forwardRef<
   HTMLButtonElement,
@@ -106,11 +114,55 @@ export function SidebarNav({
   const { user, workspaceName, workspaces, selectedWorkspaceId, selectWorkspace } = useWorkspace();
   const { t } = useI18n();
   const { requestedTheme, setTheme } = useTheme();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsedPreference, setCollapsedPreference] = useState(
+    () => readFunctionalStorage(sidebarCollapsedStorageKey) === "true",
+  );
+  const collapsed = collapsible && collapsedPreference;
   const asideRef = useRef<HTMLElement | null>(null);
   const name = workspaceName ?? t("Meltiply Workspace");
   const handleSignOut = useWorkspaceSignOut();
   const router = useRouter();
+
+  const collapsedPreferenceRef = useRef(collapsedPreference);
+  useEffect(() => {
+    collapsedPreferenceRef.current = collapsedPreference;
+  }, [collapsedPreference]);
+
+  useEffect(
+    () =>
+      subscribeCookieConsent(() => {
+        if (!hasCookieConsent("functional")) return;
+        if (readFunctionalStorage(sidebarCollapsedStorageKey) === "true") {
+          setCollapsedPreference(true);
+          return;
+        }
+        writeFunctionalStorage(
+          sidebarCollapsedStorageKey,
+          collapsedPreferenceRef.current ? "true" : null,
+        );
+      }),
+    [],
+  );
+
+  const setCollapsed = (next: boolean) => {
+    setCollapsedPreference(next);
+    writeFunctionalStorage(sidebarCollapsedStorageKey, next ? "true" : null);
+  };
+
+  const navigateFromLink = (event: ReactMouseEvent, view: WorkspaceView) => {
+    if (
+      event.defaultPrevented ||
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    )
+      return;
+    event.preventDefault();
+    onNavigate(view);
+  };
+
   const preloadRoute = (path: `/${WorkspaceView}`) => {
     void router
       .preloadRoute({ to: path })
@@ -134,12 +186,10 @@ export function SidebarNav({
           <BrandMark className="size-5.5 shrink-0 text-ink" />
           {!collapsed && (
             <>
-              <span
-                className="min-w-0 flex-1 truncate text-(length:--font-size-ui) font-semibold"
-                title={name}
-              >
-                {name}
-              </span>
+              <RecoverableText
+                text={name}
+                className="flex-1 text-(length:--font-size-ui) font-semibold"
+              />
               {collapsible && (
                 <Button
                   variant="ghost"
@@ -165,7 +215,10 @@ export function SidebarNav({
             />
           </div>
         )}
-        <nav className="hide-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-3">
+        <nav
+          aria-label={t("Workspace")}
+          className="hide-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-3"
+        >
           {collapsed && (
             <SidebarNavRow
               collapsed
@@ -183,9 +236,10 @@ export function SidebarNav({
             return (
               <div key={item.id} className="relative">
                 <SidebarNavRow
+                  asChild
                   collapsed={collapsed}
                   active={currentView === item.id}
-                  onClick={() => onNavigate(item.id)}
+                  onClick={(event) => navigateFromLink(event, item.id)}
                   onMouseEnter={() => preloadRoute(item.path)}
                   onFocus={() => preloadRoute(item.path)}
                   onPointerDown={() => preloadRoute(item.path)}
@@ -193,8 +247,10 @@ export function SidebarNav({
                   aria-label={t(item.label)}
                   title={collapsed ? t(item.label) : undefined}
                 >
-                  <Icon className="size-4" />
-                  {!collapsed && <span>{t(item.label)}</span>}
+                  <a href={item.path}>
+                    <Icon className="size-4" />
+                    {!collapsed && <span>{t(item.label)}</span>}
+                  </a>
                 </SidebarNavRow>
               </div>
             );
@@ -207,8 +263,10 @@ export function SidebarNav({
               target="_blank"
               rel="noreferrer"
               data-theme-link
-              aria-label={t("Help and resources")}
-              title={collapsed ? t("Help and resources") : undefined}
+              aria-label={`${t("Help and resources")} (${t("opens in a new tab")})`}
+              title={
+                collapsed ? `${t("Help and resources")} (${t("opens in a new tab")})` : undefined
+              }
             >
               <CircleHelp className="size-4" />
               {!collapsed && t("Help and resources")}
@@ -218,18 +276,21 @@ export function SidebarNav({
             const Icon = item.icon;
             return (
               <SidebarNavRow
+                asChild
                 key={item.id}
                 collapsed={collapsed}
                 active={currentView === item.id}
-                onClick={() => onNavigate(item.id)}
+                onClick={(event) => navigateFromLink(event, item.id)}
                 onMouseEnter={() => preloadRoute(item.path)}
                 onFocus={() => preloadRoute(item.path)}
                 aria-label={t(item.label)}
                 aria-current={currentView === item.id ? "page" : undefined}
                 title={collapsed ? t(item.label) : undefined}
               >
-                <Icon className="size-4" />
-                {!collapsed && t(item.label)}
+                <a href={item.path}>
+                  <Icon className="size-4" />
+                  {!collapsed && t(item.label)}
+                </a>
               </SidebarNavRow>
             );
           })}

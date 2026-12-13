@@ -13,6 +13,7 @@ export const functionalStorageKeys = [
   "meltiply.language",
   "meltiply.devbox",
   "meltiply.onboarding.setup",
+  "meltiply.sidebar-collapsed",
 ] as const;
 export const functionalStoragePrefixes = [
   "meltiply.composer.",

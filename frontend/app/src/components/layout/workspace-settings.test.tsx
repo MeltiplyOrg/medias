@@ -3,8 +3,9 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { TestMemoryRouter } from "@/test/router";
+import { useLocation } from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { I18nProvider } from "@/lib/i18n";
@@ -12,6 +13,7 @@ import WorkspaceSettings from "./workspace-settings";
 
 const workspace = vi.hoisted(() => ({
   canManageSettings: false,
+  isLoading: false,
 }));
 
 vi.mock("@/context/workspace.context", () => ({
@@ -19,6 +21,7 @@ vi.mock("@/context/workspace.context", () => ({
     user: { id: "u1", name: "Owner", email: "owner@example.test" },
     workspaceName: "Meltiply Workspace",
     canManageSettings: workspace.canManageSettings,
+    isLoading: workspace.isLoading,
     sessionScope: { brandProfileId: null, isSignedIn: true, workspaceId: null },
     workspaces: [],
   }),
@@ -127,26 +130,39 @@ function restoreLayoutMetrics(): void {
   }
 }
 
-function SettingsRouteFixture() {
+function LocationProbe() {
+  const location = useLocation();
+  return (
+    <output data-testid="settings-location">{`${location.pathname}${location.searchStr}`}</output>
+  );
+}
+
+function SettingsRouteFixture({
+  initialEntry = "/settings?section=security",
+}: {
+  initialEntry?: string;
+}) {
   return (
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <I18nProvider>
-        <TestMemoryRouter initialEntries={["/settings?section=security"]}>
+        <TestMemoryRouter initialEntries={[initialEntry]}>
           <WorkspaceSettings />
+          <LocationProbe />
         </TestMemoryRouter>
       </I18nProvider>
     </QueryClientProvider>
   );
 }
 
-function renderSettings() {
-  return render(<SettingsRouteFixture />);
+function renderSettings(initialEntry?: string) {
+  return render(<SettingsRouteFixture initialEntry={initialEntry} />);
 }
 
 beforeEach(() => {
   workspace.canManageSettings = false;
+  workspace.isLoading = false;
   rail.clientWidth = 320;
   rail.scrollWidth = 600;
   resizeObservers.length = 0;
@@ -236,6 +252,36 @@ describe("settings section rail", () => {
     renderSettings();
 
     expect(screen.getByRole("navigation", { name: "Settings sections" }).scrollLeft).toBe(0);
+  });
+
+  it.each(["bogus", ""])("normalizes section=%s to the rendered section", async (section) => {
+    renderSettings(`/settings?section=${section}`);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Appearance" })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByTestId("settings-location")).toHaveTextContent(
+        "/settings?section=appearance",
+      ),
+    );
+  });
+
+  it("does not normalize an admin deep link before workspace roles resolve", async () => {
+    workspace.isLoading = true;
+    const view = renderSettings("/settings?section=administration");
+
+    expect(screen.getByRole("heading", { level: 1, name: "Appearance" })).toBeInTheDocument();
+    expect(screen.getByTestId("settings-location")).toHaveTextContent(
+      "/settings?section=administration",
+    );
+
+    workspace.isLoading = false;
+    workspace.canManageSettings = true;
+    view.rerender(<SettingsRouteFixture initialEntry="/settings?section=administration" />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Administration" })).toBeInTheDocument();
+    expect(screen.getByTestId("settings-location")).toHaveTextContent(
+      "/settings?section=administration",
+    );
   });
 
   it("groups visible sections and hides admin-only groups from members", () => {

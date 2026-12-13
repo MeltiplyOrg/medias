@@ -97,6 +97,7 @@ export function Composer({ initialPostId, initialDate, onPostSuccess, onNavigate
 
       <div className="flex min-w-0 grow flex-col gap-6 @4xl:min-h-0 @4xl:flex-1 @4xl:flex-row @4xl:items-stretch">
         <div
+          role="region"
           aria-label={t("Post content")}
           tabIndex={0}
           className="hide-scrollbar flex min-w-0 flex-1 flex-col gap-6 @4xl:-my-1 @4xl:-ml-1 @4xl:min-h-0 @4xl:overflow-y-auto @4xl:overscroll-contain @4xl:py-1 @4xl:pr-2 @4xl:pl-1"

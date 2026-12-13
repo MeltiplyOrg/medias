@@ -1,4 +1,4 @@
-import { useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { ArrowRight, LayoutGrid, Search } from "lucide-react";
 import { Button } from "@meltiply/ui/button";
 import { Input } from "@meltiply/ui/input";
@@ -26,7 +26,9 @@ export function WorkspaceSearch({
   const { brandProfiles, setSelectedBrandProfileId } = useWorkspace();
   const { t } = useI18n();
   const [query, setQuery] = useState("");
+  const [activeIndex, setActiveIndex] = useState(0);
   const returnFocus = useRef<HTMLElement | null>(null);
+  const listboxId = useId();
   const normalized = query.trim().toLocaleLowerCase();
   const destinations = WORKSPACE_NAV_ITEMS.filter((item) =>
     t(item.label).toLocaleLowerCase().includes(normalized),
@@ -34,12 +36,43 @@ export function WorkspaceSearch({
   const profiles = brandProfiles.filter((profile) =>
     profile.name.toLocaleLowerCase().includes(normalized),
   );
+  // Options are numbered pages first, then Brand Profiles.
+  const optionCount = destinations.length + profiles.length;
+  const boundedActiveIndex = activeIndex < optionCount ? activeIndex : 0;
+  const activeOptionId = optionCount > 0 ? `${listboxId}-option-${boundedActiveIndex}` : undefined;
+
+  useEffect(() => {
+    if (!open || !activeOptionId) return;
+    document.getElementById(activeOptionId)?.scrollIntoView({ block: "nearest" });
+  }, [activeOptionId, open]);
+
+  const activateOption = (index: number) => {
+    const destination = destinations[index];
+    const profile = profiles[index - destinations.length];
+    if (destination) onNavigate(destination.id);
+    else if (profile) setSelectedBrandProfileId(profile.id);
+    else return;
+    onOpenChange(false);
+    setQuery("");
+    setActiveIndex(0);
+  };
+
+  const moveActive = (delta: number) => {
+    if (optionCount === 0) return;
+    setActiveIndex(
+      (current) => ((current < optionCount ? current : 0) + delta + optionCount) % optionCount,
+    );
+  };
+
   return (
     <CenterDialog
       open={open}
       onOpenChange={(next) => {
         onOpenChange(next);
-        if (!next) setQuery("");
+        if (!next) {
+          setQuery("");
+          setActiveIndex(0);
+        }
       }}
     >
       <CenterDialogContent
@@ -74,28 +107,59 @@ export function WorkspaceSearch({
             aria-label={t("Search pages and Brand Profiles")}
             placeholder={t("Search pages and Brand Profiles…")}
             value={query}
-            onChange={(event) => setQuery(event.target.value)}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActiveIndex(0);
+            }}
+            onKeyDown={(event) => {
+              if (event.nativeEvent.isComposing) return;
+              if (event.key === "ArrowDown") {
+                event.preventDefault();
+                moveActive(1);
+              } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                moveActive(-1);
+              } else if (event.key === "Enter") {
+                event.preventDefault();
+                activateOption(boundedActiveIndex);
+              }
+            }}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded="true"
+            aria-controls={listboxId}
+            aria-activedescendant={activeOptionId}
             className="border-0 bg-transparent px-2 shadow-none"
           />
         </div>
-        <div className="min-h-0 max-h-[55dvh] overflow-y-auto p-2" data-lenis-prevent>
+        <div
+          id={listboxId}
+          role="listbox"
+          aria-label={t("Pages and Brand Profiles")}
+          className="min-h-0 max-h-[55dvh] overflow-y-auto p-2"
+          data-lenis-prevent
+        >
           {destinations.length > 0 && (
-            <section aria-label={t("Workspace")}>
-              <h2 className="px-2 pb-1 pt-2 text-(length:--font-size-micro) font-medium text-ink-3">
+            <div role="group" aria-labelledby="workspace-search-pages">
+              <h2
+                id="workspace-search-pages"
+                className="px-2 pb-1 pt-2 text-(length:--font-size-micro) font-medium text-ink-3"
+              >
                 {t("Workspace")}
               </h2>
-              {destinations.map((item) => {
+              {destinations.map((item, index) => {
                 const Icon = item.icon;
                 return (
                   <Button
                     key={item.id}
+                    id={`${listboxId}-option-${index}`}
+                    role="option"
+                    aria-selected={index === boundedActiveIndex}
                     variant="ghost"
-                    className="h-10 w-full justify-start text-(length:--font-size-ui)"
-                    onClick={() => {
-                      onNavigate(item.id);
-                      onOpenChange(false);
-                      setQuery("");
-                    }}
+                    className="h-10 w-full justify-start text-(length:--font-size-ui) aria-selected:bg-hover aria-selected:text-ink"
+                    tabIndex={-1}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onClick={() => activateOption(index)}
                   >
                     <Icon className="size-4" />
                     {t(item.label)}
@@ -103,41 +167,48 @@ export function WorkspaceSearch({
                   </Button>
                 );
               })}
-            </section>
+            </div>
           )}
           {profiles.length > 0 && (
-            <section aria-label={t("Brand Profiles")}>
-              <h2 className="px-2 pb-1 pt-3 text-(length:--font-size-micro) font-medium text-ink-3">
+            <div role="group" aria-labelledby="workspace-search-profiles">
+              <h2
+                id="workspace-search-profiles"
+                className="px-2 pb-1 pt-3 text-(length:--font-size-micro) font-medium text-ink-3"
+              >
                 {t("Brand Profiles")}
               </h2>
-              {profiles.map((profile) => (
-                <Button
-                  key={profile.id}
-                  variant="ghost"
-                  className="h-10 w-full justify-start text-(length:--font-size-ui)"
-                  onClick={() => {
-                    setSelectedBrandProfileId(profile.id);
-                    onOpenChange(false);
-                    setQuery("");
-                  }}
-                >
-                  <LayoutGrid className="size-4" />
-                  <span className="truncate">{profile.name}</span>
-                </Button>
-              ))}
-            </section>
-          )}
-          {destinations.length === 0 && profiles.length === 0 && (
-            <p
-              role="status"
-              className="px-3 py-10 text-center text-(length:--font-size-ui) text-ink-2"
-            >
-              {t("No matching pages or Brand Profiles.")}
-            </p>
+              {profiles.map((profile, position) => {
+                const index = destinations.length + position;
+                return (
+                  <Button
+                    key={profile.id}
+                    id={`${listboxId}-option-${index}`}
+                    role="option"
+                    aria-selected={index === boundedActiveIndex}
+                    variant="ghost"
+                    className="h-auto min-h-10 w-full justify-start whitespace-normal py-2 text-left text-(length:--font-size-ui) aria-selected:bg-hover aria-selected:text-ink"
+                    tabIndex={-1}
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onClick={() => activateOption(index)}
+                  >
+                    <LayoutGrid className="size-4 shrink-0" />
+                    <span className="min-w-0 flex-1 wrap-anywhere">{profile.name}</span>
+                  </Button>
+                );
+              })}
+            </div>
           )}
         </div>
+        {destinations.length === 0 && profiles.length === 0 && (
+          <p
+            role="status"
+            className="px-3 py-10 text-center text-(length:--font-size-ui) text-ink-2"
+          >
+            {t("No matching pages or Brand Profiles.")}
+          </p>
+        )}
         <p className="shrink-0 border-t border-line bg-inset px-4 py-2 text-(length:--font-size-micro) text-ink-3">
-          {t("Tab to move · Enter to open · Esc to close")}
+          {t("Arrow keys to move · Enter to open · Esc to close")}
         </p>
       </CenterDialogContent>
     </CenterDialog>

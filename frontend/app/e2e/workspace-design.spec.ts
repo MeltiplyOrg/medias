@@ -66,8 +66,8 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     )
     .toBe(true);
   const railGlide = page.locator("aside:visible [data-glide-highlight]");
-  const postsRow = page.locator("aside").getByRole("button", { name: "Posts", exact: true });
-  const channelsRow = page.locator("aside").getByRole("button", { name: "Channels", exact: true });
+  const postsRow = page.locator("aside").getByRole("link", { name: "Posts", exact: true });
+  const channelsRow = page.locator("aside").getByRole("link", { name: "Channels", exact: true });
   await page.mouse.move(1200, 500);
   await expect(railGlide).toHaveCSS("opacity", "0");
   await postsRow.hover();
@@ -118,8 +118,8 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   const accountTrigger = page.getByRole("button", { name: "Account menu", exact: true });
   const footerSlots = await Promise.all(
     [
-      page.locator("aside").getByRole("link", { name: "Help and resources", exact: true }),
-      page.locator("aside").getByRole("button", { name: "Settings", exact: true }),
+      page.locator("aside").getByRole("link", { name: /^Help and resources/ }),
+      page.locator("aside").getByRole("link", { name: "Settings", exact: true }),
       accountTrigger,
     ].map(async (row) => {
       const box = await row.locator(":scope > :first-child").boundingBox();
@@ -188,7 +188,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await accountMenu.getByRole("menuitem", { name: "Account settings", exact: true }).click();
   await expect(page).toHaveURL(/\/settings\?section=account/);
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
-  await page.locator("aside").getByRole("button", { name: "Posts", exact: true }).click();
+  await page.locator("aside").getByRole("link", { name: "Posts", exact: true }).click();
   await waitForWorkspace(page);
   await page.setViewportSize({ width: 1440, height: 1000 });
   for (const [index, caption] of [
@@ -328,7 +328,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await expect(searchTrigger).toBeFocused();
   await page.keyboard.press("Control+k");
   await search.getByRole("textbox").fill(workspace.profileName);
-  await search.getByRole("button", { name: workspace.profileName, exact: true }).click();
+  await search.getByRole("option", { name: workspace.profileName, exact: true }).click();
   await expect(
     page.getByRole("button", { name: `Clear ${workspace.profileName} filter`, exact: true }),
   ).toBeVisible();
@@ -340,7 +340,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   ).toHaveCount(0);
   await page.keyboard.press("Control+k");
   await search.getByRole("textbox").fill("Channels");
-  await search.getByRole("button", { name: "Channels", exact: true }).click();
+  await search.getByRole("option", { name: "Channels", exact: true }).click();
   await expect(page).toHaveURL(/\/channels(?:\?|$)/);
   await expect(page.getByRole("heading", { name: "Channels", exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "Connected accounts" })).toBeVisible();
@@ -426,9 +426,9 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   });
   await page.getByRole("tab", { name: /Accounts/ }).click();
 
-  await page.locator("aside").getByRole("button", { name: "Posts", exact: true }).click();
+  await page.locator("aside").getByRole("link", { name: "Posts", exact: true }).click();
   await waitForWorkspace(page);
-  await page.locator("aside").getByRole("button", { name: "Settings", exact: true }).click();
+  await page.locator("aside").getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page).toHaveURL(/\/settings(?:\?|$)/);
   const settingsNav = page.getByRole("navigation", { name: "Settings sections", exact: true });
   const settingsGlide = settingsNav.locator("[data-glide-highlight]");
@@ -528,7 +528,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     fullPage: true,
   });
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.locator("aside").getByRole("button", { name: "Posts", exact: true }).click();
+  await page.locator("aside").getByRole("link", { name: "Posts", exact: true }).click();
   await waitForWorkspace(page);
   await page.screenshot({
     animations: "disabled",
@@ -671,10 +671,10 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await expect(page.getByRole("columnheader", { name: "Status" })).toHaveCount(0);
   await page.keyboard.press("Escape");
   await capturePostView("table");
-  await page.locator("aside").getByRole("button", { name: "Settings", exact: true }).click();
+  await page.locator("aside").getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Dark", exact: true }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  await page.locator("aside").getByRole("button", { name: "Posts", exact: true }).click();
+  await page.locator("aside").getByRole("link", { name: "Posts", exact: true }).click();
   await waitForWorkspace(page);
   await page.reload();
   await waitForWorkspace(page);
@@ -787,7 +787,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await page.getByRole("menuitemradio", { name: "Table", exact: true }).click();
   await mobileMenu.click();
   const mobileNavigation = page.getByRole("dialog", { name: "Workspace navigation", exact: true });
-  await mobileNavigation.getByRole("button", { name: "Channels", exact: true }).click();
+  await mobileNavigation.getByRole("link", { name: "Channels", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Channels", exact: true })).toBeVisible();
   await page.screenshot({
     animations: "disabled",
@@ -817,7 +817,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await mobileMenu.click();
   await page
     .getByRole("dialog", { name: "Workspace navigation", exact: true })
-    .getByRole("button", { name: "Settings", exact: true })
+    .getByRole("link", { name: "Settings", exact: true })
     .click();
   await page.getByRole("button", { name: "Account", exact: true }).click();
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();

@@ -43,7 +43,7 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
   expect(analyticsChunk, "Posts must not download the Analytics chart chunk").toBeNull();
 
   const sidebar = page.locator("aside nav");
-  await sidebar.getByRole("button", { name: "Analytics", exact: true }).click();
+  await sidebar.getByRole("link", { name: "Analytics", exact: true }).click();
   await expect(page).toHaveURL(/\/analytics(?:\?|$)/);
   await expect(page.getByRole("heading", { name: "Analytics" })).toBeVisible();
   await expect(page.getByText(`${workspace.profileName} · Performance`)).toBeVisible();

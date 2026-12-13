@@ -1,3 +1,5 @@
+import { Link } from "@tanstack/react-router";
+
 import { errorMessage } from "@meltiply/domain";
 import { Alert } from "@meltiply/ui/alert";
 import { Button } from "@meltiply/ui/button";
@@ -113,7 +115,7 @@ function BillingSectionView({
     <section aria-label={t("Billing")} className="flex flex-col gap-4">
       {embedded ? null : (
         <>
-          <h2 className="text-xl font-semibold">{t("Billing")}</h2>
+          <h1 className="text-xl font-semibold">{t("Billing")}</h1>
           <p className="text-sm text-ink-2">{t("Manage your workspace plan and subscription.")}</p>
         </>
       )}
@@ -166,7 +168,30 @@ export function BillingSettingsSection({ embedded = false }: { embedded?: boolea
     );
   }
   const data = query.data;
-  if (!data || !data.billing.configured) return null;
+  if (!data || !data.billing.configured) {
+    return (
+      <section aria-label={t("Billing")} className="flex flex-col gap-4">
+        {embedded ? null : (
+          <>
+            <h1 className="text-xl font-semibold">{t("Billing")}</h1>
+            <p className="text-sm text-ink-2">
+              {t("Manage your workspace plan and subscription.")}
+            </p>
+          </>
+        )}
+        <p className="text-sm text-ink-2">
+          {t("Billing is not configured for this installation.")}
+        </p>
+        {embedded ? null : (
+          <div>
+            <Button asChild variant="outline">
+              <Link to="/settings">{t("Back to Settings")}</Link>
+            </Button>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   const mutationError = checkout.error ?? portal.error;
   return (

@@ -1358,5 +1358,13 @@
   "Confirm new password": "Confirm new password",
   "This account is suspended. Contact a workspace administrator to restore access.": "This account is suspended. Contact a workspace administrator to restore access.",
   "Too many authentication attempts. Try again in about 1 minute.": "Too many authentication attempts. Try again in about 1 minute.",
-  "Too many authentication attempts. Try again in about {minutes} minutes.": "Too many authentication attempts. Try again in about {minutes} minutes."
+  "Too many authentication attempts. Try again in about {minutes} minutes.": "Too many authentication attempts. Try again in about {minutes} minutes.",
+  "Page not found": "Page not found",
+  "This page does not exist. Check the link or return to Posts.": "This page does not exist. Check the link or return to Posts.",
+  "Go to Posts": "Go to Posts",
+  "Pages and Brand Profiles": "Pages and Brand Profiles",
+  "Arrow keys to move · Enter to open · Esc to close": "Arrow keys to move · Enter to open · Esc to close",
+  "opens in a new tab": "opens in a new tab",
+  "Billing is not configured for this installation.": "Billing is not configured for this installation.",
+  "Back to Settings": "Back to Settings"
 }

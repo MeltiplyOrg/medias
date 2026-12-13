@@ -29,8 +29,8 @@ const mocks = vi.hoisted(() => ({
   setTheme: vi.fn(),
   workspace: {
     user: { id: "u1", email: "owner@example.test", name: "Owner" },
-    brandProfiles: [],
-    selectedBrandProfile: null,
+    brandProfiles: [] as { id: string; name: string }[],
+    selectedBrandProfile: null as null | { id: string; name: string },
     selectedBrandProfileId: null,
     workspaceName: null as string | null,
     isLoading: false,
@@ -108,9 +108,9 @@ function WorkspaceProbe(): React.ReactElement {
   );
 }
 
-async function renderWorkspace(entry = "/posts"): Promise<void> {
+async function renderWorkspace(entry = "/posts") {
   const workspacePaths = ["/posts", "/analytics", "/channels", "/queues", "/settings", "$"];
-  await renderTestRoutes(
+  return renderTestRoutes(
     workspacePaths.map((path) => ({ path, component: WorkspaceProbe })),
     [entry],
   );
@@ -144,6 +144,8 @@ beforeAll(() => {
 beforeEach(() => {
   mocks.shouldThrow = true;
   mocks.workspace.workspaceName = null;
+  mocks.workspace.selectedBrandProfile = null;
+  mocks.workspace.brandProfiles = [];
   mocks.setTheme.mockReset();
 });
 
@@ -159,43 +161,34 @@ describe("workspace navigation selection", () => {
   it("follows pathname changes and stays truthful on query-only navigation", async () => {
     await renderWorkspace();
     const location = screen.getByTestId("location");
-    const posts = screen.getByRole("button", { name: "Posts" });
+    const posts = screen.getByRole("link", { name: "Posts" });
     expect(posts).toHaveAttribute("aria-current", "page");
 
-    fireEvent.click(screen.getByRole("button", { name: "Analytics" }));
+    fireEvent.click(screen.getByRole("link", { name: "Analytics" }));
     await waitFor(() => expect(location).toHaveTextContent("/analytics"));
-    expect(screen.getByRole("button", { name: "Analytics" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("aria-current", "page");
     expect(posts).not.toHaveAttribute("aria-current");
 
     fireEvent.click(screen.getByRole("button", { name: "Show Posts calendar" }));
     await waitFor(() => expect(location).toHaveTextContent("/posts?view=calendar"));
-    expect(screen.getByRole("button", { name: "Posts" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("button", { name: "Analytics" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Posts" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Analytics" })).not.toHaveAttribute("aria-current");
 
     const accountMenu = screen.getByRole("button", { name: "Account menu" });
     fireEvent.pointerDown(accountMenu, { button: 0 });
     fireEvent.click(await screen.findByRole("menuitem", { name: "Account settings" }));
     await waitFor(() => expect(location).toHaveTextContent("/settings?section=account"));
-    expect(screen.getByRole("button", { name: "Settings" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent("Settings");
 
     fireEvent.click(screen.getByRole("button", { name: "Show security" }));
     await waitFor(() => expect(location).toHaveTextContent("/settings?section=security"));
-    expect(screen.getByRole("button", { name: "Settings" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("aria-current", "page");
 
     fireEvent.click(screen.getByRole("button", { name: "Show unknown page" }));
     await waitFor(() => expect(location).toHaveTextContent("/analytics-archive"));
-    expect(screen.getByRole("button", { name: "Posts" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("button", { name: "Analytics" })).not.toHaveAttribute("aria-current");
+    expect(screen.getByRole("link", { name: "Posts" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: "Analytics" })).not.toHaveAttribute("aria-current");
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent("Posts");
   });
 
@@ -208,23 +201,22 @@ describe("workspace navigation selection", () => {
     const drawer = await screen.findByRole("dialog", {
       name: "Workspace navigation",
     });
-    expect(within(drawer).getByRole("button", { name: "Queues" })).toBeVisible();
-    expect(within(drawer).getByRole("link", { name: "Help and resources" })).toBeVisible();
-    expect(within(drawer).getByRole("button", { name: "Settings" })).toBeVisible();
+    expect(within(drawer).getByRole("link", { name: "Queues" })).toBeVisible();
+    expect(
+      within(drawer).getByRole("link", { name: "Help and resources (opens in a new tab)" }),
+    ).toBeVisible();
+    expect(within(drawer).getByRole("link", { name: "Settings" })).toBeVisible();
 
-    fireEvent.click(within(drawer).getByRole("button", { name: "Channels" }));
+    fireEvent.click(within(drawer).getByRole("link", { name: "Channels" }));
     await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/channels"));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByRole("button", { name: "Channels" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    expect(screen.getByRole("link", { name: "Channels" })).toHaveAttribute("aria-current", "page");
 
     fireEvent.click(opener);
     const reopened = await screen.findByRole("dialog", {
       name: "Workspace navigation",
     });
-    expect(within(reopened).getByRole("button", { name: "Channels" })).toHaveAttribute(
+    expect(within(reopened).getByRole("link", { name: "Channels" })).toHaveAttribute(
       "aria-current",
       "page",
     );
@@ -243,7 +235,126 @@ describe("workspace navigation selection", () => {
     await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
     fireEvent.keyDown(document, { key: "Escape" });
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(opener).toHaveFocus();
+    expect(screen.getByRole("main", { name: "Channels" })).toHaveFocus();
+  });
+
+  it("renders primary destinations as links without losing SPA navigation", async () => {
+    await renderWorkspace();
+    const location = screen.getByTestId("location");
+    const analytics = screen.getByRole("link", { name: "Analytics" });
+
+    expect(analytics).toHaveAttribute("href", "/analytics");
+    expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
+
+    fireEvent.click(analytics, { button: 1 });
+    expect(location).toHaveTextContent("/posts");
+    fireEvent.click(analytics, { ctrlKey: true });
+    expect(location).toHaveTextContent("/posts");
+
+    fireEvent.click(analytics);
+    await waitFor(() => expect(location).toHaveTextContent("/analytics"));
+    expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("restores the document title through browser back and forward navigation", async () => {
+    const { router } = await renderWorkspace();
+
+    fireEvent.click(screen.getByRole("link", { name: "Analytics" }));
+    await waitFor(() => expect(document.title).toBe("Analytics — Meltiply"));
+
+    act(() => router.history.back());
+    await waitFor(() => expect(document.title).toBe("Posts — Meltiply"));
+    expect(screen.getByRole("main", { name: "Posts" })).toHaveFocus();
+
+    act(() => router.history.forward());
+    await waitFor(() => expect(document.title).toBe("Analytics — Meltiply"));
+    expect(screen.getByRole("main", { name: "Analytics" })).toHaveFocus();
+  });
+
+  it("names every navigation landmark", async () => {
+    await renderWorkspace();
+
+    const navigationLandmarks = screen.getAllByRole("navigation");
+    expect(navigationLandmarks.length).toBeGreaterThanOrEqual(2);
+    for (const landmark of navigationLandmarks) {
+      expect(landmark).toHaveAccessibleName(/.+/);
+    }
+  });
+
+  it("persists the collapsed rail only through functional storage consent", async () => {
+    writeCookieConsent({ functional: true });
+    await renderWorkspace();
+
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    expect(window.localStorage.getItem("meltiply.sidebar-collapsed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+
+    cleanup();
+    await renderWorkspace();
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+
+    writeCookieConsent({ functional: false });
+    expect(window.localStorage.getItem("meltiply.sidebar-collapsed")).toBeNull();
+
+    cleanup();
+    await renderWorkspace();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+    expect(window.localStorage.getItem("meltiply.sidebar-collapsed")).toBeNull();
+  });
+
+  it("stores an in-session collapse choice when functional consent is granted later", async () => {
+    await renderWorkspace();
+
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    expect(window.localStorage.getItem("meltiply.sidebar-collapsed")).toBeNull();
+
+    writeCookieConsent({ functional: true });
+    expect(window.localStorage.getItem("meltiply.sidebar-collapsed")).toBe("true");
+
+    cleanup();
+    await renderWorkspace();
+    expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
+  });
+
+  it("exposes full truncated workspace and Brand Profile names to focus and touch", async () => {
+    const workspaceName = "A very long workspace name that cannot fit in the rail";
+    const profileName = "A very long Brand Profile name that cannot fit in the breadcrumb";
+    mocks.workspace.workspaceName = workspaceName;
+    mocks.workspace.selectedBrandProfile = { id: "profile-long", name: profileName };
+    await renderWorkspace();
+
+    const workspaceTrigger = screen.getByRole("button", { name: workspaceName });
+    expect(workspaceTrigger).toHaveAccessibleDescription(workspaceName);
+    expect(screen.getByRole("button", { name: profileName })).toHaveAccessibleDescription(
+      profileName,
+    );
+
+    fireEvent.keyDown(document, { key: "Tab" });
+    workspaceTrigger.focus();
+    expect(await screen.findByRole("tooltip")).toHaveTextContent(workspaceName);
+
+    fireEvent.focusOut(workspaceTrigger);
+    const profileTrigger = screen.getByRole("button", { name: profileName });
+    fireEvent.click(profileTrigger);
+    const tooltip = await screen.findByRole("tooltip");
+    expect(tooltip).toHaveTextContent(profileName);
+    expect(tooltip).toHaveClass("whitespace-normal", "wrap-anywhere");
+  });
+
+  it("lets long Brand Profile results wrap in the command palette", async () => {
+    const profileName = "A very long unicode Brand Profile name with no convenient breakpoints";
+    mocks.workspace.brandProfiles = [{ id: "profile-long", name: profileName }];
+    await renderWorkspace();
+
+    fireEvent.click(screen.getByRole("button", { name: "Search and jump to" }));
+    const input = await screen.findByRole("combobox", { name: "Search pages and Brand Profiles" });
+    fireEvent.change(input, { target: { value: profileName } });
+
+    const option = screen.getByRole("option", { name: profileName });
+    expect(option).toHaveClass("whitespace-normal");
+    expect(within(option).getByText(profileName)).toHaveClass("wrap-anywhere");
+    expect(within(option).getByText(profileName)).not.toHaveClass("truncate");
   });
 
   it("localizes the fallback workspace name and navigation labels", async () => {
@@ -253,10 +364,12 @@ describe("workspace navigation selection", () => {
 
     await renderWorkspace();
 
-    expect(screen.getByText("Meltiply Arbeitsbereich")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Meltiply Arbeitsbereich" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Kontomenü" })).toBeVisible();
-    expect(screen.getByRole("button", { name: "Einstellungen" })).toBeVisible();
-    expect(screen.getByRole("link", { name: "Hilfe und Ressourcen" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Einstellungen" })).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Hilfe und Ressourcen (wird in einem neuen Tab geöffnet)" }),
+    ).toBeVisible();
   });
 });
 
@@ -301,7 +414,7 @@ describe("route error boundaries", () => {
       "An error has occurred.",
     );
     expect(screen.getByLabelText("Workspace navigation")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Analytics" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Analytics" })).toBeInTheDocument();
     expect(report).toHaveBeenCalledWith(expect.any(Error), "route-error");
 
     mocks.shouldThrow = false;

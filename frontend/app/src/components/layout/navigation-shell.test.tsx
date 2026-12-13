@@ -48,7 +48,7 @@ function setPlatform(platform: string): void {
 
 function renderShell() {
   const onNavigate = vi.fn();
-  render(
+  const view = render(
     <I18nProvider>
       <NavigationShell currentView="posts" onNavigate={onNavigate}>
         <button type="button">Workspace content</button>
@@ -56,6 +56,7 @@ function renderShell() {
     </I18nProvider>,
   );
   return {
+    ...view,
     onNavigate,
     trigger: screen.getByRole("button", { name: "Search and jump to" }),
   };
@@ -102,7 +103,7 @@ describe("workspace search shortcut", () => {
     fireEvent.click(trigger);
 
     const dialog = await screen.findByRole("dialog", { name: "Search and jump to" });
-    const input = screen.getByRole("textbox", { name: "Search pages and Brand Profiles" });
+    const input = screen.getByRole("combobox", { name: "Search pages and Brand Profiles" });
     await waitFor(() => expect(input).toHaveFocus());
 
     fireEvent.keyDown(dialog, { key: "Escape" });
@@ -116,12 +117,12 @@ describe("workspace search shortcut", () => {
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
 
-    const input = await screen.findByRole("textbox", {
+    const input = await screen.findByRole("combobox", {
       name: "Search pages and Brand Profiles",
     });
     await waitFor(() => expect(input).toHaveFocus());
     fireEvent.change(input, { target: { value: "Channels" } });
-    fireEvent.click(screen.getByRole("button", { name: "Channels" }));
+    fireEvent.click(screen.getByRole("option", { name: "Channels" }));
 
     expect(onNavigate).toHaveBeenCalledWith("channels", undefined);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
@@ -129,19 +130,159 @@ describe("workspace search shortcut", () => {
 
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     expect(await screen.findByRole("dialog", { name: "Search and jump to" })).toBeVisible();
-    expect(screen.getByRole("textbox", { name: "Search pages and Brand Profiles" })).toHaveValue(
+    expect(screen.getByRole("combobox", { name: "Search pages and Brand Profiles" })).toHaveValue(
       "",
     );
+  });
+
+  it("moves the active option with arrows and opens it with Enter", async () => {
+    const { onNavigate, trigger } = renderShell();
+    fireEvent.click(trigger);
+
+    const input = await screen.findByRole("combobox", {
+      name: "Search pages and Brand Profiles",
+    });
+    const listbox = screen.getByRole("listbox", { name: "Pages and Brand Profiles" });
+    expect(input).toHaveAttribute("aria-controls", listbox.id);
+    expect(input).toHaveAttribute("aria-expanded", "true");
+
+    const posts = screen.getByRole("option", { name: "Posts" });
+    expect(posts).toHaveAttribute("aria-selected", "true");
+    expect(input).toHaveAttribute("aria-activedescendant", posts.id);
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    const analytics = screen.getByRole("option", { name: "Analytics" });
+    expect(analytics).toHaveAttribute("aria-selected", "true");
+    expect(posts).toHaveAttribute("aria-selected", "false");
+    expect(input).toHaveAttribute("aria-activedescendant", analytics.id);
+
+    fireEvent.keyDown(input, { key: "ArrowUp" });
+    expect(posts).toHaveAttribute("aria-selected", "true");
+    expect(input).toHaveAttribute("aria-activedescendant", posts.id);
+
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onNavigate).toHaveBeenCalledWith("analytics", undefined);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
+  it("ignores arrows and Enter while IME composition is active", async () => {
+    const { onNavigate, trigger } = renderShell();
+    fireEvent.click(trigger);
+
+    const input = await screen.findByRole("combobox", {
+      name: "Search pages and Brand Profiles",
+    });
+    const posts = screen.getByRole("option", { name: "Posts" });
+    const arrow = new KeyboardEvent("keydown", {
+      key: "ArrowDown",
+      bubbles: true,
+      cancelable: true,
+    });
+    Object.defineProperty(arrow, "isComposing", { value: true });
+    fireEvent(input, arrow);
+
+    expect(arrow.defaultPrevented).toBe(false);
+    expect(posts).toHaveAttribute("aria-selected", "true");
+    expect(input).toHaveAttribute("aria-activedescendant", posts.id);
+
+    const enter = new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true });
+    Object.defineProperty(enter, "isComposing", { value: true });
+    fireEvent(input, enter);
+
+    expect(enter.defaultPrevented).toBe(false);
+    expect(onNavigate).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog", { name: "Search and jump to" })).toBeInTheDocument();
+  });
+
+  it.each(["Home", "End"])("leaves %s caret movement native", (key) => {
+    const { trigger } = renderShell();
+    fireEvent.click(trigger);
+
+    const input = screen.getByRole("combobox", { name: "Search pages and Brand Profiles" });
+    const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+    fireEvent(input, event);
+
+    expect(event.defaultPrevented).toBe(false);
+    expect(screen.getByRole("option", { name: "Posts" })).toHaveAttribute("aria-selected", "true");
+  });
+
+  it("keeps the empty-status announcement outside the listbox", async () => {
+    const { trigger } = renderShell();
+    fireEvent.click(trigger);
+
+    const input = await screen.findByRole("combobox", {
+      name: "Search pages and Brand Profiles",
+    });
+    fireEvent.change(input, { target: { value: "no such destination" } });
+
+    const listbox = screen.getByRole("listbox", { name: "Pages and Brand Profiles" });
+    const status = screen.getByText("No matching pages or Brand Profiles.");
+    expect(status).toHaveAttribute("role", "status");
+    expect(listbox.contains(status)).toBe(false);
+  });
+
+  it("opens the default first result with Enter before typing", async () => {
+    const { onNavigate, trigger } = renderShell();
+    fireEvent.click(trigger);
+
+    const input = await screen.findByRole("combobox", {
+      name: "Search pages and Brand Profiles",
+    });
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(onNavigate).toHaveBeenCalledWith("posts", undefined);
+  });
+
+  it("opens the first filtered result with Enter", async () => {
+    const { onNavigate, trigger } = renderShell();
+    fireEvent.click(trigger);
+
+    const input = await screen.findByRole("combobox", {
+      name: "Search pages and Brand Profiles",
+    });
+    fireEvent.change(input, { target: { value: "Channels" } });
+    const channels = screen.getByRole("option", { name: "Channels" });
+    expect(input).toHaveAttribute("aria-activedescendant", channels.id);
+
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(onNavigate).toHaveBeenCalledWith("channels", undefined);
+  });
+
+  it("restores the base document title when the shell unmounts", () => {
+    const view = renderShell();
+    expect(document.title).toBe("Posts — Meltiply");
+
+    view.unmount();
+
+    expect(document.title).toBe("Meltiply");
+  });
+
+  it("updates the document title and moves focus to the named main region on view changes", async () => {
+    const view = renderShell();
+    expect(document.title).toBe("Posts — Meltiply");
+    expect(screen.getByRole("main", { name: "Posts" })).not.toHaveFocus();
+
+    view.rerender(
+      <I18nProvider>
+        <NavigationShell currentView="analytics" onNavigate={vi.fn()}>
+          <button type="button">Workspace content</button>
+        </NavigationShell>
+      </I18nProvider>,
+    );
+
+    await waitFor(() => expect(document.title).toBe("Analytics — Meltiply"));
+    expect(screen.getByRole("main", { name: "Analytics" })).toHaveFocus();
   });
 
   it("selects a Brand Profile, dismisses, and keeps the shortcut working", async () => {
     const { onNavigate, trigger } = renderShell();
     fireEvent.click(trigger);
-    const input = await screen.findByRole("textbox", {
+    const input = await screen.findByRole("combobox", {
       name: "Search pages and Brand Profiles",
     });
     fireEvent.change(input, { target: { value: "Studio Two" } });
-    fireEvent.click(screen.getByRole("button", { name: "Studio Two" }));
+    fireEvent.click(screen.getByRole("option", { name: "Studio Two" }));
 
     expect(workspace.value.setSelectedBrandProfileId).toHaveBeenCalledWith("profile-2");
     expect(onNavigate).not.toHaveBeenCalled();

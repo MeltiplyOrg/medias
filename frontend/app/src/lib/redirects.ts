@@ -1,9 +1,36 @@
 import { redirect } from "@tanstack/react-router";
 
+import { WORKSPACE_NAV_ITEMS } from "@/lib/navigation";
+
 export function redirectToPosts(): never {
   throw redirect({ to: "/posts", replace: true });
 }
 
 export function redirectToSignIn(redirectTo: string): never {
   throw redirect({ to: "/sign-in", replace: true, search: { redirect: redirectTo } });
+}
+
+function hashSuffix(hash: string): string {
+  return hash ? `#${hash}` : "";
+}
+
+export function redirectToCanonicalSignIn(searchStr: string, hash: string): never {
+  throw redirect({ href: `/sign-in${searchStr}${hashSuffix(hash)}`, replace: true });
+}
+
+export function redirectToCanonicalWorkspacePath(
+  pathname: string,
+  searchStr: string,
+  hash: string,
+): void {
+  const [firstSegment, ...rest] = pathname.slice(1).split("/");
+  const item = WORKSPACE_NAV_ITEMS.find(
+    (navItem) => navItem.id.toLowerCase() === firstSegment.toLowerCase(),
+  );
+  if (!item || firstSegment === item.id) return;
+  const suffix = rest.length > 0 ? `/${rest.join("/")}` : "";
+  throw redirect({
+    href: `${item.path}${suffix}${searchStr}${hashSuffix(hash)}`,
+    replace: true,
+  });
 }
