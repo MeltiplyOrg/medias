@@ -32,6 +32,7 @@ function DestinationColumn({ model, guard }: { model: ComposerModel; guard: Leav
         onNavigate={guard.requestNavigate}
         selectedProfileIds={targets.selectedProfileIds}
         onProfilesChange={(ids) => {
+          if (ids.length > 0) identity.adoptOwnerProfileId(ids[0]);
           targets.setSelectedProfileIds(ids);
           status.markDirty();
         }}

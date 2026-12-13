@@ -124,6 +124,50 @@ afterEach(() => {
 });
 
 describe("Brand Profile selection", () => {
+  it("restores the selected Brand Profile for the same user and workspace after a reload", async () => {
+    writeCookieConsent({ functional: true });
+
+    function Probe() {
+      const { brandProfileId, workspaceId, setBrandProfileId, setWorkspaceId } = useMeltiplyAuth();
+      return (
+        <>
+          <output aria-label="profile-selection">
+            {workspaceId ?? "personal"}:{brandProfileId ?? "none"}
+          </output>
+          <button onClick={() => setWorkspaceId("ws-1")}>select-workspace</button>
+          <button onClick={() => setBrandProfileId("profile-beta")}>pick-beta</button>
+        </>
+      );
+    }
+
+    const first = render(
+      <AppAuthProvider>
+        <Probe />
+      </AppAuthProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("profile-selection")).toHaveTextContent("personal:none"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "select-workspace" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("profile-selection")).toHaveTextContent("ws-1:none"),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "pick-beta" }));
+    await waitFor(() =>
+      expect(screen.getByLabelText("profile-selection")).toHaveTextContent("ws-1:profile-beta"),
+    );
+    first.unmount();
+
+    render(
+      <AppAuthProvider>
+        <Probe />
+      </AppAuthProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("profile-selection")).toHaveTextContent("ws-1:profile-beta"),
+    );
+  });
+
   it("versions every explicit pick, including repeated same-value picks", async () => {
     function Probe() {
       const { brandProfileSelectionVersion, setBrandProfileId } = useMeltiplyAuth();

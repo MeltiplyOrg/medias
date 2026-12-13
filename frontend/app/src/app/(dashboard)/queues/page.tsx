@@ -381,11 +381,12 @@ export default function QueuesPage() {
   const resolvedBrandProfileId = shouldResolveLinkedQueue
     ? brandProfiles.find((profile) => profile.id === linkedQueue.data?.brand_profile_id)?.id
     : undefined;
+  const soleBrandProfileId = brandProfiles.length === 1 ? brandProfiles[0]?.id : undefined;
   const activeProfileId =
     urlBrandProfileId ??
     resolvedBrandProfileId ??
     brandProfiles.find((profile) => profile.id === selectedBrandProfileId)?.id ??
-    brandProfiles[0]?.id ??
+    soleBrandProfileId ??
     null;
   const resolvingLinkedQueue = shouldResolveLinkedQueue && linkedQueue.isPending;
   const plans = useQueues(scope, activeProfileId, !resolvingLinkedQueue);
@@ -605,6 +606,8 @@ export default function QueuesPage() {
             <div className="p-4 sm:p-6">
               {workspaceLoading ? (
                 <MeasuredSkeleton label={t("Loading Queues…")} sample={<QueueCardsSample />} />
+              ) : brandProfiles.length > 0 ? (
+                <Alert>{t("Choose a Brand Profile")}</Alert>
               ) : (
                 <Alert>
                   {t(

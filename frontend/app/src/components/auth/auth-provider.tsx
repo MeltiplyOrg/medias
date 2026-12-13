@@ -55,6 +55,31 @@ function persistSelectedWorkspaceId(userId: string, workspaceId: string | null):
   writeFunctionalStorage(selectedWorkspaceStorageKey(userId), workspaceId);
 }
 
+function selectedBrandProfileStorageKey(userId: string, workspaceId: string | null): string {
+  return `meltiply.selected-brand-profile.${userId}.${workspaceId ?? "personal"}`;
+}
+
+function readSelectedBrandProfileId(userId: string, workspaceId: string | null): string | null {
+  return readFunctionalStorage(selectedBrandProfileStorageKey(userId, workspaceId));
+}
+
+function persistSelectedBrandProfileId(
+  userId: string,
+  workspaceId: string | null,
+  brandProfileId: string | null,
+): void {
+  writeFunctionalStorage(selectedBrandProfileStorageKey(userId, workspaceId), brandProfileId);
+}
+
+function readRestoredSelection(userId: string | null) {
+  if (userId === null) return { brandProfileId: null, workspaceId: null };
+  const workspaceId = readSelectedWorkspaceId(userId);
+  return {
+    brandProfileId: readSelectedBrandProfileId(userId, workspaceId),
+    workspaceId,
+  };
+}
+
 export function AppAuthProvider({ children }: { children: React.ReactNode }): React.ReactElement {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [workspaceId, setWorkspaceIdState] = useState<string | null>(null);
@@ -106,11 +131,10 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
           clearSettingsDrafts();
           if (!principalChanged && userIdRef.current !== null) resetPrivateCache(result);
           userIdRef.current = nextUserId;
-          const restoredWorkspaceId =
-            nextUserId === null ? null : readSelectedWorkspaceId(nextUserId);
-          workspaceIdRef.current = restoredWorkspaceId;
-          setWorkspaceIdState(restoredWorkspaceId);
-          setBrandProfileIdState(null);
+          const restoredSelection = readRestoredSelection(nextUserId);
+          workspaceIdRef.current = restoredSelection.workspaceId;
+          setWorkspaceIdState(restoredSelection.workspaceId);
+          setBrandProfileIdState(restoredSelection.brandProfileId);
         }
         setUser(nextUser);
         setImpersonating(Boolean(result?.session.impersonatedBy));
@@ -127,6 +151,9 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
 
   const setBrandProfileId = useCallback((nextBrandProfileId: string | null) => {
     setBrandProfileIdState(nextBrandProfileId);
+    if (userIdRef.current !== null) {
+      persistSelectedBrandProfileId(userIdRef.current, workspaceIdRef.current, nextBrandProfileId);
+    }
     setBrandProfileSelectionVersion((version) => version + 1);
   }, []);
 
@@ -152,7 +179,11 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
       }
       workspaceIdRef.current = nextWorkspaceId;
       setWorkspaceIdState(nextWorkspaceId);
-      setBrandProfileIdState(null);
+      setBrandProfileIdState(
+        userIdRef.current === null
+          ? null
+          : readSelectedBrandProfileId(userIdRef.current, nextWorkspaceId),
+      );
       if (userIdRef.current !== null) {
         persistSelectedWorkspaceId(userIdRef.current, nextWorkspaceId);
       }

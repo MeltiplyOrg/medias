@@ -27,7 +27,8 @@ function useRecoveryWriter(
   functionalConsent: boolean,
   readNamespace: string | null,
 ): void {
-  const { postId, recoveryNamespace, recoveryNamespaceRef } = state.identity;
+  const { clearOwnerAdoption, ownerAdoption, postId, recoveryNamespace, recoveryNamespaceRef } =
+    state.identity;
   const { dirtyRef } = state.status;
   const { sharedContent, channelOverrides } = state.content;
   const { selectedProfileIds, selectedChannelIds } = state.targets;
@@ -55,12 +56,21 @@ function useRecoveryWriter(
         postId,
       ),
     );
+    if (
+      ownerAdoption?.toRecovery === recoveryNamespace &&
+      ownerAdoption.fromRecovery !== recoveryNamespace
+    ) {
+      writeRecovery(ownerAdoption.fromRecovery, null);
+      clearOwnerAdoption();
+    }
   }, [
     attachmentOverrides,
     attachments,
     channelOverrides,
+    clearOwnerAdoption,
     dirtyRef,
     functionalConsent,
+    ownerAdoption,
     postId,
     profileCopiesRef,
     profileProgress,
@@ -75,12 +85,23 @@ function useRecoveryWriter(
   ]);
 }
 
+function hasCompositionInput(state: ComposerState): boolean {
+  return (
+    state.content.sharedContent.length > 0 ||
+    Object.keys(state.content.channelOverrides).length > 0 ||
+    state.attachments.attachments.length > 0 ||
+    Object.keys(state.attachments.attachmentOverrides).length > 0 ||
+    state.schedule.publishMode !== "draft"
+  );
+}
+
 export function useComposerRecovery(state: ComposerState) {
   const functionalConsent = useFunctionalConsent();
   const [readNamespace, setReadNamespace] = useState<string | null>(null);
   useRecoveryWriter(state, functionalConsent, readNamespace);
 
-  const { postId, hydratedPostId, recoveryNamespace, recoveryNamespaceRef } = state.identity;
+  const { postId, hydratedPostId, ownerAdoption, recoveryNamespace, recoveryNamespaceRef } =
+    state.identity;
   const post = state.identity.postQuery.data;
   const { markDirty } = state.status;
   const { setSharedContent, setChannelOverrides } = state.content;
@@ -88,6 +109,7 @@ export function useComposerRecovery(state: ComposerState) {
   const { setScheduleDate } = state.schedule;
   const { setAttachments, setAttachmentOverrides, removedAssetIdsRef } = state.attachments;
   const { profileCopiesRef } = state.outcome;
+  const compositionHasInput = hasCompositionInput(state);
 
   useEffect(() => {
     if (!functionalConsent || readNamespace === recoveryNamespace) return;
@@ -95,7 +117,15 @@ export function useComposerRecovery(state: ComposerState) {
     const record = readRecovery(recoveryNamespaceRef.current);
     const shouldRestore =
       record !== null && (!post || Date.parse(record.updatedAt) > Date.parse(post.updated_at));
+    const adoptedOwner =
+      ownerAdoption?.fromRecovery === readNamespace &&
+      ownerAdoption.toRecovery === recoveryNamespace &&
+      compositionHasInput;
     const timer = window.setTimeout(() => {
+      if (adoptedOwner) {
+        setReadNamespace(recoveryNamespace);
+        return;
+      }
       if (record && shouldRestore) {
         const removedAssetIds = new Set(record.removedAssetIds);
         removedAssetIdsRef.current = removedAssetIds;
@@ -115,9 +145,11 @@ export function useComposerRecovery(state: ComposerState) {
     }, 0);
     return () => window.clearTimeout(timer);
   }, [
+    compositionHasInput,
     functionalConsent,
     hydratedPostId,
     markDirty,
+    ownerAdoption,
     post,
     postId,
     profileCopiesRef,

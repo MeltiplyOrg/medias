@@ -62,13 +62,13 @@ export function WorkspaceSwitcher({
         className="w-65"
         aria-label={t("Switch workspace")}
       >
-        {workspaces.map((workspace) => {
+        {workspaces.map((workspace, index) => {
           const isActive = workspace.id === activeWorkspace.id;
           return (
             <DropdownMenuItem
               key={workspace.id}
               aria-current={isActive ? "true" : undefined}
-              onSelect={() => onSelect(workspace.id)}
+              onSelect={() => onSelect(workspace.is_personal && index === 0 ? null : workspace.id)}
             >
               <Check
                 className={cn("size-3.75 shrink-0", !isActive && "opacity-0")}
