@@ -160,7 +160,7 @@ vi.mock("@/lib/theme", () => ({
   }),
 }));
 vi.mock("@/lib/queries", () => ({
-  POSTS_PAGE_SIZE: 60,
+  POSTS_PAGE_SIZE: 5,
   useCreateBrandProfile: () => queryMutations.create,
   useDeleteBrandProfile: () => queryMutations.delete,
   useDisconnectPlatform: () => queryMutations.disconnect,
@@ -1050,6 +1050,68 @@ describe("Channels table contract", () => {
 });
 
 describe("Posts surfaces", () => {
+  it("shows Edit post for a writable draft in the All Brand Profiles view", async () => {
+    const draft: Post = {
+      ...publishedPost,
+      status: "draft",
+      distributions: [],
+    };
+    queryResults.posts.data = { posts: [draft], has_more: false, limit: 100, offset: 0 };
+    render(
+      <TestMemoryRouter>
+        <PostsView />
+      </TestMemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Hello world" }));
+
+    const edit = screen.getByRole("button", { name: "Edit post" });
+    expect(edit).toBeVisible();
+    fireEvent.click(edit);
+    expect(await screen.findByText("Edit post")).toBeVisible();
+  });
+
+  it("keeps Edit post hidden from a read-only viewer in All Brand Profiles", () => {
+    workspace.canWriteContent = false;
+    const draft: Post = {
+      ...publishedPost,
+      status: "draft",
+      distributions: [],
+    };
+    queryResults.posts.data = { posts: [draft], has_more: false, limit: 100, offset: 0 };
+    render(
+      <TestMemoryRouter>
+        <PostsView />
+      </TestMemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Hello world" }));
+
+    expect(screen.queryByRole("button", { name: "Edit post" })).not.toBeInTheDocument();
+  });
+
+  it("uses a publishing-calendar count and explains empty draft-only calendars", () => {
+    const draft: Post = {
+      ...publishedPost,
+      status: "draft",
+      distributions: [],
+    };
+    queryResults.posts.data = { posts: [draft], has_more: false, limit: 100, offset: 0 };
+    render(
+      <TestMemoryRouter>
+        <PostsView initialViewMode="calendar" />
+      </TestMemoryRouter>,
+    );
+
+    const header = screen.getByRole("heading", { name: "Posts" }).closest("header");
+    expect(header?.querySelector("p")).toHaveTextContent("entries in the publishing calendar");
+    expect(
+      screen.getByText(
+        "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.",
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("deletes selected posts with their owning profiles and retains partial failures", async () => {
     const first: Post = {
       ...publishedPost,
@@ -1259,7 +1321,7 @@ describe("Posts surfaces", () => {
   it("pages the cached grid without refetching and resets the page when filters change", () => {
     seedPublishedPost();
     const source = queryResults.posts.data.posts[0];
-    queryResults.posts.data.posts = Array.from({ length: 61 }, (_, index) => ({
+    queryResults.posts.data.posts = Array.from({ length: 6 }, (_, index) => ({
       ...source,
       id: `grid-post-${index}`,
       default_text: `Grid item ${index}`,
@@ -1269,14 +1331,14 @@ describe("Posts surfaces", () => {
       attachments: [],
     }));
     renderPosts("grid");
-    expect(screen.getAllByRole("article")).toHaveLength(60);
+    expect(screen.getAllByRole("article")).toHaveLength(5);
     const checkbox = within(screen.getAllByRole("article")[0]).getByRole("checkbox", {
       name: "Select post",
     });
     fireEvent.click(checkbox);
     fireEvent.click(screen.getByRole("button", { name: "Next page" }));
     expect(screen.getAllByRole("article")).toHaveLength(1);
-    expect(screen.getByText("Grid item 60")).toBeVisible();
+    expect(screen.getByText("Grid item 5")).toBeVisible();
     expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
     fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
     expect(

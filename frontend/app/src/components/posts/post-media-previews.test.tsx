@@ -111,6 +111,7 @@ describe("ready attachment previews", () => {
         selectedDate={new Date(2026, 0, 1)}
         posts={[row()]}
         canMutate={false}
+        canSchedule={false}
         onClose={() => {}}
         onEdit={() => {}}
         onDelete={() => {}}

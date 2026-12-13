@@ -1468,5 +1468,9 @@
   "Queue link not recognized": "Queue link not recognized",
   "Queue links use the Queues page with a queue_id query parameter.": "Queue links use the Queues page with a queue_id query parameter.",
   "Open Queues": "Open Queues",
-  "A Queue with this name already exists in this Brand Profile.": "A Queue with this name already exists in this Brand Profile."
+  "A Queue with this name already exists in this Brand Profile.": "A Queue with this name already exists in this Brand Profile.",
+  "Nothing scheduled": "Nothing scheduled",
+  "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.": "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.",
+  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.",
+  "Showing {count} entries in the publishing calendar.": "Showing {count} entries in the publishing calendar."
 }

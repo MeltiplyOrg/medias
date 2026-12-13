@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { I18nProvider } from "@/lib/i18n";
 import { PostCalendarGridView, type PostCalendarGridViewProps } from "./post-calendar-grid-view";
@@ -93,6 +93,21 @@ describe("Calendar loading", () => {
     const { container } = renderDay({ isLoading: true });
     expect(container.querySelector("[data-measured-skeleton]")).not.toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
+  });
+});
+
+describe("Posts calendar empty state", () => {
+  it("explains that unscheduled drafts are outside the calendar in Month and Week", () => {
+    renderDay({ posts: [], timeline: undefined });
+
+    expect(
+      screen.getByText(
+        "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.",
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Week" }));
+    expect(screen.getAllByText("Nothing scheduled").length).toBeGreaterThan(0);
   });
 });
 

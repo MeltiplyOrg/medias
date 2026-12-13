@@ -692,7 +692,7 @@ export function PostsView({
 
   const detailSurface = usePostDetailSurface({
     post: detailPost,
-    canMutate: canWriteContent && selectedBrandProfileId !== null,
+    canMutate: canWriteContent,
     canDelete: detailPost !== null && canDeletePost(detailPost),
     onClose: () => handleCloseDetail(),
     onEdit: handleEditPost,
@@ -815,7 +815,7 @@ export function PostsView({
         page={gridPage}
         footer={pagination}
         brandProfiles={brandProfiles}
-        canMutate={canWriteContent && selectedBrandProfileId !== null}
+        canMutate={canWriteContent}
         canCreate={canWriteContent}
         canDelete={canDeletePost}
         onEdit={handleEditPost}
@@ -855,6 +855,11 @@ export function PostsView({
       description={
         isLoading ? (
           <span>{t("Loading posts…")}</span>
+        ) : isCalendarMode ? (
+          <Trans
+            message="Showing {count} entries in the publishing calendar."
+            values={{ count: <MorphingText value={visiblePosts.length} locale={language} /> }}
+          />
         ) : (
           <Trans
             message="Showing {count} posts across your Brand Profiles."
@@ -919,7 +924,8 @@ export function PostsView({
       <CalendarDateDetailDialog
         selectedDate={selectedCalendarDate}
         posts={calendarDatePosts}
-        canMutate={canWriteContent && selectedBrandProfileId !== null}
+        canMutate={canWriteContent}
+        canSchedule={canWriteContent && selectedBrandProfileId !== null}
         onClose={handleCloseCalendarDialog}
         onEdit={handleEditPost}
         onDelete={handleDeletePostAction}

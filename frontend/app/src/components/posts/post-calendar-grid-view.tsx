@@ -288,6 +288,13 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
           onPrevious={() => (mode === "month" ? onPrevMonth() : onWeekNavigate(-1))}
           onNext={() => (mode === "month" ? onNextMonth() : onWeekNavigate(1))}
         />
+        {!isLoading && posts.length === 0 && (
+          <p className="border-b border-line px-4 py-2 text-xs text-ink-3 sm:px-6">
+            {t(
+              "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.",
+            )}
+          </p>
+        )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           {timeline && mode !== "month" ? (
             <CalendarTimeGrid
@@ -483,7 +490,7 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
                                 </Button>
                               )}
                             {!isLoading && mode === "week" && dayPosts.length === 0 && (
-                              <p className="p-1 text-xs text-ink-3">{t("No posts")}</p>
+                              <p className="p-1 text-xs text-ink-3">{t("Nothing scheduled")}</p>
                             )}
                           </div>
                         </div>
