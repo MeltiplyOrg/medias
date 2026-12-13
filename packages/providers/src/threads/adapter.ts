@@ -91,7 +91,7 @@ const capability: PlatformCapability = {
   max_hashtags: limits.maxHashtags,
   max_media_count: limits.maxCarouselItems,
   max_video_duration_sec: limits.maxVideoDurationSeconds,
-  min_media_count: 0,
+  min_media_count: limits.minMediaCount,
   multi_asset_types: ["image", "video"],
   notes: [
     "Text, image, video, and carousel posts use the Threads container flow.",

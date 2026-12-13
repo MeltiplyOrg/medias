@@ -16,7 +16,7 @@ import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
 import { ApiError } from "@/lib/api";
-import { userFacingErrorMessage } from "@/lib/frontend-errors";
+import { apiErrorCode, userFacingErrorMessage } from "@/lib/frontend-errors";
 import { platformDisplayName } from "@/lib/platforms";
 import {
   useCancelOAuthSelection,
@@ -91,6 +91,14 @@ function ChannelAssignmentContent({ selectionId, onClose, onSuccess }: ChannelAs
           onSuccess();
         },
         onError: (err) => {
+          if (apiErrorCode(err) === "not_found" && err instanceof ApiError && err.status === 404) {
+            setActionError(
+              t(
+                "The connection setup expired or is no longer available. Start connecting the Channel again.",
+              ),
+            );
+            return;
+          }
           setActionError(userFacingErrorMessage(err, language));
         },
       },
@@ -104,6 +112,7 @@ function ChannelAssignmentContent({ selectionId, onClose, onSuccess }: ChannelAs
     selectionId,
     onSuccess,
     language,
+    t,
   ]);
 
   const handleCancel = useCallback(() => {
@@ -186,10 +195,14 @@ function ChannelAssignmentContent({ selectionId, onClose, onSuccess }: ChannelAs
         </div>
 
         <div className="rounded-control border border-line bg-surface p-3 text-xs leading-relaxed text-ink-2 shadow-hairline">
-          {t(
-            "Each Brand Profile can hold one {platform} Channel. A Profile that already owns a different one is unavailable.",
-            { platform: platformName ?? t("Channel") },
-          )}
+          {platformName
+            ? t(
+                "Each Brand Profile can hold one {platform} Channel. A Profile that already owns a different one is unavailable.",
+                { platform: platformName },
+              )
+            : t(
+                "Each Brand Profile can hold one Channel. A Profile that already owns a different one is unavailable.",
+              )}
         </div>
       </aside>
 
@@ -239,10 +252,14 @@ function ChannelAssignmentContent({ selectionId, onClose, onSuccess }: ChannelAs
                 <div className="space-y-1">
                   <p className="font-semibold">{t("Unable to load authorized accounts")}</p>
                   <p className="text-xs">
-                    {errorMessage(
-                      selectionQuery.error,
-                      t("The assignment ticket has expired or could not be found."),
-                    )}
+                    {selectionUnavailable
+                      ? t(
+                          "The connection setup expired or is no longer available. Start connecting the Channel again.",
+                        )
+                      : errorMessage(
+                          selectionQuery.error,
+                          t("The assignment ticket has expired or could not be found."),
+                        )}
                   </p>
                 </div>
               </Alert>
@@ -277,7 +294,10 @@ function ChannelAssignmentContent({ selectionId, onClose, onSuccess }: ChannelAs
                         name={`channel-account-${selectionId}`}
                         value={account.id}
                         checked={isSelected}
-                        onChange={() => setSelectedAccountId(account.id)}
+                        onChange={() => {
+                          setSelectedAccountId(account.id);
+                          setActionError(null);
+                        }}
                         className="sr-only"
                       />
                       <div className="flex min-w-0 items-center gap-3">
@@ -384,7 +404,10 @@ function ChannelAssignmentContent({ selectionId, onClose, onSuccess }: ChannelAs
                         value={profile.id}
                         checked={isSelected}
                         disabled={isSubmitting}
-                        onChange={() => setSelectedProfileId(profile.id)}
+                        onChange={() => {
+                          setSelectedProfileId(profile.id);
+                          setActionError(null);
+                        }}
                         className="sr-only"
                       />
                       <div className="flex min-w-0 items-center gap-3">

@@ -437,6 +437,33 @@ describe("analytics view", () => {
     );
   });
 
+  it("does not direct users to connect providers when none report analytics", () => {
+    state.capabilities = {
+      data: [
+        capability("tiktok", false),
+        capability("youtube", false),
+        capability("instagram", false),
+        capability("facebook", false),
+        capability("threads", false),
+      ],
+      error: null,
+      isPending: false,
+    };
+    state.accounts = { data: [], error: null, isPending: false };
+    renderView();
+
+    expect(screen.getByText("No analytics-capable providers are configured.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Ask the deployment administrator to configure a provider whose analytics support is available, then try again.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open Channels" })).not.toBeInTheDocument();
+    for (const platform of ["TikTok", "YouTube", "Instagram", "Facebook", "Threads"]) {
+      expect(screen.queryByText(platform)).not.toBeInTheDocument();
+    }
+  });
+
   it("distinguishes no-posts, all-unsupported, and awaiting-first-sync cohorts", () => {
     state.summary = {
       data: summary({

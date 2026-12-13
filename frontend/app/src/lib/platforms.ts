@@ -32,6 +32,10 @@ const oauthOutcomes = new Map([
   ],
   ["provider_unavailable", "{platform} connection is not available yet."],
   [
+    "select_account",
+    "{platform} authorization requires choosing an account before the Channel can be connected. Start connecting again.",
+  ],
+  [
     "selection_required",
     "{platform} authorization did not identify a single publishing account. Choose the intended account in the provider and try again.",
   ],
@@ -57,16 +61,25 @@ export function platformDisplayName(platform: string): string {
   return platform;
 }
 
+function oauthPlatformDisplayName(provider: string | null, language: Language): string {
+  if (provider && isPlatform(provider)) return displayNames[provider];
+  if (provider) reportUnknownContractValue("platform", provider);
+  return translate(language, "The provider");
+}
+
 export function oauthOutcomeMessage(
   outcome: string | null,
   provider: string | null,
   language: Language = "en",
 ): string | null {
-  if (!outcome || !provider) return null;
+  if (outcome === null) return null;
   const message = oauthOutcomes.get(outcome);
   if (message === undefined) {
     reportUnknownContractValue("oauth_outcome", outcome);
-    return null;
+    return translate(
+      language,
+      "The provider connection ended with an unrecognized result. Start connecting again.",
+    );
   }
-  return translate(language, message, { platform: platformDisplayName(provider) });
+  return translate(language, message, { platform: oauthPlatformDisplayName(provider, language) });
 }

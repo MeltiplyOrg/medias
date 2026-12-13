@@ -73,7 +73,7 @@ const capability: PlatformCapability = {
   max_hashtags: limits.maxHashtags,
   max_media_count: limits.maxPhotoImages,
   max_video_duration_sec: limits.maxVideoDurationSeconds,
-  min_media_count: 1,
+  min_media_count: limits.minMediaCount,
   multi_asset_types: ["image"],
   notes: [
     "One video or up to 35 images can publish directly or be handed to the creator's TikTok inbox for native completion.",

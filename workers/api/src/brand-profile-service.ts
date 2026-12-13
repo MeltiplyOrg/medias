@@ -76,7 +76,7 @@ function requireWorkspaceAdmin(
 }
 
 const profileNotFound = () =>
-  new CoreApiError(404, "not_found", "The brand profile was not found.");
+  new CoreApiError(404, "brand_profile_not_found", "The brand profile was not found.");
 
 function rejectDuplicateName<Value>(write: Effect.Effect<Value, DatabaseError>) {
   return write.pipe(

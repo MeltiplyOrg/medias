@@ -8,7 +8,7 @@ import {
   errorMessage,
   INSTALLATION_SEAT_LIMIT,
 } from "../../packages/domain/src/index";
-import { ProviderRegistry } from "../../packages/providers/src/index";
+import { createProviderRegistryFromEnvironment } from "../../packages/providers/src/index";
 import type { EffectTransactionClient } from "../../packages/database/src/index";
 import { assemblePostsEffect } from "../../workers/api/src/post-service";
 import { mapAsset } from "../../workers/api/src/asset-types";
@@ -105,7 +105,27 @@ async function compileSeedSnapshot(): Promise<SeedSnapshot> {
     };
     const now = new Date();
     const env = { ENVIRONMENT: "test" as const, VERSION: "ui-preview-seed" };
-    const capabilities = new ProviderRegistry().capabilities();
+    const capabilities = createProviderRegistryFromEnvironment({
+      APP_URL: "http://127.0.0.1:3000",
+      FACEBOOK_CLIENT_ID: "ui-preview",
+      FACEBOOK_CLIENT_SECRET: "ui-preview",
+      FACEBOOK_LIVE_ACCEPTED: "true",
+      INSTAGRAM_CLIENT_ID: "ui-preview",
+      INSTAGRAM_CLIENT_SECRET: "ui-preview",
+      INSTAGRAM_ENGAGEMENT_LIVE_ACCEPTED: "true",
+      INSTAGRAM_LIVE_ACCEPTED: "true",
+      THREADS_CLIENT_ID: "ui-preview",
+      THREADS_CLIENT_SECRET: "ui-preview",
+      THREADS_ENGAGEMENT_LIVE_ACCEPTED: "true",
+      THREADS_LIVE_ACCEPTED: "true",
+      TIKTOK_CLIENT_KEY: "ui-preview",
+      TIKTOK_CLIENT_SECRET: "ui-preview",
+      TIKTOK_LIVE_ACCEPTED: "true",
+      TIKTOK_MEDIA_URL_PREFIX: "https://preview.invalid/provider-media/",
+      YOUTUBE_LIVE_ACCEPTED: "true",
+      YOUTUBE_SHORTS_CLIENT_ID: "ui-preview",
+      YOUTUBE_SHORTS_CLIENT_SECRET: "ui-preview",
+    }).capabilities();
     const core = createCoreApiService(capabilities, {
       now: () => now,
       tenantTransaction: (_claims, operation) => operation(client),

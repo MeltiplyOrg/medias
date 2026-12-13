@@ -106,6 +106,7 @@ export interface ChannelHealthControlProps {
   account: PlatformAccount;
   statusReason?: string | null;
   isReconnecting?: boolean;
+  reconnectUnavailableReason?: string | null;
   onReconnect?: (account: PlatformAccount) => void;
 }
 
@@ -113,6 +114,7 @@ export function ChannelHealthControl({
   account,
   statusReason = null,
   isReconnecting = false,
+  reconnectUnavailableReason = null,
   onReconnect,
 }: ChannelHealthControlProps): React.ReactElement {
   const { t, tStatus } = useI18n();
@@ -150,12 +152,22 @@ export function ChannelHealthControl({
       </Tooltip>
       <DropdownMenuContent align="end" className="max-w-72">
         <p className="px-2 py-1.5 text-xs text-ink-2">{healthDescription}</p>
-        <DropdownMenuItem disabled={isReconnecting} onSelect={() => onReconnect(account)}>
+        {reconnectUnavailableReason && (
+          <p className="px-2 pb-1.5 text-xs text-ink-3">{reconnectUnavailableReason}</p>
+        )}
+        <DropdownMenuItem
+          disabled={isReconnecting || reconnectUnavailableReason !== null}
+          onSelect={() => onReconnect(account)}
+        >
           <RefreshCw
             className={cn("size-3.5", isReconnecting && "animate-spin")}
             aria-hidden="true"
           />
-          {isReconnecting ? t("Redirecting…") : t("Re-authenticate")}
+          {isReconnecting
+            ? t("Redirecting…")
+            : reconnectUnavailableReason
+              ? t("Re-authentication unavailable")
+              : t("Re-authenticate")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

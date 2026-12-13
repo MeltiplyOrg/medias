@@ -189,6 +189,12 @@ describe("brand profile contract", async () => {
     expect(parameter!.schema).toMatchObject({ type: "string", format: "uuid" });
   });
 
+  it("documents empty platform-account filters and missing Brand Profile failures", () => {
+    const parameter = brandProfileQueryParameter(document, "/platforms", "get");
+    expect(parameter?.description).toContain("omitted or empty");
+    expect(document.paths["/platforms"]?.get?.responses?.["404"]).toBeDefined();
+  });
+
   it("requires a brand_profile_id query parameter to read queues", () => {
     const parameter = brandProfileQueryParameter(document, "/queues", "get");
     expect(parameter).toBeDefined();

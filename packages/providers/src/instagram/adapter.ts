@@ -83,7 +83,7 @@ const capability: PlatformCapability = {
   max_hashtags: limits.maxHashtags,
   max_media_count: limits.maxCarouselItems,
   max_video_duration_sec: null,
-  min_media_count: 1,
+  min_media_count: limits.minMediaCount,
   multi_asset_types: ["image", "video"],
   notes: [
     "Professional Business or Creator accounts use Instagram Login.",
