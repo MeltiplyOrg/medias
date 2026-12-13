@@ -30,6 +30,7 @@ export interface CalendarDateDetailDialogProps extends PostSelectionProps {
   selectedDate: Date | null;
   posts: PostRow[];
   canMutate: boolean;
+  canSchedule: boolean;
   onClose: () => void;
   onEdit: (postId: string) => void;
   onDelete: (postId: string) => void;
@@ -60,6 +61,7 @@ export const CalendarDateDetailDialog = React.memo(function CalendarDateDetailDi
   selectedDate: liveDate,
   posts: livePosts,
   canMutate,
+  canSchedule,
   onClose,
   onEdit,
   onDelete,
@@ -115,7 +117,9 @@ export const CalendarDateDetailDialog = React.memo(function CalendarDateDetailDi
           {posts.length === 0 ? (
             <Empty className="min-h-36 p-6">
               <EmptyDescription>
-                {t("No posts scheduled for this day yet. Click below to schedule one.")}
+                {t(
+                  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.",
+                )}
               </EmptyDescription>
             </Empty>
           ) : (
@@ -199,7 +203,7 @@ export const CalendarDateDetailDialog = React.memo(function CalendarDateDetailDi
           <Button variant="outline" onClick={onClose}>
             {t("Close")}
           </Button>
-          {canMutate && (
+          {canSchedule && (
             <Button variant="default" onClick={onScheduleNew}>
               <Plus className="size-4" />
               {t("Schedule post for this date")}

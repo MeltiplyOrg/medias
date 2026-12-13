@@ -110,7 +110,7 @@ const PostTableRow = React.memo(function PostTableRow({
   const { t, language } = useI18n();
   const providers = resolveRowProviders(post);
   const publishDate = new Date(post.date);
-  const dateFormats = postDateFormatters(timeZone);
+  const dateFormats = postDateFormatters(language, timeZone);
   const attachments = post.post?.attachments.length ?? 0;
   const analytics =
     post.post?.status !== "draft" && post.channels.some((channel) => channel.status === "published")

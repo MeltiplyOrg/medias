@@ -1468,5 +1468,9 @@
   "Queue link not recognized": "Lien de file non reconnu",
   "Queue links use the Queues page with a queue_id query parameter.": "Les liens vers une file utilisent la page Files avec le paramètre de requête queue_id.",
   "Open Queues": "Ouvrir les files",
-  "A Queue with this name already exists in this Brand Profile.": "Une file portant ce nom existe déjà dans ce profil de marque."
+  "A Queue with this name already exists in this Brand Profile.": "Une file portant ce nom existe déjà dans ce profil de marque.",
+  "Nothing scheduled": "Rien de planifié",
+  "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.": "Aucune publication ne correspond à cette vue du calendrier. Les publications n’apparaissent ici qu’après avoir été planifiées ou publiées ; les brouillons non planifiés restent dans Tableau et Grille.",
+  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Aucune publication n’est planifiée pour ce jour. Les brouillons non planifiés n’apparaissent pas dans Calendrier.",
+  "Showing {count} entries in the publishing calendar.": "Affichage de {count} entrées dans le calendrier de publication."
 }

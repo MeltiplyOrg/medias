@@ -1468,5 +1468,9 @@
   "Queue link not recognized": "Link della coda non riconosciuto",
   "Queue links use the Queues page with a queue_id query parameter.": "I link alle code usano la pagina Code con il parametro di query queue_id.",
   "Open Queues": "Apri code",
-  "A Queue with this name already exists in this Brand Profile.": "In questo profilo di marca esiste già una coda con questo nome."
+  "A Queue with this name already exists in this Brand Profile.": "In questo profilo di marca esiste già una coda con questo nome.",
+  "Nothing scheduled": "Niente in programma",
+  "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.": "Nessuna pubblicazione corrisponde a questa vista del calendario. Le pubblicazioni compaiono qui solo dopo essere state programmate o pubblicate; le bozze non programmate restano in Tabella e Griglia.",
+  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Nessuna pubblicazione è programmata per questo giorno. Le bozze non programmate non compaiono in Calendario.",
+  "Showing {count} entries in the publishing calendar.": "Visualizzazione di {count} voci nel calendario di pubblicazione."
 }

@@ -1468,5 +1468,9 @@
   "Queue link not recognized": "Link da fila não reconhecido",
   "Queue links use the Queues page with a queue_id query parameter.": "Links de filas usam a página Filas com o parâmetro de consulta queue_id.",
   "Open Queues": "Abrir filas",
-  "A Queue with this name already exists in this Brand Profile.": "Já existe uma fila com este nome neste perfil de marca."
+  "A Queue with this name already exists in this Brand Profile.": "Já existe uma fila com este nome neste perfil de marca.",
+  "Nothing scheduled": "Nada agendado",
+  "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.": "Nenhuma publicação corresponde a esta visualização do calendário. As publicações aparecem aqui somente depois de agendadas ou publicadas; os rascunhos não agendados permanecem em Tabela e Grade.",
+  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Nenhuma publicação está agendada para este dia. Rascunhos não agendados não aparecem no Calendário.",
+  "Showing {count} entries in the publishing calendar.": "Exibindo {count} entradas no calendário de publicação."
 }

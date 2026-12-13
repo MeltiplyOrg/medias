@@ -1468,5 +1468,9 @@
   "Queue link not recognized": "无法识别队列链接",
   "Queue links use the Queues page with a queue_id query parameter.": "队列链接使用“队列”页面和 queue_id 查询参数。",
   "Open Queues": "打开队列",
-  "A Queue with this name already exists in this Brand Profile.": "此品牌资料中已存在同名队列。"
+  "A Queue with this name already exists in this Brand Profile.": "此品牌资料中已存在同名队列。",
+  "Nothing scheduled": "暂无安排",
+  "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.": "没有符合此日历视图的帖子。帖子只有在安排或发布后才会显示在这里；未安排的草稿仍保留在表格和网格中。",
+  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "当天没有安排发布的帖子。未安排的草稿不会显示在日历中。",
+  "Showing {count} entries in the publishing calendar.": "正在显示发布日历中的 {count} 个条目。"
 }

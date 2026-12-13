@@ -1,3 +1,4 @@
+import type { Language } from "@/lib/i18n";
 import type { WorkspaceRole } from "@/types";
 
 export function abbreviateRecordId(id: string): string {
@@ -20,24 +21,24 @@ export interface PostDateFormatters {
 }
 
 const postDateFormatterCache = new Map<string, PostDateFormatters>();
-const maximumCachedPostTimeZones = 4;
+const maximumCachedPostDateFormatters = 4;
 
-export function postDateFormatters(timeZone: string): PostDateFormatters {
-  const cached = postDateFormatterCache.get(timeZone);
+export function postDateFormatters(language: Language, timeZone: string): PostDateFormatters {
+  const cacheKey = `${language}\0${timeZone}`;
+  const cached = postDateFormatterCache.get(cacheKey);
   if (cached) return cached;
   const created: PostDateFormatters = {
-    day: new Intl.DateTimeFormat("en-US", { day: "numeric", month: "short", timeZone }),
-    time: new Intl.DateTimeFormat("en-US", {
+    day: new Intl.DateTimeFormat(language, { day: "numeric", month: "short", timeZone }),
+    time: new Intl.DateTimeFormat(language, {
       hour: "2-digit",
-      hour12: true,
       minute: "2-digit",
       timeZone,
     }),
   };
-  if (postDateFormatterCache.size >= maximumCachedPostTimeZones) {
+  if (postDateFormatterCache.size >= maximumCachedPostDateFormatters) {
     const oldest = postDateFormatterCache.keys().next().value;
     if (oldest !== undefined) postDateFormatterCache.delete(oldest);
   }
-  postDateFormatterCache.set(timeZone, created);
+  postDateFormatterCache.set(cacheKey, created);
   return created;
 }

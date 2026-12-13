@@ -1468,5 +1468,9 @@
   "Queue link not recognized": "Warteschlangen-Link nicht erkannt",
   "Queue links use the Queues page with a queue_id query parameter.": "Links zu Warteschlangen verwenden die Seite „Warteschlangen“ mit dem Abfrageparameter queue_id.",
   "Open Queues": "Warteschlangen öffnen",
-  "A Queue with this name already exists in this Brand Profile.": "In diesem Markenprofil existiert bereits eine Warteschlange mit diesem Namen."
+  "A Queue with this name already exists in this Brand Profile.": "In diesem Markenprofil existiert bereits eine Warteschlange mit diesem Namen.",
+  "Nothing scheduled": "Nichts geplant",
+  "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.": "Keine Beiträge entsprechen dieser Kalenderansicht. Beiträge erscheinen hier erst, nachdem sie geplant oder veröffentlicht wurden; nicht geplante Entwürfe bleiben in Tabelle und Raster.",
+  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Für diesen Tag ist keine Veröffentlichung geplant. Nicht geplante Entwürfe erscheinen nicht im Kalender.",
+  "Showing {count} entries in the publishing calendar.": "Es werden {count} Einträge im Veröffentlichungskalender angezeigt."
 }

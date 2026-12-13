@@ -62,7 +62,7 @@ export const PostCard = React.memo(function PostCard({
 }: PostCardProps) {
   const { t, language } = useI18n();
   const timeZone = usePublishingTimeZone();
-  const dateFormat = postDateFormatters(timeZone).day;
+  const dateFormat = postDateFormatters(language, timeZone).day;
   const providers = resolveRowProviders(post);
   const preview = resolveRowPreviewAttachment(post);
   const attachments = post.post?.attachments.length ?? 0;

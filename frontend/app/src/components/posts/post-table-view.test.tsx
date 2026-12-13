@@ -175,5 +175,7 @@ describe("PostTableView analytics", () => {
       </I18nProvider>,
     );
     expect(await screen.findByText("1.234")).toBeInTheDocument();
+    expect(screen.getByText("23. Okt.")).toBeInTheDocument();
+    expect(screen.getByText("12:00")).toBeInTheDocument();
   });
 });

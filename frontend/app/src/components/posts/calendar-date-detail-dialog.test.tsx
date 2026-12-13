@@ -31,6 +31,7 @@ const dialog = (
     selectedDate={date}
     posts={[post]}
     canMutate
+    canSchedule
     onClose={() => {}}
     onEdit={() => {}}
     onDelete={() => {}}
@@ -54,6 +55,35 @@ describe("Calendar date detail localization", () => {
       </I18nProvider>,
     );
     expect(await screen.findByRole("heading", { name: /Oktober 2026/ })).toBeInTheDocument();
+  });
+});
+
+describe("Calendar empty day explanation", () => {
+  it("states that nothing is scheduled and drafts are not calendar rows", () => {
+    render(
+      <I18nProvider>
+        <CalendarDateDetailDialog
+          selectedDate={date}
+          posts={[]}
+          canMutate
+          canSchedule
+          onClose={() => {}}
+          onEdit={() => {}}
+          onDelete={() => {}}
+          onScheduleNew={() => {}}
+          onViewDetails={() => {}}
+          selectedIds={new Set()}
+          onToggleSelection={() => {}}
+          onSetSelection={() => {}}
+        />
+      </I18nProvider>,
+    );
+
+    expect(
+      screen.getByText(
+        "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.",
+      ),
+    ).toBeInTheDocument();
   });
 });
 
