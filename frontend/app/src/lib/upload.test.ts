@@ -21,10 +21,16 @@ import type {
   CreateUploadPartsInput,
   CreateUploadPartsResponse,
   CreateUploadSessionInput,
+  UploadSessionDetailResponse,
   UploadSessionResponse,
 } from "@/types";
 import type { ApiRequestOptions } from "./api";
-import { createAssetUpload, listResumableUploads, type UploadApi } from "./upload";
+import {
+  createAssetUpload,
+  listResumableUploads,
+  resumableUploadForFile,
+  type UploadApi,
+} from "./upload";
 
 const completedAsset = { id: "asset-1" } as Asset;
 const BRAND_PROFILE_ID = "00000000-0000-4000-8000-000000000111";
@@ -154,6 +160,7 @@ class FakeUploadApi implements UploadApi {
   }[] = [];
   nextCreateFailures: Error[] = [];
   partResponse: CreateUploadPartsResponse = { parts: [] };
+  uploadedParts: { etag: string; part_number: number; size: number }[] = [];
 
   constructor(private readonly session: UploadSessionResponse) {}
 
@@ -199,8 +206,8 @@ class FakeUploadApi implements UploadApi {
     return Effect.succeed(this.session);
   }
 
-  getUploadSession(): Effect.Effect<UploadSessionResponse & { uploaded_parts: [] }, Error> {
-    return Effect.succeed({ ...this.session, uploaded_parts: [] });
+  getUploadSession(): Effect.Effect<UploadSessionDetailResponse, Error> {
+    return Effect.succeed({ ...this.session, uploaded_parts: this.uploadedParts });
   }
 }
 
@@ -486,6 +493,56 @@ describe("createAssetUpload", () => {
     ]);
   });
 
+  it("resumes a reselected multipart upload from its completed parts", async () => {
+    const file = new File([new Uint8Array(9)], "movie.mp4", {
+      lastModified: 123,
+      type: "video/mp4",
+    });
+    const storage = new MemoryStorage();
+    storage.setItem(
+      "meltiply.upload.v1.session-multipart",
+      JSON.stringify({
+        assetId: "asset-1",
+        brandProfileId: BRAND_PROFILE_ID,
+        workspaceId: "workspace-1",
+        completedParts: [{ etag: "etag-1", part_number: 1 }],
+        expiresAt: "2099-07-18T16:00:00Z",
+        file: { lastModified: 123, name: "movie.mp4", size: 9, type: "video/mp4" },
+        sessionId: "session-multipart",
+        strategy: "multipart",
+        version: 1,
+      }),
+    );
+    const api = new FakeUploadApi(multipartSession("session-multipart", 9, 4));
+    api.uploadedParts = [{ etag: "etag-1", part_number: 1, size: 4 }];
+    api.partResponse = signedParts([2, 3]);
+    const resumeSessionId = resumableUploadForFile(
+      file,
+      BRAND_PROFILE_ID,
+      "workspace-1",
+      storage,
+    )?.sessionId;
+
+    const result = await createAssetUpload({
+      api,
+      brandProfileId: BRAND_PROFILE_ID,
+      file,
+      resumeSessionId,
+      retryBaseDelayMs: 0,
+      storage,
+      workspaceId: "workspace-1",
+    }).result;
+
+    expect(result).toEqual(completedAsset);
+    expect(api.creations).toEqual([]);
+    expect(api.partRequests.map((request) => request.input.part_numbers)).toEqual([[2, 3]]);
+    expect(api.completions[0]?.input?.parts).toEqual([
+      { etag: "etag-1", part_number: 1 },
+      { etag: "etag-2", part_number: 2 },
+      { etag: "etag-3", part_number: 3 },
+    ]);
+  });
+
   it("aborts and awaits sibling parts after a fatal multipart failure", async () => {
     const file = new File([new Uint8Array(12)], "movie.mp4", { type: "video/mp4" });
     const storage = new MemoryStorage();
@@ -534,6 +591,8 @@ describe("createAssetUpload", () => {
     expect(listResumableUploads(storage)).toEqual([
       {
         assetId: "asset-1",
+        brandProfileId: BRAND_PROFILE_ID,
+        workspaceId: "workspace-1",
         completedParts: [{ etag: "etag-2", part_number: 2 }],
         expiresAt: "2099-07-18T16:00:00Z",
         file: { lastModified: file.lastModified, name: "movie.mp4", size: 12, type: "video/mp4" },
@@ -594,6 +653,41 @@ describe("createAssetUpload", () => {
 });
 
 describe("listResumableUploads", () => {
+  it("finds only the matching file and owner for reselection", () => {
+    const storage = new MemoryStorage();
+    const file = new File([new Uint8Array([1, 2])], "movie.mp4", {
+      lastModified: 123,
+      type: "video/mp4",
+    });
+    storage.setItem(
+      "meltiply.upload.v1.session-1",
+      JSON.stringify({
+        assetId: "asset-1",
+        brandProfileId: BRAND_PROFILE_ID,
+        workspaceId: "workspace-1",
+        completedParts: [],
+        expiresAt: "2099-07-18T16:00:00Z",
+        file: { lastModified: 123, name: "movie.mp4", size: 2, type: "video/mp4" },
+        sessionId: "session-1",
+        strategy: "multipart",
+        version: 1,
+      }),
+    );
+
+    expect(resumableUploadForFile(file, BRAND_PROFILE_ID, "workspace-1", storage)?.sessionId).toBe(
+      "session-1",
+    );
+    expect(resumableUploadForFile(file, "other-profile", "workspace-1", storage)).toBeUndefined();
+    expect(
+      resumableUploadForFile(
+        new File([new Uint8Array([1])], "movie.mp4", { lastModified: 123, type: "video/mp4" }),
+        BRAND_PROFILE_ID,
+        "workspace-1",
+        storage,
+      ),
+    ).toBeUndefined();
+  });
+
   it("drops expired records from storage", () => {
     const storage = new MemoryStorage();
     storage.setItem(

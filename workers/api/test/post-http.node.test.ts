@@ -133,6 +133,7 @@ const envelope = (code: string, message: string) =>
 const unknownField = "The request contains an unknown field.";
 const titleRule = "title must be a string of at most 200 characters.";
 const textRule = "default_text must be a string of at most 10000 characters.";
+const textControlRule = "default_text must not contain unsupported control characters.";
 const idsRule = "attachment_ids must be an array of valid UUIDs.";
 const validProfile = { brand_profile_id: brandProfileId };
 
@@ -230,6 +231,12 @@ describe("Posts HTTP contract", () => {
       [
         "a malformed window start",
         `queue_id=${queueId}&queue_assigned_from=yesterday&queue_assigned_before=2026-01-01T00:00:00Z`,
+        "invalid_request",
+        "start must be an RFC3339 timestamp.",
+      ],
+      [
+        "a nonexistent window date",
+        `queue_id=${queueId}&queue_assigned_from=2026-02-30T00:00:00Z&queue_assigned_before=2026-03-01T00:00:00Z`,
         "invalid_request",
         "start must be an RFC3339 timestamp.",
       ],
@@ -458,7 +465,7 @@ describe("Posts HTTP contract", () => {
         "text with control characters",
         { ...validProfile, default_text: "a\u0000b" },
         "validation_error",
-        textRule,
+        textControlRule,
       ],
       [
         "text over 10000 characters",
@@ -719,6 +726,7 @@ describe("Posts HTTP contract", () => {
           attachment_ids: [assetId],
           brand_profile_id: brandProfileId,
           default_text: "",
+          expected_revision: 0,
           targets: [],
           title: " Title ",
         },
@@ -733,6 +741,7 @@ describe("Posts HTTP contract", () => {
           attachmentIds: [assetId],
           brandProfileId,
           defaultText: "",
+          expectedRevision: 0,
           targets: [],
           title: "Title",
         }),
@@ -768,6 +777,20 @@ describe("Posts HTTP contract", () => {
         { ...validProfile, attachment_ids: [null] },
         "validation_error",
         idsRule,
+      ],
+      [
+        "a negative expected revision",
+        path,
+        { ...validProfile, expected_revision: -1 },
+        "validation_error",
+        "expected_revision must be a non-negative integer.",
+      ],
+      [
+        "a fractional expected revision",
+        path,
+        { ...validProfile, expected_revision: 1.5 },
+        "validation_error",
+        "expected_revision must be a non-negative integer.",
       ],
     ])("rejects %s", async (_name, target, body, code, message) => {
       const updatePost = recording("updatePost", () =>
@@ -984,6 +1007,24 @@ describe("Posts HTTP contract", () => {
       [
         "an impossible date",
         { ...validProfile, scheduled_at: "2026-13-45T10:30:00Z" },
+        "validation_error",
+        "scheduled_at must be an RFC3339 timestamp.",
+      ],
+      [
+        "a nonexistent February date",
+        { ...validProfile, scheduled_at: "2027-02-30T10:30:00Z" },
+        "validation_error",
+        "scheduled_at must be an RFC3339 timestamp.",
+      ],
+      [
+        "a non-leap February twenty-ninth",
+        { ...validProfile, scheduled_at: "2027-02-29T10:30:00Z" },
+        "validation_error",
+        "scheduled_at must be an RFC3339 timestamp.",
+      ],
+      [
+        "hour twenty-four",
+        { ...validProfile, scheduled_at: "2027-01-01T24:00:00Z" },
         "validation_error",
         "scheduled_at must be an RFC3339 timestamp.",
       ],

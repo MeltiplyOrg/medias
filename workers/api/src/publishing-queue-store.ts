@@ -36,7 +36,11 @@ export function selectQueueOwnerEffect(client: EffectTransactionClient, id: stri
     .pipe(Effect.map((result) => result.rows[0] ?? null));
 }
 
-function readQueueEffect(client: EffectTransactionClient, id: string, brandProfileId: string) {
+export function requireQueueEffect(
+  client: EffectTransactionClient,
+  id: string,
+  brandProfileId: string,
+) {
   return Effect.gen(function* () {
     const row = yield* selectQueueEffect(client, id);
     if (!isQueueInScope(row, brandProfileId)) return yield* Effect.fail(queueNotFound());
@@ -65,7 +69,7 @@ export function reserveQueueSlotEffect(
   now: Date,
 ) {
   return Effect.gen(function* () {
-    const queue = yield* readQueueEffect(client, queueId, brandProfileId);
+    const queue = yield* requireQueueEffect(client, queueId, brandProfileId);
     const membership = yield* readQueueMembershipEffect(client, postId);
     const decision = reservationDecision(membership, queueId, now);
     if (decision.kind === "reuse") return decision.assignedAt;

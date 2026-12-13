@@ -1,6 +1,10 @@
 import { Schema } from "effect";
 import { readFunctionalStorage, writeFunctionalStorage } from "@meltiply/ui/cookie-consent";
-import type { AttachmentEntry, AttachmentOverrides } from "./attachment-state";
+import {
+  terminalUploadStatuses,
+  type AttachmentEntry,
+  type AttachmentOverrides,
+} from "./attachment-state";
 import type { ProfileCopy } from "./profile-copies";
 import { providerSettingsSchema } from "./provider-descriptor";
 
@@ -17,10 +21,24 @@ const composerRecoverySchema = Schema.Struct({
   attachmentOverrides: Schema.Record(Schema.String, Schema.Array(Schema.String)),
   attachments: Schema.Array(
     Schema.Struct({
-      assetId: Schema.String,
+      assetId: Schema.NullOr(Schema.String),
+      assetStatus: Schema.optional(
+        Schema.NullOr(
+          Schema.Literals([
+            "pending_upload",
+            "uploading",
+            "processing",
+            "ready",
+            "failed",
+            "deleting",
+            "deleted",
+          ]),
+        ),
+      ),
       assetType: Schema.NullOr(Schema.Literals(["image", "video"])),
       mimeType: Schema.NullOr(Schema.String),
       name: Schema.String,
+      percent: Schema.optional(Schema.Number),
     }),
   ),
   channelOverrides: Schema.Record(Schema.String, channelOverrideSchema),
@@ -34,6 +52,7 @@ const composerRecoverySchema = Schema.Struct({
     Schema.String,
     Schema.Struct({
       postId: Schema.optional(Schema.String),
+      revision: Schema.optional(Schema.Number),
       updatedAt: Schema.optional(Schema.String),
       scheduledIntent: Schema.optional(Schema.String),
       assets: Schema.Record(Schema.String, Schema.String),
@@ -83,8 +102,11 @@ export function recoveryRecord(
   composition: RecoverableComposition,
   postId: string | null,
 ): ComposerRecoveryRecord | null {
-  const attachments = composition.attachments.flatMap(({ assetId, assetType, mimeType, name }) =>
-    assetId ? [{ assetId, assetType, mimeType, name }] : [],
+  const attachments = composition.attachments.flatMap(
+    ({ assetId, assetStatus, assetType, mimeType, name, percent, uploadStatus }) =>
+      assetId || (uploadStatus !== null && !terminalUploadStatuses.has(uploadStatus))
+        ? [{ assetId, assetStatus, assetType, mimeType, name, percent }]
+        : [],
   );
   if (!composition.sharedContent && attachments.length === 0 && !postId) return null;
   return {

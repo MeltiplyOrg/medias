@@ -27,7 +27,7 @@ export function LeaveDialog({ guard }: { guard: LeaveGuard }) {
           <CenterAlertDialogTitle>{t("Save this Post before leaving?")}</CenterAlertDialogTitle>
           <CenterAlertDialogDescription>
             {t(
-              "This composition has unsaved changes that cannot be restored after you leave. Save it as a draft, discard it, or keep editing.",
+              "This composition has unsaved changes. Save it as a draft before leaving, discard it, or keep editing.",
             )}
           </CenterAlertDialogDescription>
         </CenterAlertDialogHeader>

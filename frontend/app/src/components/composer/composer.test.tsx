@@ -3,10 +3,12 @@
 import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useLocation, useRouter } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { Effect } from "effect";
+import { useEffect } from "react";
 import {
   ApiError,
   getPlatformPublishingRequirements,
@@ -31,31 +33,92 @@ import type {
 import { Composer, type ComposerProps } from "./composer";
 import { authClient } from "@/lib/auth-client";
 import { I18nProvider } from "@/lib/i18n";
+import { useWorkspaceNavigate } from "@/lib/navigation";
 import { queryKeys } from "@/lib/queries";
 import { contractSuccessBody } from "@/test/contract-fixtures";
+import { TestMemoryRouter } from "@/test/router";
 
 vi.mock("@/lib/upload", async (importActual) => {
   const actual = await importActual<object>();
   return { ...actual, createAssetUpload: vi.fn() };
 });
 
+const apiControl = vi.hoisted(() => ({
+  getPostImplementation: undefined as undefined | typeof getPost,
+  updatePostImplementation: undefined as undefined | typeof updatePost,
+}));
+
 vi.mock("@/lib/api", async (original) => ({
   ...(await original<typeof ApiModule>()),
   getPlatformPublishingRequirements: vi.fn(),
-  getPost: vi.fn(),
+  getPost: vi.fn((...args: Parameters<typeof getPost>) => {
+    const implementation = apiControl.getPostImplementation;
+    if (!implementation) throw new Error("getPost response is not configured");
+    return implementation(...args);
+  }),
   getPublishingPreferences: vi.fn(),
-  updatePost: vi.fn(),
+  updatePost: vi.fn((...args: Parameters<typeof updatePost>) => {
+    const implementation = apiControl.updatePostImplementation;
+    if (!implementation) throw new Error("updatePost response is not configured");
+    return implementation(...args);
+  }),
   schedulePost: vi.fn(),
 }));
 
+function RouterNavigationSync() {
+  const router = useRouter();
+  useEffect(
+    () =>
+      router.history.subscribe(({ action }) => {
+        void router.load({ action });
+      }),
+    [router],
+  );
+  return null;
+}
+
+function PathProbe() {
+  const pathname = useLocation({ select: (location) => location.pathname });
+  return <output aria-label="Router path">{pathname}</output>;
+}
+
+function RoutedComposer(props: Omit<ComposerProps, "onNavigate">) {
+  const navigate = useWorkspaceNavigate();
+  return (
+    <>
+      <RouterNavigationSync />
+      <Composer {...props} onNavigate={navigate} />
+      <PathProbe />
+    </>
+  );
+}
+
+function apiFailure(status: number, code: string, message: string) {
+  return new ApiError(new Response(null, { status }), {
+    error: {
+      code,
+      details: [],
+      message,
+      request_id: "request-1",
+      retryable: false,
+    },
+  });
+}
+
+const cancelledUploadTasks = new WeakSet<AssetUploadTask>();
+
 function neverSettlingUploadTask(): AssetUploadTask {
   const { promise } = Promise.withResolvers<Asset>();
-  return {
-    cancel: vi.fn<() => Promise<void>>(() => Promise.resolve()),
+  const task: AssetUploadTask = {
+    cancel: () => {
+      cancelledUploadTasks.add(task);
+      return Promise.resolve();
+    },
     pause: vi.fn(),
     resume: vi.fn(),
     result: promise,
   };
+  return task;
 }
 
 function ProfileSwitchProbe({ profileId }: { profileId: string }) {
@@ -127,20 +190,22 @@ function renderComposer(
     queryClient.setQueryDefaults(queryKeys.brandProfiles(), { staleTime: Infinity });
     queryClient.setQueryData(queryKeys.brandProfiles(), options.brandProfiles);
   }
-  if (options.post) {
-    queryClient.setQueryData(queryKeys.post(options.post.id), options.post);
-    vi.mocked(getPost).mockReturnValue(Effect.succeed(options.post));
+  const initialPost = options.post;
+  if (initialPost) {
+    queryClient.setQueryData(queryKeys.post(initialPost.id), initialPost);
+    apiControl.getPostImplementation = () => Effect.succeed(initialPost);
   }
   const view = render(
     <QueryClientProvider client={queryClient}>
       <I18nProvider>
         <AppAuthProvider>
           <WorkspaceProvider>
-            <Composer
-              initialPostId={options.initialPostId}
-              initialDate={options.initialDate}
-              onNavigate={options.onNavigate}
-            />
+            <TestMemoryRouter>
+              <RoutedComposer
+                initialPostId={options.initialPostId}
+                initialDate={options.initialDate}
+              />
+            </TestMemoryRouter>
             <ProfileSwitchProbe profileId="profile-b" />
           </WorkspaceProvider>
         </AppAuthProvider>
@@ -161,6 +226,9 @@ beforeEach(() => {
   vi.mocked(getPost).mockReset();
   vi.mocked(updatePost).mockReset();
   vi.mocked(schedulePost).mockReset();
+  apiControl.getPostImplementation = undefined;
+  apiControl.updatePostImplementation = () =>
+    Effect.succeed({ ...hydratedPost, revision: hydratedPost.revision + 1 });
 });
 
 afterEach(() => {
@@ -286,6 +354,11 @@ describe("Composer recovery consent", () => {
     await waitFor(() => expect(textarea).toBeEnabled());
     fireEvent.change(textarea, { target: { value: "draft without consent" } });
     expect(textarea).toHaveValue("draft without consent");
+    expect(
+      screen.getByText(
+        "Unsaved changes are not kept in this browser; interrupted uploads must be restarted.",
+      ),
+    ).toBeVisible();
   });
 
   it("stays editable after hydrating a saved Post when functional consent is rejected", async () => {
@@ -486,7 +559,7 @@ describe("Composer and collection scope", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("Collection profile")).toHaveTextContent("profile-b"),
     );
-    expect(task.cancel).not.toHaveBeenCalled();
+    expect(cancelledUploadTasks.has(task)).toBe(false);
     expect(screen.getByText(/clip\.mp4/)).toBeInTheDocument();
   });
 });
@@ -527,6 +600,7 @@ describe("Composer attachment ownership", () => {
       await upload.onSessionStart?.(saved.attachments[0].asset_id);
     });
     await waitFor(() => expect(updatePost).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(updatePost).mock.calls[0]?.[2]).toMatchObject({ expected_revision: 1 });
     fireEvent.change(composerTextarea(), { target: { value: "Latest composition" } });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Save" }));
@@ -590,6 +664,212 @@ describe("Composer attachment ownership", () => {
   });
 });
 
+describe("Composer server validation", () => {
+  it("shows the 10000-character limit and does not send an over-limit draft", async () => {
+    renderComposer({
+      brandProfiles: composerProfiles,
+      initialPostId: hydratedPost.id,
+      post: hydratedPost,
+    });
+    await waitFor(() => expect(composerTextarea()).toHaveValue(hydratedPost.default_text));
+
+    fireEvent.change(composerTextarea(), { target: { value: "x".repeat(10_001) } });
+    expect(screen.getAllByText("10001/10000 characters").at(-1)).toHaveClass("text-red");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("Post text exceeds the 10000-character limit.")).toBeVisible();
+    expect(updatePost).not.toHaveBeenCalled();
+  });
+
+  it("saves a draft at exactly 10000 characters", async () => {
+    renderComposer({
+      brandProfiles: composerProfiles,
+      initialPostId: hydratedPost.id,
+      post: hydratedPost,
+    });
+    await waitFor(() => expect(composerTextarea()).toHaveValue(hydratedPost.default_text));
+    fireEvent.change(composerTextarea(), { target: { value: "x".repeat(10_000) } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(updatePost).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(updatePost).mock.lastCall?.[2].default_text).toHaveLength(10_000);
+    expect(screen.queryByText("Post text exceeds the 10000-character limit.")).toBeNull();
+  });
+
+  it("shows a server length validation message instead of the generic error", async () => {
+    apiControl.updatePostImplementation = () =>
+      Effect.fail(apiFailure(422, "validation_error", "default_text is too long."));
+    renderComposer({
+      brandProfiles: composerProfiles,
+      initialPostId: hydratedPost.id,
+      post: hydratedPost,
+    });
+    await waitFor(() => expect(composerTextarea()).toHaveValue(hydratedPost.default_text));
+    fireEvent.change(composerTextarea(), { target: { value: "x".repeat(10_000) } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("default_text is too long.")).toBeVisible();
+    expect(screen.queryByText("An error has occurred.")).not.toBeInTheDocument();
+    expect(updatePost).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("Composer schedule validation", () => {
+  it("blocks a past schedule inline before any request", async () => {
+    const account = { ...instagramAccount, brand_profile_id: "profile-a" };
+    renderComposer({
+      accounts: [account],
+      brandProfiles: composerProfiles,
+      initialDate: "2020-01-01T00:00:00.000Z",
+      initialPostId: hydratedPost.id,
+      post: hydratedPost,
+    });
+    await waitFor(() => expect(composerTextarea()).toHaveValue(hydratedPost.default_text));
+
+    fireEvent.click(screen.getByRole("button", { name: "Schedule Post" }));
+
+    expect(
+      await screen.findByText("Choose a future date and time to schedule this post."),
+    ).toBeVisible();
+    expect(updatePost).not.toHaveBeenCalled();
+    expect(schedulePost).not.toHaveBeenCalled();
+  });
+});
+
+describe("Composer revision conflicts", () => {
+  it("does not silently rebase onto a background post refresh", async () => {
+    apiControl.updatePostImplementation = () =>
+      Effect.fail(
+        apiFailure(409, "post_revision_conflict", "The post changed since you opened it."),
+      );
+    const { queryClient } = renderComposer({
+      brandProfiles: composerProfiles,
+      initialPostId: hydratedPost.id,
+      post: hydratedPost,
+    });
+    await waitFor(() => expect(composerTextarea()).toHaveValue(hydratedPost.default_text));
+    act(() => {
+      queryClient.setQueryData(queryKeys.post(hydratedPost.id), {
+        ...hydratedPost,
+        default_text: "Externally changed copy",
+        revision: 2,
+      });
+    });
+    fireEvent.change(composerTextarea(), { target: { value: "My opened-revision edit" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    await waitFor(() => expect(updatePost).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(updatePost).mock.lastCall?.[2].expected_revision).toBe(1);
+  });
+
+  it("sends the opened revision, offers reload, and saves sequentially after rebasing", async () => {
+    const conflict = apiFailure(
+      409,
+      "post_revision_conflict",
+      "The post changed since you opened it.",
+    );
+    const latest: Post = {
+      ...hydratedPost,
+      default_text: "Latest server copy",
+      revision: 2,
+      updated_at: "2026-10-01T10:05:00.000Z",
+    };
+    let savedRevision = 2;
+    let updateCalls = 0;
+    apiControl.updatePostImplementation = () => {
+      updateCalls += 1;
+      return updateCalls === 1
+        ? Effect.fail(conflict)
+        : Effect.succeed({ ...latest, revision: ++savedRevision });
+    };
+    renderComposer({
+      brandProfiles: composerProfiles,
+      initialPostId: hydratedPost.id,
+      post: hydratedPost,
+    });
+    await waitFor(() => expect(composerTextarea()).toHaveValue(hydratedPost.default_text));
+    fireEvent.change(composerTextarea(), { target: { value: "My local edit" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(await screen.findByText("This post changed since you opened it.")).toBeVisible();
+    expect(vi.mocked(updatePost).mock.lastCall?.[2].expected_revision).toBe(hydratedPost.revision);
+    expect(screen.queryByText("Draft saved")).not.toBeInTheDocument();
+
+    expect(screen.getByRole("button", { name: "Keep editing" })).toBeVisible();
+    expect(composerTextarea()).toHaveValue("My local edit");
+
+    apiControl.getPostImplementation = () => Effect.succeed(latest);
+    fireEvent.click(screen.getByRole("button", { name: "Reload latest and discard edits" }));
+    await waitFor(() => expect(composerTextarea()).toHaveValue("Latest server copy"));
+    expect(screen.queryByText("This post changed since you opened it.")).not.toBeInTheDocument();
+
+    fireEvent.change(composerTextarea(), { target: { value: "Rebased edit" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updatePost).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(updatePost).mock.lastCall?.[2]).toMatchObject({
+      default_text: "Rebased edit",
+      expected_revision: 2,
+    });
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Save" })).toBeEnabled());
+    fireEvent.change(composerTextarea(), { target: { value: "Second rebased edit" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updatePost).toHaveBeenCalledTimes(3));
+    expect(vi.mocked(updatePost).mock.lastCall?.[2]).toMatchObject({
+      default_text: "Second rebased edit",
+      expected_revision: 3,
+    });
+  });
+
+  it("restores server attachments and draft publishing state when discarding edits", async () => {
+    const serverAttachment = contractSuccessBody<Post>("getPost").attachments[0];
+    const post: Post = { ...hydratedPost, attachments: [serverAttachment] };
+    const latest: Post = {
+      ...post,
+      default_text: "Latest server copy",
+      revision: 2,
+      updated_at: "2026-10-01T10:05:00.000Z",
+    };
+    let updateCalls = 0;
+    apiControl.updatePostImplementation = () => {
+      updateCalls += 1;
+      return updateCalls === 1
+        ? Effect.fail(
+            apiFailure(409, "post_revision_conflict", "The post changed since you opened it."),
+          )
+        : Effect.succeed({ ...latest, revision: 3 });
+    };
+    renderComposer({
+      brandProfiles: composerProfiles,
+      initialPostId: post.id,
+      post,
+    });
+    await waitFor(() => expect(composerTextarea()).toHaveValue(post.default_text));
+    expect(screen.getByText("Attached Media (1)")).toBeVisible();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove attachment 1" }));
+    expect(screen.getByText("Attached Media (0)")).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("This post changed since you opened it.")).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: "Schedule" }));
+    expect(screen.getByRole("button", { name: "Schedule Post" })).toBeVisible();
+
+    apiControl.getPostImplementation = () => Effect.succeed(latest);
+    fireEvent.click(screen.getByRole("button", { name: "Reload latest and discard edits" }));
+    await waitFor(() => expect(composerTextarea()).toHaveValue("Latest server copy"));
+
+    expect(screen.getByText("Attached Media (1)")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Save" })).toBeVisible();
+    fireEvent.change(composerTextarea(), { target: { value: "Rebased edit" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(updatePost).toHaveBeenCalledTimes(2));
+    expect(vi.mocked(updatePost).mock.lastCall?.[2]).toMatchObject({
+      attachment_ids: [serverAttachment.asset_id],
+      default_text: "Rebased edit",
+      expected_revision: 2,
+    });
+  });
+});
+
 describe("Composer channel captions", () => {
   it("keeps blank channel edits independent and restores live inheritance on reset", async () => {
     renderComposer({
@@ -616,7 +896,7 @@ describe("Composer channel captions", () => {
 });
 
 describe("Composer caption bound", () => {
-  it("locks the shared caption at the tightest selected platform limit", async () => {
+  it("keeps an over-limit shared caption visible instead of truncating it", async () => {
     renderComposer({
       accounts: [instagramAccount],
       capabilities: [platformCapability("instagram", 12)],
@@ -629,7 +909,8 @@ describe("Composer caption bound", () => {
     await screen.findByLabelText("Custom Text for Alpha Instagram");
 
     fireEvent.change(textarea, { target: { value: "x".repeat(20) } });
-    expect(textarea).toHaveValue("x".repeat(12));
+    expect(textarea).toHaveValue("x".repeat(20));
+    expect(screen.getAllByText("20/12 characters").at(-1)).toHaveClass("text-red");
   });
 
   it("leaves the caption unbounded when the platform publishes no limit", async () => {
@@ -649,8 +930,7 @@ describe("Composer caption bound", () => {
 
 describe("Composer leave guard", () => {
   it("asks before leaving unsaved work that recovery cannot restore", async () => {
-    const onNavigate = vi.fn();
-    renderComposer({ onNavigate });
+    renderComposer();
 
     const textarea = composerTextarea();
     await waitFor(() => expect(textarea).toBeEnabled());
@@ -663,16 +943,15 @@ describe("Composer leave guard", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-    expect(onNavigate).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Router path")).toHaveTextContent("/");
 
     fireEvent.click(screen.getByRole("button", { name: "Manage Queues" }));
     fireEvent.click(await screen.findByRole("button", { name: "Discard and continue" }));
-    expect(onNavigate).toHaveBeenCalledWith("queues", undefined);
+    await waitFor(() => expect(screen.getByLabelText("Router path")).toHaveTextContent("/queues"));
   });
 
   it("keeps the composer open when the draft cannot be saved", async () => {
-    const onNavigate = vi.fn();
-    renderComposer({ onNavigate });
+    renderComposer();
 
     const textarea = composerTextarea();
     await waitFor(() => expect(textarea).toBeEnabled());
@@ -683,7 +962,7 @@ describe("Composer leave guard", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Save draft and continue" }));
 
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-    expect(onNavigate).not.toHaveBeenCalled();
+    expect(screen.getByLabelText("Router path")).toHaveTextContent("/");
     expect(
       await screen.findByText("Post must contain text content or at least one media item."),
     ).toBeInTheDocument();
@@ -691,8 +970,7 @@ describe("Composer leave guard", () => {
 
   it("leaves directly when functional recovery can restore the composition", async () => {
     writeCookieConsent({ functional: true });
-    const onNavigate = vi.fn();
-    renderComposer({ onNavigate });
+    renderComposer();
 
     const textarea = composerTextarea();
     await waitFor(() => expect(textarea).toBeEnabled());
@@ -700,7 +978,7 @@ describe("Composer leave guard", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Queue" }));
     fireEvent.click(screen.getByRole("button", { name: "Manage Queues" }));
 
-    expect(onNavigate).toHaveBeenCalledWith("queues", undefined);
+    await waitFor(() => expect(screen.getByLabelText("Router path")).toHaveTextContent("/queues"));
     expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
   });
 });

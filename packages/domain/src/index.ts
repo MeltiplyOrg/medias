@@ -27,6 +27,18 @@ export function codePointLength(text: string): number {
   return count;
 }
 
+const controlCharactersPattern = /[\x00-\x1F\x7F]/;
+
+export function hasControlCharacters(text: string): boolean {
+  return controlCharactersPattern.test(text);
+}
+
+const singleLineControlCharactersPattern = /[\x00-\x1F\x7F\u200E\u200F\u202A-\u202E\u2066-\u2069]/;
+
+export function hasSingleLineControlCharacters(text: string): boolean {
+  return singleLineControlCharactersPattern.test(text);
+}
+
 export type WorkerEnvironment =
   | "local"
   | "preview"

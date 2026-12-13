@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import { toast } from "@meltiply/ui/toast";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
-import type { AssetUploadTask } from "@/lib/upload";
-import type { Asset } from "@/types";
+import { resumableUploadForFile, type AssetUploadTask } from "@/lib/upload";
+import type { Asset, Post } from "@/types";
 import {
   movedAttachment,
+  needsFileReselection,
   selectionPositions,
   toggledSelection,
   withAssetUpdate,
@@ -20,7 +21,9 @@ export interface AttachmentOwner {
   ownerProfileId: string | null;
   composerIdentityRef: RefObject<string>;
   postIdRef: RefObject<string | null>;
+  revisionRef: RefObject<number | null>;
   markDirty: () => void;
+  onPostSaved?: (post: Post) => void;
 }
 
 function useAttachmentStore() {
@@ -93,7 +96,11 @@ function useAttachmentStore() {
 }
 type AttachmentStore = ReturnType<typeof useAttachmentStore>;
 
-function detachAttachment(store: AttachmentStore, target: AttachmentEntry): ReplacedSelections {
+function detachAttachment(
+  store: AttachmentStore,
+  target: AttachmentEntry,
+  retireAsset = true,
+): ReplacedSelections {
   const task = target.task ?? store.tasksRef.current.get(target.key);
   store.tasksRef.current.delete(target.key);
   store.filesRef.current.delete(target.key);
@@ -104,7 +111,7 @@ function detachAttachment(store: AttachmentStore, target: AttachmentEntry): Repl
   }
   store.setAttachments((previous) => previous.filter((entry) => entry.key !== target.key));
   const { assetId } = target;
-  if (!assetId) return [];
+  if (!assetId || !retireAsset) return [];
   store.removedAssetIdsRef.current.add(assetId);
   store.setPendingOwnershipAssetIds((previous) =>
     previous ? previous.filter((id) => id !== assetId) : previous,
@@ -142,7 +149,12 @@ function useFileUploads(store: AttachmentStore, owner: AttachmentOwner) {
 
   const replaceRow = (file: File, key: string, index: number) => {
     const outgoing = store.attachmentsRef.current[index];
-    startUpload(file, key, index, outgoing ? detachAttachment(store, outgoing) : null);
+    const resumedAssetId =
+      outgoing && needsFileReselection(outgoing) && scope.isSignedIn && ownerProfileId !== null
+        ? resumableUploadForFile(file, ownerProfileId, scope.workspaceId)?.assetId
+        : undefined;
+    const retireAsset = resumedAssetId === undefined || resumedAssetId !== outgoing?.assetId;
+    startUpload(file, key, index, outgoing ? detachAttachment(store, outgoing, retireAsset) : null);
   };
 
   const indexOfKey = (key: string) =>

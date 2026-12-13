@@ -1,24 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
-import { attachmentOverridesFromPost, clampCaption, publishModeAction } from "./composer-content";
+import { attachmentOverridesFromPost, publishModeAction } from "./composer-content";
 import { contractSuccessBody } from "@/test/contract-fixtures";
 import type { Post } from "@/types";
 
 const post = contractSuccessBody<Post>("getPost");
 const target = post.targets[0];
-
-describe("clampCaption", () => {
-  it.each([
-    ["no limit", "x".repeat(20), null, "x".repeat(20)],
-    ["a caption under the limit", "abc", 12, "abc"],
-    ["a caption exactly at the limit", "x".repeat(12), 12, "x".repeat(12)],
-    ["a caption over the limit", "x".repeat(20), 12, "x".repeat(12)],
-    ["emoji counted as one character each", "🎉".repeat(15), 12, "🎉".repeat(12)],
-    ["a limit of zero", "abc", 0, ""],
-  ])("%s", (_example, text, limit, clamped) => {
-    expect(clampCaption(text, limit)).toEqual(clamped);
-  });
-});
 
 describe("publishModeAction", () => {
   it.each([

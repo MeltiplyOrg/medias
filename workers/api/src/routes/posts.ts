@@ -26,11 +26,14 @@ function postTarget(target: contract.PostTargetBody): PostTargetInput {
   };
 }
 
-function composition(body: contract.CreatePostBody) {
+function composition(body: contract.CreatePostBody | contract.UpdatePostBody) {
   return {
     attachmentIds: body.attachment_ids,
     brandProfileId: body.brand_profile_id,
     defaultText: body.default_text,
+    ...("expected_revision" in body && body.expected_revision !== undefined
+      ? { expectedRevision: body.expected_revision }
+      : {}),
     targets: body.targets?.map(postTarget),
     title: body.title,
   };

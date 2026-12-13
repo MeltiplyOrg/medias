@@ -80,6 +80,8 @@ interface FileFingerprint {
 
 export interface ResumableUpload {
   assetId: string;
+  brandProfileId?: string;
+  workspaceId?: string | null;
   completedParts: CompletedPart[];
   expiresAt: string;
   file: FileFingerprint;
@@ -843,6 +845,8 @@ class BrowserAssetUploadTask implements AssetUploadTask {
             : [];
         const record: ResumableUpload = {
           assetId: session.asset_id,
+          brandProfileId: this.#brandProfileId,
+          workspaceId: this.#workspaceId,
           completedParts:
             local && matchesFileFingerprint(local.file, this.#file)
               ? local.completedParts
@@ -904,6 +908,20 @@ class BrowserAssetUploadTask implements AssetUploadTask {
       }.bind(this),
     );
   }
+}
+
+export function resumableUploadForFile(
+  file: File,
+  brandProfileId: string,
+  workspaceId: string | null,
+  storage: Storage | null = browserStorage(),
+): ResumableUpload | undefined {
+  return listResumableUploads(storage).find(
+    (record) =>
+      record.brandProfileId === brandProfileId &&
+      record.workspaceId === workspaceId &&
+      matchesFileFingerprint(record.file, file),
+  );
 }
 
 export function createAssetUpload(options: UploadAssetFileOptions): AssetUploadTask {

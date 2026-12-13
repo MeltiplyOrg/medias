@@ -53,6 +53,11 @@ import type { PublishingQueue, Post } from "@/types";
 import { QueueCalendar } from "@/components/posts/queue-calendar";
 import { TimeOfDayField } from "@/components/posts/time-of-day-field";
 import { QueueTimezonePicker } from "@/components/posts/queue-timezone-picker";
+import {
+  CodepointCount,
+  InputError,
+  singleLineInputError,
+} from "@/components/workspace/codepoint-input";
 
 function QueueCardsSample() {
   return (
@@ -109,13 +114,18 @@ function QueueEditor({
     })),
   );
   const [error, setError] = useState<string | null>(null);
+  const nameError = singleLineInputError(name, 100, t, { rejectDirectionalControls: true });
   const busy = create.isPending || update.isPending;
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+    if (nameError) {
+      setError(nameError);
+      return;
+    }
     const input = {
       brand_profile_id: brandProfileId,
-      name,
+      name: name.trim(),
       timezone,
       slots: slots.map(({ weekday, time }) => ({ weekday, time })),
     };
@@ -162,15 +172,21 @@ function QueueEditor({
           className="space-y-4"
         >
           <fieldset disabled={busy} className="space-y-4">
-            <label className="grid gap-1.5 text-sm">
-              {t("Queue name")}
+            <div className="grid gap-1.5 text-sm">
+              <div className="flex items-center justify-between gap-3">
+                <label htmlFor="queue-name">{t("Queue name")}</label>
+                <CodepointCount id="queue-name-count" value={name} limit={100} />
+              </div>
               <Input
+                id="queue-name"
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 required
-                maxLength={100}
+                aria-describedby="queue-name-count queue-name-error"
+                aria-invalid={nameError !== null}
               />
-            </label>
+              <InputError id="queue-name-error" message={nameError} />
+            </div>
             <QueueTimezonePicker
               value={timezone}
               onChange={setTimezone}
@@ -261,7 +277,7 @@ function QueueEditor({
             </Alert>
           )}
           <CenterDialogFooter>
-            <Button type="submit" disabled={busy || !name.trim()}>
+            <Button type="submit" disabled={busy || !name.trim() || nameError !== null}>
               <MorphingText
                 value={busy ? t("Saving…") : t("Save Queue")}
                 locale={language}

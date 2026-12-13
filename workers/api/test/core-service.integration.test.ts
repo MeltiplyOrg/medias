@@ -2995,6 +2995,93 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
       ),
     );
   }
+  it("rejects a past schedule before target validation or dispatch", async () => {
+    const posts = postServiceWith("youtube");
+    const draft = await createAlphaPost(
+      posts,
+      { defaultText: "Do not publish early" },
+      "integration-post-past-schedule-draft",
+    );
+    const postId = unreplayed(draft).id;
+
+    try {
+      await expect(
+        runBound(
+          posts.schedulePost(
+            env,
+            alpha,
+            postId,
+            {
+              brandProfileId: alphaBrandProfileId,
+              scheduledAt: new Date(Date.now() - 1_000),
+              targets: [],
+            },
+            "integration-post-past-schedule",
+          ),
+        ),
+      ).rejects.toMatchObject({
+        code: "validation_error",
+        message: "scheduled_at must be in the future.",
+        status: 422,
+      });
+      const stored = await runBound(posts.getPost(env, alpha, postId));
+      expect(stored.distributions).toEqual([]);
+      expect(stored.status).toBe("draft");
+      const outbox = await systemTransaction((client) =>
+        client.query<{ count: number | string }>(
+          "SELECT COUNT(*)::int AS count FROM outbox_events WHERE dedupe_key = $1",
+          ["integration-post-past-schedule"],
+        ),
+      );
+      expect(Number(outbox.rows[0]?.count ?? 0)).toBe(0);
+    } finally {
+      await purgeIntegrationPosts(
+        [postId],
+        ["integration-post-past-schedule-draft", "integration-post-past-schedule"],
+      );
+    }
+  });
+
+  it("rejects a nonexistent queue before target validation", async () => {
+    const posts = postServiceWith("youtube");
+    const draft = await createAlphaPost(
+      posts,
+      { defaultText: "Do not mask queue errors" },
+      "integration-post-missing-queue-draft",
+    );
+    const postId = unreplayed(draft).id;
+
+    try {
+      await expect(
+        runBound(
+          posts.schedulePost(
+            env,
+            alpha,
+            postId,
+            {
+              brandProfileId: alphaBrandProfileId,
+              queueId: "91000000-0000-4000-8000-000000000404",
+              targets: [],
+            },
+            "integration-post-missing-queue",
+          ),
+        ),
+      ).rejects.toMatchObject({
+        code: "not_found",
+        message: "The Queue was not found in this Brand Profile.",
+        status: 404,
+      });
+      const stored = await runBound(posts.getPost(env, alpha, postId));
+      expect(stored.distributions).toEqual([]);
+      expect(stored.status).toBe("draft");
+    } finally {
+      await purgeIntegrationPosts(
+        [postId],
+        ["integration-post-missing-queue-draft", "integration-post-missing-queue"],
+      );
+    }
+  });
+
   it("creates a draft without Channels and reads it back after reload", async () => {
     const posts = postServiceWith("youtube");
     const created = await createAlphaPost(
@@ -3149,6 +3236,94 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
         "integration-post-empty",
         "integration-post-emptied",
       ]);
+    }
+  });
+
+  it("enforces the optional post revision precondition", async () => {
+    const posts = postServiceWith("youtube");
+    const draft = await createAlphaPost(
+      posts,
+      { defaultText: "Revision copy" },
+      "integration-post-revision-draft",
+    );
+    const postId = unreplayed(draft).id;
+    const openedRevision = unreplayed(draft).revision;
+
+    try {
+      const first = await runBound(
+        posts.updatePost(
+          env,
+          alpha,
+          postId,
+          {
+            brandProfileId: alphaBrandProfileId,
+            defaultText: "First save",
+            expectedRevision: openedRevision,
+          },
+          "integration-post-revision-first",
+        ),
+      );
+      expect(unreplayed(first).revision).toBe(openedRevision + 1);
+
+      await expect(
+        runBound(
+          posts.updatePost(
+            env,
+            alpha,
+            postId,
+            {
+              brandProfileId: alphaBrandProfileId,
+              defaultText: "Stale save",
+              expectedRevision: openedRevision,
+            },
+            "integration-post-revision-stale",
+          ),
+        ),
+      ).rejects.toMatchObject({
+        code: "post_revision_conflict",
+        message: "The post changed since you opened it.",
+        status: 409,
+      });
+
+      const unconditional = await runBound(
+        posts.updatePost(
+          env,
+          alpha,
+          postId,
+          {
+            brandProfileId: alphaBrandProfileId,
+            defaultText: "Legacy save",
+          },
+          "integration-post-revision-legacy",
+        ),
+      );
+      expect(unreplayed(unconditional).revision).toBe(openedRevision + 2);
+      const rebased = await runBound(
+        posts.updatePost(
+          env,
+          alpha,
+          postId,
+          {
+            brandProfileId: alphaBrandProfileId,
+            defaultText: "Rebased save",
+            expectedRevision: openedRevision + 2,
+          },
+          "integration-post-revision-rebased",
+        ),
+      );
+      expect(unreplayed(rebased).revision).toBe(openedRevision + 3);
+      expect(unreplayed(rebased).default_text).toBe("Rebased save");
+    } finally {
+      await purgeIntegrationPosts(
+        [postId],
+        [
+          "integration-post-revision-draft",
+          "integration-post-revision-first",
+          "integration-post-revision-stale",
+          "integration-post-revision-legacy",
+          "integration-post-revision-rebased",
+        ],
+      );
     }
   });
 

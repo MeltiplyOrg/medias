@@ -52,8 +52,24 @@ function pendingPhase(label: string): AttachmentPhaseCopy {
   return { failed: false, label, message: null, ready: false };
 }
 
+export function needsFileReselection(attachment: AttachmentEntry): boolean {
+  return (
+    attachment.uploadStatus === null &&
+    !attachment.hasLocalFile &&
+    (attachment.assetId === null ||
+      attachment.assetStatus === "pending_upload" ||
+      attachment.assetStatus === "uploading")
+  );
+}
+
 export function attachmentPhase(attachment: AttachmentEntry, t: Translate): AttachmentPhaseCopy {
   const { assetStatus, failureMessage, uploadStatus } = attachment;
+  if (needsFileReselection(attachment)) {
+    return failedPhase(
+      t("Select the same local file again to resume this upload, or remove it."),
+      t,
+    );
+  }
   if (uploadStatus === "failed")
     return failedPhase(failureMessage ?? t("Upload failed. Retry or remove this attachment."), t);
   if (uploadStatus === "paused") return pendingPhase(t("Paused"));
@@ -104,33 +120,41 @@ export function selectedAttachments(
 export function restoredAttachmentRows(
   previous: AttachmentEntry[],
   saved: ReadonlyArray<
-    Readonly<Pick<AttachmentEntry, "assetType" | "mimeType" | "name"> & { assetId: string }>
+    Readonly<
+      Pick<AttachmentEntry, "assetType" | "mimeType" | "name"> & {
+        assetId: string | null;
+        assetStatus?: AttachmentEntry["assetStatus"];
+        percent?: number;
+      }
+    >
   >,
   removedAssetIds: ReadonlySet<string>,
 ): AttachmentEntry[] {
   const remaining = new Map<string, AttachmentEntry>();
   for (const entry of previous) if (entry.assetId) remaining.set(entry.assetId, entry);
   const rows: AttachmentEntry[] = [];
-  for (const attachment of saved) {
-    if (removedAssetIds.has(attachment.assetId)) continue;
-    const existing = remaining.get(attachment.assetId);
+  for (const [index, attachment] of saved.entries()) {
+    if (attachment.assetId && removedAssetIds.has(attachment.assetId)) continue;
+    const existing = attachment.assetId ? remaining.get(attachment.assetId) : undefined;
     rows.push(
       existing ?? {
         assetId: attachment.assetId,
-        assetStatus: null,
+        assetStatus: attachment.assetStatus ?? null,
         assetType: attachment.assetType,
         failureMessage: null,
         hasLocalFile: false,
-        key: `restored-${attachment.assetId}`,
+        key: attachment.assetId
+          ? `restored-${attachment.assetId}`
+          : `restored-local-${index}-${attachment.name}`,
         mimeType: attachment.mimeType,
         name: attachment.name,
-        percent: 100,
+        percent: attachment.percent ?? (attachment.assetId ? 100 : 0),
         previewUrl: "",
         task: null,
         uploadStatus: null,
       },
     );
-    remaining.delete(attachment.assetId);
+    if (attachment.assetId) remaining.delete(attachment.assetId);
   }
   for (const entry of previous) {
     if (!entry.assetId || (remaining.has(entry.assetId) && !removedAssetIds.has(entry.assetId))) {
@@ -186,6 +210,10 @@ function postAttachmentRow(remote: Post["attachments"][number]): AttachmentEntry
     task: null,
     uploadStatus: null,
   };
+}
+
+export function postAttachmentEntries(post: Post): AttachmentEntry[] {
+  return post.attachments.map(postAttachmentRow);
 }
 
 export function withPostAttachments(

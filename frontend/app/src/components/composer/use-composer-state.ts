@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { defaultSignatureTemplate } from "@/lib/publishing-preferences";
 import { usePublishingPreferences } from "@/lib/queries";
+import type { Post } from "@/types";
 import { useAttachments } from "./use-attachments";
 import { useComposerContent } from "./use-composer-content";
 import { useComposerIdentity } from "./use-composer-identity";
@@ -21,11 +22,14 @@ export function useComposerState(
   const content = useComposerContent();
   const targets = useComposerTargets(composerIdentity, ownerProfileId);
   const outcome = useComposerOutcome(composerIdentity);
+  const forcePostHydrationRef = useRef(false);
   const attachmentOwner = {
     ownerProfileId,
     composerIdentityRef,
     postIdRef,
+    revisionRef: identity.revisionRef,
     markDirty: status.markDirty,
+    onPostSaved: (post: Post) => identity.setRevision(post.revision),
   };
   const attachments = useAttachments(attachmentOwner);
   const schedule = useComposerSchedule({
@@ -43,6 +47,7 @@ export function useComposerState(
     attachments,
     attachmentOwner,
     schedule,
+    forcePostHydrationRef,
     signatureTemplate: defaultSignatureTemplate(preferences?.signature_templates ?? [])?.body,
   };
 }
@@ -57,7 +62,7 @@ export function useComposerReset({
   attachments,
   schedule,
 }: ComposerState): () => void {
-  const { composerIdentity, setCreatedPostId, setHydratedPostId } = identity;
+  const { composerIdentity, setCreatedPostId, setHydratedPostId, setRevision } = identity;
   const { markClean } = status;
   const { setSelectedChannelIds } = targets;
   const resetContent = content.reset;
@@ -73,6 +78,7 @@ export function useComposerReset({
     resetSchedule();
     setSelectedChannelIds(null);
     setHydratedPostId(null);
+    setRevision(null);
     markClean(null);
   }, [
     markClean,
@@ -81,6 +87,7 @@ export function useComposerReset({
     resetOutcome,
     resetSchedule,
     setHydratedPostId,
+    setRevision,
     setSelectedChannelIds,
   ]);
 

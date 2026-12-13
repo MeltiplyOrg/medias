@@ -2,7 +2,7 @@ import { codePointLength } from "@meltiply/domain";
 import { platformAccountName } from "@/lib/platform-accounts";
 import { captionWithSignature } from "@/lib/publishing-preferences";
 import type { PlatformCapability } from "@/types";
-import { attachmentPhase, type AttachmentEntry } from "./attachment-state";
+import { attachmentPhase, needsFileReselection, type AttachmentEntry } from "./attachment-state";
 import { contentRulesFor, type ChannelDraft } from "./channel-drafts";
 import type { PublishMode } from "./composer-content";
 import type { ContentRules, Translate } from "./provider-descriptor";
@@ -16,7 +16,8 @@ export interface SubmissionInput {
   profileNames: ReadonlyMap<string, string>;
   sharedContent: string;
   scheduleIsValid: boolean;
-  queueIsValid: boolean;
+  scheduleIsPast: boolean;
+  queueError: string | null;
   capabilitiesPending: boolean;
   providerErrors: readonly string[];
   t: Translate;
@@ -48,7 +49,13 @@ function destinationErrors(input: SubmissionInput): string[] {
 function compositionErrors(input: SubmissionInput): string[] {
   const { type, drafts, attachments, sharedContent, t } = input;
   const errors: string[] = [];
-  const starting = attachments.filter((attachment) => attachment.assetId === null);
+  const reselect = attachments.filter(needsFileReselection);
+  const starting = attachments.filter(
+    (attachment) => attachment.assetId === null && !needsFileReselection(attachment),
+  );
+  if (reselect.length > 0) {
+    errors.push(t("Select the same local file again to resume this upload, or remove it."));
+  }
   if (
     !sharedContent.trim() &&
     attachments.length === 0 &&
@@ -64,13 +71,54 @@ function compositionErrors(input: SubmissionInput): string[] {
       }),
     );
   }
+  if (codePointLength(sharedContent) > 10_000) {
+    errors.push(t("Post text exceeds the 10000-character limit."));
+  }
   if (type === "schedule" && !input.scheduleIsValid) {
     errors.push(t("Please provide a valid schedule date and time."));
+  } else if (type === "schedule" && input.scheduleIsPast) {
+    errors.push(t("Choose a future date and time to schedule this post."));
   }
-  if (type === "queue" && !input.queueIsValid) {
-    errors.push(t("Choose a Queue in this Post's single Brand Profile before submitting."));
+  if (type === "queue" && input.queueError !== null) {
+    errors.push(input.queueError);
   }
   return errors;
+}
+
+export function queueValidationError({
+  copyCount,
+  ownerProfileId,
+  profileNames,
+  queueSelected,
+  selectedProfileIds,
+  t,
+}: {
+  copyCount: number;
+  ownerProfileId: string | null;
+  profileNames: ReadonlyMap<string, string>;
+  queueSelected: boolean;
+  selectedProfileIds: readonly string[];
+  t: Translate;
+}): string | null {
+  if (!queueSelected) return t("Choose a Queue before submitting.");
+  if (selectedProfileIds.length !== 1) {
+    return t("Choose exactly one destination Brand Profile before adding this post to a Queue.");
+  }
+  const destinationProfileId = selectedProfileIds[0];
+  if (ownerProfileId !== null && destinationProfileId !== ownerProfileId) {
+    const owner = profileNames.get(ownerProfileId) ?? t("Unknown profile");
+    const destination = profileNames.get(destinationProfileId) ?? t("Unknown profile");
+    return t(
+      "Post owner {owner} does not match Queue/destination profile {destination}. Select {owner} as the only destination profile, or compose the post from {destination}.",
+      { destination, owner },
+    );
+  }
+  if (copyCount > 0) {
+    return t(
+      "This post has copies in other Brand Profiles. Add the owning profile's post to its Queue instead.",
+    );
+  }
+  return null;
 }
 
 function captionErrors(draft: ChannelDraft, rules: ContentRules, t: Translate): string[] {

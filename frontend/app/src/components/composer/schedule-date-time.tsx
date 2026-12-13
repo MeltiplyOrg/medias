@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@meltiply/ui/button";
 import { toLocalDateKey } from "@/components/posts/posts-helpers";
 import { useI18n } from "@/lib/i18n";
 import { TimeOfDayField } from "@/components/posts/time-of-day-field";
+import { instantToWallClock } from "@/lib/publishing-preferences";
 import { useCalendarLocale } from "./use-calendar-locale";
 
 const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -60,6 +61,10 @@ export function ScheduleDateTime({
     setMonth(selectedDate ?? new Date());
   }
   const time = timePattern.test(value.slice(11, 16)) ? value.slice(11, 16) : "10:00";
+  const today = useMemo(() => {
+    const key = instantToWallClock(new Date(), timeZone, false).slice(0, 10);
+    return localDay(key) ?? new Date();
+  }, [timeZone]);
   const dates = useMemo(
     () => ({
       full: new Intl.DateTimeFormat(language, { dateStyle: "full" }),
@@ -122,6 +127,7 @@ export function ScheduleDateTime({
                   }}
                   locale={locale}
                   showOutsideDays
+                  disabled={{ before: today }}
                   classNames={CALENDAR_CLASSES}
                   labels={{
                     labelPrevious: () => t("Previous month"),

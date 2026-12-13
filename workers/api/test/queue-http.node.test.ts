@@ -270,6 +270,11 @@ describe("Queues HTTP contract", () => {
       expect(response.headers.get("Idempotency-Replayed")).toBeNull();
     });
 
+    it.each([99, 100])("accepts a Queue name of %d code points", async (count) => {
+      const response = await create({ ...configuration, name: "🚀".repeat(count) });
+      expect([response.status, JSON.parse(response.text).name]).toEqual([201, "🚀".repeat(count)]);
+    });
+
     it.each(["editor", "viewer"] satisfies Role[])("refuses a %s", async (role) => {
       const response = await create(configuration, { role });
       expect([response.status, response.text]).toEqual([403, refused]);
@@ -302,9 +307,29 @@ describe("Queues HTTP contract", () => {
         "name: Too big: expected string to have <=100 characters",
       ],
       [
+        "a name of 101 emoji",
+        { ...configuration, name: "🚀".repeat(101) },
+        "name: Too big: expected string to have <=100 characters",
+      ],
+      [
         "a numeric name",
         { ...configuration, name: 5 },
         "name: Invalid input: expected string, received number",
+      ],
+      [
+        "a name with a newline",
+        { ...configuration, name: "first\nsecond" },
+        "name: name must not contain control characters.",
+      ],
+      [
+        "a name with a tab",
+        { ...configuration, name: "first\tsecond" },
+        "name: name must not contain control characters.",
+      ],
+      [
+        "a name with a bidirectional control",
+        { ...configuration, name: "first\u202Esecond" },
+        "name: name must not contain control characters.",
       ],
       [
         "an unsupported timezone",

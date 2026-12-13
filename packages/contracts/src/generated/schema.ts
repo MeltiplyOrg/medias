@@ -3762,19 +3762,24 @@ export interface components {
          *     the saved target set. The request must name the Post's owning Brand
          *     Profile (mismatch is a 422 validation error) and cannot leave the
          *     Post without text, attachments, or provider-hosted content; claims to
-         *     Assets already claimed for deletion are rejected.
+         *     Assets already claimed for deletion are rejected. expected_revision
+         *     is an optional optimistic-concurrency precondition: when supplied, a
+         *     stale value is a 409 post_revision_conflict, while callers that omit
+         *     it keep the previous unconditional patch behavior.
          */
         UpdatePostRequest: {
+            attachment_ids?: string[];
             /**
              * Format: uuid
              * @description The Post's owning Brand Profile; required as mutation scope
              *     proof and must equal the stored value.
              */
             brand_profile_id: string;
-            title?: string;
             default_text?: string;
-            attachment_ids?: string[];
             targets?: components["schemas"]["PostTargetInput"][];
+            title?: string;
+            /** @description Optional optimistic-concurrency precondition. When supplied, the save succeeds only while the Post still has this revision; a stale value is a 409 post_revision_conflict. Omitted values preserve the previous unconditional patch behavior. */
+            expected_revision?: number;
         };
         DeletePostRequest: {
             /**

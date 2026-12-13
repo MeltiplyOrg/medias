@@ -6401,39 +6401,47 @@ components:
             $ref: "#/components/schemas/PostTargetInput"
     UpdatePostRequest:
       type: object
-      additionalProperties: false
-      required: [brand_profile_id]
-      description: |
-        Patch-style save of the same Post. Omitted fields stay unchanged;
-        attachment_ids replaces the whole ordered set and targets replaces
-        the saved target set. The request must name the Post's owning Brand
-        Profile (mismatch is a 422 validation error) and cannot leave the
-        Post without text, attachments, or provider-hosted content; claims to
-        Assets already claimed for deletion are rejected.
       properties:
+        attachment_ids:
+          type: array
+          items:
+            type: string
+            format: uuid
+          uniqueItems: true
         brand_profile_id:
           type: string
           format: uuid
           description: |
             The Post's owning Brand Profile; required as mutation scope
             proof and must equal the stored value.
-        title:
-          type: string
-          maxLength: 200
         default_text:
           type: string
           maxLength: 10000
-        attachment_ids:
-          type: array
-          uniqueItems: true
-          items:
-            type: string
-            format: uuid
         targets:
           type: array
-          maxItems: 20
           items:
             $ref: "#/components/schemas/PostTargetInput"
+          maxItems: 20
+        title:
+          type: string
+          maxLength: 200
+        expected_revision:
+          type: integer
+          minimum: 0
+          description: Optional optimistic-concurrency precondition. When supplied, the save succeeds only while the Post still has this revision; a stale value is a 409 post_revision_conflict. Omitted values preserve the previous unconditional patch behavior.
+      required:
+        - brand_profile_id
+      additionalProperties: false
+      description: |
+        Patch-style save of the same Post. Omitted fields stay unchanged;
+        attachment_ids replaces the whole ordered set and targets replaces
+        the saved target set. The request must name the Post's owning Brand
+        Profile (mismatch is a 422 validation error) and cannot leave the
+        Post without text, attachments, or provider-hosted content; claims to
+        Assets already claimed for deletion are rejected. expected_revision
+        is an optional optimistic-concurrency precondition: when supplied, a
+        stale value is a 409 post_revision_conflict, while callers that omit
+        it keep the previous unconditional patch behavior.
     DeletePostRequest:
       type: object
       additionalProperties: false

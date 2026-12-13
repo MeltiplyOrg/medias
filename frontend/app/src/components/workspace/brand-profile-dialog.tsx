@@ -22,6 +22,11 @@ import {
 } from "@meltiply/ui/center-dialog";
 import { Input } from "@meltiply/ui/input";
 import { BrandProfileColorPicker } from "@/components/workspace/brand-profile-color-picker";
+import {
+  CodepointCount,
+  InputError,
+  singleLineInputError,
+} from "@/components/workspace/codepoint-input";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useCreateBrandProfile, useDeleteBrandProfile, useUpdateBrandProfile } from "@/lib/queries";
@@ -102,6 +107,9 @@ function BrandProfileDialogForm({
   const isSubmitting =
     createMutation.isPending || updateMutation.isPending || deleteMutation.isPending;
   const mutationError = createMutation.error ?? updateMutation.error ?? deleteMutation.error;
+  const nameError = singleLineInputError(name, 100, t);
+  const descriptionError = singleLineInputError(description, 280, t);
+  const inputError = nameError ?? descriptionError;
   const submitLabel = isEditing
     ? updateMutation.isPending
       ? t("Updating…")
@@ -113,7 +121,7 @@ function BrandProfileDialogForm({
   const handleSave = useCallback(() => {
     const trimmedName = name.trim();
     const normalizedDescription = description.trim() || null;
-    if (!trimmedName || isSubmitting) return;
+    if (!trimmedName || isSubmitting || inputError) return;
 
     if (profile) {
       updateMutation.mutate(
@@ -150,6 +158,7 @@ function BrandProfileDialogForm({
   }, [
     name,
     description,
+    inputError,
     color,
     profile,
     isSubmitting,
@@ -196,17 +205,22 @@ function BrandProfileDialogForm({
 
       <div className="space-y-4 py-2">
         <div className="space-y-1.5">
-          <label htmlFor="brand-profile-dialog-name" className="text-xs font-semibold text-ink">
-            {t("Profile name")}
-          </label>
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="brand-profile-dialog-name" className="text-xs font-semibold text-ink">
+              {t("Profile name")}
+            </label>
+            <CodepointCount id="brand-profile-dialog-name-count" value={name} limit={100} />
+          </div>
           <Input
             id="brand-profile-dialog-name"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            maxLength={100}
             placeholder={t("e.g. Acme Corp")}
+            aria-describedby="brand-profile-dialog-name-count brand-profile-dialog-name-error"
+            aria-invalid={nameError !== null}
             className="h-9 rounded-control border-line bg-page text-sm text-ink"
           />
+          <InputError id="brand-profile-dialog-name-error" message={nameError} />
         </div>
 
         <div className="space-y-1.5">
@@ -217,22 +231,22 @@ function BrandProfileDialogForm({
             >
               {t("Profile description")}
             </label>
-            <span
+            <CodepointCount
               id="brand-profile-dialog-description-count"
-              className="text-[11px] tabular-nums text-ink-3"
-            >
-              {description.length}/280
-            </span>
+              value={description}
+              limit={280}
+            />
           </div>
           <Input
             id="brand-profile-dialog-description"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            maxLength={280}
             placeholder={t("Optional context for this profile")}
-            aria-describedby="brand-profile-dialog-description-count"
+            aria-describedby="brand-profile-dialog-description-count brand-profile-dialog-description-error"
+            aria-invalid={descriptionError !== null}
             className="h-9 rounded-control border-line bg-page text-sm text-ink"
           />
+          <InputError id="brand-profile-dialog-description-error" message={descriptionError} />
         </div>
 
         <div className="space-y-1.5">
@@ -283,7 +297,7 @@ function BrandProfileDialogForm({
               size="sm"
               type="button"
               onClick={handleSave}
-              disabled={!name.trim() || isSubmitting}
+              disabled={!name.trim() || isSubmitting || inputError !== null}
               className="rounded-control font-medium text-xs"
             >
               {submitLabel}

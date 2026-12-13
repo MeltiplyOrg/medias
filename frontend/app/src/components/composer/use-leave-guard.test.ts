@@ -1,40 +1,108 @@
 // @vitest-environment jsdom
 
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRoute,
+  createRouter,
+  RouterContextProvider,
+} from "@tanstack/react-router";
 import { afterEach, describe, expect, it } from "vite-plus/test";
+import { createElement, useState, type ReactNode } from "react";
 import { useLeaveGuard } from "./use-leave-guard";
 
-afterEach(cleanup);
+const routerSubscriptions: Array<() => void> = [];
 
-function renderGuard(blocked: boolean, saves: boolean) {
-  const visited: string[] = [];
-  const { result } = renderHook(() =>
-    useLeaveGuard({
-      blocked,
-      onNavigate: (view) => visited.push(view),
-      saveDraft: () => Promise.resolve(saves),
+afterEach(() => {
+  cleanup();
+  while (routerSubscriptions.length > 0) routerSubscriptions.pop()?.();
+});
+
+async function renderGuard(
+  initialBlocked: boolean,
+  saveDraft: (setBlocked: (blocked: boolean) => void) => Promise<boolean>,
+) {
+  const rootRoute = createRootRoute();
+  const routeTree = rootRoute.addChildren([
+    createRoute({
+      component: () => null,
+      getParentRoute: () => rootRoute,
+      path: "/posts",
+    }),
+    createRoute({
+      component: () => null,
+      getParentRoute: () => rootRoute,
+      path: "/queues",
+    }),
+  ]);
+  const router = createRouter({
+    history: createMemoryHistory({ initialEntries: ["/posts"] }),
+    routeTree,
+  });
+  await act(() => router.load());
+  routerSubscriptions.push(
+    router.history.subscribe(({ action }) => {
+      void router.load({ action });
     }),
   );
-  return { result, visited };
+  const wrapper = ({ children }: { children: ReactNode }) =>
+    createElement(RouterContextProvider, { children, router });
+  const { result } = renderHook(
+    () => {
+      const [blocked, setBlocked] = useState(initialBlocked);
+      return useLeaveGuard({
+        blocked,
+        onNavigate: (view) => void router.navigate({ to: `/${view}` }),
+        saveDraft: () => saveDraft(setBlocked),
+      });
+    },
+    { wrapper },
+  );
+  return { result, router };
 }
 
 describe("composer leave guard", () => {
-  it("navigates directly when nothing would be lost", () => {
-    const { result, visited } = renderGuard(false, true);
-    act(() => result.current.requestNavigate("queues"));
-    expect(visited).toEqual(["queues"]);
+  it("navigates directly when nothing would be lost", async () => {
+    const { result, router } = await renderGuard(false, () => Promise.resolve(true));
+    await act(async () => result.current.requestNavigate("queues"));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/queues"));
     expect(result.current.isOpen).toBe(false);
   });
 
   it.each([
-    [true, ["queues"]],
-    [false, []],
+    [true, "/queues"],
+    [false, "/posts"],
   ])("leaves only after a successful save (%s)", async (saves, expected) => {
-    const { result, visited } = renderGuard(true, saves);
-    act(() => result.current.requestNavigate("queues"));
-    expect(result.current.isOpen).toBe(true);
+    const { result, router } = await renderGuard(true, () => Promise.resolve(saves));
+    await act(async () => result.current.requestNavigate("queues"));
+    await waitFor(() => expect(result.current.isOpen).toBe(true));
+    expect(router.state.location.pathname).toBe("/posts");
     await act(() => result.current.saveAndProceed());
-    expect(visited).toEqual(expected);
+    await waitFor(() => expect(router.state.location.pathname).toBe(expected));
+    await waitFor(() => expect(result.current.isOpen).toBe(false));
+  });
+
+  it("proceeds when saving marks the composer clean before it resolves", async () => {
+    const saved = Promise.withResolvers<boolean>();
+    const { result, router } = await renderGuard(true, (setBlocked) => {
+      setBlocked(false);
+      return saved.promise;
+    });
+    await act(async () => result.current.requestNavigate("queues"));
+    await waitFor(() => expect(result.current.isOpen).toBe(true));
+
+    let savePromise: Promise<boolean> | undefined;
+    await act(async () => {
+      savePromise = result.current.saveAndProceed();
+    });
+    expect(result.current.isOpen).toBe(true);
+    await act(async () => {
+      saved.resolve(true);
+      await savePromise;
+    });
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/queues"));
     expect(result.current.isOpen).toBe(false);
   });
 });

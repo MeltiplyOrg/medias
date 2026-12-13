@@ -1,10 +1,64 @@
 import { useEffect } from "react";
 import { useSessionScope } from "@/hooks/use-session-scope";
+import { ApiError } from "@/lib/api";
 import { userFacingErrorMessage } from "@/lib/frontend-errors";
-import { useI18n } from "@/lib/i18n";
+import { useI18n, type Language } from "@/lib/i18n";
 import { useUpdatePost } from "@/lib/queries";
 import { assetIdsOf } from "./attachment-state";
 import type { AttachmentOwner, Attachments } from "./use-attachments";
+
+async function writeAttachmentOwnership({
+  attachmentIds,
+  identityAtStart,
+  language,
+  composerIdentityRef,
+  markDirty,
+  onPostSaved,
+  postId,
+  previousSync,
+  profileId,
+  setErrorMessage,
+  revisionRef,
+  setRevisionConflict,
+  updatePost,
+}: {
+  attachmentIds: string[];
+  composerIdentityRef: AttachmentOwner["composerIdentityRef"];
+  identityAtStart: string;
+  language: Language;
+  markDirty: AttachmentOwner["markDirty"];
+  onPostSaved: AttachmentOwner["onPostSaved"];
+  postId: string;
+  previousSync: Promise<void> | null;
+  profileId: string;
+  revisionRef: AttachmentOwner["revisionRef"];
+  setErrorMessage: (message: string | null) => void;
+  setRevisionConflict: (conflict: boolean) => void;
+  updatePost: ReturnType<typeof useUpdatePost>;
+}) {
+  try {
+    await previousSync;
+    if (composerIdentityRef.current !== identityAtStart) return;
+    const saved = await updatePost.mutateAsync({
+      id: postId,
+      input: {
+        brand_profile_id: profileId,
+        attachment_ids: attachmentIds,
+        ...(revisionRef.current === null ? {} : { expected_revision: revisionRef.current }),
+      },
+    });
+    onPostSaved?.(saved);
+  } catch (error) {
+    if (composerIdentityRef.current !== identityAtStart) return;
+    markDirty();
+    if (error instanceof ApiError && error.code === "post_revision_conflict") {
+      setErrorMessage(null);
+      setRevisionConflict(true);
+    } else {
+      setErrorMessage(userFacingErrorMessage(error, language));
+    }
+  }
+}
 
 export function useAttachmentOwnership({
   attachments: store,
@@ -12,16 +66,18 @@ export function useAttachmentOwnership({
   postId,
   selectedProfileIds,
   setErrorMessage,
+  setRevisionConflict,
 }: {
   attachments: Attachments;
   owner: AttachmentOwner;
   postId: string | null;
   selectedProfileIds: readonly string[];
-  setErrorMessage: (message: string) => void;
+  setErrorMessage: (message: string | null) => void;
+  setRevisionConflict: (conflict: boolean) => void;
 }): void {
   const { language } = useI18n();
   const updatePost = useUpdatePost(useSessionScope());
-  const { ownerProfileId, composerIdentityRef, markDirty } = owner;
+  const { ownerProfileId, composerIdentityRef, revisionRef, markDirty, onPostSaved } = owner;
   const {
     attachments,
     pendingOwnershipAssetIds,
@@ -49,27 +105,30 @@ export function useAttachmentOwnership({
       attachmentIds.push(assetId);
       claimed.add(assetId);
     }
-    const previousSync = ownershipSyncRef.current;
-    ownershipSyncRef.current = (async () => {
-      try {
-        await previousSync;
-        if (composerIdentityRef.current !== identityAtStart) return;
-        await updatePost.mutateAsync({
-          id: postId,
-          input: { brand_profile_id: profileId, attachment_ids: attachmentIds },
-        });
-      } catch (error) {
-        if (composerIdentityRef.current !== identityAtStart) return;
-        markDirty();
-        setErrorMessage(userFacingErrorMessage(error, language));
-      }
-    })();
+    ownershipSyncRef.current = writeAttachmentOwnership({
+      attachmentIds,
+      identityAtStart,
+      language,
+      composerIdentityRef,
+      markDirty,
+      onPostSaved,
+      postId,
+      previousSync: ownershipSyncRef.current,
+      profileId,
+      revisionRef,
+      setErrorMessage,
+      setRevisionConflict,
+      updatePost,
+    });
   }, [
     attachments,
     composerIdentityRef,
     language,
     markDirty,
+    onPostSaved,
     ownerProfileId,
+    revisionRef,
+    setRevisionConflict,
     ownershipSyncAttemptedRef,
     ownershipSyncRef,
     pendingOwnershipAssetIds,

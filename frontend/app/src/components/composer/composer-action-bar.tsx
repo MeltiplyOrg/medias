@@ -19,6 +19,7 @@ function submitLabel(
 export function ComposerActionBar({
   savedAt,
   isDirty,
+  functionalConsent,
   publishMode,
   postId,
   profileCount,
@@ -29,6 +30,7 @@ export function ComposerActionBar({
 }: {
   savedAt: string | null;
   isDirty: boolean;
+  functionalConsent: boolean;
   publishMode: PublishMode;
   postId: string | null;
   profileCount: number;
@@ -50,7 +52,11 @@ export function ComposerActionBar({
               time: new Date(savedAt).toLocaleTimeString(language),
             })
           : isDirty
-            ? t("Unsaved changes are kept in this browser until you save.")
+            ? functionalConsent
+              ? t("Unsaved changes are kept in this browser until you save.")
+              : t(
+                  "Unsaved changes are not kept in this browser; interrupted uploads must be restarted.",
+                )
             : t("Draft changes are saved to your workspace when you save.")}
       </p>
       <Button

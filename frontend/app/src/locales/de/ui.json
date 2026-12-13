@@ -1386,5 +1386,22 @@
   "Rejected": "Abgelehnt",
   "Not chosen yet": "Noch nicht ausgewählt",
   "Withdrawing consent clears saved theme, language, and local work recovery on this device.": "Das Widerrufen der Zustimmung löscht gespeichertes Design, Sprache und die Wiederherstellung lokaler Arbeit auf diesem Gerät.",
-  "Current choice": "Aktuelle Auswahl"
+  "Current choice": "Aktuelle Auswahl",
+  "Select the same local file again to resume this upload, or remove it.": "Wählen Sie dieselbe lokale Datei erneut aus, um diesen Upload fortzusetzen, oder entfernen Sie sie.",
+  "Select the same file for attachment {index}": "Wählen Sie dieselbe Datei für Anhang {index} aus",
+  "This post changed since you opened it.": "Dieser Beitrag wurde seit dem Öffnen geändert.",
+  "Your current edits are still here. Keep editing to preserve them while you copy or reconcile changes, or reload the latest version and discard your unsaved edits.": "Ihre aktuellen Änderungen sind noch vorhanden. Bearbeiten Sie weiter, um sie zu behalten, während Sie Änderungen kopieren oder abgleichen, oder laden Sie die neueste Version und verwerfen Sie Ihre ungespeicherten Änderungen.",
+  "Reloading…": "Wird neu geladen…",
+  "Reload latest and discard edits": "Neueste Version laden und Änderungen verwerfen",
+  "Post text exceeds the 10000-character limit.": "Der Beitragstext überschreitet das Limit von 10000 Zeichen.",
+  "Choose a future date and time to schedule this post.": "Wählen Sie ein zukünftiges Datum und eine zukünftige Uhrzeit, um diesen Beitrag zu planen.",
+  "Choose a Queue before submitting.": "Wählen Sie vor dem Absenden eine Warteschlange.",
+  "Choose exactly one destination Brand Profile before adding this post to a Queue.": "Wählen Sie genau ein Ziel-Markenprofil, bevor Sie diesen Beitrag zu einer Warteschlange hinzufügen.",
+  "Post owner {owner} does not match Queue/destination profile {destination}. Select {owner} as the only destination profile, or compose the post from {destination}.": "Das Eigentümerprofil des Beitrags {owner} stimmt nicht mit dem Warteschlangen-/Zielprofil {destination} überein. Wählen Sie {owner} als einziges Zielprofil oder erstellen Sie den Beitrag aus {destination}.",
+  "This post has copies in other Brand Profiles. Add the owning profile's post to its Queue instead.": "Dieser Beitrag hat Kopien in anderen Markenprofilen. Fügen Sie stattdessen den Beitrag des besitzenden Profils zu dessen Warteschlange hinzu.",
+  "This composition has unsaved changes. Save it as a draft before leaving, discard it, or keep editing.": "Diese Bearbeitung hat ungespeicherte Änderungen. Speichern Sie sie vor dem Verlassen als Entwurf, verwerfen Sie sie oder bearbeiten Sie weiter.",
+  "Remove line breaks, tabs, and direction control characters.": "Entfernen Sie Zeilenumbrüche, Tabulatoren und Richtungskontrollzeichen.",
+  "Remove control characters.": "Entfernen Sie Kontrollzeichen.",
+  "Use at most {limit} characters.": "Verwenden Sie höchstens {limit} Zeichen.",
+  "Unsaved changes are not kept in this browser; interrupted uploads must be restarted.": "Ungespeicherte Änderungen werden nicht in diesem Browser gespeichert; unterbrochene Uploads müssen neu gestartet werden."
 }

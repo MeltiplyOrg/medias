@@ -111,6 +111,7 @@ export function Composer({ initialPostId, initialDate, onPostSuccess, onNavigate
       <ComposerActionBar
         savedAt={status.savedAt}
         isDirty={status.isDirty}
+        functionalConsent={recovery.functionalConsent}
         publishMode={publishMode}
         postId={identity.postId}
         profileCount={targets.selectedProfileIds.length}

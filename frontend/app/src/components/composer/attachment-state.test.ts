@@ -25,10 +25,52 @@ describe("attachment phase", () => {
     });
   });
 
+  it("asks for the same local file when a restored upload cannot continue by itself", () => {
+    const interrupted = attachmentEntry("first", {
+      assetStatus: "pending_upload",
+      hasLocalFile: false,
+      task: null,
+      uploadStatus: null,
+    });
+    expect(attachmentPhase(interrupted, translate)).toEqual({
+      failed: true,
+      label: "Failed",
+      message: "Select the same local file again to resume this upload, or remove it.",
+      ready: false,
+    });
+  });
+
   it("is ready only once processing has finished", () => {
     const processing = attachmentEntry("first", { assetStatus: "processing" });
     expect(attachmentPhase(processing, translate).ready).toBe(false);
     expect(attachmentPhase(attachmentEntry("first"), translate).ready).toBe(true);
+  });
+
+  it("restores an interrupted local upload as needing reselection", () => {
+    const restored = restoredAttachmentRows(
+      [],
+      [
+        {
+          assetId: null,
+          assetStatus: "pending_upload" as const,
+          assetType: "video" as const,
+          mimeType: "video/mp4",
+          name: "clip.mp4",
+          percent: 42,
+        },
+      ],
+      new Set(),
+    );
+    expect(restored).toHaveLength(1);
+    expect(restored[0]).toMatchObject({
+      assetId: null,
+      assetStatus: "pending_upload",
+      hasLocalFile: false,
+      percent: 42,
+    });
+    expect(attachmentPhase(restored[0], translate).message).toBe(
+      "Select the same local file again to resume this upload, or remove it.",
+    );
   });
 });
 
@@ -74,5 +116,31 @@ describe("attachment order and Channel selections", () => {
     }));
     const restored = restoredAttachmentRows([attachmentEntry(null)], saved, new Set(["gone"]));
     expect(restored.map((row) => row.key)).toEqual(["restored-first", "key-null"]);
+  });
+
+  it("restores a pre-create interrupted upload as needing reselection", () => {
+    const restored = restoredAttachmentRows(
+      [],
+      [
+        {
+          assetId: null,
+          assetType: "video" as const,
+          mimeType: "video/mp4",
+          name: "clip.mp4",
+          percent: 42,
+        },
+      ],
+      new Set(),
+    );
+    expect(restored).toHaveLength(1);
+    expect(restored[0]).toMatchObject({
+      assetId: null,
+      assetStatus: null,
+      hasLocalFile: false,
+      percent: 42,
+    });
+    expect(attachmentPhase(restored[0], translate).message).toBe(
+      "Select the same local file again to resume this upload, or remove it.",
+    );
   });
 });

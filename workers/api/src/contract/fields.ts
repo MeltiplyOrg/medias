@@ -1,16 +1,43 @@
-import { codePointLength, isUuid } from "@meltiply/domain";
+import { codePointLength, hasControlCharacters, isUuid } from "@meltiply/domain";
 import { Predicate } from "effect";
 import { z } from "zod";
 
 export type IssueCode = "invalid_range" | "invalid_request" | "operator_confirmation_required";
 
 const integerPattern = /^\d+$/;
-const controlCharactersPattern = /[\x00-\x1F\x7F]/;
 const unsafePostTextPattern = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
 const RFC3339_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
+function isLeapYear(year: number): boolean {
+  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+}
+
+function validGregorianDate(year: number, month: number, day: number): boolean {
+  const daysInMonth = [31, isLeapYear(year) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+  return month >= 1 && month <= 12 && day >= 1 && day <= (daysInMonth[month - 1] ?? 0);
+}
+
+function validRfc3339Time(time: string): boolean {
+  const [hour, minute] = time.split(":").map(Number);
+  if (hour === undefined || minute === undefined) return false;
+  const second = Number(time.slice(6, 8));
+  const offset = time.endsWith("Z") ? null : time.slice(-6);
+  const offsetHour = offset === null ? 0 : Number(offset.slice(1, 3));
+  const offsetMinute = offset === null ? 0 : Number(offset.slice(4, 6));
+  return hour <= 23 && minute <= 59 && second <= 59 && offsetHour <= 23 && offsetMinute <= 59;
+}
+
 export function isRfc3339(value: string): boolean {
-  return RFC3339_PATTERN.test(value) && !Number.isNaN(new Date(value).getTime());
+  if (!RFC3339_PATTERN.test(value)) return false;
+  const [date, time] = value.split("T");
+  if (date === undefined || time === undefined) return false;
+  const [year, month, day] = date.split("-").map(Number);
+  if (year === undefined || month === undefined || day === undefined) return false;
+  return (
+    validGregorianDate(year, month, day) &&
+    validRfc3339Time(time) &&
+    !Number.isNaN(new Date(value).getTime())
+  );
 }
 export const unknownField = "The request contains an unknown field.";
 
@@ -117,7 +144,7 @@ export function textQuery(name: string, maximum: number, description?: string) {
       const text = z.string().safeParse(raw);
       if (!text.success) return raw;
       const trimmed = text.data.trim();
-      if (trimmed.length > maximum || controlCharactersPattern.test(trimmed)) {
+      if (trimmed.length > maximum || hasControlCharacters(trimmed)) {
         context.addIssue({ code: "custom", input: raw, message: rule });
       }
       return trimmed === "" ? undefined : trimmed;
@@ -165,17 +192,20 @@ export function postTitle(name: string) {
   const rule = `${name} must be a string of at most 200 characters.`;
   return z
     .string({ error: rule })
-    .refine((value) => value.length <= 200 && !controlCharactersPattern.test(value), rule)
+    .refine((value) => value.length <= 200 && !hasControlCharacters(value), rule)
     .meta({ maxLength: 200 })
     .trim();
 }
 
 export function postText(name: string) {
-  const rule = `${name} must be a string of at most 10000 characters.`;
+  const lengthRule = `${name} must be a string of at most 10000 characters.`;
   return z
-    .string({ error: rule })
-    .refine((value) => codePointLength(value) <= 10_000, rule)
-    .refine((value) => !unsafePostTextPattern.test(value), rule)
+    .string({ error: lengthRule })
+    .refine((value) => codePointLength(value) <= 10_000, lengthRule)
+    .refine(
+      (value) => !unsafePostTextPattern.test(value),
+      `${name} must not contain unsupported control characters.`,
+    )
     .meta({ maxLength: 10_000 });
 }
 
@@ -240,7 +270,7 @@ export function workspaceName(field: string) {
     .string({ error: `${field} must be a string.` })
     .trim()
     .refine(
-      (value) => value.length >= 1 && value.length <= 200 && !controlCharactersPattern.test(value),
+      (value) => value.length >= 1 && codePointLength(value) <= 200 && !hasControlCharacters(value),
       `${field} must contain 1 to 200 characters without control characters.`,
     );
 }
