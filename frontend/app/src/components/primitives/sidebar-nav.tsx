@@ -21,6 +21,7 @@ import { cn } from "@meltiply/ui/utils";
 import { useWorkspace } from "@/context/workspace.context";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
+import { useFunctionalConsent } from "@/lib/use-cookie-consent";
 import { reportFrontendError } from "@/lib/frontend-telemetry";
 import {
   hasCookieConsent,
@@ -114,6 +115,7 @@ export function SidebarNav({
   const { user, workspaceName, workspaces, selectedWorkspaceId, selectWorkspace } = useWorkspace();
   const { t } = useI18n();
   const { requestedTheme, setTheme } = useTheme();
+  const functionalConsent = useFunctionalConsent();
   const [collapsedPreference, setCollapsedPreference] = useState(
     () => readFunctionalStorage(sidebarCollapsedStorageKey) === "true",
   );
@@ -359,6 +361,13 @@ export function SidebarNav({
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>
+              {functionalConsent !== true && (
+                <p className="mx-2 mb-2 text-xs leading-relaxed text-ink-3">
+                  {t(
+                    "Theme changes apply immediately. Saving your preference across visits requires functional cookie consent.",
+                  )}
+                </p>
+              )}
               <DropdownMenuSeparator />
               <DropdownMenuItem onSelect={() => void handleSignOut()}>
                 <LogOut className="size-3.75" />

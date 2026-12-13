@@ -89,6 +89,41 @@ test("frontend MSW usage stays on the version 3 API", () => {
   );
 });
 
+test("cookie notice rendering consumes injected copy for every user-facing string", () => {
+  const source = readFileSync(
+    join(repositoryRoot, "frontend/shared/src/components/ui/cookie-notice.tsx"),
+    "utf8",
+  );
+  for (const field of [
+    "allowFunctional",
+    "cookiePreferences",
+    "essentialCookiesCopy",
+    "functionalDescription",
+    "functionalEnabledStatus",
+    "functionalPreferences",
+    "managePreferences",
+    "optionalCookiesRejected",
+    "optionalPurpose",
+    "optionalRejectedStatus",
+    "optionalStorageCopy",
+    "preferencesSaved",
+    "readCookiePolicy",
+    "rejectOptional",
+    "savePreferences",
+    "yourCookieChoices",
+  ]) {
+    assert.ok(
+      source.includes(`copy.${field}`),
+      `cookie-notice.tsx must render copy.${field} from the injected copy object`,
+    );
+  }
+  assert.doesNotMatch(
+    source,
+    /Your cookie choices|Allow functional|Reject optional|Manage preferences|Functional preferences|Read our cookie policy/,
+    "cookie-notice.tsx must not reintroduce hardcoded English copy",
+  );
+});
+
 test("frontend globals.css declares @layer ui-sdk before Tailwind import", () => {
   const css = readFileSync(join(repositoryRoot, "frontend/app/src/app/globals.css"), "utf8");
   const uiSdkLayerIndex = css.indexOf("@layer ui-sdk;");
