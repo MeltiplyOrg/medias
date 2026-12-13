@@ -42,11 +42,13 @@ const FILLED: SavedPreferences = {
   timezone: "America/New_York",
 };
 
+const INITIAL_VERSION = "1970-01-01T00:00:00.000Z";
+
 const rowOf = (preferences: SavedPreferences) => ({
   notification_preferences: preferences.notifications,
   signature_templates: preferences.signatures,
   timezone: preferences.timezone,
-  updated_at: expect.any(Date),
+  updated_at: expect.anything(),
 });
 
 function postgresHarness() {
@@ -73,9 +75,13 @@ describe("PublishingPreferencesRepository", () => {
   ])("%s", (_name, createHarness) => {
     const { repository, tenant: seedTenant } = createHarness();
 
-    const save = (tenant: Tenant, preferences: SavedPreferences) =>
+    const save = (
+      tenant: Tenant,
+      preferences: SavedPreferences,
+      expectedUpdatedAt = INITIAL_VERSION,
+    ) =>
       inTransaction(repository, tenant.admin, (tx) =>
-        tx.savePreferences(tenant.organizationId, preferences),
+        tx.savePreferences(tenant.organizationId, preferences, expectedUpdatedAt),
       );
     const read = (tenant: Tenant) =>
       inTransaction(repository, tenant.viewer, (tx) => tx.preferences);
@@ -95,11 +101,25 @@ describe("PublishingPreferencesRepository", () => {
 
       it("a second save replaces the first", async () => {
         const tenant = await seedTenant();
-        await save(tenant, FILLED);
+        const first = await save(tenant, FILLED);
+        const firstUpdatedAt =
+          first!.updated_at instanceof Date ? first!.updated_at.toISOString() : first!.updated_at;
 
-        await save(tenant, EMPTY);
+        await save(tenant, EMPTY, firstUpdatedAt);
 
         expect(await read(tenant)).toEqual(rowOf(EMPTY));
+      });
+
+      it("a matching version saves and a stale version writes nothing", async () => {
+        const tenant = await seedTenant();
+        const first = await save(tenant, FILLED);
+        const firstUpdatedAt =
+          first!.updated_at instanceof Date ? first!.updated_at.toISOString() : first!.updated_at;
+        const stale = new Date(Date.parse(firstUpdatedAt) - 1).toISOString();
+
+        expect(await save(tenant, EMPTY, stale)).toBeUndefined();
+        expect(await read(tenant)).toEqual(first);
+        expect(await save(tenant, EMPTY, firstUpdatedAt)).toEqual(rowOf(EMPTY));
       });
 
       it("a Workspace that never saved", async () => {
@@ -117,7 +137,7 @@ describe("PublishingPreferencesRepository", () => {
         const tenant = await seedTenant();
 
         await failureOf(repository, tenant.admin, (tx) =>
-          Effect.andThen(tx.savePreferences(tenant.organizationId, FILLED), () =>
+          Effect.andThen(tx.savePreferences(tenant.organizationId, FILLED, INITIAL_VERSION), () =>
             Effect.fail("abort"),
           ),
         );

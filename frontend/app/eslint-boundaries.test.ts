@@ -177,7 +177,7 @@ describe("shared UI import contract", () => {
   const repoRoot = resolve(appRoot, "../..");
   const vpBin = join(repoRoot, "node_modules", "vite-plus", "bin", "vp");
   let fixturesDir: string | undefined;
-  const toastSources = ["sonner", "react-hot-toast", "react-toastify", "sileo"];
+  const toastSources = ["sonner", "react-hot-toast", "react-toastify"];
   const primitiveSources = [
     "@radix-ui/react-dialog",
     "@radix-ui/react-alert-dialog",

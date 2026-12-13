@@ -64,7 +64,19 @@ const app = createApiApp({
   },
 });
 
-function request(method: string, body?: unknown, key = randomUUID(), role = "admin") {
+async function request(
+  method: string,
+  body?: unknown,
+  key = randomUUID(),
+  role = "admin",
+  expectedUpdatedAt?: string,
+) {
+  let version = expectedUpdatedAt;
+  if (method === "PUT" && version === undefined) {
+    const current = await request("GET");
+    const preferences: Schemas["PublishingPreferences"] = await current.json();
+    version = preferences.updated_at;
+  }
   return app.request(
     "/api/v1/publishing-preferences",
     {
@@ -73,6 +85,7 @@ function request(method: string, body?: unknown, key = randomUUID(), role = "adm
         Authorization: `Bearer ${role}`,
         "Content-Type": "application/json",
         "Idempotency-Key": key,
+        ...(version ? { "X-Expected-Updated-At": version } : {}),
       },
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     },
@@ -175,6 +188,62 @@ describe("publishing preferences HTTP", () => {
     expect(response.status).toBe(403);
   });
 
+  it("requires a version precondition", async () => {
+    const response = await request(
+      "PUT",
+      {
+        notifications: {
+          channels: { email: { enabled: false, recipients: [] } },
+          events: { channel_disconnected: false, publication_failed: false },
+        },
+        signature_templates: [],
+        timezone: null,
+      },
+      randomUUID(),
+      "admin",
+      "",
+    );
+
+    expect(response.status).toBe(400);
+    const body: { error: { code: string; message: string } } = await response.json();
+    expect(body.error).toMatchObject({
+      code: "invalid_request",
+      message: "The version precondition is required.",
+    });
+  });
+
+  it("conflicts a stale replacement without overwriting the newer document", async () => {
+    const initialBody = {
+      notifications: {
+        channels: { email: { enabled: false, recipients: [] } },
+        events: { channel_disconnected: false, publication_failed: false },
+      },
+      signature_templates: [firstTemplate],
+      timezone: "Europe/London",
+    };
+    const initial = await request("PUT", initialBody);
+    const initialSaved: Schemas["PublishingPreferences"] = await initial.json();
+    const staleBody = { ...initialBody, timezone: "Europe/Madrid" };
+
+    const stale = await request(
+      "PUT",
+      staleBody,
+      randomUUID(),
+      "admin",
+      "2026-01-01T00:00:00.000Z",
+    );
+    expect(stale.status).toBe(409);
+    const staleError: { error: { code: string } } = await stale.json();
+    expect(staleError.error.code).toBe("version_conflict");
+    expect(await (await request("GET")).json()).toEqual(initialSaved);
+
+    const current = await request("PUT", staleBody, randomUUID(), "admin", initialSaved.updated_at);
+    expect(current.status).toBe(200);
+    const currentSaved: Schemas["PublishingPreferences"] = await current.json();
+    expect(currentSaved.timezone).toBe("Europe/Madrid");
+    expect(currentSaved.updated_at).not.toBe(initialSaved.updated_at);
+  });
+
   it("replays the same replacement without writing a second result", async () => {
     const key = randomUUID();
     const body = {
@@ -185,8 +254,10 @@ describe("publishing preferences HTTP", () => {
       signature_templates: [firstTemplate],
       timezone: "Europe/Berlin",
     };
-    const first = await request("PUT", body, key);
-    const replay = await request("PUT", body, key);
+    const current = await request("GET");
+    const currentPreferences: Schemas["PublishingPreferences"] = await current.json();
+    const first = await request("PUT", body, key, "admin", currentPreferences.updated_at);
+    const replay = await request("PUT", body, key, "admin", currentPreferences.updated_at);
     expect(first.status).toBe(200);
     expect(replay.status).toBe(200);
     expect(replay.headers.get("Idempotency-Replayed")).toBe("true");

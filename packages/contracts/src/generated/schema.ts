@@ -1123,7 +1123,9 @@ export interface paths {
          *     notification choices. A template list carries the full desired order,
          *     so create, edit, reorder, delete, and default selection are one
          *     replacement. An enabled email channel requires at least one valid
-         *     recipient. Changing the display timezone never rewrites a stored
+         *     recipient. Send the current updated_at in X-Expected-Updated-At; a
+         *     stale replacement fails with 409 version_conflict instead of overwriting
+         *     a newer document. Changing the display timezone never rewrites a stored
          *     Schedule instant. Requires the workspace admin role.
          */
         put: operations["updatePublishingPreferences"];
@@ -2758,10 +2760,12 @@ export interface components {
         Health: {
             /** @constant */
             status: "ok";
-            version: string;
-            /** @description Semantic version of the API contract implemented by this installation. */
-            contract_version: string;
-            environment: string;
+            /** @description Application release. Omitted from minimal public self-host health responses. */
+            version?: string;
+            /** @description Semantic version of the API contract implemented by this installation. Omitted from minimal public self-host health responses. */
+            contract_version?: string;
+            /** @description Deployment environment. Omitted from minimal public self-host health responses. */
+            environment?: string;
         };
         ReadinessComponent: {
             name: string;
@@ -2771,7 +2775,10 @@ export interface components {
         Readiness: {
             /** @enum {string} */
             status: "ready" | "unavailable";
-            components: components["schemas"]["ReadinessComponent"][];
+            /** @description Dependency detail. Omitted from minimal public self-host readiness responses. */
+            components?: components["schemas"]["ReadinessComponent"][];
+            /** @description Application release included in operator self-host readiness detail. */
+            version?: string;
         };
         AuthUser: {
             /** @description Better Auth user subject; maps one-to-one to users.auth_user_id. */
@@ -6949,6 +6956,8 @@ export interface operations {
                  */
                 "X-Workspace-ID"?: components["parameters"]["XWorkspaceId"];
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Required optimistic-concurrency precondition. The replacement applies only while the current updated_at exactly equals this value; a newer stored document fails with 409 version_conflict. */
+                "X-Expected-Updated-At": string;
             };
             path?: never;
             cookie?: never;
@@ -6972,6 +6981,7 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["Unprocessable"];
         };
     };
@@ -7009,11 +7019,11 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Restricts the result to one Brand Profile. When omitted, the operation
+                 * @description Restricts the result to one Brand Profile. When omitted or empty, the operation
                  *     returns the workspace-wide aggregate across all active Brand Profiles
                  *     (the read-only All Brand Profiles view).
                  */
-                brand_profile_id?: components["parameters"]["BrandProfileId"];
+                brand_profile_id?: string;
             };
             header?: {
                 /**
@@ -7040,6 +7050,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     startPlatformOAuth: {

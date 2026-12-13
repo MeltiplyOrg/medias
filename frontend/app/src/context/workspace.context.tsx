@@ -95,20 +95,32 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
 
   const [selectedChannelIds, setSelectedChannelIds] = useState<string[] | null>(null);
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([]);
+  const memberships = useMemo(() => myWorkspacesQuery.data ?? [], [myWorkspacesQuery.data]);
+  const activeMembership = useMemo(
+    () =>
+      workspaceId === null
+        ? (memberships[0] ?? null)
+        : (memberships.find((workspace) => workspace.id === workspaceId) ?? null),
+    [memberships, workspaceId],
+  );
+
   const user = useMemo<UserProfile | null>(() => {
     if (!isSignedIn) return null;
-    if (userQuery.data) return toSourceUser(userQuery.data);
-    if (authUser) {
-      return {
-        id: authUser.id,
-        email: authUser.email,
-        name: authUser.name ?? authUser.email,
-        avatarUrl: authUser.image,
-        orgId: workspaceId ?? "",
-      };
-    }
-    return null;
-  }, [isSignedIn, userQuery.data, authUser, workspaceId]);
+    const source = userQuery.data
+      ? toSourceUser(userQuery.data)
+      : authUser
+        ? {
+            id: authUser.id,
+            email: authUser.email,
+            name: authUser.name ?? authUser.email,
+            avatarUrl: authUser.image,
+            orgId: workspaceId ?? "",
+          }
+        : null;
+    if (!source) return source;
+    if (!activeMembership) return { ...source, role: "viewer" };
+    return { ...source, orgId: activeMembership.id, role: activeMembership.role };
+  }, [isSignedIn, userQuery.data, authUser, workspaceId, activeMembership]);
 
   const brandProfiles = useMemo<BrandProfile[]>(
     () => brandProfilesQuery.data ?? [],
@@ -132,7 +144,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     }
   }, [brandProfilesQuery.data, selectedBrandProfileId, setBrandProfileId]);
 
-  const workspaceName = userQuery.data?.active_organization.name ?? null;
+  const workspaceName = activeMembership?.name ?? userQuery.data?.active_organization.name ?? null;
   const role = isWorkspaceRole(user?.role) ? user.role : "viewer";
   const isInstallationOwner = user?.isInstallationOwner === true;
   const isAdmin = role === "admin" || isInstallationOwner;
@@ -163,8 +175,11 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [queryClient]);
 
   const isLoading =
-    !isLoaded || (isSignedIn === true && (userQuery.isPending || brandProfilesQuery.isPending));
-  const firstError = userQuery.error ?? brandProfilesQuery.error ?? platformsQuery.error;
+    !isLoaded ||
+    (isSignedIn === true &&
+      (userQuery.isPending || brandProfilesQuery.isPending || myWorkspacesQuery.isPending));
+  const firstError =
+    userQuery.error ?? myWorkspacesQuery.error ?? brandProfilesQuery.error ?? platformsQuery.error;
   const error = firstError instanceof Error ? errorMessage(firstError, "") : null;
 
   const value = useMemo<WorkspaceContextValue>(
@@ -183,7 +198,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       selectedChannelIds: effectiveSelectedChannelIds,
       isLoading,
       error,
-      workspaces: myWorkspacesQuery.data ?? [],
+      workspaces: memberships,
       selectedWorkspaceId: workspaceId,
       sessionScope: scope,
       selectWorkspace: setWorkspaceId,
@@ -210,7 +225,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       effectiveSelectedChannelIds,
       isLoading,
       error,
-      myWorkspacesQuery.data,
+      memberships,
       scope,
       setWorkspaceId,
       workspaceId,

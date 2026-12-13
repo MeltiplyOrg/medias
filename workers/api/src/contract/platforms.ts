@@ -2,7 +2,7 @@ import { isUuid, PLATFORM_IDS } from "@meltiply/domain";
 import { z } from "zod";
 
 import { AssetType } from "./assets";
-import { brandProfileIdQuery } from "./fields";
+import { queryUuid } from "./fields";
 import { defineMutation, defineQuery, noInput, type RouteFamily } from "./operation";
 
 const timestamp = z.string().meta({ format: "date-time" });
@@ -196,7 +196,15 @@ const accountParams = z.object({
 
 const selectionParams = z.object({ selection_id: selectionId });
 
-const accountsQuery = z.object({ brand_profile_id: brandProfileIdQuery });
+const accountsQuery = z.object({
+  brand_profile_id: queryUuid("brand_profile_id")
+    .meta({
+      description:
+        "Restricts the result to one Brand Profile. When omitted or empty, the operation\nreturns the workspace-wide aggregate across all active Brand Profiles\n(the read-only All Brand Profiles view).\n",
+      format: "uuid",
+    })
+    .optional(),
+});
 
 const callbackQuery = z.object({
   state: z.string().trim().min(16),
@@ -216,6 +224,7 @@ export const listPlatformCapabilities = defineQuery({
     description: "Capability rows for every known platform.",
     schema: PlatformCapabilitiesResponse,
   },
+  noStore: "private",
   errors: [401],
 });
 
@@ -226,10 +235,9 @@ export const listPlatformAccounts = defineQuery({
   summary: "List connected accounts for the active organization",
   params: noInput,
   query: accountsQuery,
-  queryComponents: { brand_profile_id: "BrandProfileId" },
   status: 200,
   success: { description: "Connected platform accounts.", schema: PlatformAccountsResponse },
-  errors: [401],
+  errors: [401, 404],
 });
 
 export const startPlatformOAuth = defineQuery({

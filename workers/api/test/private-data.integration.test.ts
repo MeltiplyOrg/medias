@@ -440,6 +440,7 @@ describe("workspace data export and deletion with PostgreSQL", () => {
 
     const exported = await api(`/api/v1/workspaces/${workspace.id}/export`, cloudEnv);
     expect(exported.status).toBe(200);
+    expect(exported.headers.get("Cache-Control")).toBe("no-store");
     const text = JSON.stringify(exported.body);
     expect(text).not.toContain("threads-access-token-plain");
     expect(text).not.toContain("access_token");

@@ -3,6 +3,14 @@ import { translate, type Language } from "@/lib/i18n";
 const publicMessages = new Map([
   ["active_organization_required", "Choose an active workspace to continue."],
   ["asset_in_use", "This asset cannot be deleted while it is in use."],
+  [
+    "brand_profile_deleted",
+    "That Brand Profile has been deleted. Pick another active Brand Profile or create a new one.",
+  ],
+  [
+    "brand_profile_not_found",
+    "That Brand Profile is no longer available. Choose another active Brand Profile or create a new one.",
+  ],
   ["conflict", "This changed while you were working. Refresh and try again."],
   [
     "connected_account_limit_reached",
@@ -15,6 +23,10 @@ const publicMessages = new Map([
   [
     "storage_limit_reached",
     "This upload would exceed the workspace storage limit. Remove media or upgrade your plan.",
+  ],
+  [
+    "unsupported_capability",
+    "This provider connection is not configured on this deployment. Ask the deployment administrator to configure it, then try again.",
   ],
   ["workspace_suspended", "This workspace is suspended."],
 ]);

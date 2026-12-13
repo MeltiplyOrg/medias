@@ -61,7 +61,11 @@ const channel = {
   platform: "threads",
 };
 
-const notFound = new CoreApiError(404, "not_found", "The brand profile was not found.");
+const notFound = new CoreApiError(
+  404,
+  "brand_profile_not_found",
+  "The brand profile was not found.",
+);
 const adminRequired = new CoreApiError(
   403,
   "workspace_admin_required",

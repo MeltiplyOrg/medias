@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import "@testing-library/jest-dom/vitest";
+
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -85,8 +87,8 @@ async function loadLocation(pathname: string, options: { signedIn?: boolean } = 
 }
 
 describe("application routes", () => {
-  it.each(["/", "/missing", "/missing/deep"])("redirects %s to Posts", async (pathname) => {
-    const location = await loadLocation(pathname);
+  it("redirects / to Posts", async () => {
+    const location = await loadLocation("/");
     render(
       <QueryClientProvider client={location.queryClient}>
         <RouterProvider router={location.router} />
@@ -98,10 +100,66 @@ describe("application routes", () => {
     );
   });
 
+  it.each(["/missing", "/missing/deep", "/posts/unknown", "/settings/unknown"])(
+    "explains that %s was not found",
+    async (pathname) => {
+      const location = await loadLocation(pathname);
+      render(
+        <QueryClientProvider client={location.queryClient}>
+          <RouterProvider router={location.router} />
+        </QueryClientProvider>,
+      );
+
+      expect(location.router.state.location.pathname).toBe(pathname);
+      expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "Go to Posts" })).toHaveAttribute("href", "/posts");
+      expect(document.title).toBe("Page not found — Meltiply");
+    },
+  );
+
+  it("restores the base document title when leaving the not-found page", async () => {
+    const location = await loadLocation("/missing");
+    const view = render(
+      <QueryClientProvider client={location.queryClient}>
+        <RouterProvider router={location.router} />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+    expect(document.title).toBe("Page not found — Meltiply");
+
+    view.unmount();
+
+    expect(document.title).toBe("Meltiply");
+  });
+
+  it("canonicalizes workspace route casing", async () => {
+    const location = await loadLocation("/POSTS?status=draft#fragment");
+    render(
+      <QueryClientProvider client={location.queryClient}>
+        <RouterProvider router={location.router} />
+      </QueryClientProvider>,
+    );
+
+    await waitFor(() => expect(location.router.state.location.pathname).toBe("/posts"));
+    expect(location.router.state.location.search).toEqual({ status: "draft" });
+    expect(location.router.state.location.href).toBe("/posts?status=draft#fragment");
+    expect(location.router.state.matches.map((match) => match.routeId)).toContain(
+      "/_authenticated/posts",
+    );
+  });
+
   it.each(["/sign-in", "/sign-in/callback"])("keeps %s on the sign-in route", async (pathname) => {
     const location = await loadLocation(pathname);
     expect(location.pathname).toBe(pathname);
     expect(location.routeIds.some((routeId) => routeId.startsWith("/sign-in"))).toBe(true);
+  });
+
+  it("canonicalizes /sign-up to sign-in while preserving its redirect", async () => {
+    const location = await loadLocation("/sign-up?redirect=%2Fposts%3Fstatus%3Ddraft");
+
+    await waitFor(() => expect(location.router.state.location.pathname).toBe("/sign-in"));
+    expect(location.router.state.location.search).toEqual({ redirect: "/posts?status=draft" });
   });
 
   it("validates the sign-in redirect and link state", async () => {
@@ -169,7 +227,9 @@ describe("application routes", () => {
     });
     const router = createRouter({
       context: { queryClient },
-      history: createMemoryHistory({ initialEntries: ["/sign-in"] }),
+      history: createMemoryHistory({
+        initialEntries: ["/sign-in?redirect=%2Fposts%3Fstatus%3Ddraft"],
+      }),
       routeTree,
     });
     await act(() => router.load());
@@ -187,6 +247,7 @@ describe("application routes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/posts"));
+    expect(router.state.location.search).toEqual({ status: "draft" });
     expect(router.state.location.pathname).not.toBe("/sign-in");
     await waitFor(() => expect(sessionReads).toBeGreaterThan(0));
   });

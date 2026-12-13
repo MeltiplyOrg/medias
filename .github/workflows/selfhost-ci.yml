@@ -52,6 +52,7 @@ jobs:
           platforms: linux/${{ matrix.platform.arch }}
           build-args: |
             PROCESSOR_PLATFORM=linux/${{ matrix.platform.arch }}
+            MELTIPLY_VERSION=${{ github.sha }}
             REPORTING_POSTHOG_PROJECT_TOKEN=${{ vars.REPORTING_POSTHOG_PROJECT_TOKEN }}
             REPORTING_POSTHOG_HOST=${{ vars.REPORTING_POSTHOG_HOST }}
           push: false

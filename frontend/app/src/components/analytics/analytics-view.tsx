@@ -1,23 +1,23 @@
 import { errorMessage } from "@meltiply/domain";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { BarChart3, TriangleAlert } from "lucide-react";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { TriangleAlert } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
 import { Alert } from "@meltiply/ui/alert";
 import { Button } from "@meltiply/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@meltiply/ui/card";
-import { Empty, EmptyDescription, EmptyIcon, EmptyTitle } from "@meltiply/ui/empty";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
-import { usePathname, useSearchParams } from "@/lib/navigation";
+import { usePathname, useRepeatedSearchParams } from "@/lib/navigation";
 import { platformDisplayName } from "@/lib/platforms";
 import {
   invalidateQueryKeys,
   queryKeys,
   useAnalyticsPosts,
   useAnalyticsDashboard,
+  useAnalyticsHistoricalPresence,
   usePlatformCapabilities,
   usePlatforms,
 } from "@/lib/queries";
@@ -27,9 +27,11 @@ import {
   formatAnalyticsTimestamp,
   isAnalyticsStale,
   nextAnalyticsLimit,
-  parseAnalyticsSearchParams,
+  analyticsEmptyStateCopy,
+  inspectAnalyticsSearchParams,
   resolveAnalyticsEmptyState,
 } from "./analytics-helpers";
+import { AnalyticsEmpty } from "./analytics-empty";
 import { AnalyticsToolbar, analyticsRangeLabel } from "./analytics-toolbar";
 import { AnalyticsLoadingSkeleton } from "./analytics-loading-skeleton";
 import { MetricCards } from "./metric-cards";
@@ -53,51 +55,46 @@ function AnalyticsBody({ children }: { children: React.ReactNode }) {
   );
 }
 
-function AnalyticsEmpty({
-  title,
-  description,
-  showChannelsLink = false,
-}: {
-  title: string;
-  description: string;
-  showChannelsLink?: boolean;
-}) {
-  const { t } = useI18n();
-  return (
-    <Empty>
-      <EmptyIcon>
-        <BarChart3 className="size-5" />
-      </EmptyIcon>
-      <EmptyTitle>{title}</EmptyTitle>
-      <EmptyDescription>{description}</EmptyDescription>
-      {showChannelsLink && (
-        <Button asChild variant="outline" size="sm" className="mt-4">
-          <Link to="/channels">{t("Open Channels")}</Link>
-        </Button>
-      )}
-    </Empty>
-  );
-}
-
 export function AnalyticsView(): React.ReactElement {
   const scope = useSessionScope();
   const { brandProfiles, selectedBrandProfile, selectedBrandProfileId, setSelectedBrandProfileId } =
     useWorkspace();
   const { t, language } = useI18n();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
+  const searchParams = useRepeatedSearchParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
   const capabilitiesQuery = usePlatformCapabilities(scope);
   const accountsQuery = usePlatforms(scope);
-  const analyticsPlatforms: readonly Platform[] = (capabilitiesQuery.data ?? [])
-    .filter((capability) => capability.analytics)
-    .map((capability) => capability.platform);
-  const { accountId, format, range, platform, metric } = parseAnalyticsSearchParams(
-    searchParams,
-    analyticsPlatforms,
+  const analyticsPlatforms: readonly Platform[] | undefined = useMemo(
+    () =>
+      capabilitiesQuery.data
+        ?.filter((capability) => capability.analytics)
+        .map((capability) => capability.platform),
+    [capabilitiesQuery.data],
   );
+  const searchInspection = useMemo(
+    () => inspectAnalyticsSearchParams(searchParams, analyticsPlatforms),
+    [analyticsPlatforms, searchParams],
+  );
+  const { accountId, format, range, platform, metric } = searchInspection.filters;
+  const [filterNormalizationNotice, setFilterNormalizationNotice] = useState(false);
+
+  useEffect(() => {
+    if (searchInspection.issues.length === 0) return;
+    const showNotice = () => setFilterNormalizationNotice(true);
+    if (searchParams.toString() === searchInspection.normalizedSearch) {
+      void Promise.resolve().then(showNotice);
+    } else {
+      void Promise.resolve(
+        navigate({
+          href: `${pathname}?${searchInspection.normalizedSearch}`,
+          replace: true,
+        }),
+      ).then(showNotice);
+    }
+  }, [navigate, pathname, searchInspection, searchParams]);
 
   const limitKey = `${range}|${platform ?? ""}|${accountId ?? ""}|${format ?? ""}|${metric}|${scope.brandProfileId ?? ""}`;
   const [limitState, setLimitState] = useState({
@@ -128,6 +125,7 @@ export function AnalyticsView(): React.ReactElement {
     platform: Platform | undefined;
     range: typeof range;
   }) => {
+    setFilterNormalizationNotice(false);
     void navigate({ href: `${pathname}?${formatAnalyticsSearchParams(next)}` });
   };
 
@@ -139,20 +137,28 @@ export function AnalyticsView(): React.ReactElement {
       )
       .map((account) => account.platform),
   );
-  const capableConnectedPlatforms = analyticsPlatforms.filter((candidate) =>
+  const capableConnectedPlatforms = (analyticsPlatforms ?? []).filter((candidate) =>
     connectedPlatforms.has(candidate),
   );
   const referencesPending = capabilitiesQuery.isPending || accountsQuery.isPending;
   const referenceError = capabilitiesQuery.error ?? accountsQuery.error;
+  const referencesResolved = !referencesPending && referenceError === null;
   const error = dashboardQuery.error ?? postsQuery.error ?? referenceError;
   const refreshing =
     (dashboardQuery.isFetching || postsQuery.isFetching) && !dashboardQuery.isPending;
   const scopeLabel = selectedBrandProfile?.name ?? t("All Brand Profiles");
   const summary = dashboardQuery.data?.cohort;
   const lastSyncedAt = summary?.last_synced_at ?? null;
+  const noAnalyticsProviders = referencesResolved && analyticsPlatforms?.length === 0;
+  const channelDisconnected =
+    referencesResolved && !noAnalyticsProviders && capableConnectedPlatforms.length === 0;
   const lastSyncLabel =
     lastSyncedAt === null
-      ? t("Not synced yet")
+      ? !referencesResolved || noAnalyticsProviders
+        ? null
+        : channelDisconnected
+          ? t("No analytics-capable Channel connected")
+          : t("Not synced yet")
       : t("Last synced {time}", {
           time: formatAnalyticsTimestamp(lastSyncedAt, language),
         });
@@ -161,6 +167,20 @@ export function AnalyticsView(): React.ReactElement {
     .map(platformDisplayName)
     .join(", ");
   const emptyState = summary ? resolveAnalyticsEmptyState(summary) : null;
+  const historicalPresenceQuery = useAnalyticsHistoricalPresence(
+    scope,
+    emptyState === "no-posts" && channelDisconnected,
+  );
+  const emptyCopy = emptyState
+    ? analyticsEmptyStateCopy(
+        emptyState,
+        {
+          capableConnectedCount: capableConnectedPlatforms.length,
+          historicalPosts: historicalPresenceQuery.data,
+        },
+        t,
+      )
+    : null;
   const comparableRowCount = summary
     ? comparablePlatformRows(summary.by_platform, summary.unsupported_platforms).length
     : 0;
@@ -178,15 +198,19 @@ export function AnalyticsView(): React.ReactElement {
   };
 
   const loading = referencesPending || dashboardQuery.isPending || postsQuery.isPending;
-  const lastSyncStatus = summary ? (
-    <span className="flex items-center gap-1.5 text-xs tabular-nums text-ink-3" aria-live="polite">
-      {stale && <TriangleAlert className="size-3.5 text-orange" aria-hidden="true" />}
-      <span className={stale ? "text-orange" : undefined}>{lastSyncLabel}</span>
-      {refreshing && <span className="text-ink-3">{t("Refreshing…")}</span>}
-    </span>
-  ) : null;
+  const lastSyncStatus =
+    summary && lastSyncLabel !== null ? (
+      <span
+        className="flex items-center gap-1.5 text-xs tabular-nums text-ink-3"
+        aria-live="polite"
+      >
+        {stale && <TriangleAlert className="size-3.5 text-orange" aria-hidden="true" />}
+        <span className={stale ? "text-orange" : undefined}>{lastSyncLabel}</span>
+        {refreshing && <span className="text-ink-3">{t("Refreshing…")}</span>}
+      </span>
+    ) : null;
 
-  const description = t("{profile} · Performance for published posts across connected channels.", {
+  const description = t("{profile} · Performance for published posts in this workspace.", {
     profile: scopeLabel,
   });
 
@@ -211,7 +235,7 @@ export function AnalyticsView(): React.ReactElement {
               range: "30d",
             });
           }}
-          platforms={analyticsPlatforms}
+          platforms={analyticsPlatforms ?? []}
           selectedAccountId={accountId}
           selectedFormat={format}
           selectedRange={range}
@@ -254,6 +278,13 @@ export function AnalyticsView(): React.ReactElement {
         />
       )}
       <AnalyticsBody>
+        {filterNormalizationNotice && (
+          <Alert variant="warning">
+            {t(
+              "Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.",
+            )}
+          </Alert>
+        )}
         {loading ? (
           <AnalyticsLoadingSkeleton />
         ) : error ? (
@@ -274,37 +305,28 @@ export function AnalyticsView(): React.ReactElement {
               {t("Retry")}
             </Button>
           </Alert>
-        ) : !capableConnectedPlatforms.length ? (
+        ) : analyticsPlatforms?.length === 0 ? (
           <AnalyticsEmpty
-            title={t("Analytics needs a connected channel that reports analytics.")}
+            title={t("No analytics-capable providers are configured.")}
             description={t(
-              "Connect an account on a platform whose Provider reports analytics. Reconnect an existing channel if its analytics scope was not granted.",
+              "Ask the deployment administrator to configure a provider whose analytics support is available, then try again.",
             )}
-            showChannelsLink
           />
-        ) : emptyState ? (
+        ) : emptyCopy ? (
           <AnalyticsEmpty
-            title={
-              emptyState === "no-posts"
-                ? t("No published posts in this range.")
-                : emptyState === "all-unsupported"
-                  ? t("No analytics-capable published destinations in this range.")
-                  : t("Metrics appear after the first provider sync.")
-            }
-            description={
-              emptyState === "no-posts"
-                ? t("Choose another range or publish a Post to build this cohort.")
-                : emptyState === "all-unsupported"
-                  ? t(
-                      "The published destinations in this range do not report analytics yet. Publish from a platform whose Provider reports analytics, or choose another range.",
-                    )
-                  : t(
-                      "Stored metrics will appear after the next scheduled sync. If they remain empty, reconnect the channel to grant its analytics scope.",
-                    )
-            }
+            title={emptyCopy.title}
+            description={emptyCopy.description}
+            showChannelsLink={emptyCopy.showChannelsLink}
           />
         ) : summary ? (
           <>
+            {channelDisconnected && (
+              <Alert variant="info">
+                {t(
+                  "No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.",
+                )}
+              </Alert>
+            )}
             {summary.partial && (
               <Alert variant="warning">
                 {t("Partial data: no analytics are available for {platforms}.", {

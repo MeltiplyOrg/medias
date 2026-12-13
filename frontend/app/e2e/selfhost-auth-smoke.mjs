@@ -181,6 +181,7 @@ export async function ownerBrowserSession({ origin, email, password, setupSecret
     await security.getByLabel("Current password", { exact: true }).fill(password);
     const changedPassword = randomUUID() + randomUUID();
     await security.getByLabel("New password", { exact: true }).fill(changedPassword);
+    await security.getByLabel("Confirm new password", { exact: true }).fill(changedPassword);
     await security
       .getByRole("button", { name: "Change password and sign out", exact: true })
       .click();

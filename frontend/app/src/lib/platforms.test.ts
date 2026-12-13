@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vite-plus/test";
 
+import { loadLanguage } from "./i18n";
 import { oauthOutcomeMessage, platformDisplayName } from "./platforms";
 
 describe("platformDisplayName", () => {
@@ -36,6 +37,10 @@ describe("oauthOutcomeMessage", () => {
     ],
     ["provider_unavailable", "YouTube connection is not available yet."],
     [
+      "select_account",
+      "YouTube authorization requires choosing an account before the Channel can be connected. Start connecting again.",
+    ],
+    [
       "selection_required",
       "YouTube authorization did not identify a single publishing account. Choose the intended account in the provider and try again.",
     ],
@@ -47,14 +52,34 @@ describe("oauthOutcomeMessage", () => {
     expect(oauthOutcomeMessage(outcome, "youtube")).toEqual(message);
   });
 
+  it("returns no message without an outcome", () => {
+    expect(oauthOutcomeMessage(null, "youtube")).toEqual(null);
+  });
+
+  it.each(["", "unknown", "constructor", "toString", "__proto__"])(
+    "bounds the unrecognized %s outcome",
+    (outcome) => {
+      expect(oauthOutcomeMessage(outcome, "youtube")).toEqual(
+        "The provider connection ended with an unrecognized result. Start connecting again.",
+      );
+    },
+  );
+
   it.each([
-    ["no outcome", null, "youtube"],
-    ["no provider", "connected", null],
-    ["an unknown outcome", "unknown", "youtube"],
-    ["a constructor outcome", "constructor", "facebook"],
-    ["a toString outcome", "toString", "facebook"],
-    ["a prototype outcome", "__proto__", "facebook"],
-  ])("%s", (_example, outcome, provider) => {
-    expect(oauthOutcomeMessage(outcome, provider)).toEqual(null);
+    ["missing", null],
+    ["unknown", "not-a-real-provider"],
+  ])("uses a bounded provider name when the provider is %s", (_example, provider) => {
+    const message = oauthOutcomeMessage("consent_denied", provider);
+    expect(message).toEqual("The provider connection was cancelled before permission was granted.");
+    expect(message).not.toContain("not-a-real-provider");
+  });
+
+  it("translates the bounded provider name", async () => {
+    await loadLanguage("es");
+
+    const message = oauthOutcomeMessage("connected", "not-a-real-provider", "es");
+
+    expect(message).toEqual("El proveedor se conectó correctamente.");
+    expect(message).not.toContain("not-a-real-provider");
   });
 });

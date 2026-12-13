@@ -118,7 +118,7 @@ services:
         condition: service_healthy
     environment:
       TUNNEL_TOKEN: ${CLOUDFLARED_TUNNEL_TOKEN:?Configure CLOUDFLARED_TUNNEL_TOKEN in .env.selfhost}
-    command: ["tunnel", "--no-autoupdate", "run", "--url", "http://127.0.0.1:8080"]
+    command: ["tunnel", "--no-autoupdate", "run", "--url", "http://127.0.0.1:8081"]
     init: true
     read_only: true
     security_opt:
@@ -138,13 +138,15 @@ services:
       - /bin/sh
       - -ec
       - |
-        app_host="$${APP_URL#*://}"
-        app_host="$${app_host%%/*}"
+        app_authority="$${APP_URL#*://}"
+        app_authority="$${app_authority%%/*}"
+        app_host="$$app_authority"
         case "$$app_host" in
           \[*\]*) app_host="$${app_host%%]*}]" ;;
           *) app_host="$${app_host%%:*}" ;;
         esac
         export APP_HOST="$$app_host"
+        export APP_AUTHORITY="$$app_authority"
         exec "$$@"
       - --
     command: ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]
@@ -197,6 +199,8 @@ configs:
             defer
           }
           encode zstd gzip
-          reverse_proxy runtime:8080
+          reverse_proxy runtime:8083 {
+            header_up Host {$$APP_AUTHORITY}
+          }
         }
       }

@@ -606,6 +606,6 @@ test("persists the implemented interface language across a reload", async ({ pag
     page.getByRole("heading", { name: "Interface language", exact: true }),
   ).toBeVisible();
   await expect(
-    page.locator("aside").getByRole("button", { name: "Posts", exact: true }),
+    page.locator("aside").getByRole("link", { name: "Posts", exact: true }),
   ).toBeVisible();
 });

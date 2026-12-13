@@ -9,7 +9,7 @@ const controlCharactersPattern = /[\x00-\x1F\x7F]/;
 const unsafePostTextPattern = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/;
 const RFC3339_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
 
-function isRfc3339(value: string): boolean {
+export function isRfc3339(value: string): boolean {
   return RFC3339_PATTERN.test(value) && !Number.isNaN(new Date(value).getTime());
 }
 export const unknownField = "The request contains an unknown field.";

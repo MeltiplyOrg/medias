@@ -19,7 +19,7 @@ test("notice bundle covers runtime dependencies and excludes development tools",
     );
   }
   assert.match(text, /^Copied interface code$/m);
-  for (const copied of ["shadcn/ui", "sileo", "Lucide \\/ Feather", "Gr8r Studio"]) {
+  for (const copied of ["shadcn/ui", "Lucide \\/ Feather", "Gr8r Studio"]) {
     assert.match(text, new RegExp(`^${copied}$`, "m"));
   }
   for (const developmentOnly of ["agentation", "react-doctor"]) {

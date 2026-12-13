@@ -95,7 +95,10 @@ export function normalizeSignatureTemplates(
 
 const maximumNotificationRecipients = 20;
 
-export function normalizeNotificationRecipients(recipients: readonly string[]): string[] {
+function normalizeRecipients(
+  recipients: readonly string[],
+  include: (email: string) => boolean,
+): string[] {
   if (recipients.length > maximumNotificationRecipients) {
     throw new CoreApiError(
       422,
@@ -107,15 +110,25 @@ export function normalizeNotificationRecipients(recipients: readonly string[]): 
   const seen = new Set<string>();
   for (const candidate of recipients) {
     const email = candidate.trim().toLowerCase();
-    if (!isMailSenderAddress(email, true)) {
-      throw new CoreApiError(422, "validation_error", "Use valid email recipients.");
-    }
-    if (!seen.has(email)) {
+    if (include(email) && !seen.has(email)) {
       seen.add(email);
       normalized.push(email);
     }
   }
   return normalized;
+}
+
+export function normalizeNotificationRecipients(recipients: readonly string[]): string[] {
+  return normalizeRecipients(recipients, (email) => {
+    if (!isMailSenderAddress(email, true)) {
+      throw new CoreApiError(422, "validation_error", "Use valid email recipients.");
+    }
+    return true;
+  });
+}
+
+function normalizeDisabledNotificationRecipients(recipients: readonly string[]): string[] {
+  return normalizeRecipients(recipients, (email) => email.length > 0);
 }
 
 export function validateNotifications(
@@ -131,7 +144,9 @@ export function validateNotifications(
   ) {
     throw new CoreApiError(422, "validation_error", "Notification choices are invalid.");
   }
-  const recipients = normalizeNotificationRecipients(email.recipients);
+  const recipients = email.enabled
+    ? normalizeNotificationRecipients(email.recipients)
+    : normalizeDisabledNotificationRecipients(email.recipients);
   if (email.enabled && !emailAvailable) {
     throw new CoreApiError(
       422,

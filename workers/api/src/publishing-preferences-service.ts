@@ -4,6 +4,7 @@ import { Effect } from "effect";
 
 import { CoreApiError } from "./api-errors";
 import { OutboundMail, type Database } from "./bindings";
+import { isRfc3339 } from "./contract/fields";
 import { type IdempotentResult } from "./core-types";
 import type { ApiWorkerEnv } from "./env";
 import { hashIdempotencyRequestEffect, idempotentMutation } from "./idempotency";
@@ -32,11 +33,22 @@ export interface PublishingPreferencesApiService {
     session: SessionClaims,
     input: PublishingPreferencesUpdate,
     idempotencyKey: string,
+    expectedUpdatedAt?: string,
   ): Effect.Effect<
     IdempotentResult<Schemas["PublishingPreferences"]>,
     PostServiceError,
     Database | OutboundMail
   >;
+}
+
+function validVersionPrecondition(expectedUpdatedAt: string | undefined): expectedUpdatedAt is string {
+  return expectedUpdatedAt !== undefined && isRfc3339(expectedUpdatedAt);
+}
+
+function versionPreconditionError(expectedUpdatedAt: string | undefined): CoreApiError {
+  return expectedUpdatedAt === undefined
+    ? new CoreApiError(400, "invalid_request", "The version precondition is required.")
+    : new CoreApiError(400, "invalid_request", "The version precondition is invalid.");
 }
 
 export function createPublishingPreferencesApiService({
@@ -55,10 +67,15 @@ export function createPublishingPreferencesApiService({
       );
     },
 
-    replace(env, session, input, idempotencyKey) {
+    replace(env, session, input, idempotencyKey, expectedUpdatedAt) {
       return Effect.gen(function* () {
+        if (!validVersionPrecondition(expectedUpdatedAt)) {
+          return yield* Effect.fail(versionPreconditionError(expectedUpdatedAt));
+        }
         const mail = yield* OutboundMail;
-        const requestHash = yield* hashIdempotencyRequestEffect(JSON.stringify(input));
+        const requestHash = yield* hashIdempotencyRequestEffect(
+          JSON.stringify({ expectedUpdatedAt, input }),
+        );
         return yield* repository(env).transaction(session, (tx) =>
           Effect.gen(function* () {
             const organizationId = yield* tx.activeOrganizationId;
@@ -88,10 +105,23 @@ export function createPublishingPreferencesApiService({
                     catch: preferencesError,
                     try: () => validatedPreferences(input, emailAvailable),
                   });
-                  const saved = yield* tx.savePreferences(organizationId, {
-                    ...validated,
-                    timezone: input.timezone,
-                  });
+                  const saved = yield* tx.savePreferences(
+                    organizationId,
+                    {
+                      ...validated,
+                      timezone: input.timezone,
+                    },
+                    expectedUpdatedAt,
+                  );
+                  if (!saved) {
+                    return yield* Effect.fail(
+                      new CoreApiError(
+                        409,
+                        "version_conflict",
+                        "Publishing preferences changed in another session. Reload the latest version before saving.",
+                      ),
+                    );
+                  }
                   return mapPreferences(saved, emailAvailable);
                 }),
             );

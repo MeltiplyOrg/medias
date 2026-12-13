@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronRight, Menu, Search } from "lucide-react";
 import { useWorkspace } from "@/context/workspace.context";
@@ -8,10 +8,11 @@ import { Button } from "@meltiply/ui/button";
 import { BrandMark } from "@meltiply/ui/brand-mark";
 import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
 import { MobileNavigationSidebar } from "./mobile-navigation-sidebar";
-import { Toaster } from "@meltiply/ui/sileo";
+import { Toaster } from "@meltiply/ui/toast";
 import { formatHotkey, hotkeys, useHotkey } from "@/lib/hotkeys";
 import { useI18n } from "@/lib/i18n";
 import { WorkspaceSearch } from "./workspace-search";
+import { RecoverableText } from "./recoverable-text";
 
 interface NavigationShellProps {
   currentView: WorkspaceView;
@@ -25,12 +26,29 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const previousViewRef = useRef(currentView);
   useHotkey(hotkeys.commandMenu, () => setSearchOpen((open) => !open));
   const handleNavClick = (view: WorkspaceView, options?: { search?: string }) => {
     onNavigate(view, options);
     setMobileMenuOpen(false);
   };
   const pageTitle = t(workspaceNavItem(currentView).label);
+
+  useEffect(() => {
+    document.title = `${pageTitle} — Meltiply`;
+    if (previousViewRef.current === currentView) return;
+    previousViewRef.current = currentView;
+    mainRef.current?.focus({ preventScroll: true });
+  }, [currentView, pageTitle]);
+
+  useEffect(
+    () => () => {
+      document.title = "Meltiply";
+    },
+    [],
+  );
+
   return (
     <div className="flex h-dvh w-full overflow-hidden bg-page pt-(--safe-area-top) pr-(--safe-area-right) pl-(--safe-area-left) text-ink antialiased">
       <a
@@ -67,7 +85,10 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
                   sample={<span>{t("Workspace")}</span>}
                 />
               ) : (
-                (selectedBrandProfile?.name ?? t("Workspace"))
+                <RecoverableText
+                  text={selectedBrandProfile?.name ?? t("Workspace")}
+                  className="max-w-full"
+                />
               )}
             </div>
             <ChevronRight className="hidden size-3 shrink-0 text-ink-3 sm:block" />
@@ -92,7 +113,9 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
         </header>
 
         <main
+          ref={mainRef}
           id="workspace-content"
+          aria-label={pageTitle}
           tabIndex={-1}
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface"
         >
@@ -111,7 +134,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
         onNavigate={handleNavClick}
         fallbackFocusRef={searchTriggerRef}
       />
-      <Toaster />
+      <Toaster labels={{ region: t("Notifications"), dismiss: t("Dismiss") }} />
     </div>
   );
 }

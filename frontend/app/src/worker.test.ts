@@ -18,6 +18,7 @@ function setup(
     api?: FakeBinding;
     apiOrigin?: string;
     assets?: FakeBinding;
+    environment?: string;
   } = {},
 ) {
   const assets = options.assets ?? new FakeBinding(async () => new Response("asset-ok"));
@@ -25,7 +26,7 @@ function setup(
     ...(options.api ? { API: options.api } : {}),
     ...(options.apiOrigin ? { API_ORIGIN: options.apiOrigin } : {}),
     ASSETS: assets,
-    ENVIRONMENT: "test",
+    ENVIRONMENT: options.environment ?? "test",
     VERSION: "test-version",
   };
   const errors: unknown[] = [];
@@ -61,7 +62,30 @@ describe("frontend Worker", () => {
       const response = await worker.fetch(new Request("https://frontend.test/health"), env);
 
       expect(response.status).toEqual(200);
+      expect(response.headers.get("Cache-Control")).toEqual("no-store");
       expect(await response.json()).toEqual({ service: "meltiply-frontend", status: "ok" });
+      expect(assets.requests).toEqual([]);
+    });
+
+    it("200: minimizes self-host public health", async () => {
+      const { env } = setup({ environment: "selfhost" });
+
+      const response = await worker.fetch(new Request("https://frontend.test/health"), env);
+
+      expect(response.status).toEqual(200);
+      expect(await response.json()).toEqual({ status: "ok" });
+    });
+
+    it("405: rejects POST health checks consistently", async () => {
+      const { assets, env } = setup();
+
+      const response = await worker.fetch(
+        new Request("https://frontend.test/health", { method: "POST" }),
+        env,
+      );
+
+      expect(response.status).toEqual(405);
+      expect(response.headers.get("Allow")).toEqual("GET, HEAD");
       expect(assets.requests).toEqual([]);
     });
   });
@@ -426,6 +450,21 @@ describe("frontend Worker", () => {
       expect(JSON.stringify(errors)).not.toContain("binding exploded");
     });
 
+    it("restores a self-host forwarded Origin before API validation", async () => {
+      const api = new FakeBinding(async () => new Response("{}", { status: 200 }));
+      const { env } = setup({ api, environment: "selfhost" });
+
+      await worker.fetch(
+        new Request("https://frontend.test/api/v1/health", {
+          headers: { "x-meltiply-forwarded-origin": "https://evil.example" },
+        }),
+        env,
+      );
+
+      expect(api.requests[0].headers.get("Origin")).toEqual("https://evil.example");
+      expect(api.requests[0].headers.get("x-meltiply-forwarded-origin")).toEqual(null);
+    });
+
     it("200: routes non-API paths like /apiary to ASSETS", async () => {
       const api = new FakeBinding(async () => new Response("{}", { status: 200 }));
       const { assets, env } = setup({ api });
@@ -439,6 +478,97 @@ describe("frontend Worker", () => {
   });
 
   describe("asset fallback", () => {
+    it("404: missing assets are not immutable-cached SPA HTML", async () => {
+      const assets = new FakeBinding(async () => new Response(null, { status: 404 }));
+      const { env } = setup({ assets });
+
+      const response = await worker.fetch(
+        new Request("https://frontend.test/assets/missing.js", {
+          headers: { "Sec-Fetch-Mode": "cors" },
+        }),
+        env,
+      );
+
+      expect(response.status).toEqual(404);
+      expect(response.headers.get("Cache-Control")).toEqual("no-store");
+      expect(response.headers.get("ETag")).toEqual(null);
+      expect(assets.requests).toHaveLength(1);
+    });
+
+    it("200: valid hashed assets retain their upstream immutable caching", async () => {
+      const assets = new FakeBinding(
+        async () =>
+          new Response("console.log('ok')", {
+            headers: {
+              "Cache-Control": "public,max-age=31536000,immutable",
+              "Content-Type": "application/javascript",
+              ETag: '"asset"',
+            },
+          }),
+      );
+      const { env } = setup({ assets });
+
+      const response = await worker.fetch(new Request("https://frontend.test/assets/app.js"), env);
+
+      expect(response.status).toEqual(200);
+      expect(response.headers.get("Cache-Control")).toEqual("public,max-age=31536000,immutable");
+      expect(await response.text()).toEqual("console.log('ok')");
+    });
+
+    it("404: extensionless asset fetches do not fall back outside navigation mode", async () => {
+      const assets = new FakeBinding(async () => new Response(null, { status: 404 }));
+      const { env } = setup({ assets });
+
+      const response = await worker.fetch(
+        new Request("https://frontend.test/sign-in", {
+          headers: { "Sec-Fetch-Mode": "cors" },
+        }),
+        env,
+      );
+
+      expect(response.status).toEqual(404);
+      expect(assets.requests).toHaveLength(1);
+    });
+
+    it("200: extensionless client navigations fall back to the SPA shell", async () => {
+      const assets = new FakeBinding(async (request) => {
+        if (new URL(request.url).pathname === "/sign-in") {
+          return new Response(null, { status: 404 });
+        }
+        return new Response("<html>shell</html>", {
+          headers: { "Content-Type": "text/html" },
+        });
+      });
+      const { env } = setup({ assets, environment: "selfhost" });
+
+      const response = await worker.fetch(
+        new Request("https://frontend.test/sign-in", {
+          headers: { "Sec-Fetch-Mode": "cors", "x-meltiply-fetch-mode": "navigate" },
+        }),
+        env,
+      );
+
+      expect(response.status).toEqual(200);
+      expect(await response.text()).toEqual("<html>shell</html>");
+      expect(assets.requests.map((request) => new URL(request.url).pathname)).toEqual([
+        "/sign-in",
+        "/index.html",
+      ]);
+    });
+
+    it.each(["/.git/config", "/.env", "/healthz", "/metrics", "/ready/", "/version"])(
+      "404: probe path %s does not receive the SPA shell",
+      async (path) => {
+        const assets = new FakeBinding(async () => new Response(null, { status: 404 }));
+        const { env } = setup({ assets });
+
+        const response = await worker.fetch(new Request(`https://frontend.test${path}`), env);
+
+        expect(response.status).toEqual(404);
+        expect(assets.requests).toHaveLength(1);
+      },
+    );
+
     it("500: returns generic copy and logs one safe event when assets fail", async () => {
       const assets = new FakeBinding(async () => {
         throw new Error("private asset failure");

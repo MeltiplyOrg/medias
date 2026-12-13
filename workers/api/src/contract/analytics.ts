@@ -297,6 +297,7 @@ export const getAnalyticsSummary = defineQuery({
   validationOrder: cohortOrder,
   status: 200,
   success: { description: "Aggregate and per-platform analytics.", schema: AnalyticsSummary },
+  noStore: "private",
   errors: [400, 401],
 });
 
@@ -313,6 +314,7 @@ export const getAnalyticsPosts = defineQuery({
   validationOrder: [...cohortOrder, "metric", "limit", "offset"],
   status: 200,
   success: { description: "Ranked Posts and pagination metadata.", schema: AnalyticsPostsResponse },
+  noStore: "private",
   errors: [400, 401],
 });
 
@@ -329,6 +331,7 @@ export const getAnalyticsDashboard = defineQuery({
   validationOrder: cohortOrder,
   status: 200,
   success: { description: "Dashboard series and breakdowns.", schema: AnalyticsDashboard },
+  noStore: "private",
   errors: [400, 401],
 });
 
@@ -343,6 +346,7 @@ export const getDistributionAnalytics = defineQuery({
   validationOrder: ["start", "end", "limit"],
   status: 200,
   success: { description: "Ordered analytics snapshots.", schema: AnalyticsSnapshotsResponse },
+  noStore: "private",
   errors: [400, 401, 404],
 });
 

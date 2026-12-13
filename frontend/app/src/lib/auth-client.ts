@@ -1,4 +1,4 @@
-import { captureAuthJwt, clearAuthJwt } from "./auth-token";
+import { authJwtGeneration, captureAuthJwt, clearAuthJwt } from "./auth-token";
 import { getApiBaseUrl } from "./env";
 
 export interface AuthUser {
@@ -130,18 +130,47 @@ function authTokenResultFrom(result: AuthTokenResult): AuthTokenResult {
 }
 
 interface AuthErrorBody {
-  error?: { message?: string };
+  code?: string;
+  error?: { code?: string; message?: string };
   message?: string;
 }
 
 function isAuthErrorBody(value: unknown): value is AuthErrorBody {
   if (!isObject(value)) return false;
+  if ("code" in value && !optionalString(value.code)) return false;
   if ("message" in value && !optionalString(value.message)) return false;
   if ("error" in value && value.error !== undefined) {
     if (!isObject(value.error)) return false;
+    if ("code" in value.error && !optionalString(value.error.code)) return false;
     if ("message" in value.error && !optionalString(value.error.message)) return false;
   }
   return true;
+}
+
+export class AuthRequestError extends Error {
+  readonly code: string | undefined;
+  readonly retryAfterSeconds: number | undefined;
+  readonly status: number;
+
+  constructor(
+    message: string,
+    options: { code?: string | undefined; retryAfterSeconds?: number | undefined; status: number },
+  ) {
+    super(message);
+    this.name = "AuthRequestError";
+    this.code = options.code;
+    this.retryAfterSeconds = options.retryAfterSeconds;
+    this.status = options.status;
+  }
+}
+
+function retryAfterSeconds(header: string | null): number | undefined {
+  if (!header) return undefined;
+  const seconds = Number(header);
+  if (Number.isFinite(seconds) && seconds >= 0) return Math.ceil(seconds);
+  const date = Date.parse(header);
+  if (Number.isNaN(date)) return undefined;
+  return Math.max(0, Math.ceil((date - Date.now()) / 1000));
 }
 
 interface SignInCredentials {
@@ -158,15 +187,22 @@ interface SignUpCredentials extends SignInCredentials {
 
 async function parseAuthError(response: Response): Promise<Error> {
   const fallback = `Authentication request failed with status ${response.status}`;
+  const details = {
+    retryAfterSeconds: retryAfterSeconds(
+      response.headers.get("Retry-After") ?? response.headers.get("X-Retry-After"),
+    ),
+    status: response.status,
+  };
   try {
     const body: unknown = await response.json();
     if (isAuthErrorBody(body)) {
       const message = body.message || body.error?.message;
-      if (message) return new Error(message);
+      const code = body.code || body.error?.code;
+      if (message) return new AuthRequestError(message, { ...details, code });
     }
-    return new Error(fallback);
+    return new AuthRequestError(fallback, details);
   } catch {
-    return new Error(fallback);
+    return new AuthRequestError(fallback, details);
   }
 }
 
@@ -192,13 +228,14 @@ async function requireOk(response: Response): Promise<Response> {
 }
 
 async function getSession(): Promise<AuthSessionResult | null> {
+  const generation = authJwtGeneration();
   const response = await requireOk(
     await authFetch("get-session", { headers: { Accept: "application/json" }, method: "GET" }),
   );
-  captureAuthJwt(response);
+  captureAuthJwt(response, generation);
   const body: unknown = await response.json();
   if (!isAuthSessionResult(body)) {
-    clearAuthJwt();
+    clearAuthJwt(generation);
     return null;
   }
   return authSessionResultFrom(body);
@@ -348,6 +385,7 @@ async function manageTwoFactor(
   password: string,
 ): Promise<TwoFactorManagementResult> {
   const response = await requireOk(await postAuthJson(`two-factor/${action}`, { password }));
+  if (action === "disable") clearAuthJwt();
   const data: unknown = await response.json();
   if (!isObject(data)) throw new Error("Invalid security response.");
   const rawTotpURI = "totpURI" in data ? data.totpURI : undefined;

@@ -18,13 +18,37 @@ export interface AnalyticsRangeWindow {
   start: string;
 }
 
+function subtractUtcYear(now: Date): Date {
+  const year = now.getUTCFullYear() - 1;
+  const month = now.getUTCMonth();
+  const day = now.getUTCDate();
+  const start = new Date(
+    Date.UTC(
+      year,
+      month,
+      1,
+      now.getUTCHours(),
+      now.getUTCMinutes(),
+      now.getUTCSeconds(),
+      now.getUTCMilliseconds(),
+    ),
+  );
+  const monthDays = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  start.setUTCDate(Math.min(day, monthDays));
+  return start;
+}
+
 export function analyticsRangeWindow(
   range: AnalyticsRangePreset,
   now: Date = new Date(),
 ): AnalyticsRangeWindow {
   const end = now.getTime();
+  const start =
+    range === "366d"
+      ? subtractUtcYear(now).getTime()
+      : end - ANALYTICS_RANGE_DAYS[range] * 24 * 60 * 60 * 1_000;
   return {
     end: new Date(end).toISOString(),
-    start: new Date(end - ANALYTICS_RANGE_DAYS[range] * 24 * 60 * 60 * 1_000).toISOString(),
+    start: new Date(start).toISOString(),
   };
 }

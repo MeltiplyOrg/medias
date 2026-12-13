@@ -66,12 +66,14 @@ RUN bun run --cwd frontend/app build:production
 RUN node scripts/selfhost/build.mjs && node scripts/selfhost/notices.mjs
 
 FROM runtime-dependencies AS runtime
+ARG MELTIPLY_VERSION=selfhost-local
+ENV VERSION=$MELTIPLY_VERSION
 COPY --from=build /source/dist/selfhost ./dist/selfhost
-COPY scripts/selfhost/server.mjs scripts/selfhost/runtime.mjs scripts/selfhost/control.mjs scripts/selfhost/admin.mjs scripts/selfhost/jobs.mjs scripts/selfhost/configure.mjs scripts/selfhost/r2-s3-proxy.mjs scripts/selfhost/reporting.mjs scripts/selfhost/workflow-recovery.mjs ./scripts/selfhost/
+COPY scripts/selfhost/server.mjs scripts/selfhost/runtime.mjs scripts/selfhost/control.mjs scripts/selfhost/admin.mjs scripts/selfhost/jobs.mjs scripts/selfhost/configure.mjs scripts/selfhost/ingress.mjs scripts/selfhost/proxy.mjs scripts/selfhost/r2-s3-proxy.mjs scripts/selfhost/reporting.mjs scripts/selfhost/workflow-recovery.mjs ./scripts/selfhost/
 COPY LICENSE* THIRD_PARTY_NOTICES.md ./
 RUN chmod -R a+rX dist/selfhost scripts/selfhost && mkdir /data && chown node:node /data
 USER node
-EXPOSE 8080
+EXPOSE 8080 8081 8083
 CMD ["node", "scripts/selfhost/server.mjs"]
 
 FROM postgres:18.6-alpine AS database

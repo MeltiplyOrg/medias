@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { useLayoutEffect } from "react";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import axe from "axe-core";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { I18nProvider, useI18n } from "@/lib/i18n";
 import { contractSuccessBody } from "@/test/contract-fixtures";
@@ -13,21 +13,6 @@ import { PostTableView, type PostTableViewProps } from "./post-table-view";
 import type { PostRow } from "./types";
 
 afterEach(cleanup);
-
-let loadingAxeViolations: axe.Result[] = [];
-
-beforeAll(async () => {
-  const view = render(
-    <I18nProvider>
-      <PostTableView {...tableProps()} />
-    </I18nProvider>,
-  );
-  const table = view.container.querySelector("table");
-  if (!table) throw new Error("loading table did not render");
-  const result = await axe.run(table, { rules: { "color-contrast": { enabled: false } } });
-  loadingAxeViolations = result.violations;
-  view.unmount();
-});
 
 function InGerman({ children }: { children: React.ReactNode }) {
   const { language, setLanguage } = useI18n();
@@ -100,7 +85,21 @@ describe("PostTableView loading", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(1);
     expect(screen.getAllByRole("row")).toHaveLength(1);
     expect(screen.getAllByRole("checkbox")).toHaveLength(1);
-    expect(loadingAxeViolations).toEqual([]);
+  });
+
+  // Separate from the role queries: together they exceed the default timeout on a loaded runner.
+  it("has no accessibility violations while loading", async () => {
+    const { container } = render(
+      <I18nProvider>
+        <PostTableView {...tableProps()} />
+      </I18nProvider>,
+    );
+    // The sample rows are identical, and axe in jsdom slows down with every extra one.
+    for (const extra of Array.from(container.querySelectorAll("[data-post-row]")).slice(2))
+      extra.remove();
+    expect(container.querySelectorAll("[data-post-row]")).toHaveLength(2);
+    const result = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+    expect(result.violations).toEqual([]);
   });
 
   it("draws the sample with the visible columns and drops it once Posts load", () => {

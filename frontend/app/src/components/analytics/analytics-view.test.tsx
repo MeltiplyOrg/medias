@@ -7,7 +7,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { AnalyticsView } from "./analytics-view";
 import type { AnalyticsSummary, PlatformMetrics } from "@/types";
 
-const navigate = vi.hoisted(() => vi.fn<(options: { href: string }) => void>());
+const navigate = vi.hoisted(() => vi.fn<(options: { href: string; replace?: boolean }) => void>());
 const invalidateQueries = vi.hoisted(() => vi.fn());
 const setSelectedBrandProfileId = vi.hoisted(() => vi.fn());
 const refetch = vi.hoisted(() => ({
@@ -21,12 +21,19 @@ const refetch = vi.hoisted(() => ({
 const state = vi.hoisted(() => ({
   selectedBrandProfileId: null as string | null,
   accounts: { data: [] as unknown[], error: null as Error | null, isPending: false },
-  capabilities: { data: [] as unknown[], error: null as Error | null, isPending: false },
+  capabilities: {
+    data: undefined as unknown[] | undefined,
+    error: null as Error | null,
+    isPending: false,
+  },
   dashboard: {
     data: undefined as ReturnType<typeof dashboardFixture> | undefined,
     error: null as Error | null,
     isFetching: false,
     isPending: false,
+  },
+  historical: {
+    data: undefined as boolean | undefined,
   },
   posts: {
     data: undefined as ReturnType<typeof posts> | undefined,
@@ -49,7 +56,7 @@ vi.mock("@tanstack/react-router", async (importOriginal) => ({
 }));
 vi.mock("@/lib/navigation", () => ({
   usePathname: () => "/analytics",
-  useSearchParams: () => state.searchParams,
+  useRepeatedSearchParams: () => state.searchParams,
 }));
 vi.mock("@tanstack/react-query", () => ({
   useQueryClient: () => ({ invalidateQueries }),
@@ -80,6 +87,7 @@ vi.mock("@/lib/queries", () => ({
     refetch: refetch.dashboard,
   }),
   useAnalyticsPosts: () => ({ ...state.posts, refetch: refetch.posts }),
+  useAnalyticsHistoricalPresence: () => state.historical,
 }));
 
 beforeAll(() => {
@@ -288,6 +296,7 @@ beforeEach(() => {
   state.dashboard = { data: dashboardFixture(), error: null, isFetching: false, isPending: false };
   state.summary = { data: summary(), error: null, isFetching: false, isPending: false };
   state.posts = { data: posts(), error: null, isFetching: false, isPending: false };
+  state.historical = { data: false };
   navigate.mockReset();
   invalidateQueries.mockReset();
   Object.values(refetch).forEach((mock) => mock.mockReset());
@@ -303,10 +312,120 @@ describe("analytics view", () => {
     state.accounts.data = [];
     renderView();
     expect(
-      screen.getByText("Analytics needs a connected channel that reports analytics."),
+      screen.getByText(
+        "No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.",
+      ),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Clear Unknown profile filter" }));
     expect(setSelectedBrandProfileId).toHaveBeenCalledWith(null);
+  });
+
+  it("normalizes invalid and repeated URL filters with a visible warning", async () => {
+    state.searchParams = new URLSearchParams(
+      "range=bogus&metric=likes&platform=threads&platform=instagram",
+    );
+    renderView();
+    expect(navigate).toHaveBeenCalledWith({
+      href: "/analytics?metric=likes&range=30d&platform=threads",
+      replace: true,
+    });
+    expect(
+      await screen.findByText(
+        "Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("does not strip a platform filter while capabilities are unavailable", () => {
+    state.capabilities = { data: undefined, error: new Error("offline"), isPending: false };
+    state.searchParams = new URLSearchParams("range=bogus&platform=instagram");
+    renderView();
+    expect(navigate).toHaveBeenCalledWith({
+      href: "/analytics?metric=views&range=30d&platform=instagram",
+      replace: true,
+    });
+  });
+
+  it("keeps stored metrics visible after the analytics channel is disconnected", () => {
+    state.accounts.data = [];
+    renderView();
+    expect(screen.getByLabelText("Views: 300")).toBeInTheDocument();
+    expect(screen.getAllByText("Launch notes").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        "No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("uses accurate first-use copy when no stored analytics exist", () => {
+    state.accounts.data = [];
+    state.summary = {
+      data: summary({
+        by_platform: [],
+        last_synced_at: null,
+        totals: { ...summary().totals, post_count: 0 },
+      }),
+      error: null,
+      isFetching: false,
+      isPending: false,
+    };
+    renderView();
+    expect(screen.getByText("No analytics data yet.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("uses range-and-reconnect copy when disconnected history falls outside the range", () => {
+    state.accounts.data = [];
+    state.summary = {
+      data: summary({
+        by_platform: [],
+        last_synced_at: null,
+        totals: { ...summary().totals, post_count: 0 },
+      }),
+      error: null,
+      isFetching: false,
+      isPending: false,
+    };
+    state.historical = { data: true };
+    renderView();
+    expect(screen.getByText("No published posts in this range.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No analytics data yet.")).not.toBeInTheDocument();
+  });
+
+  it("does not claim a missing Channel while references are loading or failed", () => {
+    state.capabilities = { data: undefined, error: null, isPending: true };
+    state.summary = {
+      data: summary({ last_synced_at: null }),
+      error: null,
+      isFetching: false,
+      isPending: false,
+    };
+    renderView();
+    expect(screen.queryByText("No analytics-capable Channel connected")).not.toBeInTheDocument();
+    cleanup();
+
+    state.capabilities = {
+      data: [capability("instagram", true)],
+      error: null,
+      isPending: false,
+    };
+    state.accounts = {
+      data: [],
+      error: new Error("Accounts unavailable"),
+      isPending: false,
+    };
+    renderView();
+    expect(screen.queryByText("No analytics-capable Channel connected")).not.toBeInTheDocument();
   });
 
   it("clears the profile and URL filters atomically while preserving the ranking metric", () => {
@@ -427,14 +546,50 @@ describe("analytics view", () => {
       error: null,
       isPending: false,
     };
+    state.summary = {
+      data: summary({
+        by_platform: [],
+        last_synced_at: null,
+        totals: { ...summary().totals, post_count: 0 },
+      }),
+      error: null,
+      isFetching: false,
+      isPending: false,
+    };
     renderView();
-    expect(
-      screen.getByText("Analytics needs a connected channel that reports analytics."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("No analytics data yet.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Channels" })).toHaveAttribute(
       "href",
       "/channels",
     );
+  });
+
+  it("does not direct users to connect providers when none report analytics", () => {
+    state.capabilities = {
+      data: [
+        capability("tiktok", false),
+        capability("youtube", false),
+        capability("instagram", false),
+        capability("facebook", false),
+        capability("threads", false),
+      ],
+      error: null,
+      isPending: false,
+    };
+    state.accounts = { data: [], error: null, isPending: false };
+    renderView();
+
+    expect(screen.getByText("No analytics-capable providers are configured.")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Ask the deployment administrator to configure a provider whose analytics support is available, then try again.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Open Channels" })).not.toBeInTheDocument();
+    expect(screen.queryByText("No analytics-capable Channel connected")).not.toBeInTheDocument();
+    for (const platform of ["TikTok", "YouTube", "Instagram", "Facebook", "Threads"]) {
+      expect(screen.queryByText(platform)).not.toBeInTheDocument();
+    }
   });
 
   it("distinguishes no-posts, all-unsupported, and awaiting-first-sync cohorts", () => {
@@ -506,7 +661,7 @@ describe("analytics view", () => {
     renderView();
     expect(screen.getByText("Analytics could not be loaded")).toBeInTheDocument();
     expect(
-      screen.queryByText("Analytics needs a connected channel that reports analytics."),
+      screen.queryByText("No analytics-capable Channel is currently connected."),
     ).not.toBeInTheDocument();
   });
 });

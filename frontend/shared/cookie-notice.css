@@ -183,9 +183,112 @@
   }
 }
 
-[data-sileo-toast][role="status"],
-[data-sileo-toast][role="status"] [data-sileo-content] {
+[data-cookie-viewport] {
+  position: fixed;
+  right: max(16px, var(--safe-area-right));
+  bottom: max(16px, var(--safe-area-bottom));
+  z-index: 1000;
+  width: min(368px, calc(100vw - 24px));
   pointer-events: none;
+}
+
+[data-cookie-card] {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 14px 16px 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow-overlay);
+  pointer-events: auto;
+  animation: cookie-enter 180ms ease-out backwards;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease;
+}
+
+[data-cookie-viewport][data-exiting] [data-cookie-card] {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+[data-cookie-badge] {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--accent-ink);
+  background: var(--accent-tint);
+}
+
+[data-cookie-badge][data-state="success"] {
+  color: var(--green);
+  background: var(--green-tint);
+}
+
+[data-cookie-header] {
+  display: flex;
+  align-items: center;
+  align-self: flex-end;
+  gap: 8px;
+  order: 1;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 7px 6px 7px 10px;
+  margin-top: 14px;
+}
+
+[data-cookie-title] {
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+[data-cookie-card][role="status"] {
+  pointer-events: none;
+}
+
+@keyframes cookie-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-cookie-card] {
+    animation-name: cookie-enter-reduced;
+    transition: opacity 180ms ease;
+  }
+
+  [data-cookie-viewport][data-exiting] [data-cookie-card] {
+    transform: none;
+  }
+}
+
+@keyframes cookie-enter-reduced {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+:root .tst-viewport[data-position^="bottom"] .tst-slot {
+  bottom: calc(
+    var(--tst-pad) + env(safe-area-inset-bottom, 0px) + var(--cookie-notice-height, 0px)
+  );
 }
 
 :root[data-cookie-decided] [data-cookie-first-visit] {

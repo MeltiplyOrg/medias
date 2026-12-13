@@ -207,3 +207,27 @@
   --input: var(--line-strong);
   --ring: var(--accent);
 }
+
+:root .tst-viewport {
+  --tst-bg: var(--surface);
+  --tst-fg: var(--ink);
+  --tst-ring: var(--line-strong);
+  --tst-shadow: 0 0 0 1px var(--tst-ring), var(--shadow-overlay);
+  --tst-success: var(--green);
+  --tst-error: var(--red);
+  --tst-warning: var(--orange);
+  --tst-info: var(--accent-ink);
+  --tst-radius: var(--radius-card);
+  font-family: var(--font-sans);
+}
+
+:root .tst-desc {
+  color: var(--ink-2);
+  opacity: 1;
+}
+
+:root .tst-count,
+:root .tst-meta {
+  color: var(--ink-3);
+  opacity: 1;
+}

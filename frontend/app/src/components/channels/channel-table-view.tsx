@@ -22,6 +22,7 @@ export interface ChannelTableEntry {
   picture?: string | null;
   statusReason: string | null;
   isReconnecting: boolean;
+  reconnectUnavailableReason?: string | null;
 }
 
 export interface ChannelTableViewProps {
@@ -79,7 +80,7 @@ export function ChannelTableView({
           </TableHeader>
           <TableBody>
             {channels.map((entry) => {
-              const { account, profile, picture, statusReason, isReconnecting } = entry;
+              const { account } = entry;
               const selected = selectedIds.has(account.id);
               const channelName = channelDisplayTitle(account, entry.displayName);
               return (
@@ -101,7 +102,7 @@ export function ChannelTableView({
                       <ChannelAvatar
                         provider={account.platform}
                         channelName={channelName}
-                        picture={picture ?? account.avatar_url}
+                        picture={entry.picture ?? account.avatar_url}
                       />
                       <div className="min-w-0">
                         <div
@@ -125,25 +126,28 @@ export function ChannelTableView({
                       <span
                         className={cn(
                           "size-2 shrink-0 rounded-chip",
-                          profile ? brandProfileColorClass(profile.color) : "bg-line",
+                          entry.profile ? brandProfileColorClass(entry.profile.color) : "bg-line",
                         )}
                         aria-hidden="true"
                       />
-                      <span className="truncate">{profile?.name ?? t("Unknown profile")}</span>
+                      <span className="truncate">
+                        {entry.profile?.name ?? t("Unknown profile")}
+                      </span>
                     </span>
                   </TableCell>
                   <TableCell>
                     <ChannelHealthControl
                       account={account}
-                      statusReason={statusReason}
-                      isReconnecting={isReconnecting}
+                      statusReason={entry.statusReason}
+                      isReconnecting={entry.isReconnecting}
+                      reconnectUnavailableReason={entry.reconnectUnavailableReason}
                       onReconnect={onReconnect}
                     />
                   </TableCell>
                   <TableCell>
                     <ChannelSettingsAction
                       account={account}
-                      profile={profile}
+                      profile={entry.profile}
                       channelName={channelName}
                       onDisconnect={onDisconnect}
                     />

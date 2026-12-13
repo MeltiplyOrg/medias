@@ -123,6 +123,46 @@ describe("ReportingService", () => {
       expect(second.policy.categories.usage.intervalStartedAt).toEqual("2026-02-01T12:00:00.000Z");
     });
 
+    it.each([
+      ["no reporting destination", unconfigured],
+      ["operator-disabled reporting", forcedOff],
+    ])("does not mint an installation identifier with %s", async (_example, configuration) => {
+      const { run, store } = setup({ configuration });
+
+      const saved = await run((s) => s.setPreferences({ diagnostics: true, usage: true }));
+
+      expect(saved.policy.installationReportingId).toEqual(null);
+      expect(store.preferences?.installation_reporting_id).toEqual(null);
+      expect(saved.policy.categories.usage.effective).toEqual(false);
+      expect(saved.policy.categories.diagnostics.effective).toEqual(false);
+    });
+
+    it("keeps a withdrawn identifier stable without sending new reports", async () => {
+      const { run, store } = setup();
+      const enabled = await run((s) => s.setPreferences({ diagnostics: true, usage: true }));
+      const withdrawn = await run((s) => s.setPreferences({ diagnostics: false, usage: false }));
+
+      expect(withdrawn.policy.installationReportingId).toEqual(
+        enabled.policy.installationReportingId,
+      );
+      expect(store.preferences?.installation_reporting_id).toEqual(
+        enabled.policy.installationReportingId,
+      );
+    });
+
+    it("lazily mints a missing legacy identifier only when a report becomes sendable", async () => {
+      const first = setup({ configuration: unconfigured });
+      await first.run((s) => s.setPreferences({ diagnostics: false, usage: true }));
+      const migrated = setup();
+      migrated.store.preferences = first.store.preferences;
+
+      expect((await migrated.run((s) => s.policy)).installationReportingId).toEqual(null);
+      expect(await migrated.run((s) => s.enqueueUsageReport(usageInput()))).toEqual("queued");
+      const policy = await migrated.run((s) => s.policy);
+      expect(policy.installationReportingId).toMatch(/^[0-9a-f-]{36}$/);
+      expect(migrated.store.pending[0]?.distinct_id).toEqual(policy.installationReportingId);
+    });
+
     it("discards queued rows of a withdrawn category and opens a new interval on re-enable", async () => {
       const { advanceMs, run, store } = setup();
       await run((s) => s.setPreferences({ diagnostics: true, usage: true }));

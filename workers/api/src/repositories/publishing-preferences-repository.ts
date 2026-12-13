@@ -18,6 +18,7 @@ export interface PublishingPreferencesQueries {
   savePreferences(
     organizationId: string,
     preferences: SavedPreferences,
+    expectedUpdatedAt: string,
   ): Effect.Effect<PreferenceRow | undefined, DatabaseError>;
 }
 

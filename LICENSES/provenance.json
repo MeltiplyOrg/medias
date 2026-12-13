@@ -7,14 +7,6 @@
       "license_blob": "fad4d887a681dd49233e5ed01ee2c7a1513089a0",
       "source_url": "https://github.com/shadcn-ui/ui/blob/main/LICENSE.md",
       "path": "LICENSES/shadcn-ui.txt"
-    },
-    "sileo": {
-      "source": "hiaaryan/sileo",
-      "license": "MIT",
-      "license_blob": null,
-      "source_url": "https://github.com/hiaaryan/sileo",
-      "path": "LICENSES/sileo.txt",
-      "note": "sileo@0.1.6 declares MIT in package metadata; the repository publishes no standalone license file."
     }
   }
 }

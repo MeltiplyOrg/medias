@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { redirectToPosts } from "@/lib/redirects";
+import { NotFoundPage } from "@/components/layout/not-found";
 
 export const Route = createFileRoute("/$")({
-  beforeLoad: redirectToPosts,
+  component: NotFoundPage,
 });

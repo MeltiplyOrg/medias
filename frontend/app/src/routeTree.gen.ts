@@ -16,6 +16,7 @@ import { Route as DeviceRouteImport } from "./routes/device";
 import { Route as ImpersonateRouteImport } from "./routes/impersonate";
 import { Route as OperatorRouteImport } from "./routes/operator";
 import { Route as SignInRouteImport } from "./routes/sign-in";
+import { Route as SignUpRouteImport } from "./routes/sign-up";
 import { Route as AuthenticatedAnalyticsRouteImport } from "./routes/_authenticated.analytics";
 import { Route as AuthenticatedChannelsRouteImport } from "./routes/_authenticated.channels";
 import { Route as AuthenticatedPostsRouteImport } from "./routes/_authenticated.posts";
@@ -62,6 +63,11 @@ const OperatorRoute = OperatorRouteImport.update({
 const SignInRoute = SignInRouteImport.update({
   id: "/sign-in",
   path: "/sign-in",
+  getParentRoute: () => rootRouteImport,
+} as any);
+const SignUpRoute = SignUpRouteImport.update({
+  id: "/sign-up",
+  path: "/sign-up",
   getParentRoute: () => rootRouteImport,
 } as any);
 const AuthenticatedAnalyticsRoute = AuthenticatedAnalyticsRouteImport.update({
@@ -139,6 +145,7 @@ export interface FileRoutesByFullPath {
   "/impersonate": typeof ImpersonateRoute;
   "/operator": typeof OperatorRouteWithChildren;
   "/sign-in": typeof SignInRouteWithChildren;
+  "/sign-up": typeof SignUpRoute;
   "/analytics": typeof AuthenticatedAnalyticsRoute;
   "/channels": typeof AuthenticatedChannelsRoute;
   "/posts": typeof AuthenticatedPostsRoute;
@@ -158,6 +165,7 @@ export interface FileRoutesByTo {
   "/$": typeof SplatRoute;
   "/device": typeof DeviceRoute;
   "/impersonate": typeof ImpersonateRoute;
+  "/sign-up": typeof SignUpRoute;
   "/analytics": typeof AuthenticatedAnalyticsRoute;
   "/channels": typeof AuthenticatedChannelsRoute;
   "/posts": typeof AuthenticatedPostsRoute;
@@ -181,6 +189,7 @@ export interface FileRoutesById {
   "/impersonate": typeof ImpersonateRoute;
   "/operator": typeof OperatorRouteWithChildren;
   "/sign-in": typeof SignInRouteWithChildren;
+  "/sign-up": typeof SignUpRoute;
   "/_authenticated/analytics": typeof AuthenticatedAnalyticsRoute;
   "/_authenticated/channels": typeof AuthenticatedChannelsRoute;
   "/_authenticated/posts": typeof AuthenticatedPostsRoute;
@@ -204,6 +213,7 @@ export interface FileRouteTypes {
     | "/impersonate"
     | "/operator"
     | "/sign-in"
+    | "/sign-up"
     | "/analytics"
     | "/channels"
     | "/posts"
@@ -223,6 +233,7 @@ export interface FileRouteTypes {
     | "/$"
     | "/device"
     | "/impersonate"
+    | "/sign-up"
     | "/analytics"
     | "/channels"
     | "/posts"
@@ -245,6 +256,7 @@ export interface FileRouteTypes {
     | "/impersonate"
     | "/operator"
     | "/sign-in"
+    | "/sign-up"
     | "/_authenticated/analytics"
     | "/_authenticated/channels"
     | "/_authenticated/posts"
@@ -268,6 +280,7 @@ export interface RootRouteChildren {
   ImpersonateRoute: typeof ImpersonateRoute;
   OperatorRoute: typeof OperatorRouteWithChildren;
   SignInRoute: typeof SignInRouteWithChildren;
+  SignUpRoute: typeof SignUpRoute;
   ChannelsConnectRoute: typeof ChannelsConnectRoute;
   InvitationsAcceptRoute: typeof InvitationsAcceptRoute;
 }
@@ -321,6 +334,13 @@ declare module "@tanstack/react-router" {
       path: "/sign-in";
       fullPath: "/sign-in";
       preLoaderRoute: typeof SignInRouteImport;
+      parentRoute: typeof rootRouteImport;
+    };
+    "/sign-up": {
+      id: "/sign-up";
+      path: "/sign-up";
+      fullPath: "/sign-up";
+      preLoaderRoute: typeof SignUpRouteImport;
       parentRoute: typeof rootRouteImport;
     };
     "/_authenticated/analytics": {
@@ -487,6 +507,7 @@ const rootRouteChildren: RootRouteChildren = {
   ImpersonateRoute: ImpersonateRoute,
   OperatorRoute: OperatorRouteWithChildren,
   SignInRoute: SignInRouteWithChildren,
+  SignUpRoute: SignUpRoute,
   ChannelsConnectRoute: ChannelsConnectRoute,
   InvitationsAcceptRoute: InvitationsAcceptRoute,
 };

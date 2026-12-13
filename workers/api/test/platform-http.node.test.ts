@@ -195,7 +195,6 @@ describe("Platform and Channel HTTP contract", () => {
   describe("account listing", () => {
     it.each<[string, string | undefined]>([
       ["", undefined],
-      ["?brand_profile_id=", undefined],
       [`?brand_profile_id=${brandProfileId}`, brandProfileId],
       ["?org_id=attacker-org&limit=5", undefined],
       [`?brand_profile_id=${brandProfileId}&brand_profile_id=nope`, brandProfileId],
@@ -212,13 +211,32 @@ describe("Platform and Channel HTTP contract", () => {
       expect(listPlatformAccounts.calls).toEqual([[env, claims, expected]]);
     });
 
-    it("rejects a malformed Brand Profile filter", async () => {
-      const response = await send({ path: "/api/v1/platforms?brand_profile_id=nope" });
-      expect({ status: response.status, text: response.text }).toEqual({
-        status: 400,
-        text: envelope("invalid_request", "brand_profile_id must be a valid UUID."),
+    it("documents an empty Brand Profile filter as the unfiltered workspace view", async () => {
+      const listPlatformAccounts = recorded(() => Effect.succeed([account]));
+      const response = await send({
+        dependencies: {
+          coreService: fakeCoreService({ listPlatformAccounts }),
+        },
+        path: "/api/v1/platforms?brand_profile_id=",
       });
+
+      expect(response.status).toBe(200);
+      expect(listPlatformAccounts.calls).toEqual([[env, claims, undefined]]);
     });
+
+    it.each(["nope", "☃", "a".repeat(10_000)])(
+      "rejects malformed Brand Profile filter %j without echoing it",
+      async (brandProfileId) => {
+        const response = await send({
+          path: `/api/v1/platforms?brand_profile_id=${encodeURIComponent(brandProfileId)}`,
+        });
+        expect({ status: response.status, text: response.text }).toEqual({
+          status: 400,
+          text: envelope("invalid_request", "brand_profile_id must be a valid UUID."),
+        });
+        expect(response.text).not.toContain(brandProfileId);
+      },
+    );
   });
 
   describe("publishing requirements", () => {

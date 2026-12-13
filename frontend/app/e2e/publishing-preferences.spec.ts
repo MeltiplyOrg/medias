@@ -56,7 +56,9 @@ test("persists publishing timezone, signature, and notification choices", async 
   }
 
   await page.getByRole("button", { name: "Save preferences" }).click();
-  await expect(page.getByText("Publishing preferences saved")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Publishing preferences saved", { exact: true })).toBeVisible({
+    timeout: 15_000,
+  });
 
   await page.reload();
   await expect(page.getByRole("heading", { name: "Publishing", exact: true })).toBeVisible();

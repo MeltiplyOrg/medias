@@ -5,6 +5,7 @@ import addFormats from "ajv-formats";
 type HttpMethod = "delete" | "get" | "patch" | "post" | "put";
 
 export interface ContractParameter {
+  description?: string;
   in: "cookie" | "header" | "path" | "query";
   name: string;
   required?: boolean;

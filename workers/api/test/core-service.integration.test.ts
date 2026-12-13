@@ -976,6 +976,39 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
     await expect(runBound(service.listPlatformAccounts(env, beta))).resolves.toEqual([]);
   });
 
+  it("distinguishes missing, deleted, and empty Brand Profile filters when listing accounts", async () => {
+    const emptyProfileId = "a0000000-0000-4000-8000-000000000099";
+    await systemTransaction((client) =>
+      client.query(
+        "INSERT INTO brand_profiles (id, org_id, name, color) VALUES ($1, $2, 'Empty filter fixture', '#1d4ed8')",
+        [emptyProfileId, alpha.organizationId],
+      ),
+    );
+    try {
+      await expect(
+        runBound(service.listPlatformAccounts(env, alpha, emptyProfileId)),
+      ).resolves.toEqual([]);
+      for (const profileId of ["a0000000-0000-4000-8000-000000000098", betaBrandProfileId]) {
+        await expect(
+          runBound(service.listPlatformAccounts(env, alpha, profileId)),
+        ).rejects.toMatchObject({ code: "brand_profile_not_found", status: 404 });
+      }
+      await systemTransaction((client) =>
+        client.query(
+          "UPDATE brand_profiles SET deleted_at = now(), purge_at = now() + INTERVAL '7 days' WHERE id = $1",
+          [emptyProfileId],
+        ),
+      );
+      await expect(
+        runBound(service.listPlatformAccounts(env, alpha, emptyProfileId)),
+      ).rejects.toMatchObject({ code: "brand_profile_not_found", status: 404 });
+    } finally {
+      await systemTransaction((client) =>
+        client.query("DELETE FROM brand_profiles WHERE id = $1", [emptyProfileId]),
+      );
+    }
+  });
+
   it("denies every alpha-owned mutation target from the beta tenant", async () => {
     const alphaAssetId = "40000000-0000-4000-8000-000000000001";
     const alphaAccountId = "50000000-0000-4000-8000-000000000001";
@@ -7126,6 +7159,12 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
          )`,
           [inFlightDistributionId, accountId, fixturePostIds.disconnectInFlight, alphaAssetId],
         );
+        yield* client.query(
+          `INSERT INTO analytics_snapshots
+           (distribution_id, org_id, views, likes, comments, shares, snapshot_at)
+         VALUES ($1, '20000000-0000-4000-8000-000000000001', 25, 3, 1, 0, '2026-07-01T00:00:00Z')`,
+          [inFlightDistributionId],
+        );
       }),
     );
 
@@ -7148,6 +7187,7 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
           account_exists: boolean;
           future_status: string;
           in_flight_status: string;
+          snapshot_count: number;
         }>(
           `SELECT
            EXISTS (
@@ -7155,13 +7195,16 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
            ) AS account_exists,
            (SELECT status FROM distributions WHERE id = $2) AS future_status,
            (SELECT status FROM distributions WHERE id = $3)
-             AS in_flight_status`,
+             AS in_flight_status,
+           (SELECT COUNT(*)::int FROM analytics_snapshots WHERE distribution_id = $3)
+             AS snapshot_count`,
           [accountId, distributionId, inFlightDistributionId],
         );
         expect(result.rows[0]).toEqual({
           account_exists: false,
           future_status: "cancelled",
           in_flight_status: "processing",
+          snapshot_count: 1,
         });
       }),
     );

@@ -12,7 +12,10 @@ import {
 } from "@meltiply/domain";
 
 import { CoreApiError } from "./api-errors";
-import { activeBrandProfilePredicate } from "./brand-profile-guard";
+import {
+  activeBrandProfilePredicate,
+  requireActiveBrandProfileReadEffect,
+} from "./brand-profile-guard";
 import type { CoreServiceError, IdempotentResult } from "./core-types";
 import {
   activeOrganizationIdEffect,
@@ -162,6 +165,10 @@ export function createPlatformMethods(
     ): Effect.Effect<PlatformAccount[], CoreServiceError, Database> {
       return withTenantTransactionEffect(session, (client) =>
         Effect.gen(function* () {
+          if (brandProfileId !== undefined) {
+            const organizationId = yield* activeOrganizationIdEffect(client);
+            yield* requireActiveBrandProfileReadEffect(client, organizationId, brandProfileId);
+          }
           const result = yield* client.query<PlatformAccountRow>(
             `SELECT
                pa.id, pa.org_id, pa.brand_profile_id, pa.platform,

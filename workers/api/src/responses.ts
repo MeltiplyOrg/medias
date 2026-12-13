@@ -33,11 +33,13 @@ export function noContentResponse(requestId: string, headers?: HeadersInit): Res
   });
 }
 
-function entityTagMatches(header: string | undefined, current: string): boolean {
+export function entityTagMatches(header: string | undefined, current: string): boolean {
+  const opaqueTag = (value: string) => value.trim().replace(weakEtagPrefixPattern, "");
+  const currentTag = opaqueTag(current);
   return (
     header?.split(",").some((candidate) => {
       const value = candidate.trim();
-      return value === "*" || value.replace(weakEtagPrefixPattern, "") === current;
+      return value === "*" || opaqueTag(value) === currentTag;
     }) ?? false
   );
 }

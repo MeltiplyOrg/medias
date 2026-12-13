@@ -249,6 +249,7 @@ const composerProfiles: BrandProfile[] = ["profile-a", "profile-b"].map((id, ind
 describe("Composer default ownership", () => {
   it("preselects the first profile for a new Post without changing the collection filter", async () => {
     renderComposer({ brandProfiles: composerProfiles });
+    expect(screen.getByRole("region", { name: "Post content" })).toBeInTheDocument();
     fireEvent.pointerDown(await screen.findByRole("button", { name: "Alpha Brand" }));
     expect(await screen.findByRole("menuitemcheckbox", { name: "Alpha Brand" })).toBeChecked();
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });

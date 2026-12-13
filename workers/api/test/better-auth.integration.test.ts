@@ -5,6 +5,7 @@ import { createHmac } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { createHyperdrivePool } from "@meltiply/database";
 import { activeIdentity } from "../src/auth-policy";
+import { resolveActor } from "../src/actor-resolution";
 import { createJwtVerifier, jwtClaims } from "@meltiply/auth";
 import { createApiApp } from "../src/app";
 
@@ -57,8 +58,14 @@ beforeAll(async () => {
     "jwks",
     "twoFactor",
     "users",
+    "organizations",
+    "org_members",
     "workspace_invitations",
+    "usage_reconciliation_state",
+    "workspace_entitlements",
     "installation_bootstrap",
+    "installation_bootstrap_intent",
+    "installation_onboarding",
   ]) {
     await adminPool.query(
       `CREATE TABLE auth_lifecycle."${table}" (LIKE public."${table}" INCLUDING ALL)`,
@@ -75,7 +82,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await systemPoolFor(databaseOf(systemEnv())).query(
-    `TRUNCATE "user", "session", "account", "verification", "twoFactor", users, workspace_invitations, installation_bootstrap`,
+    `TRUNCATE "user", "session", "account", "verification", "twoFactor", users, organizations, org_members, workspace_invitations, usage_reconciliation_state, workspace_entitlements, installation_bootstrap, installation_bootstrap_intent, installation_onboarding`,
   );
 });
 
@@ -163,6 +170,45 @@ function authGetWithCookie(
   cookie: string,
 ) {
   return auth.handler(new Request(`${baseURL}${path}`, { headers: { Cookie: cookie } }));
+}
+
+function cookieAuthClient(auth: { handler: (request: Request) => Promise<Response> }) {
+  const jar = new Map<string, string>();
+  const capture = (response: Response) => {
+    for (const entry of response.headers.getSetCookie()) {
+      const pair = entry.split(";")[0]!;
+      const index = pair.indexOf("=");
+      jar.set(pair.slice(0, index), pair.slice(index + 1));
+    }
+  };
+  const cookieHeader = () => [...jar].map(([key, value]) => `${key}=${value}`).join("; ");
+  const post = async (path: string, body: Parameters<typeof authPost>[2]) => {
+    const response = await authPost(auth, `/api/auth/${path}`, body, {
+      Cookie: cookieHeader(),
+      Origin: "https://app.test",
+    });
+    capture(response);
+    return response;
+  };
+  return { capture, cookieHeader, jar, post };
+}
+
+async function verifierForAuth(auth: { handler: (request: Request) => Promise<Response> }) {
+  const published = recordOf(
+    await (await auth.handler(new Request(`${baseURL}/api/auth/jwks`))).json(),
+  );
+  if (!Array.isArray(published.keys)) throw new Error("Expected published verification keys");
+  const publicKey = recordOf(published.keys[0]);
+  if (publicKey.kty !== "OKP" || publicKey.crv !== "Ed25519" || typeof publicKey.x !== "string")
+    throw new Error("Unexpected auth signing algorithm");
+  const key = await crypto.subtle.importKey(
+    "jwk",
+    { kty: publicKey.kty, crv: publicKey.crv, x: publicKey.x },
+    { name: "Ed25519" },
+    false,
+    ["verify"],
+  );
+  return createJwtVerifier({ audience: stagingOrigin, issuer: stagingOrigin }, async () => key);
 }
 
 function sessionCookiePair(response: Response): string {
@@ -590,24 +636,7 @@ describe("session cookie, bearer JWT, and sign-out", () => {
     await expect(identityFor(stagingEnv(mail), jwtClaims(payload))).rejects.toMatchObject({
       status: 401,
     });
-    const published = recordOf(
-      await (await auth.handler(new Request(`${baseURL}/api/auth/jwks`))).json(),
-    );
-    if (!Array.isArray(published.keys)) throw new Error("Expected published verification keys");
-    const publicKey = recordOf(published.keys[0]);
-    if (publicKey.kty !== "OKP" || publicKey.crv !== "Ed25519" || typeof publicKey.x !== "string")
-      throw new Error("Unexpected auth signing algorithm");
-    const key = await crypto.subtle.importKey(
-      "jwk",
-      { kty: publicKey.kty, crv: publicKey.crv, x: publicKey.x },
-      { name: "Ed25519" },
-      false,
-      ["verify"],
-    );
-    const verifier = createJwtVerifier(
-      { audience: stagingOrigin, issuer: stagingOrigin },
-      async () => key,
-    );
+    const verifier = await verifierForAuth(auth);
     expect(typeof (await verifier(jwt)).sessionId).toBe("string");
     let relays = 0;
     const app = createApiApp({
@@ -802,8 +831,17 @@ describe("bootstrap and invite-only sign-up", () => {
        VALUES ($1, $2, 'Suspended Tester', now(), 'Sign-in policy test')`,
       [authUserId, email],
     );
+    const wrongPassword = await authPost(auth, "/api/auth/sign-in/email", {
+      email,
+      password: crypto.randomUUID(),
+    });
+    expect(wrongPassword.status).toBe(401);
     const signIn = await authPost(auth, "/api/auth/sign-in/email", { email, password });
-    expect(signIn.status).toBe(401);
+    expect(signIn.status).toBe(403);
+    expect(await signIn.json()).toEqual({
+      code: "ACCOUNT_SUSPENDED",
+      message: "This account is suspended. Contact a workspace administrator to restore access.",
+    });
     const sessions = await systemPoolFor(databaseOf(systemEnv())).query<{ count: string }>(
       `SELECT count(*)::text AS count FROM "session" WHERE "userId" = $1`,
       [authUserId],
@@ -897,22 +935,7 @@ describe("optional authenticator lifecycle", () => {
     const auth = await authFor(env);
     let password = crypto.randomUUID();
     const email = emails.session;
-    const jar = new Map<string, string>();
-    const capture = (response: Response) => {
-      for (const entry of response.headers.getSetCookie()) {
-        const pair = entry.split(";")[0]!;
-        const index = pair.indexOf("=");
-        jar.set(pair.slice(0, index), pair.slice(index + 1));
-      }
-    };
-    const post = async (path: string, body: Record<string, unknown>) => {
-      const response = await authPost(auth, `/api/auth/${path}`, body, {
-        Cookie: [...jar].map(([key, value]) => `${key}=${value}`).join("; "),
-        Origin: "https://app.test",
-      });
-      capture(response);
-      return response;
-    };
+    const { cookieHeader, jar, post } = cookieAuthClient(auth);
     const signedUp = await post("sign-up/email", { email, name: "Owner", password });
     expect(signedUp.status).toBe(200);
     const pending = recordOf(await (await post("two-factor/enable", { password })).json());
@@ -931,7 +954,7 @@ describe("optional authenticator lifecycle", () => {
     jar.clear();
     const challenge = await post("sign-in/email", { email, password });
     expect(recordOf(await challenge.json()).twoFactorRedirect).toBe(true);
-    const cookie = [...jar].map(([key, value]) => `${key}=${value}`).join("; ");
+    const cookie = cookieHeader();
     expect(
       (await (await authGetWithCookie(auth, "/api/auth/get-session", cookie)).json()) === null,
     ).toBe(true);
@@ -1010,6 +1033,82 @@ describe("optional authenticator lifecycle", () => {
     expect(recordOf(await signedIn.json()).twoFactorRedirect).toBeUndefined();
     expect(signedIn.status).toBe(200);
   });
+
+  it("requires a refreshed session JWT after canceled enrollment before API access", async () => {
+    const mail = recordingMailBinding();
+    const env = localTestEnv(mail);
+    const auth = await authFor(env);
+    const password = crypto.randomUUID();
+    const email = emails.session;
+    const { capture, cookieHeader, post } = cookieAuthClient(auth);
+    const getSession = async () => {
+      const response = await authGetWithCookie(auth, "/api/auth/get-session", cookieHeader());
+      capture(response);
+      return response;
+    };
+    const claimsOf = (token: string) =>
+      recordOf(JSON.parse(Buffer.from(token.split(".")[1]!, "base64url").toString()));
+
+    expect(
+      (
+        await post("sign-up/email", {
+          email,
+          name: "Owner",
+          password,
+          workspace_name: "Security lifecycle",
+        })
+      ).status,
+    ).toBe(200);
+    const initialSession = await getSession();
+    expect(initialSession.status).toBe(200);
+    const staleJwt = initialSession.headers.get("set-auth-jwt");
+    expect(staleJwt).toBeTruthy();
+    expect((await post("two-factor/enable", { password })).status).toBe(200);
+    expect((await post("two-factor/disable", { password })).status).toBe(200);
+
+    const refreshedSession = await getSession();
+    expect(refreshedSession.status).toBe(200);
+    const refreshedJwt = refreshedSession.headers.get("set-auth-jwt");
+    expect(refreshedJwt).toBeTruthy();
+    expect(claimsOf(refreshedJwt!).sid).not.toBe(claimsOf(staleJwt!).sid);
+
+    const verifier = await verifierForAuth(auth);
+    const systemBinding = { connectionString: systemConnectionString } as Hyperdrive;
+    const apiEnv = { ...env, DB_AUTHENTICATED: systemBinding, DB_SYSTEM: systemBinding };
+    const app = createApiApp({
+      loadCurrentUser: async (_environment, claims) => ({
+        active_organization: {
+          id: claims.organizationId ?? "",
+          name: "Security lifecycle",
+          role: "admin",
+          slug: "security-lifecycle",
+        },
+        avatar_url: null,
+        created_at: "2026-01-01T00:00:00.000Z",
+        display_name: "Owner",
+        email,
+        id: claims.userId ?? "",
+        is_installation_owner: true,
+        updated_at: "2026-01-01T00:00:00.000Z",
+      }),
+      resolveActor: (environment, identity, request) =>
+        resolveActor(
+          databaseOf(environment),
+          identity,
+          request,
+          "auth-lifecycle-test",
+          environment,
+        ),
+      verifyJwtToken: async (environment, token) => identityFor(environment, await verifier(token)),
+    });
+    const profileWith = (token: string) =>
+      app.request("/api/v1/users/me", { headers: { Authorization: `Bearer ${token}` } }, apiEnv);
+
+    expect((await profileWith(staleJwt!)).status).toBe(401);
+    const activeProfile = await profileWith(refreshedJwt!);
+    expect(activeProfile.status).toBe(200);
+    expect(recordOf(await activeProfile.json()).email).toBe(email);
+  });
 });
 describe("shared credential and delivery budgets", () => {
   it("shares normalized credential and delivery budgets across independent callers", async () => {
@@ -1043,4 +1142,37 @@ describe("shared credential and delivery budgets", () => {
       );
     expect(sends.map((result) => result.status)).toEqual(["ok", "ok", "ok", "ok", "ok", "limited"]);
   });
+
+  it.each(["sign-in", "change-password", "two-factor"] as const)(
+    "keeps %s IP budgets independent across distinct client IPs",
+    async (action) => {
+      const env = localTestEnv(recordingMailBinding());
+      const suffix = (Number.parseInt(crypto.randomUUID().slice(0, 2), 16) % 200) + 1;
+      const abusiveIp = `198.51.100.${suffix}`;
+      const independentIp = `198.51.100.${suffix + 1}`;
+      const request = (ip: string) =>
+        new Request(`${baseURL}/api/auth/sign-in/email`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "CF-Connecting-IP": ip,
+          },
+          body: JSON.stringify({
+            email: `${crypto.randomUUID()}@example.test`,
+            password: crypto.randomUUID(),
+          }),
+        });
+
+      for (let index = 0; index < 10; index += 1) {
+        await expect(
+          checkAuthRateLimit(databaseOf({ ...env }), action, request(abusiveIp)),
+        ).resolves.toMatchObject({ status: "ok" });
+      }
+      await expect(
+        checkAuthRateLimit(databaseOf({ ...env }), action, request(independentIp)),
+      ).resolves.toMatchObject({ status: "ok" });
+      const blocked = await checkAuthRateLimit(databaseOf({ ...env }), action, request(abusiveIp));
+      expect(blocked.status).toBe("limited");
+    },
+  );
 });

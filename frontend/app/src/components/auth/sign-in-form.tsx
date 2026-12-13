@@ -11,7 +11,7 @@ import { Input } from "@meltiply/ui/input";
 import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
 import { SignInSample } from "./sign-in-sample";
 import { Alert } from "@meltiply/ui/alert";
-import { authClient, type DeploymentMode } from "@/lib/auth-client";
+import { AuthRequestError, authClient, type DeploymentMode } from "@/lib/auth-client";
 import { clearQueryCacheForCredentialTransition } from "@/lib/auth-session";
 import { localDevOwnerSignIn } from "@/lib/dev-sign-in";
 import { isDevMode } from "@/lib/env";
@@ -38,6 +38,23 @@ type Mode =
   | "recovery"
   | "reset"
   | "factor";
+
+type RateLimitAction =
+  | "sign-in"
+  | "sign-up"
+  | "request-password-reset"
+  | "reset-password"
+  | "two-factor"
+  | "verify";
+
+function rateLimitActionForMode(mode: Mode): RateLimitAction {
+  if (mode === "setup" || mode === "signup") return "sign-up";
+  if (mode === "recovery") return "request-password-reset";
+  if (mode === "reset") return "reset-password";
+  if (mode === "factor") return "two-factor";
+  if (mode === "verify") return "verify";
+  return "sign-in";
+}
 
 function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignInFormProps) {
   const { t } = useI18n();
@@ -67,6 +84,12 @@ function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignIn
   const [attempt, setAttempt] = useState(0);
   const [resendCooldown, setResendCooldown] = useState({ email: "", readyAt: 0 });
   const [resendNow, setResendNow] = useState(() => Date.now());
+  const [rateLimit, setRateLimit] = useState<{
+    action: RateLimitAction;
+    message: string;
+    readyAt: number;
+  } | null>(null);
+  const [rateLimitNow, setRateLimitNow] = useState(() => Date.now());
 
   useEffect(() => {
     let cancelled = false;
@@ -128,6 +151,19 @@ function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignIn
     return () => clearInterval(id);
   }, [resendCooldown]);
 
+  useEffect(() => {
+    if (!rateLimit || rateLimit.readyAt <= Date.now()) return;
+    const id = setInterval(() => {
+      const current = Date.now();
+      setRateLimitNow(current);
+      if (current >= rateLimit.readyAt) {
+        clearInterval(id);
+        setRateLimit(null);
+      }
+    }, 1000);
+    return () => clearInterval(id);
+  }, [rateLimit]);
+
   const complete = () => {
     if (queryClient) clearQueryCacheForCredentialTransition(queryClient);
     if (onSuccess) onSuccess();
@@ -151,9 +187,59 @@ function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignIn
   const workspaceNameValue = workspaceNameDraft.touched
     ? workspaceNameDraft.value
     : derivedWorkspaceName;
+  const rateLimitAction = rateLimitActionForMode(mode);
+  const activeRateLimit =
+    rateLimit?.action === rateLimitAction && rateLimitNow < rateLimit.readyAt ? rateLimit : null;
+  const rateLimitCoolingDown = activeRateLimit !== null;
+
+  const authFailureMessage = (cause: unknown): string => {
+    if (cause instanceof AuthRequestError) {
+      if (cause.code === "ACCOUNT_SUSPENDED") {
+        return t("This account is suspended. Contact a workspace administrator to restore access.");
+      }
+      if (cause.status === 429 && cause.retryAfterSeconds !== undefined) {
+        const minutes = Math.max(1, Math.ceil(cause.retryAfterSeconds / 60));
+        return minutes === 1
+          ? t("Too many authentication attempts. Try again in about 1 minute.")
+          : t("Too many authentication attempts. Try again in about {minutes} minutes.", {
+              minutes,
+            });
+      }
+    }
+    return errorMessage(cause, t("Authentication failed. Please try again."));
+  };
+
+  const rateLimitAllowsSubmit = (): boolean => {
+    if (!rateLimit || rateLimit.action !== rateLimitAction) return true;
+    const current = Date.now();
+    setRateLimitNow(current);
+    if (current < rateLimit.readyAt) return false;
+    setRateLimit(null);
+    return true;
+  };
+
+  const recordAuthFailure = (cause: unknown) => {
+    const message = authFailureMessage(cause);
+    if (
+      cause instanceof AuthRequestError &&
+      cause.status === 429 &&
+      cause.retryAfterSeconds !== undefined
+    ) {
+      setRateLimit({
+        action: rateLimitAction,
+        message,
+        readyAt: Date.now() + cause.retryAfterSeconds * 1000,
+      });
+      setRateLimitNow(Date.now());
+      setError(null);
+      return;
+    }
+    setError(message);
+  };
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (!rateLimitAllowsSubmit()) return;
     setBusy(true);
     setError(null);
     setNotice(null);
@@ -202,7 +288,7 @@ function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignIn
         else complete();
       }
     } catch (cause) {
-      setError(errorMessage(cause, t("Authentication failed. Please try again.")));
+      recordAuthFailure(cause);
       if (mode === "setup") {
         try {
           if ((await authClient.setupStatus()).initialized) {
@@ -279,7 +365,7 @@ function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignIn
     setCode,
     backup,
     setBackup,
-    error,
+    error: activeRateLimit?.message ?? error,
     setError,
     notice,
     busy,
@@ -288,6 +374,7 @@ function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignIn
     submit,
     resend,
     resendCoolingDown: resendCooldown.email === email.trim() && resendNow < resendCooldown.readyAt,
+    rateLimitCoolingDown,
     switchTo,
     backToSignIn,
   };
@@ -322,6 +409,7 @@ export function SignInForm(props: SignInFormProps): React.ReactElement {
     submit,
     resend,
     resendCoolingDown,
+    rateLimitCoolingDown,
     switchTo,
     backToSignIn,
   } = useOwnerEntry(props);
@@ -556,7 +644,12 @@ export function SignInForm(props: SignInFormProps): React.ReactElement {
                 />
               </div>
             )}
-            <Button type="submit" size="lg" className="w-full" disabled={busy}>
+            <Button
+              type="submit"
+              size="lg"
+              className="w-full"
+              disabled={busy || rateLimitCoolingDown}
+            >
               {busy
                 ? t("Please wait…")
                 : mode === "setup"

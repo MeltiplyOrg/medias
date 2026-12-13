@@ -19,9 +19,10 @@ interface Operation<Params, Success> {
   readonly summary: string;
   readonly description?: string;
   readonly params: z.ZodType<Params>;
+  readonly requestHeaders?: z.ZodObject;
   readonly success: { readonly description: string; readonly schema: z.ZodType<Success> };
   readonly responseHeaders?: Readonly<Record<string, string | InlineHeader>>;
-  readonly noStore?: boolean;
+  readonly noStore?: boolean | "private";
   readonly public?: boolean;
   readonly errors: readonly ErrorStatus[];
   // Description of a documented 410 response, for lifecycle operations whose resource is gone.

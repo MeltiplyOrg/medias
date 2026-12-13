@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { getCurrentUser } from "./api";
-import { authClient } from "./auth-client";
+import { AuthRequestError, authClient } from "./auth-client";
 import { clearAuthJwt } from "./auth-token";
 
 const AUTH = "http://localhost:8787/api/auth";
@@ -100,6 +100,22 @@ describe("authClient.getSession", () => {
     expect(result).toEqual(null);
     expect(await bearerOfNextApiCall()).toEqual(undefined);
   });
+
+  it("ignores a bearer captured by a session read invalidated while in flight", async () => {
+    let releaseStale!: (response: Response) => void;
+    const staleResponse = new Promise<Response>((resolve) => {
+      releaseStale = resolve;
+    });
+    answers = [() => staleResponse, signedIn("fresh-jwt")];
+    const staleRead = authClient.getSession();
+    clearAuthJwt();
+
+    releaseStale(Response.json({ session, user }, { headers: { "set-auth-jwt": "stale-jwt" } }));
+    await staleRead;
+    await authClient.getSession();
+
+    expect(await bearerOfNextApiCall()).toEqual("Bearer fresh-jwt");
+  });
 });
 
 describe("authClient.signOut", () => {
@@ -139,9 +155,60 @@ describe("an auth failure message", () => {
   ])("%s", async (_example, failure, message) => {
     answers = [failure];
 
-    await expect(authClient.signInEmail({ email: "a@b.test", password: "p" })).rejects.toEqual(
-      new Error(message),
-    );
+    await expect(
+      authClient.signInEmail({ email: "a@b.test", password: "p" }),
+    ).rejects.toMatchObject({ message });
+  });
+
+  it("a rate limit preserves its code, status, and Retry-After wait", async () => {
+    answers = [
+      reply(
+        { error: { code: "rate_limited", message: "Too many authentication attempts." } },
+        { headers: { "Retry-After": "120" }, status: 429 },
+      ),
+    ];
+
+    const failure = await authClient
+      .signInEmail({ email: "a@b.test", password: "p" })
+      .catch((cause: unknown) => cause);
+
+    expect(failure).toBeInstanceOf(AuthRequestError);
+    expect(failure).toMatchObject({
+      code: "rate_limited",
+      message: "Too many authentication attempts.",
+      retryAfterSeconds: 120,
+      status: 429,
+    });
+  });
+
+  it("accepts the X-Retry-After fallback used by Better Auth", async () => {
+    answers = [
+      reply({ message: "Too many requests." }, { headers: { "X-Retry-After": "30" }, status: 429 }),
+    ];
+
+    await expect(
+      authClient.signInEmail({ email: "a@b.test", password: "p" }),
+    ).rejects.toMatchObject({ retryAfterSeconds: 30 });
+  });
+
+  it("a Better Auth failure preserves its top-level code", async () => {
+    answers = [
+      reply(
+        {
+          code: "ACCOUNT_SUSPENDED",
+          message:
+            "This account is suspended. Contact a workspace administrator to restore access.",
+        },
+        { status: 403 },
+      ),
+    ];
+
+    await expect(
+      authClient.signInEmail({ email: "a@b.test", password: "p" }),
+    ).rejects.toMatchObject({
+      code: "ACCOUNT_SUSPENDED",
+      status: 403,
+    });
   });
 });
 
@@ -285,6 +352,15 @@ describe("authClient.manageTwoFactor", () => {
     answers = [reply({ ...body, status: true })];
 
     expect(await authClient.manageTwoFactor(action, "p")).toEqual(body);
+  });
+
+  it("a removal drops the cached bearer before the caller continues", async () => {
+    answers = [signedIn("stale-jwt"), reply({})];
+    await authClient.getSession();
+
+    await authClient.manageTwoFactor("disable", "p");
+
+    expect(await bearerOfNextApiCall()).toBeUndefined();
   });
 
   it.each([

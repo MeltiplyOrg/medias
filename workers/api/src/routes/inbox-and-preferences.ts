@@ -88,6 +88,7 @@ export function registerInboxAndPreferencesRoutes(
         requireActor(c).claims,
         replacement(body),
         idempotencyKey,
+        c.req.header("X-Expected-Updated-At"),
       );
     }),
   );

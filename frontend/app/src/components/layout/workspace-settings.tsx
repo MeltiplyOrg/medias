@@ -66,7 +66,14 @@ function PreviewLines() {
 
 export default function WorkspaceSettings() {
   const { requestedTheme, setTheme } = useTheme();
-  const { user, workspaceName, canManageSettings, sessionScope, workspaces } = useWorkspace();
+  const {
+    user,
+    workspaceName,
+    canManageSettings,
+    sessionScope,
+    workspaces,
+    isLoading: workspaceLoading,
+  } = useWorkspace();
   const { t, language, setLanguage } = useI18n();
   const sections = useMemo<
     Record<
@@ -175,6 +182,20 @@ export default function WorkspaceSettings() {
   useLayoutEffect(() => {
     centerActiveSection();
   }, [canManageSettings, centerActiveSection, section, language]);
+
+  useEffect(() => {
+    if (requestedSection === null || requestedSection === section) return;
+    if (workspaceLoading) return;
+    if (billingScope.workspaceId !== null && billingQuery.isPending) return;
+    setSearchParams({ section }, { replace: true });
+  }, [
+    billingQuery.isPending,
+    billingScope.workspaceId,
+    requestedSection,
+    section,
+    setSearchParams,
+    workspaceLoading,
+  ]);
 
   useEffect(() => {
     window.addEventListener("resize", centerActiveSection);
