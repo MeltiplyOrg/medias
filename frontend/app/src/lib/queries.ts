@@ -1250,6 +1250,34 @@ function useAnalyticsWindow(scope: SessionScope, range: AnalyticsRangePreset) {
   });
 }
 
+export function useAnalyticsHistoricalPresence(scope: SessionScope, enabled: boolean) {
+  const scopedParams = withBrandProfile(scope, {});
+  return useQuery({
+    queryKey: ["analytics", "historical-presence", scope.workspaceId, scopedParams],
+    queryFn: ({ signal }) => {
+      const window = analyticsRangeWindow("366d");
+      return runApiQuery(
+        scope,
+        (api) =>
+          Effect.map(
+            api.getAnalyticsPosts({
+              ...scopedParams,
+              start: window.start,
+              end: window.end,
+              limit: 1,
+              metric: "views",
+            }),
+            (response) => response.posts.length > 0 || response.has_more,
+          ),
+        signal,
+      );
+    },
+    staleTime: referenceFreshnessMs,
+    gcTime: privateCacheRetentionMs,
+    enabled: scope.isSignedIn && enabled,
+  });
+}
+
 export function useAnalyticsDashboard(scope: SessionScope, params: AnalyticsScopeParams) {
   const window = useAnalyticsWindow(scope, params.range).data;
   const scopedParams = withBrandProfile(scope, {

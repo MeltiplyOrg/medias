@@ -138,17 +138,28 @@ describe("private browser read cache", () => {
       }),
       { wrapper: Wrapper, initialProps: { metric: "likes" } },
     );
+    expect(returned.result.current.dashboard.data).toEqual(dashboard);
+    expect(returned.result.current.posts.data).toEqual(posts);
     await act(async () => {
       focusManager.setFocused(false);
       focusManager.setFocused(true);
     });
-    expect(returned.result.current.dashboard.data).toEqual(dashboard);
-    expect(returned.result.current.posts.data).toEqual(posts);
     expect(requests).toHaveLength(3);
 
     vi.setSystemTime(new Date("2026-10-25T12:05:30.000Z"));
+    await act(async () => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    await waitFor(() => expect(requests).toHaveLength(5));
+    expect(requests.slice(-2).map((url) => url.searchParams.get("end"))).toEqual([
+      "2026-10-25T12:05:30.000Z",
+      "2026-10-25T12:05:30.000Z",
+    ]);
+
+    vi.setSystemTime(new Date("2026-10-25T12:05:45.000Z"));
     returned.rerender({ metric: "shares" });
-    await waitFor(() => expect(requests).toHaveLength(4));
+    await waitFor(() => expect(requests).toHaveLength(6));
     expect(
       requests
         .filter((url) => url.pathname.endsWith("/dashboard"))
@@ -161,15 +172,15 @@ describe("private browser read cache", () => {
         ?.searchParams.get("end"),
     );
 
+    vi.setSystemTime(new Date("2026-10-25T12:05:50.000Z"));
     await act(async () => {
       await invalidateQueryKeys(client, [queryKeys.analytics()]);
     });
-    await waitFor(() =>
-      expect(requests.slice(-2).map((url) => url.searchParams.get("end"))).toEqual([
-        "2026-10-25T12:05:30.000Z",
-        "2026-10-25T12:05:30.000Z",
-      ]),
-    );
+    await waitFor(() => expect(requests).toHaveLength(8));
+    expect(requests.slice(-2).map((url) => url.searchParams.get("end"))).toEqual([
+      "2026-10-25T12:05:50.000Z",
+      "2026-10-25T12:05:50.000Z",
+    ]);
   });
 
   it("removes a deleted Brand Profile from warm Analytics without waiting for expiry", async () => {

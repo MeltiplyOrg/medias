@@ -3,6 +3,7 @@ import {
   type DiagnosticReportInput,
   type ReportingServiceShape,
 } from "@meltiply/reporting";
+import { DatabaseError } from "@meltiply/domain";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -238,6 +239,73 @@ describe("diagnostic ingestion boundary", () => {
     expect(response.status).toEqual(400);
     expect(await response.json()).toMatchObject({ error: { message } });
     expect(received).toEqual([]);
+  });
+});
+
+function policySnapshot() {
+  const category = {
+    decidedAt: "2026-02-01T12:00:00.000Z",
+    disclosureVersion: 1,
+    effective: true,
+    intervalStartedAt: "2026-02-01T12:00:00.000Z",
+    reason: "enabled" as const,
+    requested: true,
+  };
+  return {
+    categories: { diagnostics: category, usage: category },
+    destinationConfigured: true,
+    disclosureVersion: 1,
+    installationReportingId: "7a571a7c-38e7-4d4c-9685-f5ea7de54b28",
+    operatorForcedOff: false,
+  };
+}
+
+describe("reporting read boundary", () => {
+  it("returns the installation identifier only to the Installation Owner", async () => {
+    const service = { policy: Effect.succeed(policySnapshot()) };
+
+    const owner = await request("admin", "/installation/reporting", { service });
+    const member = await request("viewer", "/installation/reporting", { service });
+
+    expect(owner.status).toEqual(200);
+    expect(owner.headers.get("Cache-Control")).toEqual("private, no-store");
+    expect(owner.headers.get("ETag")).toBeNull();
+    expect(owner.headers.get("Last-Modified")).toBeNull();
+    expect(await owner.json()).toMatchObject({
+      installation_reporting_id: "7a571a7c-38e7-4d4c-9685-f5ea7de54b28",
+      owner_can_change: true,
+    });
+    expect(member.status).toEqual(200);
+    expect(member.headers.get("Cache-Control")).toEqual("private, no-store");
+    expect(await member.json()).toMatchObject({
+      installation_reporting_id: null,
+      owner_can_change: false,
+    });
+  });
+
+  it("marks reporting read errors as private and uncacheable", async () => {
+    const response = await request("admin", "/installation/reporting", {
+      service: { policy: Effect.fail(new DatabaseError({ message: "database unavailable" })) },
+    });
+
+    expect(response.status).toEqual(500);
+    expect(response.headers.get("Cache-Control")).toEqual("private, no-store");
+  });
+
+  it("marks feedback reads as private and uncacheable", async () => {
+    const response = await request("admin", "/installation/reporting/feedback", {
+      service: {
+        feedbackState: Effect.succeed({
+          deliveryStatus: "not_shared" as const,
+          discoverySource: null,
+          shared: false,
+          submittedAt: null,
+        }),
+      },
+    });
+
+    expect(response.status).toEqual(200);
+    expect(response.headers.get("Cache-Control")).toEqual("private, no-store");
   });
 });
 

@@ -224,6 +224,7 @@ export const listPlatformCapabilities = defineQuery({
     description: "Capability rows for every known platform.",
     schema: PlatformCapabilitiesResponse,
   },
+  noStore: "private",
   errors: [401],
 });
 

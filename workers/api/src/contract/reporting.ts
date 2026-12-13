@@ -161,6 +161,7 @@ export const getReportingPolicy = defineQuery({
   query: noInput,
   status: 200,
   success: { description: "Member-readable reporting policy.", schema: ReportingPolicy },
+  noStore: "private",
   errors: [401, 403],
 });
 
@@ -191,6 +192,7 @@ export const getReportingFeedback = defineQuery({
   query: noInput,
   status: 200,
   success: { description: "Attribution state.", schema: ReportingFeedback },
+  noStore: "private",
   errors: [401, 403],
 });
 

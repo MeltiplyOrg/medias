@@ -309,6 +309,7 @@ describe("core API routes", () => {
     );
 
     expect(response.status).toBe(403);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     await expect(response.json()).resolves.toMatchObject({
       error: { code: "active_organization_required", message: error.message },
     });
@@ -1357,6 +1358,7 @@ describe("core API routes", () => {
       env,
     );
     expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
     await expect(response.json()).resolves.toMatchObject({
       capabilities: [
         { connect_available: false, platform: "tiktok" },

@@ -35,6 +35,7 @@ import {
   lockReportingMeasurement,
   type ReportingFeedbackRow,
   type ReportingRepository,
+  type ReportingTransaction,
   type ReportingTransactionRunner,
 } from "./repository";
 import {
@@ -108,6 +109,30 @@ function feedbackStateFrom(
   };
 }
 
+// Returns where a report goes, minting the installation identifier on the first
+// report that can actually be sent. Null means nothing may be sent.
+function sendableReportTarget(
+  tx: ReportingTransaction,
+  category: "diagnostics" | "usage",
+  configuration: ReportingConfiguration,
+): Effect.Effect<
+  { readonly installationId: string; readonly intervalStartedAt: string } | null,
+  DatabaseError
+> {
+  return Effect.gen(function* () {
+    const row = yield* tx.loadPreferences(true);
+    const policy = policySnapshot(row, configuration);
+    const intervalStartedAt = policy.categories[category].intervalStartedAt;
+    if (row === null || !categoryEffective(policy, category) || !intervalStartedAt) return null;
+    if (policy.installationReportingId) {
+      return { installationId: policy.installationReportingId, intervalStartedAt };
+    }
+    const installationId = crypto.randomUUID();
+    yield* tx.savePreferences({ ...row, installation_reporting_id: installationId });
+    return { installationId, intervalStartedAt };
+  });
+}
+
 function usageLogicalId(intervalStartedAt: string | null, reportDate: string): string {
   return `${intervalStartedAt ?? "unstarted"}:${reportDate}`;
 }
@@ -174,9 +199,10 @@ export function createReportingServiceLive(
           const wasUsage = current?.usage_requested === true;
           const wasDiagnostics = current?.diagnostics_requested === true;
           const decidedAt = now();
+          const reportingCanSend = configuration.destination !== null && !configuration.forcedOff;
           const installationId =
             current?.installation_reporting_id ??
-            (nextUsage || nextDiagnostics ? crypto.randomUUID() : null);
+            (reportingCanSend && (nextUsage || nextDiagnostics) ? crypto.randomUUID() : null);
           const usageInterval = nextUsage
             ? wasUsage
               ? current?.usage_interval_started_at
@@ -297,13 +323,9 @@ export function createReportingServiceLive(
       repository.transaction((tx) =>
         Effect.gen(function* () {
           yield* tx.lockMutations;
-          const row = yield* tx.loadPreferences(false);
-          const policy = policySnapshot(row, configuration);
-          if (!categoryEffective(policy, "usage")) return "skipped" as const;
-          const installationId = policy.installationReportingId;
-          if (!installationId) return "skipped" as const;
-          const intervalStartedAt = policy.categories.usage.intervalStartedAt;
-          if (!intervalStartedAt) return "skipped" as const;
+          const target = yield* sendableReportTarget(tx, "usage", configuration);
+          if (!target) return "skipped" as const;
+          const { installationId, intervalStartedAt } = target;
           if (
             input.expectedIntervalStartedAt !== undefined &&
             input.expectedIntervalStartedAt !== intervalStartedAt
@@ -332,13 +354,9 @@ export function createReportingServiceLive(
       repository.transaction((tx) =>
         Effect.gen(function* () {
           yield* tx.lockMutations;
-          const row = yield* tx.loadPreferences(false);
-          const policy = policySnapshot(row, configuration);
-          if (!categoryEffective(policy, "diagnostics")) return "skipped" as const;
-          const installationId = policy.installationReportingId;
-          if (!installationId) return "skipped" as const;
-          const intervalStartedAt = policy.categories.diagnostics.intervalStartedAt;
-          if (!intervalStartedAt) return "skipped" as const;
+          const target = yield* sendableReportTarget(tx, "diagnostics", configuration);
+          if (!target) return "skipped" as const;
+          const { installationId, intervalStartedAt } = target;
           const recent = yield* tx.countRecentDiagnostics;
           if (recent >= REPORTING_MAX_DIAGNOSTICS_PER_HOUR) {
             return "skipped" as const;

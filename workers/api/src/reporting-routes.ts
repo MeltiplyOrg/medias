@@ -72,7 +72,7 @@ function policyBody(policy: ReportingPolicySnapshot, ownerCanChange: boolean): P
     },
     destination_configured: policy.destinationConfigured,
     disclosure_version: policy.disclosureVersion,
-    installation_reporting_id: policy.installationReportingId,
+    installation_reporting_id: ownerCanChange ? policy.installationReportingId : null,
     operator_forced_off: policy.operatorForcedOff,
     owner_can_change: ownerCanChange,
   };

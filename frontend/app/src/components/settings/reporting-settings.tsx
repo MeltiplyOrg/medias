@@ -10,7 +10,7 @@ import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
 import { useReportingPolicy, useUpdateReportingPreferences } from "@/lib/queries";
 
-import { ReportingDisclosure } from "./reporting-disclosure";
+import { ReportingDisclosure, reportingCategoryDescriptions } from "./reporting-disclosure";
 
 export function ReportingSettings(): React.ReactElement {
   const { t, language } = useI18n();
@@ -31,6 +31,7 @@ export function ReportingSettings(): React.ReactElement {
   const setUsage = (value: boolean) => setChoiceOverride({ diagnostics, usage: value });
   const setDiagnostics = (value: boolean) => setChoiceOverride({ diagnostics: value, usage });
   const canChange = isInstallationOwner && stored?.owner_can_change === true;
+  const categoryDescriptions = reportingCategoryDescriptions(t);
   const dirty =
     stored !== undefined &&
     (stored.categories.usage.requested !== usage ||
@@ -75,16 +76,14 @@ export function ReportingSettings(): React.ReactElement {
           [
             {
               checked: usage,
-              description: t("Daily totals of connected Channels and successful publishing."),
+              description: categoryDescriptions.usage,
               id: "reporting-usage",
               label: t("Usage statistics"),
               onChange: setUsage,
             },
             {
               checked: diagnostics,
-              description: t(
-                "Unexpected application failures with the operation category and sanitized release locations, plus expected Provider conditions such as expired authorization and rate limits reported separately with their class. No message text, content, name, or identifier is included.",
-              ),
+              description: categoryDescriptions.diagnostics,
               id: "reporting-diagnostics",
               label: t("Diagnostic reports"),
               onChange: setDiagnostics,

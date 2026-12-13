@@ -175,6 +175,215 @@ test("native tracing is the only span pipeline across asynchronous boundaries", 
   }
 });
 
+test("analytics calendar extraction is pinned to UTC inside PostgreSQL", () => {
+  const source = readFileSync(join(repositoryRoot, "workers/api/src/analytics-service.ts"), "utf8");
+  for (const pattern of [
+    /\(snapshot_at AT TIME ZONE 'UTC'\)::date/,
+    /\(published_at AT TIME ZONE 'UTC'\)::date/,
+    /EXTRACT\(DOW FROM c\.published_at AT TIME ZONE 'UTC'\)/,
+    /EXTRACT\(HOUR FROM c\.published_at AT TIME ZONE 'UTC'\)/,
+    /date_trunc\('day', snapshot\.captured_at AT TIME ZONE 'UTC'\)/,
+  ]) {
+    assert.match(
+      source,
+      pattern,
+      `${pattern} must remain UTC-pinned so analytics calendar boundaries do not follow the database session timezone`,
+    );
+  }
+});
+
+test("private analytics and reporting GETs stay uncacheable and analytics windows stay warm in the SPA", () => {
+  for (const [path, operationIds] of [
+    [
+      "workers/api/src/contract/analytics.ts",
+      [
+        "getAnalyticsSummary",
+        "getAnalyticsPosts",
+        "getAnalyticsDashboard",
+        "getDistributionAnalytics",
+      ],
+    ],
+    ["workers/api/src/contract/platforms.ts", ["listPlatformCapabilities"]],
+    ["workers/api/src/contract/reporting.ts", ["getReportingPolicy", "getReportingFeedback"]],
+  ]) {
+    const source = readFileSync(join(repositoryRoot, path), "utf8");
+    for (const operationId of operationIds) {
+      const operation = source.match(
+        new RegExp(`export const ${operationId} = defineQuery\\(\\{([\\s\\S]*?)\\n\\}\\);`),
+      );
+      assert.ok(operation, `${operationId} must remain a registered query operation`);
+      assert.match(
+        operation[1],
+        /noStore: "private"/,
+        `${operationId} must keep private, no-store cache handling`,
+      );
+    }
+  }
+  const privateData = readFileSync(
+    join(repositoryRoot, "workers/api/src/contract/private-data.ts"),
+    "utf8",
+  );
+  const exportOperation = privateData.match(
+    /export const exportWorkspaceData = defineQuery\(\{([\s\S]*?)\n\}\);/,
+  );
+  assert.ok(exportOperation, "exportWorkspaceData must remain a registered query operation");
+  assert.match(
+    exportOperation[1],
+    /noStore: true/,
+    "workspace export must keep its existing no-store cache behavior",
+  );
+  assert.doesNotMatch(
+    exportOperation[1],
+    /noStore: "private"/,
+    "workspace export cache behavior must not be changed while scoping analytics/reporting responses",
+  );
+  const queries = readFileSync(join(repositoryRoot, "frontend/app/src/lib/queries.ts"), "utf8");
+  const windowHook = queries.match(/function useAnalyticsWindow[\s\S]*?\n\}/);
+  assert.ok(windowHook, "analytics range windows must remain centralized");
+  assert.match(
+    windowHook[0],
+    /staleTime: referenceFreshnessMs/,
+    "analytics range windows must use the shared freshness interval",
+  );
+  assert.match(
+    windowHook[0],
+    /gcTime: privateCacheRetentionMs/,
+    "analytics range windows must use the shared private retention interval",
+  );
+  assert.doesNotMatch(
+    windowHook[0],
+    /gcTime: 0/,
+    "analytics range windows must survive warm SPA navigation",
+  );
+  assert.match(
+    queries,
+    /refetchQueries\(\{ queryKey: \["analytics", "window"\], type: "active" \}\)/,
+    "explicit analytics refreshes must regenerate the active window",
+  );
+});
+
+test("analytics filtering preserves history and reports URL normalization visibly", () => {
+  const source = [
+    readFileSync(
+      join(repositoryRoot, "frontend/app/src/components/analytics/analytics-view.tsx"),
+      "utf8",
+    ),
+    readFileSync(
+      join(repositoryRoot, "frontend/app/src/components/analytics/analytics-helpers.ts"),
+      "utf8",
+    ),
+  ].join("\n");
+  assert.match(
+    source,
+    /inspectAnalyticsSearchParams\(searchParams, analyticsPlatforms\)/,
+    "analytics must inspect invalid and repeated share-link filters",
+  );
+  assert.match(
+    source,
+    /invalid or repeated\. They were normalized/,
+    "analytics URL normalization must remain visible rather than silent",
+  );
+  assert.match(
+    source,
+    /Stored metrics remain visible, but they are no longer syncing/,
+    "disconnecting an analytics Channel must not erase historical metrics from the page",
+  );
+  assert.match(
+    source,
+    /Connect an analytics-capable Channel to start collecting metrics/,
+    "a never-connected workspace must keep distinct first-use analytics copy",
+  );
+  assert.match(
+    source,
+    /Try a longer range, or open Channels to reconnect an analytics-capable Channel/,
+    "a disconnected workspace with out-of-range posts must not be told it has no analytics data",
+  );
+  assert.match(
+    source,
+    /useAnalyticsHistoricalPresence/,
+    "analytics must distinguish disconnected history from a never-connected workspace",
+  );
+  assert.match(
+    source,
+    /referencesResolved = !referencesPending && referenceError === null/,
+    "missing-channel analytics guidance must wait for resolved capability and account references",
+  );
+  assert.match(
+    source,
+    /lastSyncLabel !== null/,
+    "the analytics sync header must not render a missing-channel claim while references are unresolved",
+  );
+  assert.match(
+    source,
+    /noAnalyticsProviders = referencesResolved && analyticsPlatforms\?\.length === 0/,
+    "analytics must distinguish missing providers from disconnected Channels",
+  );
+  assert.match(
+    source,
+    /!noAnalyticsProviders && capableConnectedPlatforms\.length === 0/,
+    "the disconnected Channel claim must not render when no analytics-capable provider exists",
+  );
+});
+
+test("reporting disclosure and installation identifiers stay scoped to reality", () => {
+  const disclosure = readFileSync(
+    join(repositoryRoot, "frontend/app/src/components/settings/reporting-disclosure.tsx"),
+    "utf8",
+  );
+  const settings = readFileSync(
+    join(repositoryRoot, "frontend/app/src/components/settings/reporting-settings.tsx"),
+    "utf8",
+  );
+  const onboarding = readFileSync(
+    join(repositoryRoot, "frontend/app/src/components/onboarding/onboarding-wizard.tsx"),
+    "utf8",
+  );
+  const routes = readFileSync(join(repositoryRoot, "workers/api/src/reporting-routes.ts"), "utf8");
+  const service = readFileSync(join(repositoryRoot, "packages/reporting/src/service.ts"), "utf8");
+  assert.match(
+    disclosure,
+    /policy\?\.destination_configured &&/,
+    "the PostHog destination sentence must not render when no destination is configured",
+  );
+  assert.match(
+    settings,
+    /description: categoryDescriptions\.usage/,
+    "the usage toggle must render exactly the disclosed payload description",
+  );
+  assert.match(
+    settings,
+    /description: categoryDescriptions\.diagnostics/,
+    "the diagnostics toggle must render exactly the disclosed payload description",
+  );
+  for (const category of ["usage", "diagnostics"]) {
+    assert.match(
+      onboarding,
+      new RegExp(`description: categoryDescriptions\\.${category}`),
+      `the onboarding ${category} toggle must render exactly the disclosed payload description`,
+    );
+  }
+  assert.match(
+    onboarding,
+    /stored\?\.destination_configured[\s\S]*Share feedback sends only your selected answer to PostHog Cloud/,
+    "onboarding feedback copy must name PostHog only when a destination is configured",
+  );
+  assert.match(
+    onboarding,
+    /because no reporting destination is configured, Share feedback saves only your selected answer on this installation/,
+    "onboarding feedback copy must not claim delivery when no destination is configured",
+  );
+  assert.match(
+    routes,
+    /ownerCanChange \? policy\.installationReportingId : null/,
+    "installation reporting identifiers must not be exposed to non-owners",
+  );
+  assert.match(
+    service,
+    /reportingCanSend && \(nextUsage \|\| nextDiagnostics\) \? crypto\.randomUUID\(\) : null/,
+    "installation reporting identifiers must not be minted before reporting can send",
+  );
+});
+
 test("public docs search uses the current static search hook", () => {
   const publicSrc = join(repositoryRoot, "frontend/public/src");
   const offenders = [];
