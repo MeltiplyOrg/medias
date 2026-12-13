@@ -151,6 +151,28 @@ describe("I18nProvider", () => {
     expect(document.documentElement.lang).toBe("es");
   });
 
+  it("stores an in-session language choice when functional consent is granted later", async () => {
+    act(() => writeCookieConsent({ functional: false }));
+    const first = renderHook(useI18n, { wrapper });
+
+    act(() => first.result.current.setLanguage("de"));
+    await waitFor(() => expect(first.result.current.language).toBe("de"));
+    expect(window.localStorage.getItem(storageKey)).toBeNull();
+
+    act(() => writeCookieConsent({ functional: true }));
+    expect(window.localStorage.getItem(storageKey)).toBe("de");
+
+    act(() => writeCookieConsent({ functional: false }));
+    expect(window.localStorage.getItem(storageKey)).toBeNull();
+    act(() => writeCookieConsent({ functional: true }));
+    expect(window.localStorage.getItem(storageKey)).toBe("de");
+
+    first.unmount();
+    const reloaded = renderHook(useI18n, { wrapper });
+    expect(reloaded.result.current.language).toBe("de");
+    expect(document.documentElement.lang).toBe("de");
+  });
+
   it("ignores unsupported saved values", () => {
     window.localStorage.setItem(storageKey, "ja");
 

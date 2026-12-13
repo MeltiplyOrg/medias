@@ -24,8 +24,8 @@ const WorkspaceLoadingSkeleton = lazy(async () => {
 });
 
 const CookieNotice = lazy(async () => {
-  const { CookieNotice } = await import("@meltiply/ui/cookie-notice");
-  return { default: CookieNotice };
+  const { LocalizedCookieNotice } = await import("@/components/layout/localized-cookie-notice");
+  return { default: LocalizedCookieNotice };
 });
 
 const DevBox = isDevMode()

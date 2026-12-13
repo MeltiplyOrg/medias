@@ -12,6 +12,9 @@ import {
   writeCookieConsent,
 } from "@meltiply/ui/cookie-consent";
 
+import { LocalizedCookieNotice } from "@/components/layout/localized-cookie-notice";
+import { I18nProvider, loadLanguage, useI18n } from "./i18n";
+
 beforeEach(() => {
   document.cookie = `${consentCookieName}=; Path=/; Max-Age=0`;
   window.localStorage.clear();
@@ -67,6 +70,60 @@ describe("cookie notification", () => {
     render(<CookieNotice />);
     fireEvent.click(screen.getByRole("button", { name: "Allow functional" }));
     expect(readCookieConsent()).toEqual({ functional: true });
+  });
+
+  it("localizes the visible notice and updates it when the interface language changes", async () => {
+    function LanguageProbe() {
+      const { setLanguage } = useI18n();
+      return (
+        <button type="button" onClick={() => setLanguage("de")}>
+          Deutsch
+        </button>
+      );
+    }
+
+    render(
+      <I18nProvider>
+        <LanguageProbe />
+        <LocalizedCookieNotice policyUrl="https://meltiply.com/docs/cookies" />
+      </I18nProvider>,
+    );
+    expect(screen.getByRole("button", { name: "Allow functional" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Deutsch" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Funktionale Cookies erlauben" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Ihre Cookie-Auswahl" })).toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "Lesen Sie unsere Cookie-Richtlinie" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Allow functional" })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["es", "Permitir funcionales"],
+    ["fr", "Autoriser les cookies fonctionnels"],
+  ] as const)("uses the %s catalog for notice actions", async (language, allowLabel) => {
+    await loadLanguage(language);
+    function LanguageProbe() {
+      const { setLanguage } = useI18n();
+      return (
+        <button type="button" onClick={() => setLanguage(language)}>
+          switch
+        </button>
+      );
+    }
+    const view = render(
+      <I18nProvider>
+        <LanguageProbe />
+        <LocalizedCookieNotice policyUrl="https://meltiply.com/docs/cookies" />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "switch" }));
+    expect(await screen.findByRole("button", { name: allowLabel })).toBeInTheDocument();
+    view.unmount();
   });
 
   it("uses backwards entry fill so the confirmation exit transition wins", () => {

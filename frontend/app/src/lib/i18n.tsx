@@ -10,7 +10,12 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { readFunctionalStorage, writeFunctionalStorage } from "@meltiply/ui/cookie-consent";
+import {
+  hasCookieConsent,
+  readFunctionalStorage,
+  subscribeCookieConsent,
+  writeFunctionalStorage,
+} from "@meltiply/ui/cookie-consent";
 
 import { isDevMode } from "@/lib/env";
 import { TranslationContext } from "@/lib/translation-context";
@@ -197,6 +202,19 @@ type I18nProviderProps = {
   loadingFallback?: React.ReactNode;
 };
 
+function useLanguageConsentWriteback(sessionLanguageChoiceRef: { current: Language | null }): void {
+  useEffect(
+    () =>
+      subscribeCookieConsent(() => {
+        if (!hasCookieConsent("functional")) return;
+        const choice = sessionLanguageChoiceRef.current;
+        if (choice === null) return;
+        writeFunctionalStorage(languageStorageKey, choice);
+      }),
+    [sessionLanguageChoiceRef],
+  );
+}
+
 export function I18nProvider({ children, loadingFallback }: I18nProviderProps): React.ReactElement {
   const [catalogState, setCatalogState] = useState<{
     language: Language;
@@ -207,7 +225,10 @@ export function I18nProvider({ children, loadingFallback }: I18nProviderProps): 
   });
   const { language, isReady } = catalogState;
   const latestRequestedRef = useRef(catalogState.language);
+  const sessionLanguageChoiceRef = useRef<Language | null>(null);
   const [pseudoTick, setPseudoTick] = useState(0);
+
+  useLanguageConsentWriteback(sessionLanguageChoiceRef);
 
   useEffect(() => {
     if (isReady) return;
@@ -227,6 +248,7 @@ export function I18nProvider({ children, loadingFallback }: I18nProviderProps): 
 
   const setLanguage = useCallback((nextLanguage: Language) => {
     latestRequestedRef.current = nextLanguage;
+    sessionLanguageChoiceRef.current = nextLanguage;
     writeFunctionalStorage(languageStorageKey, nextLanguage);
     if (loadedCatalogs.has(nextLanguage)) {
       setCatalogState({ language: nextLanguage, isReady: true });

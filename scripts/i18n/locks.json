@@ -17500,6 +17500,566 @@
     "zh::ui::Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.": {
       "sourceHash": "0cce5620f0e7f4b3",
       "translationHash": "ec061553392984b5"
+    },
+    "de::ui::Allow functional": {
+      "sourceHash": "8d6b7bb90198bb12",
+      "translationHash": "48740511c8ca2417"
+    },
+    "de::ui::Cookie preferences": {
+      "sourceHash": "6cff67309716528e",
+      "translationHash": "813431ce91fa1f2d"
+    },
+    "de::ui::Essential cookies keep sign-in and security working and remember this choice.": {
+      "sourceHash": "e7e59b796b3bf88d",
+      "translationHash": "48d3065573724689"
+    },
+    "de::ui::Remember theme, language, and local work recovery. Without this, preferences are not remembered for later visits.": {
+      "sourceHash": "495e962bdbed4799",
+      "translationHash": "6e3e11b92b132d7b"
+    },
+    "de::ui::Cookie preferences saved. Functional preferences are enabled.": {
+      "sourceHash": "9a23c680b64c432d",
+      "translationHash": "e56e364f8d39b97a"
+    },
+    "de::ui::Functional preferences": {
+      "sourceHash": "069361518e6037be",
+      "translationHash": "35d6c9002debbfbf"
+    },
+    "de::ui::Manage preferences": {
+      "sourceHash": "b648ff66ed4e2358",
+      "translationHash": "598203d7cf864599"
+    },
+    "de::ui::Optional cookies rejected": {
+      "sourceHash": "cab99c30b8165a71",
+      "translationHash": "7b444dc5563e32b8"
+    },
+    "de::ui::Optional purpose": {
+      "sourceHash": "85442be60a582ba7",
+      "translationHash": "2d9568475726e12e"
+    },
+    "de::ui::Optional cookies rejected. Sign-in and security still work.": {
+      "sourceHash": "6c835ec45fba042d",
+      "translationHash": "57c4124d4d0ac938"
+    },
+    "de::ui::Optional local storage remembers your theme, language, and in-progress work only if you allow it.": {
+      "sourceHash": "c575f61b7a972421",
+      "translationHash": "18e1f6244e529ea0"
+    },
+    "de::ui::Preferences saved": {
+      "sourceHash": "3490b97459d061d8",
+      "translationHash": "8352e27413cde6be"
+    },
+    "de::ui::Read our cookie policy": {
+      "sourceHash": "1177a29ed8b2d491",
+      "translationHash": "b1b0d9654c9f9cd8"
+    },
+    "de::ui::Reject optional": {
+      "sourceHash": "8290636a4f11501c",
+      "translationHash": "f2f9ce9969a5ba6b"
+    },
+    "de::ui::Your cookie choices": {
+      "sourceHash": "4fed87c8a57c6fa3",
+      "translationHash": "74c1278cef9647af"
+    },
+    "de::ui::Allowed": {
+      "sourceHash": "1bb201d188352e9b",
+      "translationHash": "0931b618f91fcfbf"
+    },
+    "de::ui::Rejected": {
+      "sourceHash": "aea4a04a80426ed8",
+      "translationHash": "a9148e8654e84835"
+    },
+    "de::ui::Not chosen yet": {
+      "sourceHash": "1204a8d91a5a8917",
+      "translationHash": "4a1b722d869793ec"
+    },
+    "de::ui::Withdrawing consent clears saved theme, language, and local work recovery on this device.": {
+      "sourceHash": "f6d4b44b6c99fe32",
+      "translationHash": "9603094f4af77175"
+    },
+    "es::ui::Allow functional": {
+      "sourceHash": "8d6b7bb90198bb12",
+      "translationHash": "3a7c81c9d4155115"
+    },
+    "es::ui::Cookie preferences": {
+      "sourceHash": "6cff67309716528e",
+      "translationHash": "8e82a53efd7cac44"
+    },
+    "es::ui::Essential cookies keep sign-in and security working and remember this choice.": {
+      "sourceHash": "e7e59b796b3bf88d",
+      "translationHash": "2c0ea4d3d206954f"
+    },
+    "es::ui::Remember theme, language, and local work recovery. Without this, preferences are not remembered for later visits.": {
+      "sourceHash": "495e962bdbed4799",
+      "translationHash": "0fbccb75028dc994"
+    },
+    "es::ui::Cookie preferences saved. Functional preferences are enabled.": {
+      "sourceHash": "9a23c680b64c432d",
+      "translationHash": "83ac479fac2f2b46"
+    },
+    "es::ui::Functional preferences": {
+      "sourceHash": "069361518e6037be",
+      "translationHash": "6b1f553fa39494f6"
+    },
+    "es::ui::Manage preferences": {
+      "sourceHash": "b648ff66ed4e2358",
+      "translationHash": "3d61e4c76d697e8d"
+    },
+    "es::ui::Optional cookies rejected": {
+      "sourceHash": "cab99c30b8165a71",
+      "translationHash": "6fe76df4d4452cda"
+    },
+    "es::ui::Optional purpose": {
+      "sourceHash": "85442be60a582ba7",
+      "translationHash": "380d22a97f9c35b8"
+    },
+    "es::ui::Optional cookies rejected. Sign-in and security still work.": {
+      "sourceHash": "6c835ec45fba042d",
+      "translationHash": "e1c3bc5f4633b379"
+    },
+    "es::ui::Optional local storage remembers your theme, language, and in-progress work only if you allow it.": {
+      "sourceHash": "c575f61b7a972421",
+      "translationHash": "13fd1a5d8ecb80d7"
+    },
+    "es::ui::Preferences saved": {
+      "sourceHash": "3490b97459d061d8",
+      "translationHash": "7032b696a10e3cb8"
+    },
+    "es::ui::Read our cookie policy": {
+      "sourceHash": "1177a29ed8b2d491",
+      "translationHash": "5813e930b2773f68"
+    },
+    "es::ui::Reject optional": {
+      "sourceHash": "8290636a4f11501c",
+      "translationHash": "f0a9c98d0768e428"
+    },
+    "es::ui::Your cookie choices": {
+      "sourceHash": "4fed87c8a57c6fa3",
+      "translationHash": "9625a735a2f433eb"
+    },
+    "es::ui::Allowed": {
+      "sourceHash": "1bb201d188352e9b",
+      "translationHash": "d2e6cb0356cc1b4f"
+    },
+    "es::ui::Rejected": {
+      "sourceHash": "aea4a04a80426ed8",
+      "translationHash": "4da05bdf3dbfef79"
+    },
+    "es::ui::Not chosen yet": {
+      "sourceHash": "1204a8d91a5a8917",
+      "translationHash": "88898f7a60007413"
+    },
+    "es::ui::Withdrawing consent clears saved theme, language, and local work recovery on this device.": {
+      "sourceHash": "f6d4b44b6c99fe32",
+      "translationHash": "596ae29ef008533d"
+    },
+    "fr::ui::Allow functional": {
+      "sourceHash": "8d6b7bb90198bb12",
+      "translationHash": "cd4ba520aed0c6ef"
+    },
+    "fr::ui::Cookie preferences": {
+      "sourceHash": "6cff67309716528e",
+      "translationHash": "091ad77848ecd448"
+    },
+    "fr::ui::Essential cookies keep sign-in and security working and remember this choice.": {
+      "sourceHash": "e7e59b796b3bf88d",
+      "translationHash": "c6cb3f2982b80a85"
+    },
+    "fr::ui::Remember theme, language, and local work recovery. Without this, preferences are not remembered for later visits.": {
+      "sourceHash": "495e962bdbed4799",
+      "translationHash": "00637fcec2e87562"
+    },
+    "fr::ui::Cookie preferences saved. Functional preferences are enabled.": {
+      "sourceHash": "9a23c680b64c432d",
+      "translationHash": "785c87465caa9bf6"
+    },
+    "fr::ui::Functional preferences": {
+      "sourceHash": "069361518e6037be",
+      "translationHash": "a664cdd5da84ef8b"
+    },
+    "fr::ui::Manage preferences": {
+      "sourceHash": "b648ff66ed4e2358",
+      "translationHash": "6253e6144793a507"
+    },
+    "fr::ui::Optional cookies rejected": {
+      "sourceHash": "cab99c30b8165a71",
+      "translationHash": "e93a424692670501"
+    },
+    "fr::ui::Optional purpose": {
+      "sourceHash": "85442be60a582ba7",
+      "translationHash": "e93c47f2d8996044"
+    },
+    "fr::ui::Optional cookies rejected. Sign-in and security still work.": {
+      "sourceHash": "6c835ec45fba042d",
+      "translationHash": "113062c179310f08"
+    },
+    "fr::ui::Optional local storage remembers your theme, language, and in-progress work only if you allow it.": {
+      "sourceHash": "c575f61b7a972421",
+      "translationHash": "9de934ca38311603"
+    },
+    "fr::ui::Preferences saved": {
+      "sourceHash": "3490b97459d061d8",
+      "translationHash": "fc9890619b660b52"
+    },
+    "fr::ui::Read our cookie policy": {
+      "sourceHash": "1177a29ed8b2d491",
+      "translationHash": "f52a76eea8551868"
+    },
+    "fr::ui::Reject optional": {
+      "sourceHash": "8290636a4f11501c",
+      "translationHash": "e0f99bd79229f453"
+    },
+    "fr::ui::Your cookie choices": {
+      "sourceHash": "4fed87c8a57c6fa3",
+      "translationHash": "2434996c1272bb68"
+    },
+    "fr::ui::Allowed": {
+      "sourceHash": "1bb201d188352e9b",
+      "translationHash": "e538eb967442aa15"
+    },
+    "fr::ui::Rejected": {
+      "sourceHash": "aea4a04a80426ed8",
+      "translationHash": "b3fd626a79322bc4"
+    },
+    "fr::ui::Not chosen yet": {
+      "sourceHash": "1204a8d91a5a8917",
+      "translationHash": "e2da1c6257217a62"
+    },
+    "fr::ui::Withdrawing consent clears saved theme, language, and local work recovery on this device.": {
+      "sourceHash": "f6d4b44b6c99fe32",
+      "translationHash": "7eef3510a656c48f"
+    },
+    "it::ui::Allow functional": {
+      "sourceHash": "8d6b7bb90198bb12",
+      "translationHash": "19a8a5a5133ec25c"
+    },
+    "it::ui::Cookie preferences": {
+      "sourceHash": "6cff67309716528e",
+      "translationHash": "8a827791b89075bc"
+    },
+    "it::ui::Essential cookies keep sign-in and security working and remember this choice.": {
+      "sourceHash": "e7e59b796b3bf88d",
+      "translationHash": "98461f95b7b3a3a2"
+    },
+    "it::ui::Remember theme, language, and local work recovery. Without this, preferences are not remembered for later visits.": {
+      "sourceHash": "495e962bdbed4799",
+      "translationHash": "a25be14dbbd5f404"
+    },
+    "it::ui::Cookie preferences saved. Functional preferences are enabled.": {
+      "sourceHash": "9a23c680b64c432d",
+      "translationHash": "1fa5e597c70fc736"
+    },
+    "it::ui::Functional preferences": {
+      "sourceHash": "069361518e6037be",
+      "translationHash": "e8aa58aa68a3bbbe"
+    },
+    "it::ui::Manage preferences": {
+      "sourceHash": "b648ff66ed4e2358",
+      "translationHash": "c75801fa0a1e3225"
+    },
+    "it::ui::Optional cookies rejected": {
+      "sourceHash": "cab99c30b8165a71",
+      "translationHash": "5e485a23e4eef0d3"
+    },
+    "it::ui::Optional purpose": {
+      "sourceHash": "85442be60a582ba7",
+      "translationHash": "ee0951b558d9ef5b"
+    },
+    "it::ui::Optional cookies rejected. Sign-in and security still work.": {
+      "sourceHash": "6c835ec45fba042d",
+      "translationHash": "7911999332b7a642"
+    },
+    "it::ui::Optional local storage remembers your theme, language, and in-progress work only if you allow it.": {
+      "sourceHash": "c575f61b7a972421",
+      "translationHash": "6228c2708e190781"
+    },
+    "it::ui::Preferences saved": {
+      "sourceHash": "3490b97459d061d8",
+      "translationHash": "dcc7413eefe4668a"
+    },
+    "it::ui::Read our cookie policy": {
+      "sourceHash": "1177a29ed8b2d491",
+      "translationHash": "fd4706c6b61c7beb"
+    },
+    "it::ui::Reject optional": {
+      "sourceHash": "8290636a4f11501c",
+      "translationHash": "706b46a57d0997a5"
+    },
+    "it::ui::Your cookie choices": {
+      "sourceHash": "4fed87c8a57c6fa3",
+      "translationHash": "c2452321109e6120"
+    },
+    "it::ui::Allowed": {
+      "sourceHash": "1bb201d188352e9b",
+      "translationHash": "fea818e19c37a778"
+    },
+    "it::ui::Rejected": {
+      "sourceHash": "aea4a04a80426ed8",
+      "translationHash": "c6e9c3ee71d877e4"
+    },
+    "it::ui::Not chosen yet": {
+      "sourceHash": "1204a8d91a5a8917",
+      "translationHash": "7729ac1dff39a76c"
+    },
+    "it::ui::Withdrawing consent clears saved theme, language, and local work recovery on this device.": {
+      "sourceHash": "f6d4b44b6c99fe32",
+      "translationHash": "0aecb3dbb7b62b53"
+    },
+    "pt-BR::ui::Allow functional": {
+      "sourceHash": "8d6b7bb90198bb12",
+      "translationHash": "790528b340cf7bc8"
+    },
+    "pt-BR::ui::Cookie preferences": {
+      "sourceHash": "6cff67309716528e",
+      "translationHash": "da081f32a3733f2a"
+    },
+    "pt-BR::ui::Essential cookies keep sign-in and security working and remember this choice.": {
+      "sourceHash": "e7e59b796b3bf88d",
+      "translationHash": "73166c95ed5045e4"
+    },
+    "pt-BR::ui::Remember theme, language, and local work recovery. Without this, preferences are not remembered for later visits.": {
+      "sourceHash": "495e962bdbed4799",
+      "translationHash": "fd5f433a0796e749"
+    },
+    "pt-BR::ui::Cookie preferences saved. Functional preferences are enabled.": {
+      "sourceHash": "9a23c680b64c432d",
+      "translationHash": "8ce28e5b947da502"
+    },
+    "pt-BR::ui::Functional preferences": {
+      "sourceHash": "069361518e6037be",
+      "translationHash": "de73a72b059bace2"
+    },
+    "pt-BR::ui::Manage preferences": {
+      "sourceHash": "b648ff66ed4e2358",
+      "translationHash": "47e1a60f3b2b8f09"
+    },
+    "pt-BR::ui::Optional cookies rejected": {
+      "sourceHash": "cab99c30b8165a71",
+      "translationHash": "3bf40caf0c4e9a1d"
+    },
+    "pt-BR::ui::Optional purpose": {
+      "sourceHash": "85442be60a582ba7",
+      "translationHash": "96edc5dbbb4ccb50"
+    },
+    "pt-BR::ui::Optional cookies rejected. Sign-in and security still work.": {
+      "sourceHash": "6c835ec45fba042d",
+      "translationHash": "033e95136e1e788c"
+    },
+    "pt-BR::ui::Optional local storage remembers your theme, language, and in-progress work only if you allow it.": {
+      "sourceHash": "c575f61b7a972421",
+      "translationHash": "a749457b616cd863"
+    },
+    "pt-BR::ui::Preferences saved": {
+      "sourceHash": "3490b97459d061d8",
+      "translationHash": "cdde68d57e69945b"
+    },
+    "pt-BR::ui::Read our cookie policy": {
+      "sourceHash": "1177a29ed8b2d491",
+      "translationHash": "932aa5c12c663826"
+    },
+    "pt-BR::ui::Reject optional": {
+      "sourceHash": "8290636a4f11501c",
+      "translationHash": "3a0ba927356b8dbd"
+    },
+    "pt-BR::ui::Your cookie choices": {
+      "sourceHash": "4fed87c8a57c6fa3",
+      "translationHash": "3b01fde4e82d4a68"
+    },
+    "pt-BR::ui::Allowed": {
+      "sourceHash": "1bb201d188352e9b",
+      "translationHash": "5793ad767c131a8a"
+    },
+    "pt-BR::ui::Rejected": {
+      "sourceHash": "aea4a04a80426ed8",
+      "translationHash": "937cdf52b29712b1"
+    },
+    "pt-BR::ui::Not chosen yet": {
+      "sourceHash": "1204a8d91a5a8917",
+      "translationHash": "1a044222d1d70012"
+    },
+    "pt-BR::ui::Withdrawing consent clears saved theme, language, and local work recovery on this device.": {
+      "sourceHash": "f6d4b44b6c99fe32",
+      "translationHash": "95273ef90c0fc2b1"
+    },
+    "vi::ui::Allow functional": {
+      "sourceHash": "8d6b7bb90198bb12",
+      "translationHash": "9529bc018adefa17"
+    },
+    "vi::ui::Cookie preferences": {
+      "sourceHash": "6cff67309716528e",
+      "translationHash": "94b12637a527c17c"
+    },
+    "vi::ui::Essential cookies keep sign-in and security working and remember this choice.": {
+      "sourceHash": "e7e59b796b3bf88d",
+      "translationHash": "5c996bf33b78cdf4"
+    },
+    "vi::ui::Remember theme, language, and local work recovery. Without this, preferences are not remembered for later visits.": {
+      "sourceHash": "495e962bdbed4799",
+      "translationHash": "4e7bfd3ba7e84f4b"
+    },
+    "vi::ui::Cookie preferences saved. Functional preferences are enabled.": {
+      "sourceHash": "9a23c680b64c432d",
+      "translationHash": "61f61ad641b2abda"
+    },
+    "vi::ui::Functional preferences": {
+      "sourceHash": "069361518e6037be",
+      "translationHash": "98c380bb972ceb90"
+    },
+    "vi::ui::Manage preferences": {
+      "sourceHash": "b648ff66ed4e2358",
+      "translationHash": "a2c36a3e9f107ab3"
+    },
+    "vi::ui::Optional cookies rejected": {
+      "sourceHash": "cab99c30b8165a71",
+      "translationHash": "c3ba8c97f48c8ade"
+    },
+    "vi::ui::Optional purpose": {
+      "sourceHash": "85442be60a582ba7",
+      "translationHash": "abf8cf4f697240f4"
+    },
+    "vi::ui::Optional cookies rejected. Sign-in and security still work.": {
+      "sourceHash": "6c835ec45fba042d",
+      "translationHash": "119bde8636afb280"
+    },
+    "vi::ui::Optional local storage remembers your theme, language, and in-progress work only if you allow it.": {
+      "sourceHash": "c575f61b7a972421",
+      "translationHash": "b13d270a21f96acf"
+    },
+    "vi::ui::Preferences saved": {
+      "sourceHash": "3490b97459d061d8",
+      "translationHash": "6ceb29b465a311d2"
+    },
+    "vi::ui::Read our cookie policy": {
+      "sourceHash": "1177a29ed8b2d491",
+      "translationHash": "4501ffddaa6cfd80"
+    },
+    "vi::ui::Reject optional": {
+      "sourceHash": "8290636a4f11501c",
+      "translationHash": "d4633b832cc65de8"
+    },
+    "vi::ui::Your cookie choices": {
+      "sourceHash": "4fed87c8a57c6fa3",
+      "translationHash": "f4b7dbf506e15eab"
+    },
+    "vi::ui::Allowed": {
+      "sourceHash": "1bb201d188352e9b",
+      "translationHash": "6e39bf6a0f0425ea"
+    },
+    "vi::ui::Rejected": {
+      "sourceHash": "aea4a04a80426ed8",
+      "translationHash": "29bbbe234b10eeda"
+    },
+    "vi::ui::Not chosen yet": {
+      "sourceHash": "1204a8d91a5a8917",
+      "translationHash": "e5f5007442103bf1"
+    },
+    "vi::ui::Withdrawing consent clears saved theme, language, and local work recovery on this device.": {
+      "sourceHash": "f6d4b44b6c99fe32",
+      "translationHash": "d114d3ed7521c749"
+    },
+    "zh::ui::Allow functional": {
+      "sourceHash": "8d6b7bb90198bb12",
+      "translationHash": "6d76161d7bdf2561"
+    },
+    "zh::ui::Cookie preferences": {
+      "sourceHash": "6cff67309716528e",
+      "translationHash": "514b0166997ce00c"
+    },
+    "zh::ui::Essential cookies keep sign-in and security working and remember this choice.": {
+      "sourceHash": "e7e59b796b3bf88d",
+      "translationHash": "2e6ee06b1bc35c13"
+    },
+    "zh::ui::Remember theme, language, and local work recovery. Without this, preferences are not remembered for later visits.": {
+      "sourceHash": "495e962bdbed4799",
+      "translationHash": "37690a4419fcb06e"
+    },
+    "zh::ui::Cookie preferences saved. Functional preferences are enabled.": {
+      "sourceHash": "9a23c680b64c432d",
+      "translationHash": "b871fe9a99bea9ad"
+    },
+    "zh::ui::Functional preferences": {
+      "sourceHash": "069361518e6037be",
+      "translationHash": "6d7a16706f443df4"
+    },
+    "zh::ui::Manage preferences": {
+      "sourceHash": "b648ff66ed4e2358",
+      "translationHash": "37035133bac03ca5"
+    },
+    "zh::ui::Optional cookies rejected": {
+      "sourceHash": "cab99c30b8165a71",
+      "translationHash": "e524130256738ca7"
+    },
+    "zh::ui::Optional purpose": {
+      "sourceHash": "85442be60a582ba7",
+      "translationHash": "1fe6d121507a546c"
+    },
+    "zh::ui::Optional cookies rejected. Sign-in and security still work.": {
+      "sourceHash": "6c835ec45fba042d",
+      "translationHash": "e2e2bfb47ee6ae9f"
+    },
+    "zh::ui::Optional local storage remembers your theme, language, and in-progress work only if you allow it.": {
+      "sourceHash": "c575f61b7a972421",
+      "translationHash": "edbffbfe42806711"
+    },
+    "zh::ui::Preferences saved": {
+      "sourceHash": "3490b97459d061d8",
+      "translationHash": "6d0dca695b2fc428"
+    },
+    "zh::ui::Read our cookie policy": {
+      "sourceHash": "1177a29ed8b2d491",
+      "translationHash": "0874c84a8cf46ef1"
+    },
+    "zh::ui::Reject optional": {
+      "sourceHash": "8290636a4f11501c",
+      "translationHash": "041bac4f8eccd527"
+    },
+    "zh::ui::Your cookie choices": {
+      "sourceHash": "4fed87c8a57c6fa3",
+      "translationHash": "66dbc4da033c2a62"
+    },
+    "zh::ui::Allowed": {
+      "sourceHash": "1bb201d188352e9b",
+      "translationHash": "75d889ac43a261ad"
+    },
+    "zh::ui::Rejected": {
+      "sourceHash": "aea4a04a80426ed8",
+      "translationHash": "f098218a3032a625"
+    },
+    "zh::ui::Not chosen yet": {
+      "sourceHash": "1204a8d91a5a8917",
+      "translationHash": "c5768ca9726cd839"
+    },
+    "zh::ui::Withdrawing consent clears saved theme, language, and local work recovery on this device.": {
+      "sourceHash": "f6d4b44b6c99fe32",
+      "translationHash": "d44416cf446dc78a"
+    },
+    "de::ui::Current choice": {
+      "sourceHash": "2996521868ed41f2",
+      "translationHash": "6a428c709431668b"
+    },
+    "es::ui::Current choice": {
+      "sourceHash": "2996521868ed41f2",
+      "translationHash": "069a6f19b5ed04c8"
+    },
+    "fr::ui::Current choice": {
+      "sourceHash": "2996521868ed41f2",
+      "translationHash": "5b2bf59c16514552"
+    },
+    "it::ui::Current choice": {
+      "sourceHash": "2996521868ed41f2",
+      "translationHash": "e9a292bf9be5326d"
+    },
+    "pt-BR::ui::Current choice": {
+      "sourceHash": "2996521868ed41f2",
+      "translationHash": "e03c119f51f0a14b"
+    },
+    "vi::ui::Current choice": {
+      "sourceHash": "2996521868ed41f2",
+      "translationHash": "a5f9d61e8737600e"
+    },
+    "zh::ui::Current choice": {
+      "sourceHash": "2996521868ed41f2",
+      "translationHash": "8d30e0eb426fee8f"
     }
   }
 }

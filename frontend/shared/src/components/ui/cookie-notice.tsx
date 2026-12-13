@@ -13,7 +13,10 @@ import {
   writeCookieConsent,
   type CookieConsent,
 } from "../../../cookie-consent";
+import { englishCookieNoticeCopy, type CookieNoticeCopy } from "../../../cookie-notice-copy";
 import "../../../cookie-notice.css";
+
+export type { CookieNoticeCopy } from "../../../cookie-notice-copy";
 
 const denied: CookieConsent = { functional: false };
 const accepted: CookieConsent = { functional: true };
@@ -44,8 +47,10 @@ function serverConsentSnapshot(): string {
 }
 
 export function CookieNotice({
+  copy = englishCookieNoticeCopy,
   policyUrl = "https://meltiply.com/docs/cookies",
 }: {
+  copy?: CookieNoticeCopy;
   policyUrl?: string;
 }) {
   const snapshot = useSyncExternalStore(
@@ -56,14 +61,13 @@ export function CookieNotice({
   const consent = parseConsentSnapshot(snapshot);
   const [managing, setManaging] = useState(false);
   const [draft, setDraft] = useState<CookieConsent>(denied);
-  const [message, setMessage] = useState("");
-  const [acceptedOptional, setAcceptedOptional] = useState(false);
+  const [statusChoice, setStatusChoice] = useState<CookieConsent | null>(null);
   const [exiting, setExiting] = useState(false);
   const categoriesRef = useRef<HTMLFieldSetElement>(null);
   const viewportRef = useRef<HTMLElement>(null);
   const pendingFocusRef = useRef<"categories" | "status" | null>(null);
   const visible = consent === null;
-  const showToast = visible || Boolean(message);
+  const showToast = visible || statusChoice !== null;
   const toastKind = visible ? (managing ? "manage" : "prompt") : "status";
 
   const focusCategories = useCallback((element: HTMLFieldSetElement | null) => {
@@ -75,17 +79,17 @@ export function CookieNotice({
   }, []);
 
   useEffect(() => {
-    if (!message) return;
+    if (statusChoice === null) return;
     const exitTimer = window.setTimeout(() => setExiting(true), confirmationDurationMs);
     const timer = window.setTimeout(() => {
-      setMessage("");
+      setStatusChoice(null);
       setExiting(false);
     }, confirmationDurationMs + confirmationExitMs);
     return () => {
       window.clearTimeout(exitTimer);
       window.clearTimeout(timer);
     };
-  }, [message]);
+  }, [statusChoice]);
 
   useLayoutEffect(() => {
     const target = pendingFocusRef.current;
@@ -120,7 +124,7 @@ export function CookieNotice({
     setDraft(denied);
     setExiting(false);
     setManaging(true);
-    setMessage("");
+    setStatusChoice(null);
     pendingFocusRef.current = "categories";
   };
 
@@ -128,35 +132,29 @@ export function CookieNotice({
     setExiting(false);
     writeCookieConsent(choice);
     setManaging(false);
-    setAcceptedOptional(choice.functional);
-    setMessage(
-      choice.functional
-        ? "Cookie preferences saved. Functional preferences are enabled."
-        : "Optional cookies rejected. Sign-in and security still work.",
-    );
+    setStatusChoice(choice);
     pendingFocusRef.current = "status";
   };
 
   const title = visible
     ? managing
-      ? "Cookie preferences"
-      : "Your cookie choices"
-    : acceptedOptional
-      ? "Preferences saved"
-      : "Optional cookies rejected";
+      ? copy.cookiePreferences
+      : copy.yourCookieChoices
+    : statusChoice?.functional === true
+      ? copy.preferencesSaved
+      : copy.optionalCookiesRejected;
 
   const description = visible ? (
     <div data-cookie-body>
       <p data-cookie-copy>
-        Essential cookies keep sign-in and security working and remember this choice. Optional local
-        storage remembers your theme, language, and in-progress work only if you allow it.{" "}
+        {copy.essentialCookiesCopy} {copy.optionalStorageCopy}{" "}
         <a data-cookie-policy-link href={policyUrl}>
-          Read our cookie policy
+          {copy.readCookiePolicy}
         </a>
       </p>
       {managing && (
         <fieldset data-cookie-categories ref={focusCategories} tabIndex={-1}>
-          <legend data-cookie-legend>Optional purpose</legend>
+          <legend data-cookie-legend>{copy.optionalPurpose}</legend>
           <label data-cookie-option data-checked={draft.functional ? "" : undefined}>
             <input
               type="checkbox"
@@ -164,39 +162,40 @@ export function CookieNotice({
               onChange={(event) => setDraft({ ...draft, functional: event.target.checked })}
             />
             <span>
-              <strong>Functional preferences</strong>
-              <span>
-                Remember theme, language, and local work recovery. Without this, preferences are not
-                remembered for later visits.
-              </span>
+              <strong>{copy.functionalPreferences}</strong>
+              <span>{copy.functionalDescription}</span>
             </span>
           </label>
         </fieldset>
       )}
       <div data-cookie-actions>
         <button type="button" data-cookie-btn="secondary" onClick={() => save(denied)}>
-          Reject optional
+          {copy.rejectOptional}
         </button>
         <button type="button" data-cookie-btn="primary" onClick={() => save(accepted)}>
-          Allow functional
+          {copy.allowFunctional}
         </button>
         {managing ? (
           <button type="button" data-cookie-btn="manage" onClick={() => save(draft)}>
-            Save preferences
+            {copy.savePreferences}
           </button>
         ) : (
           <button type="button" data-cookie-btn="manage" onClick={manage}>
-            Manage preferences
+            {copy.managePreferences}
           </button>
         )}
       </div>
     </div>
   ) : (
-    <p data-cookie-status-copy>{message}</p>
+    <p data-cookie-status-copy>
+      {statusChoice?.functional === true
+        ? copy.functionalEnabledStatus
+        : copy.optionalRejectedStatus}
+    </p>
   );
 
-  const state = visible ? "action" : acceptedOptional ? "success" : "info";
-  const ToastIcon = visible ? Cookie : acceptedOptional ? Check : Info;
+  const state = visible ? "action" : statusChoice?.functional === true ? "success" : "info";
+  const ToastIcon = visible ? Cookie : statusChoice?.functional === true ? Check : Info;
 
   return (
     <div data-cookie-controls data-cookie-toast={showToast ? toastKind : undefined}>

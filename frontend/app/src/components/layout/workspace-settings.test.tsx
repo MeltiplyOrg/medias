@@ -7,7 +7,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { TestMemoryRouter } from "@/test/router";
 import { useLocation } from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { readCookieConsent, writeCookieConsent } from "@meltiply/ui/cookie-consent";
 
+import { AppAuthProvider } from "@/components/auth/auth-provider";
 import { I18nProvider } from "@/lib/i18n";
 import WorkspaceSettings from "./workspace-settings";
 
@@ -147,10 +149,12 @@ function SettingsRouteFixture({
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <I18nProvider>
-        <TestMemoryRouter initialEntries={[initialEntry]}>
-          <WorkspaceSettings />
-          <LocationProbe />
-        </TestMemoryRouter>
+        <AppAuthProvider>
+          <TestMemoryRouter initialEntries={[initialEntry]}>
+            <WorkspaceSettings />
+            <LocationProbe />
+          </TestMemoryRouter>
+        </AppAuthProvider>
       </I18nProvider>
     </QueryClientProvider>
   );
@@ -161,6 +165,8 @@ function renderSettings(initialEntry?: string) {
 }
 
 beforeEach(() => {
+  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  window.localStorage.clear();
   workspace.canManageSettings = false;
   workspace.isLoading = false;
   rail.clientWidth = 320;
@@ -172,6 +178,8 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  window.localStorage.clear();
   vi.clearAllMocks();
   restoreLayoutMetrics();
   if (originalResizeObserver) {
@@ -282,6 +290,31 @@ describe("settings section rail", () => {
     expect(screen.getByTestId("settings-location")).toHaveTextContent(
       "/settings?section=administration",
     );
+  });
+
+  it("exposes current cookie consent and controls in Privacy", () => {
+    renderSettings("/settings?section=privacy");
+
+    expect(screen.getByRole("heading", { level: 1, name: "Privacy" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Cookie preferences" })).toBeInTheDocument();
+    expect(screen.getByText("Not chosen yet")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Allow functional" }));
+    expect(readCookieConsent()).toEqual({ functional: true });
+    expect(screen.getByText("Allowed")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Reject optional" }));
+    expect(readCookieConsent()).toEqual({ functional: false });
+    expect(screen.getByText("Rejected")).toBeInTheDocument();
+  });
+
+  it("restores the stored cookie consent state when Privacy is reopened", () => {
+    writeCookieConsent({ functional: false });
+    renderSettings("/settings?section=privacy");
+
+    expect(screen.getByText("Rejected")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Allow functional" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Reject optional" })).not.toBeInTheDocument();
   });
 
   it("groups visible sections and hides admin-only groups from members", () => {

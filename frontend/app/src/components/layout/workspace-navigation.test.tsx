@@ -238,6 +238,37 @@ describe("workspace navigation selection", () => {
     expect(screen.getByRole("main", { name: "Channels" })).toHaveFocus();
   });
 
+  it.each([
+    ["undecided", null],
+    ["rejected", false],
+  ] as const)("shows the theme consent requirement while consent is %s", async (_state, choice) => {
+    if (choice !== null) writeCookieConsent({ functional: choice });
+    await renderWorkspace();
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Account menu" }), { button: 0 });
+    const menu = await screen.findByRole("menu", { name: "Account menu" });
+
+    expect(
+      within(menu).getByText(
+        "Theme changes apply immediately. Saving your preference across visits requires functional cookie consent.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the theme consent requirement after functional consent", async () => {
+    writeCookieConsent({ functional: true });
+    await renderWorkspace();
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Account menu" }), { button: 0 });
+    const menu = await screen.findByRole("menu", { name: "Account menu" });
+
+    expect(
+      within(menu).queryByText(
+        "Theme changes apply immediately. Saving your preference across visits requires functional cookie consent.",
+      ),
+    ).not.toBeInTheDocument();
+  });
+
   it("renders primary destinations as links without losing SPA navigation", async () => {
     await renderWorkspace();
     const location = screen.getByTestId("location");

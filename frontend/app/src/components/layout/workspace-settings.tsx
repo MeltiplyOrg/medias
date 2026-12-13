@@ -24,7 +24,7 @@ import { useWorkspace } from "@/context/workspace.context";
 import { useTheme } from "@/lib/theme";
 import { supportedLanguages, useI18n } from "@/lib/i18n";
 import { AccountSecurity } from "@/components/auth/account-security";
-import { ReportingSettings } from "@/components/settings/reporting-settings";
+import { PrivacySettings } from "@/components/settings/privacy-settings";
 import { PublishingPreferencesSection } from "@/components/settings/publishing-preferences-section";
 import { BillingSettingsSection } from "@/components/settings/billing-settings-section";
 import { DataSettingsSection } from "@/components/settings/data-settings-section";
@@ -399,7 +399,7 @@ export default function WorkspaceSettings() {
             </section>
           )}
           {section === "security" && <AccountSecurity />}
-          {section === "privacy" && <ReportingSettings />}
+          {section === "privacy" && <PrivacySettings />}
           {section === "data" && <DataSettingsSection />}
           {section === "publishing" && <PublishingPreferencesSection />}
           {section === "billing" && <BillingSettingsSection embedded />}
