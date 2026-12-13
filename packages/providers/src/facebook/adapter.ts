@@ -24,7 +24,7 @@ const capability: PlatformCapability = {
   max_hashtags: PROVIDER_LIMITS.facebook.maxHashtags,
   max_media_count: PROVIDER_LIMITS.facebook.maxMediaCount,
   max_video_duration_sec: null,
-  min_media_count: 0,
+  min_media_count: PROVIDER_LIMITS.facebook.minMediaCount,
   multi_asset_types: ["image"],
   notes: [
     "Facebook Pages use an explicit Page access token; personal profiles are unsupported.",

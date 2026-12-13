@@ -193,7 +193,7 @@ describe("Brand Profile request errors are byte-stable", () => {
   ])("reports an absent profile on %s %s", async (method, path, body) => {
     await expect(send({ body, method, path })).resolves.toEqual({
       status: 404,
-      text: envelope("not_found", "The brand profile was not found."),
+      text: envelope("brand_profile_not_found", "The brand profile was not found."),
     });
   });
 

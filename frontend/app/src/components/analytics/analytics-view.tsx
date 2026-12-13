@@ -276,11 +276,21 @@ export function AnalyticsView(): React.ReactElement {
           </Alert>
         ) : !capableConnectedPlatforms.length ? (
           <AnalyticsEmpty
-            title={t("Analytics needs a connected channel that reports analytics.")}
-            description={t(
-              "Connect an account on a platform whose Provider reports analytics. Reconnect an existing channel if its analytics scope was not granted.",
-            )}
-            showChannelsLink
+            title={
+              analyticsPlatforms.length === 0
+                ? t("No analytics-capable providers are configured.")
+                : t("Analytics needs a connected channel that reports analytics.")
+            }
+            description={
+              analyticsPlatforms.length === 0
+                ? t(
+                    "Ask the deployment administrator to configure a provider whose analytics support is available, then try again.",
+                  )
+                : t(
+                    "Connect an account on a platform whose Provider reports analytics. Reconnect an existing channel if its analytics scope was not granted.",
+                  )
+            }
+            showChannelsLink={analyticsPlatforms.length > 0}
           />
         ) : emptyState ? (
           <AnalyticsEmpty

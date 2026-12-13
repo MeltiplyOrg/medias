@@ -32,19 +32,34 @@ function freezeCapability(capability: PlatformCapability): PlatformCapability {
   return Object.freeze(capability);
 }
 
-function unconfiguredCapability(platform: Platform, analytics: boolean): PlatformCapability {
+function unconfiguredMaxMediaCount(platform: Platform): number | null {
+  if (platform === "instagram" || platform === "threads") {
+    return PROVIDER_LIMITS[platform].maxCarouselItems;
+  }
+  if (platform === "tiktok") return PROVIDER_LIMITS.tiktok.maxPhotoImages;
+  return PROVIDER_LIMITS[platform].maxMediaCount;
+}
+
+function unconfiguredMaxVideoDurationSeconds(platform: Platform): number | null {
+  if (platform === "threads") return PROVIDER_LIMITS.threads.maxVideoDurationSeconds;
+  if (platform === "tiktok") return PROVIDER_LIMITS.tiktok.maxVideoDurationSeconds;
+  if (platform === "youtube") return PROVIDER_LIMITS.youtube.maxVideoDurationSeconds;
+  return null;
+}
+
+function unconfiguredCapability(platform: Platform): PlatformCapability {
   return freezeCapability({
     accepted_mime_types: [],
-    analytics,
+    analytics: false,
     asset_types: [],
     comments: false,
     connect_available: false,
     max_caption_length: PROVIDER_LIMITS[platform].maxCaptionCodePoints,
-    max_file_size: null,
-    max_hashtags: null,
-    max_media_count: null,
-    max_video_duration_sec: null,
-    min_media_count: 0,
+    max_file_size: PROVIDER_LIMITS[platform].maxVideoBytes,
+    max_hashtags: PROVIDER_LIMITS[platform].maxHashtags,
+    max_media_count: unconfiguredMaxMediaCount(platform),
+    max_video_duration_sec: unconfiguredMaxVideoDurationSeconds(platform),
+    min_media_count: PROVIDER_LIMITS[platform].minMediaCount,
     multi_asset_types: [],
     notes: ["Provider adapter is not configured."],
     platform,
@@ -53,20 +68,13 @@ function unconfiguredCapability(platform: Platform, analytics: boolean): Platfor
   });
 }
 
-function makeUnconfiguredCapabilities(
-  analytics: boolean,
-): Readonly<Record<Platform, PlatformCapability>> {
-  return Object.freeze({
-    facebook: unconfiguredCapability("facebook", analytics),
-    instagram: unconfiguredCapability("instagram", analytics),
-    threads: unconfiguredCapability("threads", analytics),
-    tiktok: unconfiguredCapability("tiktok", analytics),
-    youtube: unconfiguredCapability("youtube", analytics),
-  });
-}
-
-const unconfiguredWithAnalytics = makeUnconfiguredCapabilities(true);
-const unconfiguredWithoutAnalytics = makeUnconfiguredCapabilities(false);
+const unconfiguredCapabilities: Readonly<Record<Platform, PlatformCapability>> = Object.freeze({
+  facebook: unconfiguredCapability("facebook"),
+  instagram: unconfiguredCapability("instagram"),
+  threads: unconfiguredCapability("threads"),
+  tiktok: unconfiguredCapability("tiktok"),
+  youtube: unconfiguredCapability("youtube"),
+});
 
 function wrapWithMetadata<A extends unknown[], R extends { metadata?: ProviderOperationMetadata }>(
   handler: (context: ProviderRequestContext, ...args: A) => Promise<R>,
@@ -228,10 +236,8 @@ export class ProviderRegistry {
   }
 
   capabilities(): PlatformCapability[] {
-    const fallbacks =
-      this.#adapters.size > 0 ? unconfiguredWithoutAnalytics : unconfiguredWithAnalytics;
     return PLATFORM_IDS.map(
-      (platform) => this.#adapters.get(platform)?.capability ?? fallbacks[platform],
+      (platform) => this.#adapters.get(platform)?.capability ?? unconfiguredCapabilities[platform],
     );
   }
 }

@@ -9,6 +9,8 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import type * as I18nModule from "@/lib/i18n";
 import type { BrandProfile, PlatformAccount } from "@/types";
 
+type PlatformCapability = PlatformAccount["capabilities"];
+
 const listeners = vi.hoisted(() => new Set<() => void>());
 function notifyWorkspace() {
   listeners.forEach((l) => l());
@@ -44,7 +46,7 @@ const queryMutations = vi.hoisted(() => ({
 }));
 
 const queryResults = vi.hoisted(() => ({
-  capabilities: { data: [], error: null },
+  capabilities: { data: [] as PlatformCapability[], error: null },
   platforms: {
     data: [] as PlatformAccount[],
     error: null,
@@ -206,6 +208,7 @@ function resetScope() {
   workspace.setSelectedPlatforms.mockClear();
   queryMutations.disconnect.mutateAsync.mockReset();
   queryMutations.disconnect.isPending = false;
+  queryMutations.oauth.mutateAsync.mockReset();
   queryResults.platforms.data = [];
   navigation.searchParams = new URLSearchParams();
   toastMock.mockClear();
@@ -268,6 +271,114 @@ describe("Channels OAuth outcome", () => {
     expect(screen.queryByText("Facebook connected successfully.")).not.toBeInTheDocument();
     await waitFor(() =>
       expect(screen.getByTestId("location")).toHaveTextContent("/channels?review=keep"),
+    );
+  });
+
+  it("shows an OAuth error once and clears it from the URL", async () => {
+    navigation.searchParams = new URLSearchParams(
+      "oauth=provider_error&provider=youtube&review=keep",
+    );
+    const first = renderChannels();
+
+    expect(
+      await screen.findByText(
+        "YouTube connection could not be completed because the provider rejected the exchange.",
+      ),
+    ).toBeVisible();
+    await waitFor(() =>
+      expect(screen.getByTestId("location")).toHaveTextContent("/channels?review=keep"),
+    );
+
+    navigation.searchParams = new URLSearchParams("review=keep");
+    first.rerender(channelsElement());
+    expect(
+      screen.getByText(
+        "YouTube connection could not be completed because the provider rejected the exchange.",
+      ),
+    ).toBeVisible();
+
+    first.unmount();
+    renderChannels();
+    expect(
+      screen.queryByText(
+        "YouTube connection could not be completed because the provider rejected the exchange.",
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it("clears a retained error when a later connection succeeds", async () => {
+    navigation.searchParams = new URLSearchParams("oauth=provider_error&provider=youtube");
+    const first = renderChannels();
+    expect(
+      await screen.findByText(
+        "YouTube connection could not be completed because the provider rejected the exchange.",
+      ),
+    ).toBeVisible();
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/channels"));
+
+    navigation.searchParams = new URLSearchParams("oauth=connected&provider=facebook");
+    first.rerender(channelsElement());
+
+    await waitFor(() =>
+      expect(toastMock).toHaveBeenCalledWith("Facebook connected successfully.", {
+        description: "The Channel is ready to publish and schedule.",
+        variant: "success",
+      }),
+    );
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/channels"));
+    expect(
+      screen.queryByText(
+        "YouTube connection could not be completed because the provider rejected the exchange.",
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["an unknown provider", "oauth=consent_denied&provider=not-a-real-provider"],
+    ["a missing provider", "oauth=consent_denied"],
+  ])("bounds the provider name for %s", (_example, search) => {
+    navigation.searchParams = new URLSearchParams(search);
+    renderChannels();
+
+    expect(
+      screen.getByText("The provider connection was cancelled before permission was granted."),
+    ).toBeVisible();
+    expect(screen.queryByText(/not-a-real-provider/)).not.toBeInTheDocument();
+  });
+
+  it.each(["oauth=unknown", "oauth="])("explains the bounded outcome %j", async (search) => {
+    navigation.searchParams = new URLSearchParams(search);
+    renderChannels();
+
+    expect(
+      screen.getByText(
+        "The provider connection ended with an unrecognized result. Start connecting again.",
+      ),
+    ).toBeVisible();
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/channels"));
+  });
+
+  it("starts OAuth when re-authentication is available", async () => {
+    queryResults.capabilities.data = [
+      {
+        ...connectedAccount.capabilities,
+        connect_available: true,
+        platform: "youtube",
+      },
+    ];
+    queryResults.platforms.data = [youtubeAccount];
+    renderChannels();
+
+    const row = within(screen.getByTestId(`channel-row-${youtubeAccount.id}`));
+    const trigger = row.getByRole("button", {
+      name: "Authentication expired — reconnection required",
+    });
+    fireEvent.pointerDown(trigger);
+    fireEvent.click(trigger);
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Re-authenticate" }));
+
+    await waitFor(() =>
+      expect(queryMutations.oauth.mutateAsync).toHaveBeenCalledWith({ platform: "youtube" }),
     );
   });
 

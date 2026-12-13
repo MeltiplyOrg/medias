@@ -1715,11 +1715,21 @@ paths:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Platforms]
+      tags:
+        - Platforms
       operationId: listPlatformAccounts
       summary: List connected accounts for the active organization
       parameters:
-        - $ref: "#/components/parameters/BrandProfileId"
+        - schema:
+            type: string
+            format: uuid
+          required: false
+          description: |
+            Restricts the result to one Brand Profile. When omitted or empty, the operation
+            returns the workspace-wide aggregate across all active Brand Profiles
+            (the read-only All Brand Profiles view).
+          name: brand_profile_id
+          in: query
       responses:
         "200":
           description: Connected platform accounts.
@@ -1729,6 +1739,8 @@ paths:
                 $ref: "#/components/schemas/PlatformAccountsResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /platforms/{platform}/connect:
     parameters:
       - $ref: "#/components/parameters/Platform"
@@ -4085,16 +4097,16 @@ components:
         type: string
         format: uuid
     BrandProfileId:
-      name: brand_profile_id
-      in: query
+      schema:
+        type: string
+        format: uuid
       required: false
       description: |
         Restricts the result to one Brand Profile. When omitted, the operation
         returns the workspace-wide aggregate across all active Brand Profiles
         (the read-only All Brand Profiles view).
-      schema:
-        type: string
-        format: uuid
+      name: brand_profile_id
+      in: query
     ProfileId:
       name: profile_id
       in: path

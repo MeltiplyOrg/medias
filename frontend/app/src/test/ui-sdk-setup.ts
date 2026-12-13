@@ -215,6 +215,8 @@ if (typeof window !== "undefined") {
   Element.prototype.scrollIntoView = function scrollIntoView() {};
 
   // jsdom has no Web Animations implementation; emulate only animation lifecycle timing.
+  const JsdomEvent = Event;
+  const JsdomDOMException = DOMException;
   class JsdomAnimation extends EventTarget implements Animation {
     effect: AnimationEffect | null = null;
     id = "";
@@ -273,7 +275,7 @@ if (typeof window !== "undefined") {
       this.playState = "finished";
       this.endTime = Number(this.currentTime);
       this.resolveFinished(this);
-      const event = Object.assign(new Event("finish"), {
+      const event = Object.assign(new JsdomEvent("finish"), {
         currentTime: this.endTime,
         timelineTime: this.endTime,
       });
@@ -286,7 +288,7 @@ if (typeof window !== "undefined") {
       clearTimeout(this.timer);
       this.playState = "idle";
       this.endTime = 0;
-      this.rejectFinished(new DOMException("The animation was cancelled.", "AbortError"));
+      this.rejectFinished(new JsdomDOMException("The animation was cancelled.", "AbortError"));
     }
 
     commitStyles(): void {}

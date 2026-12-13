@@ -7014,11 +7014,11 @@ export interface operations {
         parameters: {
             query?: {
                 /**
-                 * @description Restricts the result to one Brand Profile. When omitted, the operation
+                 * @description Restricts the result to one Brand Profile. When omitted or empty, the operation
                  *     returns the workspace-wide aggregate across all active Brand Profiles
                  *     (the read-only All Brand Profiles view).
                  */
-                brand_profile_id?: components["parameters"]["BrandProfileId"];
+                brand_profile_id?: string;
             };
             header?: {
                 /**
@@ -7045,6 +7045,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
         };
     };
     startPlatformOAuth: {

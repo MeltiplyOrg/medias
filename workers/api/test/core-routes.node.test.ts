@@ -2,6 +2,7 @@ import type { components } from "@meltiply/contracts/schema";
 import type {
   OAuthSelectionCandidate,
   OAuthSelectionInit,
+  OAuthStateCoordinatorStub,
   OAuthStateRecord,
 } from "@meltiply/contracts";
 import {
@@ -2957,6 +2958,88 @@ describe("OAuth Page selection flow", () => {
     );
     expect(missingRes.status).toBe(404);
     expect(getSelection).toHaveBeenCalledOnce();
+  });
+
+  it("POST /api/v1/oauth-selections/:selectionId/confirm returns brand_profile_not_found before claiming", async () => {
+    const routingKey = await oauthStateRoutingKey(actor.workspace.id);
+    const selectionId = `${routingKey}.validnonce1234567890`;
+    const claimCalls: Parameters<OAuthStateCoordinatorStub["claimSelection"]>[] = [];
+    const claimSelection: OAuthStateCoordinatorStub["claimSelection"] = async (...args) => {
+      claimCalls.push(args);
+      return { status: "not_found" };
+    };
+    const getBrandProfile = () =>
+      Effect.fail(
+        new CoreApiError(404, "brand_profile_not_found", "The brand profile was not found."),
+      );
+    const app = authenticatedApp(service(), {
+      brandProfileService: brandProfileService({ getBrandProfile }),
+    });
+
+    const response = await app.request(
+      `/api/v1/oauth-selections/${selectionId}/confirm`,
+      {
+        body: JSON.stringify({ account_id: "fb-page-1", brand_profile_id: brandProfileId }),
+        headers: {
+          ...bearerHeaders,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "confirm-missing-profile",
+        },
+        method: "POST",
+      },
+      {
+        ...env,
+        OAUTH_STATE: fakeOAuthStateNamespace({ claimSelection }),
+      },
+    );
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toMatchObject({
+      error: {
+        code: "brand_profile_not_found",
+        message: "The brand profile was not found.",
+      },
+    });
+    expect(claimCalls).toHaveLength(0);
+  });
+
+  it("POST /api/v1/oauth-selections/:selectionId/confirm keeps an expired selection distinct", async () => {
+    const routingKey = await oauthStateRoutingKey(actor.workspace.id);
+    const selectionId = `${routingKey}.validnonce1234567890`;
+    const claimCalls: Parameters<OAuthStateCoordinatorStub["claimSelection"]>[] = [];
+    const claimSelection: OAuthStateCoordinatorStub["claimSelection"] = async (...args) => {
+      claimCalls.push(args);
+      return { status: "not_found" };
+    };
+    const app = authenticatedApp(service(), {
+      brandProfileService: brandProfileService(),
+    });
+
+    const response = await app.request(
+      `/api/v1/oauth-selections/${selectionId}/confirm`,
+      {
+        body: JSON.stringify({ account_id: "fb-page-1", brand_profile_id: brandProfileId }),
+        headers: {
+          ...bearerHeaders,
+          "Content-Type": "application/json",
+          "Idempotency-Key": "confirm-expired-selection",
+        },
+        method: "POST",
+      },
+      {
+        ...env,
+        OAUTH_STATE: fakeOAuthStateNamespace({ claimSelection }),
+      },
+    );
+
+    expect(response.status).toBe(404);
+    await expect(response.json()).resolves.toMatchObject({
+      error: {
+        code: "not_found",
+        message: "The OAuth account selection does not exist or has expired.",
+      },
+    });
+    expect(claimCalls).toHaveLength(1);
   });
 
   it("POST /api/v1/oauth-selections/:selectionId/confirm connects chosen Page only and saves connection", async () => {

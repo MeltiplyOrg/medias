@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { useEffect, useState } from "react";
+import { PLATFORM_IDS } from "@meltiply/domain";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { announcedText } from "@/test/accessible-text";
@@ -261,6 +262,19 @@ const betaAccount: PlatformAccount = {
   platform_user_id: "beta-instagram",
 };
 
+function unavailableCapability(platform: PlatformAccount["platform"]) {
+  return {
+    ...connectedAccount.capabilities,
+    connect_available: false,
+    notes: ["Provider adapter is not configured."],
+    platform,
+  };
+}
+
+function unavailableCapabilities() {
+  return PLATFORM_IDS.map(unavailableCapability);
+}
+
 const publishedPost: Post = {
   ...contractSuccessBody<Post>("getPost"),
   brand_profile_id: alphaProfile.id,
@@ -298,6 +312,15 @@ function resetScope() {
   queryMutations.update.mutate.mockReset();
   queryResults.platforms.data = [];
   queryResults.platforms.refetch.mockReset();
+  queryResults.capabilities.data = [
+    {
+      analytics: false,
+      comments: false,
+      platform: "tiktok",
+      publish: false,
+      reply: false,
+    },
+  ];
   queryMutations.cancelDistribution.mutateAsync.mockReset();
   queryMutations.deletePost.mutateAsync.mockReset();
   queryMutations.retryDistribution.mutateAsync.mockReset();
@@ -638,6 +661,62 @@ describe("Channels table contract", () => {
     expect(within(connectDialog).getByRole("textbox", { name: "Social Channels" })).toBeVisible();
     expect(within(connectDialog).getByPlaceholderText("Search platforms…")).toBeVisible();
     expect(within(connectDialog).queryByRole("combobox")).not.toBeInTheDocument();
+  });
+
+  it("explains unconfigured providers for every platform in Add account", () => {
+    queryResults.capabilities.data = unavailableCapabilities();
+    renderChannels();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add account" }));
+    const dialog = screen.getByRole("dialog", { name: "Connect social account" });
+
+    expect(within(dialog).getAllByText("Provider adapter is not configured.")).toHaveLength(5);
+    expect(
+      within(dialog).getAllByText(/Ask the deployment administrator to configure/, {
+        exact: false,
+      }),
+    ).toHaveLength(5);
+    for (const button of within(dialog).getAllByRole("button", { name: "Unavailable" })) {
+      expect(button).toBeDisabled();
+    }
+    expect(within(dialog).queryByRole("button", { name: "Connect" })).not.toBeInTheDocument();
+  });
+
+  it("shows the eligible-profile remedy when a claimed provider is also unconfigured", () => {
+    queryResults.capabilities.data = unavailableCapabilities();
+    queryResults.platforms.data = [connectedAccount];
+    workspace.integrations = [connectedAccount];
+    renderChannels();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add account" }));
+    const dialog = screen.getByRole("dialog", { name: "Connect social account" });
+
+    expect(
+      within(dialog).getByRole("button", { name: "No eligible Brand Profile" }),
+    ).toBeDisabled();
+    expect(
+      within(dialog).getByText(
+        "Disconnect the existing TikTok Channel or create another Brand Profile.",
+      ),
+    ).toBeVisible();
+    expect(within(dialog).getAllByText("Provider adapter is not configured.")).toHaveLength(5);
+  });
+
+  it("disables re-authentication with the provider configuration reason", () => {
+    queryResults.capabilities.data = unavailableCapabilities();
+    queryResults.platforms.data = [expiredAccount];
+    renderChannels();
+
+    const row = within(screen.getByTestId(`channel-row-${expiredAccount.id}`));
+    const trigger = row.getByRole("button", {
+      name: "Authentication expired — reconnection required",
+    });
+    fireEvent.pointerDown(trigger);
+    fireEvent.click(trigger);
+
+    const item = screen.getByRole("menuitem", { name: "Re-authentication unavailable" });
+    expect(item).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getAllByText("Provider adapter is not configured.").length).toBeGreaterThan(0);
   });
 
   it("offers Connect when another Brand Profile can still own the Provider", () => {

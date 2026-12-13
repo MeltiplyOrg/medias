@@ -40,7 +40,7 @@ const capability: PlatformCapability = {
   max_hashtags: PROVIDER_LIMITS.youtube.maxHashtags,
   max_media_count: PROVIDER_LIMITS.youtube.maxMediaCount,
   max_video_duration_sec: PROVIDER_LIMITS.youtube.maxVideoDurationSeconds,
-  min_media_count: 1,
+  min_media_count: PROVIDER_LIMITS.youtube.minMediaCount,
   multi_asset_types: [],
   notes: [
     "Standard videos and Shorts share YouTube's resumable video-upload API; YouTube determines Shorts eligibility.",

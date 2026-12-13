@@ -97,6 +97,7 @@ const workspace = vi.hoisted(() => ({
 }));
 
 const queryState = vi.hoisted(() => ({
+  error: null as Error | null,
   selection: null as OAuthSelection | null,
 }));
 
@@ -140,8 +141,8 @@ vi.mock("@/lib/queries", () => ({
   useConfirmOAuthSelection: () => ({ isPending: false, mutate: actions.confirmMutate }),
   useOAuthSelection: () => ({
     data: queryState.selection,
-    error: null,
-    isError: false,
+    error: queryState.error,
+    isError: queryState.error !== null,
     isLoading: false,
   }),
 }));
@@ -153,6 +154,8 @@ afterEach(() => {
   vi.clearAllMocks();
   workspace.brandProfiles = [];
   workspace.integrations = [];
+  queryState.error = null;
+  queryState.selection = null;
 });
 
 function renderAssignment() {
@@ -230,6 +233,127 @@ describe("Channel assignment", () => {
     ).toBeInTheDocument();
     expect(
       screen.queryByText("This workspace can connect at most 3 accounts on its current plan."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("distinguishes a missing Brand Profile from an expired selection", () => {
+    queryState.selection = selection;
+    workspace.brandProfiles = [alphaProfile, betaProfile];
+    renderAssignment();
+
+    fireEvent.click(screen.getByText("Page Two"));
+    fireEvent.click(screen.getByText("Beta Brand"));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Channel" }));
+
+    const profileError = new ApiError(new Response(null, { status: 404 }), {
+      error: {
+        code: "brand_profile_not_found",
+        message: "The brand profile was not found.",
+        request_id: "req_test",
+        retryable: false,
+        details: [],
+      },
+    });
+    act(() => actions.confirmMutate.mock.calls[0]?.[1]?.onError?.(profileError));
+
+    expect(
+      screen.getByText(
+        "That Brand Profile is no longer available. Choose another active Brand Profile or create a new one.",
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Alpha Brand"));
+    expect(
+      screen.queryByText(
+        "That Brand Profile is no longer available. Choose another active Brand Profile or create a new one.",
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it("explains a deleted Brand Profile as a profile choice", () => {
+    queryState.selection = selection;
+    workspace.brandProfiles = [alphaProfile, betaProfile];
+    renderAssignment();
+
+    fireEvent.click(screen.getByText("Page Two"));
+    fireEvent.click(screen.getByText("Beta Brand"));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Channel" }));
+
+    const profileError = new ApiError(new Response(null, { status: 409 }), {
+      error: {
+        code: "brand_profile_deleted",
+        message: "The brand profile is deleted and cannot accept new data.",
+        request_id: "req_test",
+        retryable: false,
+        details: [],
+      },
+    });
+    act(() => actions.confirmMutate.mock.calls[0]?.[1]?.onError?.(profileError));
+
+    expect(
+      screen.getByText(
+        "That Brand Profile has been deleted. Pick another active Brand Profile or create a new one.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "The connection setup expired or is no longer available. Start connecting the Channel again.",
+      ),
+    ).not.toBeInTheDocument();
+  });
+
+  it("explains an expired selection as a connect retry", () => {
+    queryState.selection = selection;
+    workspace.brandProfiles = [alphaProfile, betaProfile];
+    renderAssignment();
+
+    fireEvent.click(screen.getByText("Page Two"));
+    fireEvent.click(screen.getByText("Beta Brand"));
+    fireEvent.click(screen.getByRole("button", { name: "Connect Channel" }));
+
+    const selectionError = new ApiError(new Response(null, { status: 404 }), {
+      error: {
+        code: "not_found",
+        message: "The OAuth account selection does not exist or has expired.",
+        request_id: "req_test",
+        retryable: false,
+        details: [],
+      },
+    });
+    act(() => actions.confirmMutate.mock.calls[0]?.[1]?.onError?.(selectionError));
+
+    expect(
+      screen.getByText(
+        "The connection setup expired or is no longer available. Start connecting the Channel again.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("explains a missing selection as a connect retry when loading fails", () => {
+    queryState.error = new ApiError(new Response(null, { status: 404 }), {
+      error: {
+        code: "not_found",
+        message: "The OAuth account selection does not exist or has expired.",
+        request_id: "req_test",
+        retryable: false,
+        details: [],
+      },
+    });
+    renderAssignment();
+
+    expect(
+      screen.getByText(
+        "The connection setup expired or is no longer available. Start connecting the Channel again.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Each Brand Profile can hold one Channel. A Profile that already owns a different one is unavailable.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/one Channel Channel/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("The OAuth account selection does not exist or has expired."),
     ).not.toBeInTheDocument();
   });
 

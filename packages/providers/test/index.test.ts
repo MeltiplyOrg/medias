@@ -1,4 +1,4 @@
-import { PLATFORM_IDS, type Platform } from "@meltiply/domain";
+import { ASSET_VIDEO_MAX_BYTES, PLATFORM_IDS, type Platform } from "@meltiply/domain";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {
@@ -7,6 +7,7 @@ import {
   ProviderRegistry,
   type ProviderRegistryEnvironment,
 } from "../src";
+import { PROVIDER_LIMITS } from "../src/limits";
 import type { ProviderAdapter } from "../src/types";
 import { thrownBy } from "./support";
 
@@ -51,18 +52,62 @@ function registered(value: ProviderAdapter, platform: Platform = "threads") {
   return registry;
 }
 
-const unconfigured = (platform: Platform, captionLimit: number | null, analytics: boolean) => ({
+const unconfiguredMediaLimits = {
+  facebook: {
+    max_file_size: ASSET_VIDEO_MAX_BYTES,
+    max_hashtags: null,
+    max_media_count: null,
+    max_video_duration_sec: null,
+    min_media_count: 0,
+  },
+  instagram: {
+    max_file_size: ASSET_VIDEO_MAX_BYTES,
+    max_hashtags: 30,
+    max_media_count: 20,
+    max_video_duration_sec: null,
+    min_media_count: 1,
+  },
+  threads: {
+    max_file_size: ASSET_VIDEO_MAX_BYTES,
+    max_hashtags: null,
+    max_media_count: 20,
+    max_video_duration_sec: 300,
+    min_media_count: 0,
+  },
+  tiktok: {
+    max_file_size: ASSET_VIDEO_MAX_BYTES,
+    max_hashtags: 30,
+    max_media_count: 35,
+    max_video_duration_sec: 600,
+    min_media_count: 1,
+  },
+  youtube: {
+    max_file_size: ASSET_VIDEO_MAX_BYTES,
+    max_hashtags: 15,
+    max_media_count: 1,
+    max_video_duration_sec: 43_200,
+    min_media_count: 1,
+  },
+} as const satisfies Record<
+  Platform,
+  Pick<
+    Capability,
+    | "max_file_size"
+    | "max_hashtags"
+    | "max_media_count"
+    | "max_video_duration_sec"
+    | "min_media_count"
+  >
+>;
+
+const unconfigured = (platform: Platform, captionLimit: number | null) => ({
   accepted_mime_types: [],
-  analytics,
+  analytics: false,
   asset_types: [],
   comments: false,
   connect_available: false,
   max_caption_length: captionLimit,
-  max_file_size: null,
-  max_hashtags: null,
-  max_media_count: null,
-  max_video_duration_sec: null,
-  min_media_count: 0,
+  ...unconfiguredMediaLimits[platform],
   multi_asset_types: [],
   notes: ["Provider adapter is not configured."],
   platform,
@@ -275,13 +320,13 @@ describe("ProviderRegistry", () => {
   describe("capabilities", () => {
     it("with no adapter", () => {
       expect(new ProviderRegistry().capabilities()).toEqual(
-        roster.map(([platform, limit]) => unconfigured(platform, limit, true)),
+        roster.map(([platform, limit]) => unconfigured(platform, limit)),
       );
     });
 
     it("with one adapter", () => {
       expect(registered(adapter()).capabilities()).toEqual([
-        ...roster.slice(0, 4).map(([platform, limit]) => unconfigured(platform, limit, false)),
+        ...roster.slice(0, 4).map(([platform, limit]) => unconfigured(platform, limit)),
         capability(),
       ]);
     });
@@ -407,6 +452,22 @@ describe("createProviderRegistryFromEnvironment", () => {
       connect_available: true,
       publish: true,
       reply: false,
+    });
+    expect({
+      max_file_size: registeredCapability.max_file_size,
+      max_hashtags: registeredCapability.max_hashtags,
+      max_media_count: registeredCapability.max_media_count,
+      max_video_duration_sec: registeredCapability.max_video_duration_sec,
+      min_media_count: registeredCapability.min_media_count,
+    }).toEqual({
+      max_file_size: PROVIDER_LIMITS[platform].maxVideoBytes,
+      max_hashtags: PROVIDER_LIMITS[platform].maxHashtags,
+      max_media_count:
+        platform === "tiktok"
+          ? PROVIDER_LIMITS.tiktok.maxPhotoImages
+          : PROVIDER_LIMITS.youtube.maxMediaCount,
+      max_video_duration_sec: PROVIDER_LIMITS[platform].maxVideoDurationSeconds,
+      min_media_count: PROVIDER_LIMITS[platform].minMediaCount,
     });
   });
 

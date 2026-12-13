@@ -123,6 +123,59 @@ const CONNECTION_FILTER_OPTIONS: readonly ("all" | ConnectionStatus)[] = [
 
 type StatusFilter = "all" | ConnectionStatus;
 
+function ProviderConfigurationCopy({
+  notes,
+  platformName,
+}: {
+  notes: readonly string[];
+  platformName: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <>
+      {notes.length > 0 ? (
+        notes.map((note) => <p key={note}>{note}</p>)
+      ) : (
+        <p>{t("Provider connection is not configured on this deployment.")}</p>
+      )}
+      <p>
+        {t("Ask the deployment administrator to configure {platform}, then try again.", {
+          platform: platformName,
+        })}
+      </p>
+    </>
+  );
+}
+
+function NoEligibleProfileCopy({
+  hasBrandProfiles,
+  platformName,
+}: {
+  hasBrandProfiles: boolean;
+  platformName: string;
+}) {
+  const { t } = useI18n();
+  return (
+    <p>
+      {hasBrandProfiles
+        ? t("Disconnect the existing {platform} Channel or create another Brand Profile.", {
+            platform: platformName,
+          })
+        : t("Create a Brand Profile before connecting accounts.")}
+    </p>
+  );
+}
+
+function ConnectedAccountCount({ count }: { count: number }) {
+  const { t } = useI18n();
+  return (
+    <div className="flex max-w-full items-center gap-1.5 text-xs text-ink-2">
+      <Check className="size-3.5 shrink-0 text-green" aria-hidden="true" />
+      <span>{t("{count} connected accounts", { count })}</span>
+    </div>
+  );
+}
+
 export function ChannelsView() {
   const {
     integrations,
@@ -146,21 +199,38 @@ export function ChannelsView() {
   const oauthOutcome = searchParams.get("oauth");
   const providerParam = searchParams.get("provider");
   const oauthMessage = oauthOutcomeMessage(oauthOutcome, providerParam, language);
-  const oauthToastShown = useRef(false);
+  const handledOAuthKey = useRef<string | null>(null);
+  const [retainedOAuthMessage, setRetainedOAuthMessage] = useState<string | null>(null);
+  const visibleOAuthMessage =
+    oauthOutcome === null
+      ? retainedOAuthMessage
+      : oauthOutcome === "connected"
+        ? null
+        : oauthMessage;
 
   useEffect(() => {
-    if (oauthOutcome !== "connected" || !oauthMessage || oauthToastShown.current) return;
-    oauthToastShown.current = true;
-    toast(oauthMessage, {
-      description: t("The Channel is ready to publish and schedule."),
-      variant: "success",
-    });
+    if (oauthOutcome === null || !oauthMessage) {
+      handledOAuthKey.current = null;
+      return;
+    }
+    const key = `${oauthOutcome}\0${providerParam ?? ""}`;
+    if (handledOAuthKey.current === key) return;
+    handledOAuthKey.current = key;
+    queueMicrotask(() =>
+      setRetainedOAuthMessage(oauthOutcome === "connected" ? null : oauthMessage),
+    );
+    if (oauthOutcome === "connected") {
+      toast(oauthMessage, {
+        description: t("The Channel is ready to publish and schedule."),
+        variant: "success",
+      });
+    }
     const next = new URLSearchParams(searchParams);
     next.delete("oauth");
     next.delete("provider");
     const query = next.toString();
     void navigate({ href: `${pathname}${query ? `?${query}` : ""}`, replace: true });
-  }, [navigate, oauthMessage, oauthOutcome, pathname, searchParams, t]);
+  }, [navigate, oauthMessage, oauthOutcome, pathname, providerParam, searchParams, t]);
 
   const platformsQuery = usePlatforms(scope);
   const capabilitiesQuery = usePlatformCapabilities(scope);
@@ -301,15 +371,23 @@ export function ChannelsView() {
 
   const channelEntries = useMemo<ChannelTableEntry[]>(
     () =>
-      filteredChannels.map((account) => ({
-        account,
-        profile: profileById.get(account.brand_profile_id) ?? null,
-        displayName: platformAccountName(account),
-        picture: account.avatar_url,
-        statusReason: platformAccountUnavailableReason(account),
-        isReconnecting: connectingPlatform === account.platform,
-      })),
-    [filteredChannels, profileById, connectingPlatform],
+      filteredChannels.map((account) => {
+        const capability = capabilityByPlatform.get(account.platform);
+        return {
+          account,
+          profile: profileById.get(account.brand_profile_id) ?? null,
+          displayName: platformAccountName(account),
+          picture: account.avatar_url,
+          statusReason: platformAccountUnavailableReason(account),
+          isReconnecting: connectingPlatform === account.platform,
+          reconnectUnavailableReason:
+            capability?.connect_available === false
+              ? (capability.notes[0] ??
+                t("Provider connection is not configured on this deployment."))
+              : null,
+        };
+      }),
+    [filteredChannels, profileById, capabilityByPlatform, connectingPlatform, t],
   );
 
   const visibleSelectedCount = useMemo(
@@ -371,6 +449,7 @@ export function ChannelsView() {
 
   const handleConnect = async (platformId: Platform) => {
     if (!isAdmin) return;
+    setRetainedOAuthMessage(null);
     setConnectingPlatform(platformId);
     setConnectError(null);
     try {
@@ -520,9 +599,9 @@ export function ChannelsView() {
         </>
       }
     >
-      {oauthMessage && oauthOutcome !== "connected" && (
+      {visibleOAuthMessage && (
         <Alert variant="destructive" role="alert" aria-live="assertive">
-          {oauthMessage}
+          {visibleOAuthMessage}
         </Alert>
       )}
       {(queryError || connectError) && (
@@ -817,6 +896,7 @@ export function ChannelsView() {
                     const noEligibleProfile =
                       brandProfiles.length === 0 || eligibleProfileCount === 0;
                     const connectUnavailable = capability?.connect_available === false;
+                    const unavailableNotes = capability?.notes?.filter((note) => note.trim()) ?? [];
                     const isConnecting = connectingPlatform === platform.id;
 
                     return (
@@ -846,13 +926,22 @@ export function ChannelsView() {
 
                         <div className="flex min-w-0 flex-col items-start gap-2 sm:max-w-[45%] sm:shrink-0 sm:items-end">
                           {platformChannelCount > 0 && (
-                            <div className="flex max-w-full items-center gap-1.5 text-xs text-ink-2">
-                              <Check className="size-3.5 shrink-0 text-green" aria-hidden="true" />
-                              <span>
-                                {t("{count} connected accounts", {
-                                  count: platformChannelCount,
-                                })}
-                              </span>
+                            <ConnectedAccountCount count={platformChannelCount} />
+                          )}
+                          {(connectUnavailable || noEligibleProfile) && (
+                            <div className="max-w-64 space-y-1 text-xs text-ink-3 sm:text-right">
+                              {connectUnavailable && (
+                                <ProviderConfigurationCopy
+                                  notes={unavailableNotes}
+                                  platformName={platform.name}
+                                />
+                              )}
+                              {noEligibleProfile && (
+                                <NoEligibleProfileCopy
+                                  hasBrandProfiles={brandProfiles.length > 0}
+                                  platformName={platform.name}
+                                />
+                              )}
                             </div>
                           )}
                           <Button
@@ -861,10 +950,10 @@ export function ChannelsView() {
                             disabled={connectUnavailable || isConnecting || noEligibleProfile}
                             onClick={() => void handleConnect(platform.id)}
                           >
-                            {connectUnavailable
-                              ? t("Unavailable")
-                              : noEligibleProfile
-                                ? t("No eligible Brand Profile")
+                            {noEligibleProfile
+                              ? t("No eligible Brand Profile")
+                              : connectUnavailable
+                                ? t("Unavailable")
                                 : isConnecting
                                   ? t("Redirecting…")
                                   : t("Connect")}
