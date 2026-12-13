@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
+import { captureAuthJwt, clearAuthJwt } from "@/lib/auth-token";
 import { routeTree } from "@/routeTree.gen";
 
 const currentUserBody = {
@@ -46,12 +47,17 @@ beforeAll(() => {
 });
 
 afterEach(() => {
+  clearAuthJwt();
   server.resetHandlers();
 });
 
 afterAll(() => {
   server.close();
 });
+
+function seedAuthJwt() {
+  captureAuthJwt(new Response(null, { headers: { "set-auth-jwt": "test-token" } }));
+}
 
 function createAuthedRouter(pathname: string) {
   const queryClient = new QueryClient();
@@ -64,7 +70,7 @@ function createAuthedRouter(pathname: string) {
 }
 
 describe("authenticated route gate", () => {
-  it("fetches the current user while the session check is still pending", async () => {
+  it("fetches the current user while the session check is still pending with a bearer token", async () => {
     const sessionGate = deferred<void>();
     let sessionRequestSeen = false;
     let currentUserRequests = 0;
@@ -85,9 +91,14 @@ describe("authenticated route gate", () => {
       http.get("http://localhost:8787/api/v1/posts", () =>
         HttpResponse.json({ has_more: false, posts: [] }),
       ),
+      http.get("http://localhost:8787/api/v1/workspaces", () =>
+        HttpResponse.json({ workspaces: [] }),
+      ),
+      http.get("http://localhost:8787/api/v1/publishing-preferences", () => HttpResponse.json({})),
     );
 
-    const { router } = createAuthedRouter("/posts");
+    seedAuthJwt();
+    const { queryClient, router } = createAuthedRouter("/posts");
     const loading = act(async () => {
       await router.load();
     });
@@ -103,9 +114,10 @@ describe("authenticated route gate", () => {
 
     expect(router.state.location.pathname).toBe("/posts");
     expect(currentUserRequests).toBe(1);
+    await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
   });
 
-  it("still redirects a signed-out visit to sign-in after overlapping probes", async () => {
+  it("redirects a signed-out visit to sign-in without bearer-token probes", async () => {
     let sessionReads = 0;
     server.use(
       http.get("http://localhost:8787/api/auth/get-session", () => {
@@ -138,11 +150,15 @@ describe("authenticated route gate", () => {
         await currentUserGate.promise;
         return HttpResponse.json({ message: "unauthorized" }, { status: 401 });
       }),
+      http.get("http://localhost:8787/api/v1/posts", () =>
+        HttpResponse.json({ message: "unauthorized" }, { status: 401 }),
+      ),
       http.get("http://localhost:8787/api/auth/setup-status", () =>
         HttpResponse.json({ initialized: true, deploymentMode: "selfhost" }),
       ),
     );
 
+    seedAuthJwt();
     const { router } = createAuthedRouter("/posts?status=draft");
     const loading = act(async () => {
       await router.load();

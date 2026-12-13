@@ -385,19 +385,23 @@ docker compose --env-file .env.selfhost -f compose.selfhost.yml up -d --wait
 links, and signed storage capabilities depend on it. Register `<APP_URL>/api/v1/platforms/<platform>/callback`
 with each Provider. For direct-port installations without Cloudflare Tunnel, the
 optional `tls` Compose profile starts Caddy on ports 80/443 against `runtime:8083`.
-Ports 8081 and 8083 trust forwarding only from their paired internal ingress:
-Cloudflare Tunnel supplies `CF-Connecting-IP`, while Caddy's real client is the
-rightmost `X-Forwarded-For` entry. Port 8080 remains untrusted and ignores
-client-supplied forwarding headers. Do not publish 8081 or 8083 on the host or to
-another network; exposing them would let clients choose their rate-limit identity.
-The public hostname must match `APP_URL`: other Host values are rejected so signed
-media URLs stay bound to the authority that signed them. HTTPS `APP_URL` values add
-HSTS. Plain HTTP is intended for local or private-network installation only and does
-not emit HSTS because browsers would otherwise pin an insecure deployment. The
-runtime compresses compressible HTML, CSS, JavaScript, JSON, and API responses for
-`gzip`/`br` clients; already-encoded and byte-range media responses are passed
-through unchanged. Public self-host `/api/v1/health` and `/api/v1/ready` endpoints
-expose only minimal status. Use `admin.mjs status` inside the runtime for component
+That ingress negotiates gzip or zstd (`encode zstd gzip`) for compressible text
+responses, marks hashed `/assets/*` files `public,max-age=31536000,immutable`, and
+forces HTML responses to `Cache-Control: no-cache` so deployments revalidate the
+shell while retaining immutable asset URLs. Ports 8081 and 8083 trust forwarding
+only from their paired internal ingress: Cloudflare Tunnel supplies
+`CF-Connecting-IP`, while Caddy's real client is the rightmost `X-Forwarded-For`
+entry. Port 8080 remains untrusted and ignores client-supplied forwarding headers.
+Do not publish 8081 or 8083 on the host or to another network; exposing them would
+let clients choose their rate-limit identity. The public hostname must match
+`APP_URL`: other Host values are rejected so signed media URLs stay bound to the
+authority that signed them. HTTPS `APP_URL` values add HSTS. Plain HTTP is intended
+for local or private-network installation only and does not emit HSTS because
+browsers would otherwise pin an insecure deployment. The runtime compresses
+compressible HTML, CSS, JavaScript, JSON, and API responses for `gzip`/`br`
+clients; already-encoded and byte-range media responses are passed through
+unchanged. Public self-host `/api/v1/health` and `/api/v1/ready` endpoints expose
+only minimal status. Use `admin.mjs status` inside the runtime for component
 readiness and release details.
 
 ## Published images and CI

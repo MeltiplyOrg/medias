@@ -805,7 +805,7 @@ jobs:
           mkdir -p ../../artifacts/performance
           setsid ../../scripts/cloudflare-local/dev-stack.sh backend >../../artifacts/performance/backend.log 2>&1 &
           backend_pid=$!
-          # Cloudflare compresses text assets at the edge; the Vite preview does not.
+          # The static preview emulates Cloudflare edge compression for text assets.
           setsid node ../../scripts/ci/lighthouse-preview.mjs --root dist/client --port 3000 >../../artifacts/performance/preview.log 2>&1 &
           preview_pid=$!
           cleanup() {

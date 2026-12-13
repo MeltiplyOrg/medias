@@ -21,6 +21,10 @@ export function clearAuthJwt(generation?: number): void {
   bearerJwtGeneration += 1;
 }
 
+export function hasAuthJwt(): boolean {
+  return bearerJwt !== undefined;
+}
+
 export function applyAuthJwt(headers: Headers): void {
   if (bearerJwt) {
     headers.set("Authorization", `Bearer ${bearerJwt}`);

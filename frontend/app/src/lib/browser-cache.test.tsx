@@ -7,7 +7,18 @@ import {
   QueryClientProvider,
 } from "@tanstack/react-query";
 import type { ReactNode } from "react";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { http, HttpResponse } from "msw/http";
+import { setupServer } from "msw/node";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vite-plus/test";
 import { contractSuccessBody } from "@/test/contract-fixtures";
 import type {
   AnalyticsDashboard,
@@ -29,10 +40,12 @@ import {
   useDeleteBrandProfile,
   usePlatforms,
   usePosts,
+  POSTS_PAGE_SIZE,
   useUpdatePost,
 } from "./queries";
 
 const scope = { isSignedIn: true, workspaceId: "workspace-a", brandProfileId: null };
+const server = setupServer();
 let client: QueryClient;
 
 async function waitForCache(assertion: () => void): Promise<void> {
@@ -48,10 +61,15 @@ function Wrapper({ children }: { children: ReactNode }) {
   return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
 }
 
+beforeAll(() => {
+  server.listen({ onUnhandledFrame: "error" });
+});
+afterAll(() => server.close());
 beforeEach(() => {
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 afterEach(() => {
+  server.resetHandlers();
   cleanup();
   client.clear();
   focusManager.setFocused(undefined);
@@ -335,6 +353,59 @@ describe("private browser read cache", () => {
 
     expect(detailReads).toBe(0);
     expect(client.getQueryState(analyticsKey)?.isInvalidated).toBe(true);
+  });
+
+  it("treats a freshly prefetched active Post page as its first progress snapshot", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "setInterval", "clearInterval"] });
+    const fixture = contractSuccessBody<Post>("getPost");
+    const distribution = contractSuccessBody<Post["distributions"][number]>("getDistribution");
+    const pending = ["first", "second"].map((id): Post => ({
+      ...fixture,
+      id,
+      attachments: [],
+      distributions: [
+        { ...distribution, id: `${id}-distribution`, post_id: id, status: "processing" },
+      ],
+    }));
+    const published = pending.map((post) => ({
+      ...post,
+      distributions: post.distributions.map((item) => ({ ...item, status: "published" as const })),
+    }));
+    client.setQueryData(
+      [...queryKeys.posts(), "pages", POSTS_PAGE_SIZE],
+      {
+        pages: [{ posts: pending, has_more: false, limit: POSTS_PAGE_SIZE, offset: 0 }],
+        pageParams: [0],
+      },
+      { updatedAt: Date.now() },
+    );
+    let pageReads = 0;
+    server.use(
+      http.get("http://localhost:8787/api/v1/posts", () => {
+        pageReads += 1;
+        return HttpResponse.json({
+          posts: published,
+          has_more: false,
+          limit: POSTS_PAGE_SIZE,
+          offset: 0,
+        });
+      }),
+    );
+
+    const view = renderHook(() => usePosts(scope), { wrapper: Wrapper });
+    await waitForCache(() => expect(view.result.current.data).toHaveLength(2));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0);
+    });
+    expect(pageReads).toBe(0);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(pageReads).toBe(0);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(10_000);
+    });
+    await waitForCache(() => expect(pageReads).toBe(1));
   });
 
   it("does not cancel Load more when dense progress polls during pagination", async () => {

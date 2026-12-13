@@ -1,4 +1,4 @@
-import React, { Fragment, useMemo, useState } from "react";
+import React, { Fragment, startTransition, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Paperclip, Plus } from "lucide-react";
 import { Button } from "@meltiply/ui/button";
 import { MorphingText } from "@meltiply/ui/morphing-text";
@@ -33,6 +33,9 @@ import {
   type PostSelectionProps,
   type PostSortKey,
 } from "./types";
+
+const initialVisiblePostCount = 12;
+const visiblePostBatchSize = 12;
 
 export interface PostTableViewProps extends PostSelectionProps {
   posts: PostRow[];
@@ -231,7 +234,23 @@ export const PostTableView = React.memo(function PostTableView({
   const { t, tStatus, language } = useI18n();
   const timeZone = usePublishingTimeZone();
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const [visiblePostCount, setVisiblePostCount] = useState(initialVisiblePostCount);
   const scrollRef = useSmoothScrollContainer();
+  useEffect(() => {
+    if (isLoading || visiblePostCount >= posts.length) return;
+    let innerFrame = 0;
+    const outerFrame = window.requestAnimationFrame(() => {
+      innerFrame = window.requestAnimationFrame(() =>
+        startTransition(() =>
+          setVisiblePostCount((current) => Math.min(current + visiblePostBatchSize, posts.length)),
+        ),
+      );
+    });
+    return () => {
+      window.cancelAnimationFrame(outerFrame);
+      window.cancelAnimationFrame(innerFrame);
+    };
+  }, [isLoading, posts.length, visiblePostCount]);
   const bodyPosts = isLoading ? SAMPLE_POST_ROWS : posts;
   const bodyProfiles = isLoading ? SAMPLE_BRAND_PROFILES : brandProfiles;
   const groups = useMemo(
@@ -279,6 +298,17 @@ export const PostTableView = React.memo(function PostTableView({
       ))}
     </colgroup>
   );
+  const visiblePostsByGroup = useMemo(() => {
+    if (visiblePostCount >= posts.length || isLoading) return null;
+    let remaining = visiblePostCount;
+    return new Map(
+      groups.map((group) => {
+        const visible = group.posts.slice(0, remaining);
+        remaining = Math.max(0, remaining - visible.length);
+        return [group.id, visible] as const;
+      }),
+    );
+  }, [groups, isLoading, posts.length, visiblePostCount]);
   const body = (
     <TableBody>
       {groups.map((group) => {
@@ -288,6 +318,8 @@ export const PostTableView = React.memo(function PostTableView({
           : group.id === "all"
             ? t("All posts")
             : (profiles.get(group.id)?.name ?? t("Unknown profile"));
+        const visiblePosts = visiblePostsByGroup?.get(group.id) ?? group.posts;
+        const hiddenCount = isCollapsed ? 0 : group.posts.length - visiblePosts.length;
         return (
           <Fragment key={group.id}>
             {groupBy !== "none" && (
@@ -323,7 +355,7 @@ export const PostTableView = React.memo(function PostTableView({
                 </TableCell>
               </TableRow>
             )}
-            {group.posts.map((post) => {
+            {visiblePosts.map((post) => {
               const profile = profiles.get(post.brandProfileId);
               return (
                 <PostTableRow
@@ -345,6 +377,16 @@ export const PostTableView = React.memo(function PostTableView({
                 />
               );
             })}
+            {Array.from({ length: hiddenCount }, (_, index) => (
+              <TableRow
+                aria-hidden="true"
+                className="invisible"
+                data-post-placeholder-row=""
+                key={`${group.id}-placeholder-${index}`}
+              >
+                <TableCell colSpan={columnCount} />
+              </TableRow>
+            ))}
           </Fragment>
         );
       })}
@@ -367,7 +409,10 @@ export const PostTableView = React.memo(function PostTableView({
   return (
     <div
       ref={scrollRef}
-      className={cn("min-h-0 flex-1 overflow-auto pb-6", selectedIds.size > 0 && "pb-32")}
+      className={cn(
+        "min-h-0 flex-1 overflow-auto pb-6 [scrollbar-gutter:stable]",
+        selectedIds.size > 0 && "pb-32",
+      )}
     >
       <Table {...tableProps} aria-label={t("Posts table")}>
         {colgroup}

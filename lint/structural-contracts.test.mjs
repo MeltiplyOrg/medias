@@ -477,10 +477,7 @@ test("text morphing is owned by the shared torph adapter", () => {
       if (/\bRollingCount\b|rolling-count|data-value-roll/.test(source)) {
         offenders.push(relative(repositoryRoot, file));
       }
-      if (
-        file !== ownerPath &&
-        /from\s+["']torph(?:\/react)?["']/.test(source)
-      ) {
+      if (file !== ownerPath && /from\s+["']torph(?:\/react)?["']/.test(source)) {
         offenders.push(`${relative(repositoryRoot, file)} imports torph directly`);
       }
     }
@@ -531,11 +528,12 @@ test("analytics charts have no vendored chart exemptions", () => {
 });
 
 test("router boundaries use redirects, route errors, and native preloading", () => {
-  for (const file of ["frontend/app/src/routes/index.tsx", "frontend/app/src/routes/$.tsx"]) {
-    const source = readFileSync(join(repositoryRoot, file), "utf8");
-    assert.match(source, /beforeLoad: redirectToPosts/);
-    assert.doesNotMatch(source, /<Navigate\b/, `${file} must redirect before render`);
-  }
+  const indexRoute = readFileSync(join(repositoryRoot, "frontend/app/src/routes/index.tsx"), "utf8");
+  assert.match(indexRoute, /beforeLoad: redirectToPosts/);
+  assert.doesNotMatch(indexRoute, /<Navigate\b/, "index route must redirect before render");
+  const catchAllRoute = readFileSync(join(repositoryRoot, "frontend/app/src/routes/$.tsx"), "utf8");
+  assert.match(catchAllRoute, /component: NotFoundPage/);
+  assert.doesNotMatch(catchAllRoute, /<Navigate\b/, "catch-all route must not redirect during render");
   for (const file of [
     "frontend/app/src/routes/_authenticated.tsx",
     "frontend/app/src/routes/_authenticated.posts.tsx",
@@ -596,7 +594,7 @@ test("router boundaries use redirects, route errors, and native preloading", () 
   assert.match(authenticatedRoute, /ensureFreshAuthSession\(context\.queryClient\)/);
   assert.match(authenticatedRoute, /prefetchQuery\(brandProfilesQueryOptions/);
   assert.match(authenticatedRoute, /prefetchQuery\(\s*platformsQueryOptions/);
-  assert.match(authenticatedRoute, /ensureQueryData\(currentUserQueryOptions/);
+  assert.match(authenticatedRoute, /ensureQueryData\(\s*currentUserQueryOptions/);
   const postsRoute = readFileSync(
     join(repositoryRoot, "frontend/app/src/routes/_authenticated.posts.tsx"),
     "utf8",

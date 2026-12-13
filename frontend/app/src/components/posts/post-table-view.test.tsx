@@ -123,6 +123,31 @@ describe("PostTableView loading", () => {
     expect(screen.queryByRole("status")).toBeNull();
     expect(view.container.querySelectorAll("[data-post-row]")).toHaveLength(1);
   });
+
+  it("progressively renders a dense first page without changing the final row set", async () => {
+    const rows = Array.from({ length: 30 }, (_, index) => ({
+      ...row,
+      id: `${basePost.id}-${index}`,
+    }));
+    const view = render(
+      <I18nProvider>
+        <PostTableView
+          {...tableProps()}
+          canCreate={false}
+          groupBy="none"
+          isLoading={false}
+          posts={rows}
+        />
+      </I18nProvider>,
+    );
+
+    expect(view.container.querySelectorAll("[data-post-row]")).toHaveLength(12);
+    expect(view.container.querySelectorAll("[data-post-placeholder-row]")).toHaveLength(18);
+    await vi.waitFor(() =>
+      expect(view.container.querySelectorAll("[data-post-row]")).toHaveLength(30),
+    );
+    expect(view.container.querySelectorAll("[data-post-placeholder-row]")).toHaveLength(0);
+  });
 });
 
 describe("PostTableView analytics", () => {

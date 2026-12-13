@@ -2,6 +2,7 @@ import type { components, paths } from "@meltiply/contracts/schema";
 import createClient from "openapi-fetch";
 
 import { ApiError } from "./api";
+import { isErrorEnvelope } from "./api-error";
 import { getApiBaseUrl } from "./env";
 import { createMutationKey } from "./mutation-idempotency";
 
@@ -61,7 +62,7 @@ interface OperatorResult<T> {
 
 async function unwrap<T>(result: OperatorResult<T>): Promise<T> {
   if (!result.response.ok || result.data === undefined) {
-    throw new ApiError(result.response, result.error);
+    throw new ApiError(result.response, isErrorEnvelope(result.error) ? result.error : null);
   }
   return result.data;
 }

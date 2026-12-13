@@ -1,4 +1,4 @@
-import { queryOptions, type QueryClient } from "@tanstack/react-query";
+import type { QueryClient } from "@tanstack/react-query";
 import type { authClient } from "@/lib/auth-client";
 
 export const authSessionQueryKey = ["auth", "session"] as const;
@@ -44,11 +44,11 @@ export function clearAuthSessionPrincipal(queryClient: QueryClient): boolean {
 }
 
 export function authSessionQueryOptions() {
-  return queryOptions({
+  return {
     queryKey: authSessionQueryKey,
     queryFn: async () => (await import("@/lib/auth-client")).authClient.getSession(),
     staleTime: 30_000,
-  });
+  };
 }
 
 export async function ensureFreshAuthSession(queryClient: QueryClient) {

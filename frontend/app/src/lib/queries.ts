@@ -276,7 +276,7 @@ export function useBrandProfiles(scope: SessionScope) {
   return useQuery(brandProfilesQueryOptions(scope));
 }
 
-function myWorkspacesQueryOptions(scope: SessionScope) {
+export function myWorkspacesQueryOptions(scope: SessionScope) {
   return queryOptions({
     queryKey: queryKeys.myWorkspaces(),
     queryFn: ({ signal }) =>
@@ -532,6 +532,15 @@ function usePostProgress(scope: SessionScope, posts: readonly Post[], collection
       return runApiQuery(scope, (api) => readProgressDetails(ids, (id) => api.getPost(id)), signal);
     },
     enabled: scope.isSignedIn && ids.length > 0,
+    initialData: () => {
+      const activeIds = new Set(ids);
+      return {
+        values: posts.filter((post) => activeIds.has(post.id)),
+        missing: new Set<string>(),
+        error: null,
+      };
+    },
+    initialDataUpdatedAt: () => queryClient.getQueryState(collectionKey)?.dataUpdatedAt,
     refetchInterval: progressRefetchInterval({
       queryClient,
       collectionKey,
@@ -827,13 +836,17 @@ export function useQueueCalendarPosts(scope: SessionScope, params: PostQueryPara
   return { ...query, error: query.error ?? progressError };
 }
 
-export function usePublishingPreferences(scope: SessionScope, enabled = true) {
-  return useQuery({
+export function publishingPreferencesQueryOptions(scope: SessionScope, enabled = true) {
+  return queryOptions({
     queryKey: queryKeys.publishingPreferences(),
     queryFn: ({ signal }) => runApiQuery(scope, (api) => api.getPublishingPreferences(), signal),
     enabled: scope.isSignedIn && enabled,
     staleTime: referenceFreshnessMs,
   });
+}
+
+export function usePublishingPreferences(scope: SessionScope, enabled = true) {
+  return useQuery(publishingPreferencesQueryOptions(scope, enabled));
 }
 
 export function useUpdatePublishingPreferences(scope: SessionScope) {
@@ -1578,12 +1591,16 @@ export function useInvitationPreview(token: string | null) {
   });
 }
 
-export function useOnboarding(scope: SessionScope, enabled = true) {
-  return useQuery({
+export function onboardingQueryOptions(scope: SessionScope, enabled = true) {
+  return queryOptions({
     queryKey: queryKeys.onboarding(),
     queryFn: ({ signal }) => runApiQuery(scope, (api) => api.getOnboarding(), signal),
     enabled: scope.isSignedIn && enabled,
   });
+}
+
+export function useOnboarding(scope: SessionScope, enabled = true) {
+  return useQuery(onboardingQueryOptions(scope, enabled));
 }
 
 export function useSaveOnboarding(scope: SessionScope) {

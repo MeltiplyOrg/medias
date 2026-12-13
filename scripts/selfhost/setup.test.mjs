@@ -40,6 +40,34 @@ test("configure.mjs --ci fills every variable Compose requires", async () => {
   }
 });
 
+test("tls ingress compresses responses and separates asset from HTML cache policy", async () => {
+  const compose = await readFile(
+    resolve(import.meta.dirname, "../../compose.selfhost.yml"),
+    "utf8",
+  );
+  assert.ok(compose.includes("@immutable_assets path /assets/*"));
+  assert.ok(
+    compose.includes(
+      'header @immutable_assets Cache-Control "public,max-age=31536000,immutable" {',
+    ),
+  );
+  assert.ok(compose.includes('header Cache-Control "no-cache" {'));
+  assert.ok(compose.includes("match header Content-Type text/html*"));
+  assert.ok(compose.includes("encode zstd gzip"));
+  assert.equal(compose.match(/defer/g)?.length, 2);
+});
+
+test("ci tls ingress uses unprivileged loopback host ports", async () => {
+  const compose = await readFile(resolve(import.meta.dirname, "compose.ci.yml"), "utf8");
+  const workflow = await readFile(
+    resolve(import.meta.dirname, "../../.github/workflows/selfhost-ci.yml"),
+    "utf8",
+  );
+  assert.ok(compose.includes('"127.0.0.1:18443:443"'));
+  assert.ok(compose.includes('"127.0.0.1:18443:443/udp"'));
+  assert.ok(workflow.includes("https://localhost:18443/api/v1/ready"));
+});
+
 test("setup.sh passes bash syntax check and prints usage cleanly", () => {
   const syntax = spawnSync("bash", ["-n", scriptPath], { encoding: "utf8" });
   assert.equal(syntax.status, 0, syntax.stderr);

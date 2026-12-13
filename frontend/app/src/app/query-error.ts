@@ -1,4 +1,4 @@
-import { ApiError } from "@/lib/api";
+import { ApiError } from "@/lib/api-error";
 import { userFacingErrorMessage } from "@/lib/frontend-errors";
 import { reportFrontendError } from "@/lib/frontend-telemetry";
 import {
