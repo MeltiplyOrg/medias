@@ -2,8 +2,8 @@ import {
   codePointLength,
   hasControlCharacters,
   hasSingleLineControlCharacters,
-} from "@meltiply/domain";
-import { cn } from "@meltiply/ui/utils";
+} from "@medias/domain";
+import { cn } from "@medias/ui/utils";
 import { useI18n, type TranslationValues } from "@/lib/i18n";
 
 type Translate = (message: string, values?: TranslationValues) => string;

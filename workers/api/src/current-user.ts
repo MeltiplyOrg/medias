@@ -1,11 +1,11 @@
 import { Effect } from "effect";
-import type { SessionClaims } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
+import type { SessionClaims } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
 import {
   isoDateTime,
   type ActiveOrganizationRequiredError,
   type DatabaseError,
-} from "@meltiply/domain";
+} from "@medias/domain";
 
 import type { Database } from "./bindings";
 import { withTenantTransactionEffect } from "./database";

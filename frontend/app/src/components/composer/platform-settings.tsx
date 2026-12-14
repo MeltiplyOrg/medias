@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { usePlatformPublishingRequirements } from "@/lib/queries";
 import { useI18n } from "@/lib/i18n";

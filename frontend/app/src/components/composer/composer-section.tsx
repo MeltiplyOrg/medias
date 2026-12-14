@@ -1,7 +1,7 @@
 import type React from "react";
 import type { LucideIcon } from "lucide-react";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 export interface ComposerSectionProps {
   icon?: LucideIcon;

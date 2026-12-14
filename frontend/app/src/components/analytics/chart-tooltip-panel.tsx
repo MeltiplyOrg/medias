@@ -1,5 +1,5 @@
 import type React from "react";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 export interface ChartTooltipPanelRow {
   key: string;

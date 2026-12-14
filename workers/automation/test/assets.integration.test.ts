@@ -1,22 +1,22 @@
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
 import { Cause, Effect, Layer, Option } from "effect";
-import type { MultipartUpload, ObjectMetadata, ObjectStore } from "@meltiply/storage";
+import type { MultipartUpload, ObjectMetadata, ObjectStore } from "@medias/storage";
 import {
   classifyProviderFailure,
   type ProviderAdapter,
   ProviderAdapterError,
   ProviderRegistry,
-} from "@meltiply/providers";
-import type { EffectTransactionClient, Queryable } from "@meltiply/database";
+} from "@medias/providers";
+import type { EffectTransactionClient, Queryable } from "@medias/database";
 import {
   analyticsTerminalAgeSeconds,
   COMMUNITY_LIMITS,
   mediaUploadMaximum,
-} from "@meltiply/domain";
+} from "@medias/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import type * as Domain from "@meltiply/domain";
+import type * as Domain from "@medias/domain";
 
-vi.mock("@meltiply/domain", async (importOriginal) => ({
+vi.mock("@medias/domain", async (importOriginal) => ({
   ...(await importOriginal<typeof Domain>()),
   COMMUNITY_LIMITS: {
     max_distributions: 30,
@@ -64,9 +64,9 @@ import { runSystemTransaction } from "./system-transaction";
 import { fakeMediaProcessor, integrationJobLayer } from "./integration-doubles";
 import { fakeQueue } from "./test-doubles";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 function assetJobProcessor(env: AutomationEnv, storage: ObjectStore): AssetJobProcessor {
   const deletion = createAssetJobProcessor(env, storage);
@@ -114,7 +114,7 @@ const notificationsSend = vi.fn(async (..._arguments: unknown[]) => ({
 const env = {
   ASSET_PROCESSING_QUEUE: fakeQueue({ sendBatch: send }),
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   NOTIFICATIONS_QUEUE: fakeQueue({ sendBatch: notificationsSend }),
@@ -167,7 +167,7 @@ const apiEnv = {
 } satisfies ApiRuntimeEnv;
 
 const alphaIdentity = {
-  email: "alpha@meltiply.local",
+  email: "alpha@medias.local",
   name: "Alpha Creator",
   subject: "auth_user_local_alpha",
 };
@@ -533,7 +533,7 @@ function processorEnv(processor: MediaProcessorHarness): AutomationEnv {
     MEDIA_PROCESSOR: processor.namespace,
     R2_ACCESS_KEY_ID: "test-r2-access-key",
     R2_ACCOUNT_ID: "test-account",
-    R2_BUCKET_NAME: "meltiply-test-assets",
+    R2_BUCKET_NAME: "medias-test-assets",
     R2_SECRET_ACCESS_KEY: "test-r2-secret-access-key",
   };
 }
@@ -8143,7 +8143,7 @@ describeIntegration("Automation jobs with PostgreSQL", () => {
           userId,
         },
         displayName: "Alpha Creator",
-        email: "alpha@meltiply.local",
+        email: "alpha@medias.local",
         isInstallationOwner: false,
         role: "admin",
         userId,

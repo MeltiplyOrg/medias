@@ -8,16 +8,16 @@ import { runRetention } from "../src/retention";
 import { runSystemTransaction } from "./system-transaction";
 import { fakeR2Bucket } from "./test-doubles";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 const describeIntegration = describe;
 const organizationId = "20000000-0000-4000-8000-000000000001";
 
 const env = {
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   VERSION: "retention-test",

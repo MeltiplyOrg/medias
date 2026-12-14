@@ -2,7 +2,7 @@ import {
   createIsolateTokenCipherCache,
   TokenCipherUnavailableError,
   type TokenCipher,
-} from "@meltiply/secrets";
+} from "@medias/secrets";
 
 import { CoreApiError } from "./api-errors";
 import type { ApiWorkerEnv } from "./env";

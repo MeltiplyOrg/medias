@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
 import { useI18n } from "@/lib/i18n";
 
 export function SignInSample() {

@@ -17,16 +17,16 @@ test("rewrites valid presigned PUT and GET requests to Miniflare internal path w
   const nowMs = Date.UTC(2026, 11, 1, 12, 0, 0);
   const url = signPresigned({
     contentType: "video/mp4",
-    host: "dev.meltiply.com",
+    host: "dev.medias.meltiply.com",
     method: "PUT",
     nowMs,
-    origin: "https://dev.meltiply.com",
-    pathname: `${SELFHOST_R2_S3_PATH_PREFIX}/meltiply-assets/staging/video.mp4`,
+    origin: "https://dev.medias.meltiply.com",
+    pathname: `${SELFHOST_R2_S3_PATH_PREFIX}/medias-assets/staging/video.mp4`,
     query: { partNumber: "1", uploadId: "up-1" },
   });
   const result = rewriteAndSignR2S3Request({
     accessKeyId,
-    headers: new Headers({ "content-type": "video/mp4", host: "dev.meltiply.com" }),
+    headers: new Headers({ "content-type": "video/mp4", host: "dev.medias.meltiply.com" }),
     method: "PUT",
     nowMs: nowMs + 10_000,
     proxySecret,
@@ -36,7 +36,7 @@ test("rewrites valid presigned PUT and GET requests to Miniflare internal path w
   assert.equal(result.ok, true);
   assert.equal(
     result.url.pathname,
-    `${MINIFLARE_R2_S3_PATH_PREFIX}/meltiply-assets/staging/video.mp4`,
+    `${MINIFLARE_R2_S3_PATH_PREFIX}/medias-assets/staging/video.mp4`,
   );
   assert.equal(result.url.searchParams.get("partNumber"), "1");
   assert.equal(result.url.searchParams.get("uploadId"), "up-1");
@@ -48,19 +48,19 @@ test("rewrites valid presigned PUT and GET requests to Miniflare internal path w
 test("rejects tampered signature, expired presign, and wrong access key", () => {
   const nowMs = Date.UTC(2026, 11, 1, 12, 0, 0);
   const url = signPresigned({
-    host: "dev.meltiply.com",
+    host: "dev.medias.meltiply.com",
     method: "GET",
     nowMs,
-    origin: "https://dev.meltiply.com",
-    pathname: `${SELFHOST_R2_S3_PATH_PREFIX}/meltiply-assets/a/b.mp4`,
+    origin: "https://dev.medias.meltiply.com",
+    pathname: `${SELFHOST_R2_S3_PATH_PREFIX}/medias-assets/a/b.mp4`,
   });
 
   const tampered = new URL(url.href);
-  tampered.pathname = `${SELFHOST_R2_S3_PATH_PREFIX}/meltiply-assets/a/other.mp4`;
+  tampered.pathname = `${SELFHOST_R2_S3_PATH_PREFIX}/medias-assets/a/other.mp4`;
   assert.deepEqual(
     rewriteAndSignR2S3Request({
       accessKeyId,
-      headers: new Headers({ host: "dev.meltiply.com" }),
+      headers: new Headers({ host: "dev.medias.meltiply.com" }),
       method: "GET",
       nowMs,
       proxySecret,
@@ -73,7 +73,7 @@ test("rejects tampered signature, expired presign, and wrong access key", () => 
   assert.deepEqual(
     rewriteAndSignR2S3Request({
       accessKeyId,
-      headers: new Headers({ host: "dev.meltiply.com" }),
+      headers: new Headers({ host: "dev.medias.meltiply.com" }),
       method: "GET",
       nowMs: nowMs + 901_000,
       proxySecret,
@@ -86,7 +86,7 @@ test("rejects tampered signature, expired presign, and wrong access key", () => 
   assert.deepEqual(
     rewriteAndSignR2S3Request({
       accessKeyId: "wrong-access-key",
-      headers: new Headers({ host: "dev.meltiply.com" }),
+      headers: new Headers({ host: "dev.medias.meltiply.com" }),
       method: "GET",
       nowMs,
       proxySecret,
@@ -100,11 +100,11 @@ test("rejects tampered signature, expired presign, and wrong access key", () => 
 test("rejects a valid presigned URL presented through a different signed host", () => {
   const nowMs = Date.UTC(2026, 11, 1, 12, 0, 0);
   const url = signPresigned({
-    host: "dev.meltiply.com",
+    host: "dev.medias.meltiply.com",
     method: "GET",
     nowMs,
-    origin: "https://dev.meltiply.com",
-    pathname: `${SELFHOST_R2_S3_PATH_PREFIX}/meltiply-assets/a/b.mp4`,
+    origin: "https://dev.medias.meltiply.com",
+    pathname: `${SELFHOST_R2_S3_PATH_PREFIX}/medias-assets/a/b.mp4`,
   });
 
   assert.deepEqual(
@@ -122,7 +122,7 @@ test("rejects a valid presigned URL presented through a different signed host", 
 
   const correct = rewriteAndSignR2S3Request({
     accessKeyId,
-    headers: new Headers({ host: "dev.meltiply.com", range: "bytes=0-99" }),
+    headers: new Headers({ host: "dev.medias.meltiply.com", range: "bytes=0-99" }),
     method: "GET",
     nowMs,
     proxySecret,
@@ -136,14 +136,14 @@ test("rejects a valid presigned URL presented through a different signed host", 
 test("allows OPTIONS preflight without SigV4 credentials", () => {
   const result = rewriteAndSignR2S3Request({
     accessKeyId,
-    headers: new Headers({ host: "dev.meltiply.com" }),
+    headers: new Headers({ host: "dev.medias.meltiply.com" }),
     method: "OPTIONS",
     proxySecret,
     secretAccessKey,
-    url: new URL(`https://dev.meltiply.com${SELFHOST_R2_S3_PATH_PREFIX}/meltiply-assets/k`),
+    url: new URL(`https://dev.medias.meltiply.com${SELFHOST_R2_S3_PATH_PREFIX}/medias-assets/k`),
   });
   assert.equal(result.ok, true);
-  assert.equal(result.url.pathname, `${MINIFLARE_R2_S3_PATH_PREFIX}/meltiply-assets/k`);
+  assert.equal(result.url.pathname, `${MINIFLARE_R2_S3_PATH_PREFIX}/medias-assets/k`);
   assert.equal(result.headers.get("MF-Proxy-Shared-Secret"), proxySecret);
 });
 
@@ -155,7 +155,7 @@ test("supports loopback processor origin and preserves conditional write headers
     method: "PUT",
     nowMs,
     origin: "http://127.0.0.1:8080",
-    pathname: `${SELFHOST_R2_S3_PATH_PREFIX}/meltiply-assets/rendition.mp4`,
+    pathname: `${SELFHOST_R2_S3_PATH_PREFIX}/medias-assets/rendition.mp4`,
   });
   const result = rewriteAndSignR2S3Request({
     accessKeyId,

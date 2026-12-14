@@ -1,22 +1,22 @@
 import { databaseOf } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
-import type { JwtIdentity } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
+import type { JwtIdentity } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
 import { randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { createThreadsAdapter, ProviderRegistry } from "@meltiply/providers";
+import { createThreadsAdapter, ProviderRegistry } from "@medias/providers";
 import { createApiApp } from "../src/app";
 import { authenticatedPoolFor, systemPoolFor } from "../src/database";
 import type { ApiRuntimeEnv } from "../src/bindings";
 
 type Schemas = components["schemas"];
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
-if (!connectionString) throw new Error("MELTIPLY_DATABASE_TEST_URL is required");
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
+if (!connectionString) throw new Error("MEDIAS_DATABASE_TEST_URL is required");
 const env = {
   ALLOWED_ORIGINS: "http://localhost:3000",
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   APP_URL: "http://localhost:3000",
@@ -33,9 +33,9 @@ const members = {
 } satisfies Record<string, { userId: string; role: "admin" | "editor" | "viewer" }>;
 const memberBySubject = new Map(Object.entries(members));
 const identities = {
-  owner: { subject: "auth_user_local_alpha", email: "alpha@meltiply.local", emailVerified: true },
-  editor: { subject: "auth_user_local_gamma", email: "gamma@meltiply.local", emailVerified: true },
-  viewer: { subject: "auth_user_local_delta", email: "delta@meltiply.local", emailVerified: true },
+  owner: { subject: "auth_user_local_alpha", email: "alpha@medias.local", emailVerified: true },
+  editor: { subject: "auth_user_local_gamma", email: "gamma@medias.local", emailVerified: true },
+  viewer: { subject: "auth_user_local_delta", email: "delta@medias.local", emailVerified: true },
 } satisfies Record<string, JwtIdentity>;
 const identityByToken = new Map(Object.entries(identities));
 const registry = new ProviderRegistry();

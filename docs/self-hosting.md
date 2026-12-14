@@ -1,6 +1,6 @@
 # Production self-hosting
 
-Meltiply supports two deployment targets: [managed Cloudflare staging/production](alchemy-release.md)
+Medias supports two deployment targets: [managed Cloudflare staging/production](alchemy-release.md)
 and a single-host [Docker Compose deployment](../compose.selfhost.yml). Both run
 production-built API, automation handlers, state coordinator, reply workflow,
 and application frontend; neither replaces the development stack (`make dev`).
@@ -227,7 +227,7 @@ Wasabi, Backblaze B2's S3 endpoint, or another gateway), set these in
 OBJECT_STORAGE_PROVIDER=s3
 S3_ACCESS_KEY_ID=<access key>
 S3_SECRET_ACCESS_KEY=<secret key>
-S3_BUCKET=meltiply-assets
+S3_BUCKET=medias-assets
 S3_ENDPOINT=https://objects.example.com
 S3_REGION=us-east-1          # optional, defaults to us-east-1
 S3_FORCE_PATH_STYLE=true     # optional; set false for virtual-hosted addressing
@@ -356,7 +356,7 @@ challenges. Regenerating backup codes retains the current session until the owne
 saves them and signs out. Already committed durable work retains its original
 authorization; signing out is not a cancellation of scheduled publishing.
 
-`melti-cli` uses the same origin, sign-in, second-factor, suspension, and session
+`medias-cli` uses the same origin, sign-in, second-factor, suspension, and session
 policy through the [CLI device authorization protocol](device-authorization.md).
 Approval creates a separate revocable CLI session; no password or browser JWT is
 copied into the terminal.
@@ -412,9 +412,9 @@ images when production inputs change, in parallel for Linux amd64 and ARM64.
 dependencies, migrations, Docker/Compose, and image-CI changes; documentation-only
 PRs skip them.
 
-- `ghcr.io/meltiplyorg/meltiply-runtime`
-- `ghcr.io/meltiplyorg/meltiply-database`
-- `ghcr.io/meltiplyorg/meltiply-processor`
+- `ghcr.io/meltiplyorg/medias-runtime`
+- `ghcr.io/meltiplyorg/medias-database`
+- `ghcr.io/meltiplyorg/medias-processor`
 
 Ordinary CI never publishes images, and its required `ci-gate` fails if image
 builds or smoke checks fail. The separate
@@ -442,30 +442,30 @@ and run:
 
 ```bash
 TAG=v1.0.0
-IMAGE=ghcr.io/meltiplyorg/meltiply-runtime
+IMAGE=ghcr.io/meltiplyorg/medias-runtime
 DIGEST=$(docker buildx imagetools inspect "$IMAGE:$TAG" | awk '/^Digest:/ { print $2; exit }')
-IDENTITY='^https://github\.com/MeltiplyOrg/meltiply/\.github/workflows/selfhost\.yml@refs/(heads|tags)/.+$'
+IDENTITY='^https://github\.com/MeltiplyOrg/medias/\.github/workflows/selfhost\.yml@refs/(heads|tags)/.+$'
 
 cosign verify "$IMAGE@$DIGEST" \
   --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
   --certificate-identity-regexp="$IDENTITY"
 
 gh attestation verify "oci://$IMAGE@$DIGEST" \
-  --repo MeltiplyOrg/meltiply \
-  --signer-workflow MeltiplyOrg/meltiply/.github/workflows/selfhost.yml
+  --repo MeltiplyOrg/medias \
+  --signer-workflow MeltiplyOrg/medias/.github/workflows/selfhost.yml
 
 cosign verify-attestation "$IMAGE@$DIGEST" --type cyclonedx \
   --certificate-oidc-issuer=https://token.actions.githubusercontent.com \
   --certificate-identity-regexp="$IDENTITY" |
-  jq -s '.[-1].payload | @base64d | fromjson | .predicate' > meltiply-runtime.cdx.json
+  jq -s '.[-1].payload | @base64d | fromjson | .predicate' > medias-runtime.cdx.json
 ```
 
 Verification must name this repository's release workflow and the immutable image
-digest. Repeat the same digest procedure for `meltiply-database` and
-`meltiply-processor`; use the native platform image digest when auditing the exact
-architectural layer. The extracted `meltiply-runtime.cdx.json` is the CycloneDX
+digest. Repeat the same digest procedure for `medias-database` and
+`medias-processor`; use the native platform image digest when auditing the exact
+architectural layer. The extracted `medias-runtime.cdx.json` is the CycloneDX
 inventory of packages in the multi-architecture image index. The matching release
-also carries `meltiply-*-sha-<commit>.cdx.json` assets.
+also carries `medias-*-sha-<commit>.cdx.json` assets.
 
 For an image-only installation, obtain `compose.selfhost.yml` from the exact
 release revision. No checkout or build context is required when using `--no-build`.
@@ -474,7 +474,7 @@ Generate the environment file with the matching runtime image (replace `TAG`):
 ```bash
 docker run --rm --user "$(id -u):$(id -g)" \
   -v "$PWD:/configuration" -w /configuration \
-  --entrypoint node ghcr.io/meltiplyorg/meltiply-runtime:TAG \
+  --entrypoint node ghcr.io/meltiplyorg/medias-runtime:TAG \
   /app/scripts/selfhost/configure.mjs
 # Set SMTP/sender and SELFHOST_IMAGE_TAG=TAG in .env.selfhost.
 docker compose --env-file .env.selfhost -f compose.selfhost.yml pull

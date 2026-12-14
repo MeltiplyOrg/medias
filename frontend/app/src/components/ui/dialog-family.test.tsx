@@ -5,7 +5,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 import {
   CenterAlertDialog,
   CenterAlertDialogAction,
@@ -15,7 +15,7 @@ import {
   CenterAlertDialogFooter,
   CenterAlertDialogHeader,
   CenterAlertDialogTitle,
-} from "@meltiply/ui/center-alert-dialog";
+} from "@medias/ui/center-alert-dialog";
 import {
   CenterDialog,
   CenterDialogContent,
@@ -25,15 +25,15 @@ import {
   CenterDialogTitle,
   CenterDialogTrigger,
   NavigationDialogContent,
-} from "@meltiply/ui/center-dialog";
+} from "@medias/ui/center-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@meltiply/ui/dropdown-menu";
-import { Popover, PopoverContent, PopoverTrigger } from "@meltiply/ui/popover";
-import { SideDialog } from "@meltiply/ui/side-dialog";
+} from "@medias/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@medias/ui/popover";
+import { SideDialog } from "@medias/ui/side-dialog";
 
 afterEach(async () => {
   await act(async () => cleanup());

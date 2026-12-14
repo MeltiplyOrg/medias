@@ -1,6 +1,6 @@
-import { ensureWorkspaceEntitlement } from "@meltiply/database/entitlements";
-import type { EffectTransactionClient } from "@meltiply/database";
-import type { DatabaseError } from "@meltiply/domain";
+import { ensureWorkspaceEntitlement } from "@medias/database/entitlements";
+import type { EffectTransactionClient } from "@medias/database";
+import type { DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 import type { Context, Hono } from "hono";
 

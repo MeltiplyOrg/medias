@@ -1,5 +1,5 @@
-import { DatabaseError } from "@meltiply/domain";
-import type { SessionClaims } from "@meltiply/auth";
+import { DatabaseError } from "@medias/domain";
+import type { SessionClaims } from "@medias/auth";
 import { Effect } from "effect";
 
 import {

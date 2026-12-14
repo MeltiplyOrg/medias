@@ -1,10 +1,10 @@
 import { useId, useState } from "react";
 import { ChevronRight } from "lucide-react";
-import { Input } from "@meltiply/ui/input";
-import { Textarea } from "@meltiply/ui/textarea";
-import { Button } from "@meltiply/ui/button";
-import { Switch } from "@meltiply/ui/switch";
-import { cn } from "@meltiply/ui/utils";
+import { Input } from "@medias/ui/input";
+import { Textarea } from "@medias/ui/textarea";
+import { Button } from "@medias/ui/button";
+import { Switch } from "@medias/ui/switch";
+import { cn } from "@medias/ui/utils";
 import type { PostTargetInput } from "@/types";
 import type { TranslationValues } from "@/lib/i18n";
 

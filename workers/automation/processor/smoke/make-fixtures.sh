@@ -6,7 +6,7 @@ mkdir -p "$out"
 
 # ffmpeg cannot write an EXIF orientation tag into a still, so the APP1 segment
 # is written directly.
-exif_injector="${TMPDIR:-/tmp}/meltiply-exif-orientation.mjs"
+exif_injector="${TMPDIR:-/tmp}/medias-exif-orientation.mjs"
 cat >"$exif_injector" <<'EXIF_INJECTOR'
 import { readFileSync, writeFileSync } from "node:fs";
 

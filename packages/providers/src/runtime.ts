@@ -1,4 +1,4 @@
-import type { Platform } from "@meltiply/domain";
+import type { Platform } from "@medias/domain";
 
 import { ProviderHttpClient, type ProviderFetch } from "./http";
 import { exactRedirectUri, required } from "./values";

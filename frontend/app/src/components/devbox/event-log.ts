@@ -61,7 +61,7 @@ function summarize(channel: string, detail: unknown): string {
     if (detail === null) return "status cleared";
     return [record?.kind, record?.message].filter(Boolean).join(" — ") || "status";
   }
-  return channel.replace("meltiply:", "");
+  return channel.replace("medias:", "");
 }
 
 export function subscribeDevBoxEvents(onEvent: (event: DevBoxEvent) => void): () => void {

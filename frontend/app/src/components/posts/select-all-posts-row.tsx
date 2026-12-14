@@ -1,4 +1,4 @@
-import { Input } from "@meltiply/ui/input";
+import { Input } from "@medias/ui/input";
 import { useI18n } from "@/lib/i18n";
 
 export function SelectAllPostsRow({

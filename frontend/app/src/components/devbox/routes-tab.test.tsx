@@ -32,7 +32,7 @@ describe("Routes tab", () => {
     if (!call) throw new Error("Expected one device-code request");
     const [input, init] = call;
     expect(String(input)).toBe(`${getApiBaseUrl()}/api/auth/device/code`);
-    expect(JSON.parse(String(init?.body))).toEqual({ client_id: "melti-cli" });
+    expect(JSON.parse(String(init?.body))).toEqual({ client_id: "medias-cli" });
   });
 
   it("reports a failed request without leaving the current page", async () => {

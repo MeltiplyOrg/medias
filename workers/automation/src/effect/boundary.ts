@@ -1,5 +1,5 @@
 import { Cause, Effect, Exit, type Layer, Option } from "effect";
-import { configureLogSampling, errorDiagnostic } from "@meltiply/observability";
+import { configureLogSampling, errorDiagnostic } from "@medias/observability";
 import type { AutomationEnv } from "../env";
 import { toError } from "../errors";
 import { nextDelaySeconds, QUEUE_RETRY_POLICY } from "../retry-policy";

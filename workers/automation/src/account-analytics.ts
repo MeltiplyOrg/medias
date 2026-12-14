@@ -1,13 +1,13 @@
 import { Effect } from "effect";
-import { PLATFORM_IDS } from "@meltiply/domain";
-import { errorDiagnostic, log } from "@meltiply/observability";
+import { PLATFORM_IDS } from "@medias/domain";
+import { errorDiagnostic, log } from "@medias/observability";
 import {
   cachedProviderRegistryFromEnvironment,
   type ProviderAccountAnalytics,
   type ProviderRegistry,
   type ProviderRequestContext,
   type ProviderService,
-} from "@meltiply/providers";
+} from "@medias/providers";
 
 import { classifyJobError, type AutomationJobError } from "./effect/index";
 import type { AutomationEnv } from "./env";

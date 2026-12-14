@@ -1,11 +1,11 @@
 import type { ParsedStage } from "./stages";
 
-export const meltiplyWorkerCompatibility = {
+export const mediasWorkerCompatibility = {
   date: "2026-11-29",
   flags: ["nodejs_compat"] as "nodejs_compat"[],
 };
 
-export const meltiplyWorkerObservability = {
+export const mediasWorkerObservability = {
   enabled: true,
   logs: {
     enabled: true,

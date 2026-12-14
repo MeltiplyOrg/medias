@@ -4,7 +4,7 @@ import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { S3ObjectStore, S3SigV4Signer } from "../../packages/storage/src/index";
 import { workerCompatibilityDate } from "../lib/worker-compatibility";
 
-const bucket = process.env.S3_CHECK_BUCKET ?? "meltiply-assets";
+const bucket = process.env.S3_CHECK_BUCKET ?? "medias-assets";
 const credentials = {
   accessKeyId: process.env.S3_CHECK_ACCESS_KEY ?? "s3-check-access-key",
   secretAccessKey: process.env.S3_CHECK_SECRET_KEY ?? "s3-check-secret-key",

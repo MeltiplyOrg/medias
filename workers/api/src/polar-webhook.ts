@@ -4,7 +4,7 @@ import {
   type WorkspaceEntitlementLimits,
   type WorkspacePlanTier,
   type WorkspaceSubscriptionStatus,
-} from "@meltiply/domain";
+} from "@medias/domain";
 import { z } from "zod";
 
 import type { PolarPlanTier, PolarSettings } from "./polar";
@@ -90,12 +90,12 @@ export async function verifyPolarWebhookSignature(
 }
 
 const subscriptionMetadataSchema = z.looseObject({
-  meltiply_plan_tier: z.string().optional(),
+  medias_plan_tier: z.string().optional(),
   workspace_id: z.string().optional(),
 });
 
 const productMetadataSchema = z.looseObject({
-  meltiply_plan_tier: z.string().optional(),
+  medias_plan_tier: z.string().optional(),
 });
 
 const subscriptionCustomerSchema = z.object({
@@ -210,9 +210,9 @@ function resolvePolarPlanTier(
 ): PolarPlanTier | null {
   if (settings.productProId && input.productId === settings.productProId) return "pro";
   if (settings.productTeamId && input.productId === settings.productTeamId) return "team";
-  const fromProductMetadata = planTierFromMetadataValue(input.productMetadata?.meltiply_plan_tier);
+  const fromProductMetadata = planTierFromMetadataValue(input.productMetadata?.medias_plan_tier);
   if (fromProductMetadata) return fromProductMetadata;
-  return planTierFromMetadataValue(input.metadata?.meltiply_plan_tier);
+  return planTierFromMetadataValue(input.metadata?.medias_plan_tier);
 }
 
 export interface PolarEntitlementSnapshot {

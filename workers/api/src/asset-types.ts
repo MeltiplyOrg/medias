@@ -1,15 +1,15 @@
 import type { Effect } from "effect";
-import type { SessionClaims } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
-import { isoDateTime } from "@meltiply/domain";
+import type { SessionClaims } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
+import { isoDateTime } from "@medias/domain";
 import type {
   DatabaseError,
   ActiveOrganizationRequiredError,
   InvalidRequestError,
   NotFoundError,
   StorageUnavailableError,
-} from "@meltiply/domain";
-import type { StorageService } from "@meltiply/storage";
+} from "@medias/domain";
+import type { StorageService } from "@medias/storage";
 
 import type { ResolvedActor } from "./actor-types";
 import type { CoreApiError } from "./api-errors";

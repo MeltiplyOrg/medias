@@ -1,5 +1,5 @@
-import { Button } from "@meltiply/ui/button";
-import { MorphingText } from "@meltiply/ui/morphing-text";
+import { Button } from "@medias/ui/button";
+import { MorphingText } from "@medias/ui/morphing-text";
 import {
   CenterAlertDialog,
   CenterAlertDialogCancel,
@@ -8,7 +8,7 @@ import {
   CenterAlertDialogFooter,
   CenterAlertDialogHeader,
   CenterAlertDialogTitle,
-} from "@meltiply/ui/center-alert-dialog";
+} from "@medias/ui/center-alert-dialog";
 import { useI18n } from "@/lib/i18n";
 import type { LeaveGuard } from "./use-leave-guard";
 

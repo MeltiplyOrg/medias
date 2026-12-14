@@ -10,8 +10,8 @@ const lineBreakPattern = /\r?\n/;
 
 const migrationNamePattern = /^(\d{3})_[a-z0-9_]+\.sql$/;
 const checksumPattern = /^[0-9a-f]{64}$/;
-const expandMarker = "-- meltiply-release-phase: expand";
-const ledgerLockName = "meltiply-release-schema-migrations-v1";
+const expandMarker = "-- medias-release-phase: expand";
+const ledgerLockName = "medias-release-schema-migrations-v1";
 const maximumMigrationBytes = 2 * 1024 * 1024;
 
 function exactPhase(phase, spec) {
@@ -139,14 +139,14 @@ async function assertRlsInstallation(client) {
         JOIN pg_catalog.pg_class c ON c.oid = p.polrelid
         JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
         JOIN pg_catalog.pg_roles r ON r.oid = ANY(p.polroles)
-        WHERE n.nspname = 'public' AND c.relrowsecurity AND r.rolname = 'meltiply_rls'
+        WHERE n.nspname = 'public' AND c.relrowsecurity AND r.rolname = 'medias_rls'
       ) AS policies
   `);
   const installed = result.rows?.[0];
   for (const [key, description] of [
     ["auth_schema", "authentication schema auth"],
     ["claims_accessor", "claims accessor auth.jwt()"],
-    ["policies", "enabled row-level-security policies for meltiply_rls"],
+    ["policies", "enabled row-level-security policies for medias_rls"],
   ]) {
     if (installed?.[key] !== true) {
       throw new Error(
@@ -186,7 +186,7 @@ export async function migrateDatabase({
       await client.connect();
     } catch {
       throw new Error(
-        "MELTIPLY_SYSTEM_DATABASE_URL: unable to connect as database role meltiply_system; check its protected credentials and database access",
+        "MEDIAS_SYSTEM_DATABASE_URL: unable to connect as database role medias_system; check its protected credentials and database access",
       );
     }
     await assertDatabaseRoles({ clientFactory, environment, systemClient: client });

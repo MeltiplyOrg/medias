@@ -1,4 +1,4 @@
-import { codePointLength } from "@meltiply/domain";
+import { codePointLength } from "@medias/domain";
 import { platformAccountName } from "@/lib/platform-accounts";
 import { captionWithSignature } from "@/lib/publishing-preferences";
 import type { PlatformCapability } from "@/types";

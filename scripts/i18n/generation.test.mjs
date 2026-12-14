@@ -11,7 +11,7 @@ import { withRetry } from "./retry.mjs";
 const temporaryRoots = [];
 
 function fixture(files) {
-  const root = mkdtempSync(join(tmpdir(), "meltiply-i18n-"));
+  const root = mkdtempSync(join(tmpdir(), "medias-i18n-"));
   temporaryRoots.push(root);
   for (const [path, content] of Object.entries(files)) {
     const destination = join(root, path);

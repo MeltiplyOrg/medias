@@ -1,4 +1,4 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import { QueryClientContext } from "@tanstack/react-query";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useSearchParamsState } from "@/lib/navigation";
@@ -6,7 +6,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, MailCheck, ShieldCheck } from "lucide-react";
 
 import { AuthBoundary } from "@/components/auth/auth-boundary";
-import { useMeltiplyAuth } from "@/components/auth/auth-provider";
+import { useMediasAuth } from "@/components/auth/auth-provider";
 import { AppProviders } from "@/app/providers";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useInvitationPreview } from "@/lib/queries";
@@ -16,12 +16,12 @@ import { clearQueryCacheForCredentialTransition } from "@/lib/auth-session";
 import { workspaceRoleLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { apiErrorCode, userFacingErrorMessage } from "@/lib/frontend-errors";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { InvitationSample } from "@/components/auth/invitation-sample";
-import { Alert } from "@meltiply/ui/alert";
-import { BrandMark } from "@meltiply/ui/brand-mark";
+import { Alert } from "@medias/ui/alert";
+import { BrandMark } from "@medias/ui/brand-mark";
 
 export default function InvitationAcceptRoute(): React.ReactElement {
   return (
@@ -39,7 +39,7 @@ function InvitationAcceptance(): React.ReactElement {
   const queryClient = useContext(QueryClientContext);
   const [params] = useSearchParamsState();
   const token = params.get("token");
-  const { isSignedIn, refreshSession, setWorkspaceId } = useMeltiplyAuth();
+  const { isSignedIn, refreshSession, setWorkspaceId } = useMediasAuth();
   const scope = useSessionScope();
   const preview = useInvitationPreview(token);
   const accept = useAcceptWorkspaceInvitation(scope);
@@ -127,7 +127,7 @@ function InvitationAcceptance(): React.ReactElement {
       <section className="w-full max-w-xl space-y-6 rounded-window border border-line bg-surface p-6 shadow-card sm:p-8">
         <div className="flex items-center gap-3 text-lg font-semibold tracking-tight text-ink">
           <BrandMark className="size-8" />
-          Meltiply
+          Medias
         </div>
 
         {!token ? (

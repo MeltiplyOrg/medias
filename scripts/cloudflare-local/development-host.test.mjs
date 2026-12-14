@@ -9,7 +9,7 @@ const developmentHostPath = fileURLToPath(new URL("./development-host.mjs", impo
 
 test("uses only an explicitly configured network hostname", async () => {
   const { stdout } = await execFileAsync(process.execPath, [developmentHostPath], {
-    env: { ...process.env, MELTIPLY_DEV_HOST: "workstation.example.test" },
+    env: { ...process.env, MEDIAS_DEV_HOST: "workstation.example.test" },
   });
   assert.equal(stdout, "workstation.example.test");
 });
@@ -17,8 +17,8 @@ test("uses only an explicitly configured network hostname", async () => {
 test("rejects URL-shaped development hosts", async () => {
   await assert.rejects(
     execFileAsync(process.execPath, [developmentHostPath], {
-      env: { ...process.env, MELTIPLY_DEV_HOST: "https://example.test/path" },
+      env: { ...process.env, MEDIAS_DEV_HOST: "https://example.test/path" },
     }),
-    /MELTIPLY_DEV_HOST must be a hostname, not a URL/,
+    /MEDIAS_DEV_HOST must be a hostname, not a URL/,
   );
 });

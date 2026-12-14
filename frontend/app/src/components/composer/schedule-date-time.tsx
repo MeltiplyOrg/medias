@@ -1,8 +1,8 @@
 import { useId, useMemo, useState } from "react";
-import { Popover, PopoverTrigger, PopoverContent } from "@meltiply/ui/popover";
+import { Popover, PopoverTrigger, PopoverContent } from "@medias/ui/popover";
 import { DayPicker, type ClassNames } from "react-day-picker";
 import { CalendarDays, ChevronDown, Globe2 } from "lucide-react";
-import { Button, buttonVariants } from "@meltiply/ui/button";
+import { Button, buttonVariants } from "@medias/ui/button";
 import { toLocalDateKey } from "@/components/posts/posts-helpers";
 import { useI18n } from "@/lib/i18n";
 import { TimeOfDayField } from "@/components/posts/time-of-day-field";

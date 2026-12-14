@@ -5,7 +5,7 @@ import {
   validateProviderMediaKey,
   type ConfiguredObjectStore,
   type ObjectUrlSigner,
-} from "@meltiply/storage";
+} from "@medias/storage";
 
 import type { DistributionProviderDependencies } from "./distribution-provider";
 import type { AutomationEnv } from "./env";

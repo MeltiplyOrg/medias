@@ -1,4 +1,4 @@
-import { CONTRACT_VERSION } from "@meltiply/contracts";
+import { CONTRACT_VERSION } from "@medias/contracts";
 import { createExecutionContext } from "cloudflare:test";
 import { exports } from "cloudflare:workers";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
@@ -30,7 +30,7 @@ const stagingEnv = {
   ENVIRONMENT: "staging",
   MAIL: { send: vi.fn(async () => ({ messageId: "test-message" })) },
   MAIL_FROM_ADDRESS: "no-reply@staging.example.com",
-  MAIL_FROM_NAME: "Meltiply Staging",
+  MAIL_FROM_NAME: "Medias Staging",
   OAUTH_STATE: {} as DurableObjectNamespace<OAuthStatePromiseStub>,
   R2_ACCESS_KEY_ID: "r2-access-key",
   R2_ACCOUNT_ID: "r2-account",

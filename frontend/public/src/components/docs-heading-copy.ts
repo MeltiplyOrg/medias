@@ -1,5 +1,5 @@
-import { copyText } from "@meltiply/ui/copy-text";
-import { toast } from "@meltiply/ui/toast";
+import { copyText } from "@medias/ui/copy-text";
+import { toast } from "@medias/ui/toast";
 
 export function initializeHeadingCopying(): void {
   const resets = new WeakMap<HTMLButtonElement, number>();

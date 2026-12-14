@@ -1,4 +1,4 @@
-import { isPlatform, type Platform } from "@meltiply/domain";
+import { isPlatform, type Platform } from "@medias/domain";
 
 import { publishWorkloadFor, type PublishWorkloadName } from "./queue-workloads";
 

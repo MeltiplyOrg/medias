@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
-import { toast } from "@meltiply/ui/toast";
+import { toast } from "@medias/ui/toast";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
 import { resumableUploadForFile, type AssetUploadTask } from "@/lib/upload";

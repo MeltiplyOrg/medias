@@ -1,4 +1,4 @@
-import { createRequestId, createTraceId, errorDiagnostic, log } from "@meltiply/observability";
+import { createRequestId, createTraceId, errorDiagnostic, log } from "@medias/observability";
 import {
   diagnosticReportInput,
   extractProviderFailureClass,
@@ -7,7 +7,7 @@ import {
   type DiagnosticReportInput,
   type OperationCategory,
   type ReportingServiceShape,
-} from "@meltiply/reporting";
+} from "@medias/reporting";
 import { Cause, Effect, Option, Result, Layer } from "effect";
 import type { Context } from "hono";
 

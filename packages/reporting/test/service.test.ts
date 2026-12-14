@@ -1,4 +1,4 @@
-import { DatabaseError } from "@meltiply/domain";
+import { DatabaseError } from "@medias/domain";
 import { Effect, Exit } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -428,7 +428,7 @@ describe("ReportingService", () => {
         category: "feedback",
         created_at: new Date("2026-02-01T11:00:00.000Z"),
         distinct_id: "resp-1",
-        event_name: "meltiply_installation_feedback",
+        event_name: "medias_installation_feedback",
         event_timestamp: new Date("2026-02-01T11:00:00.000Z"),
         event_uuid: "evt-1",
         expires_at: new Date("2026-02-10T11:00:00.000Z"),

@@ -1,16 +1,17 @@
 ---
 import "@/styles/public-theme.css";
 import Layout from "@/components/layout.astro";
-import BrandMark from "@meltiply/ui/public/brand-mark";
-import { CookieNotice } from "@meltiply/ui/cookie-notice";
+import { withBase } from "@/lib/base";
+import BrandMark from "@medias/ui/public/brand-mark";
+import { CookieNotice } from "@medias/ui/cookie-notice";
 
-const appUrl = process.env.APP_URL?.trim() || "https://app.meltiply.com";
-const homeUrl = "/";
+const appUrl = process.env.APP_URL?.trim() || "https://medias.meltiply.com";
+const homeUrl = withBase("/");
 ---
 
 <Layout
-  title="Page not found — Meltiply"
-  description="This Meltiply page does not exist."
+  title="Page not found — Medias"
+  description="This Medias page does not exist."
 >
   <main class="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center text-ink">
     <BrandMark class="size-10" />
@@ -20,7 +21,7 @@ const homeUrl = "/";
     </p>
     <nav aria-label="Helpful links" class="flex flex-wrap justify-center gap-3">
       <a
-        href="/docs/"
+        href={withBase("/docs/")}
         class="button button-dark button-small"
       >
         Back to docs
@@ -35,9 +36,9 @@ const homeUrl = "/";
         href={homeUrl}
         class="button button-light button-small"
       >
-        meltiply.com
+        meltiply.com/medias
       </a>
     </nav>
   </main>
-  <CookieNotice client:load policyUrl="/docs/cookies" />
+  <CookieNotice client:load policyUrl={withBase("/docs/cookies")} />
 </Layout>

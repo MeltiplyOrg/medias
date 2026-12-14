@@ -14,16 +14,16 @@ import {
   Share2,
   Ban,
 } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { MorphingText } from "@meltiply/ui/morphing-text";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@meltiply/ui/tooltip";
-import { Input } from "@meltiply/ui/input";
+import { Button } from "@medias/ui/button";
+import { MorphingText } from "@medias/ui/morphing-text";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
+import { Input } from "@medias/ui/input";
 import { MediaPreview } from "@/components/media/media-preview";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { StatusBadge } from "./status-badge";
 import { BroadcastControls } from "./broadcast-controls";
-import { toast } from "@meltiply/ui/toast";
-import { useLatchedValue } from "@meltiply/ui/use-latched-value";
+import { toast } from "@medias/ui/toast";
+import { useLatchedValue } from "@medias/ui/use-latched-value";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useRetryDistribution, useUpdateScheduledDistribution } from "@/lib/queries";
 import { userFacingErrorMessage } from "@/lib/frontend-errors";
@@ -31,7 +31,7 @@ import { useI18n } from "@/lib/i18n";
 import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { useWorkspace } from "@/context/workspace.context";
 import { instantToWallClock, wallClockToInstant } from "@/lib/publishing-preferences";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { platformDisplayName } from "@/lib/platforms";
 import { platformAccountName } from "@/lib/platform-accounts";
 import { isCancellablePublicationStatus } from "@/lib/publication-status";

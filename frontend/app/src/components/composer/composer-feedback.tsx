@@ -1,8 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { AlertCircle, X } from "lucide-react";
-import { Alert } from "@meltiply/ui/alert";
-import { Button } from "@meltiply/ui/button";
-import { MorphingText } from "@meltiply/ui/morphing-text";
+import { Alert } from "@medias/ui/alert";
+import { Button } from "@medias/ui/button";
+import { MorphingText } from "@medias/ui/morphing-text";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { getPost } from "@/lib/api";
 import { runQueryEffect } from "@/lib/effect";

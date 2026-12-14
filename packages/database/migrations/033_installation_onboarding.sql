@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Installation bootstrap and resumable Owner onboarding.
 --
 -- The chosen Workspace name is captured with the first sign-up so it survives
@@ -40,13 +40,13 @@ CREATE TABLE installation_onboarding (
 
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_system') THEN
-        EXECUTE 'GRANT SELECT, INSERT, UPDATE ON installation_bootstrap TO meltiply_system';
-        EXECUTE 'GRANT SELECT, INSERT, UPDATE ON installation_onboarding TO meltiply_system';
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_system') THEN
+        EXECUTE 'GRANT SELECT, INSERT, UPDATE ON installation_bootstrap TO medias_system';
+        EXECUTE 'GRANT SELECT, INSERT, UPDATE ON installation_onboarding TO medias_system';
     END IF;
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_rls') THEN
-        EXECUTE 'REVOKE ALL ON installation_bootstrap FROM meltiply_rls';
-        EXECUTE 'REVOKE ALL ON installation_onboarding FROM meltiply_rls';
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_rls') THEN
+        EXECUTE 'REVOKE ALL ON installation_bootstrap FROM medias_rls';
+        EXECUTE 'REVOKE ALL ON installation_onboarding FROM medias_rls';
     END IF;
 END;
 $$;

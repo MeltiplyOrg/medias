@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from "react";
 import { Check, Ellipsis, RefreshCw, Trash2, TriangleAlert } from "lucide-react";
-import { copyText } from "@meltiply/ui/copy-text";
-import { Button } from "@meltiply/ui/button";
+import { copyText } from "@medias/ui/copy-text";
+import { Button } from "@medias/ui/button";
 import {
   CenterDialog,
   CenterDialogContent,
@@ -9,20 +9,20 @@ import {
   CenterDialogHeader,
   CenterDialogTitle,
   CenterDialogTrigger,
-} from "@meltiply/ui/center-dialog";
+} from "@medias/ui/center-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@meltiply/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@meltiply/ui/tooltip";
-import { toast } from "@meltiply/ui/toast";
+} from "@medias/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
+import { toast } from "@medias/ui/toast";
 import { type BrandProfile, type PlatformAccount } from "@/types";
 import { platformDisplayName } from "@/lib/platforms";
 import { useI18n } from "@/lib/i18n";
 import { formatUsername } from "@/lib/format";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 const channelActionClass =
   "size-7 shrink-0 text-ink-3 hover:bg-hover hover:text-ink [&_svg]:size-3.5";

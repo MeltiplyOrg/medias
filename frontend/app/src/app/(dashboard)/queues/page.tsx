@@ -1,25 +1,25 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { fromDate, parseDate, toCalendarDate } from "@internationalized/date";
-import { canonicalizeTimeZone } from "@meltiply/domain";
+import { canonicalizeTimeZone } from "@medias/domain";
 import { CalendarClock, MoreHorizontal, Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { Empty, EmptyDescription, EmptyIcon, EmptyTitle } from "@meltiply/ui/empty";
-import { Input } from "@meltiply/ui/input";
-import { Alert } from "@meltiply/ui/alert";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
-import { MorphingText } from "@meltiply/ui/morphing-text";
-import { toast } from "@meltiply/ui/toast";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@meltiply/ui/select";
+import { Button } from "@medias/ui/button";
+import { Empty, EmptyDescription, EmptyIcon, EmptyTitle } from "@medias/ui/empty";
+import { Input } from "@medias/ui/input";
+import { Alert } from "@medias/ui/alert";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { MorphingText } from "@medias/ui/morphing-text";
+import { toast } from "@medias/ui/toast";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@medias/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@meltiply/ui/dropdown-menu";
-import { SidebarGlideHighlight } from "@meltiply/ui/sidebar-glide-highlight";
-import { cn } from "@meltiply/ui/utils";
+} from "@medias/ui/dropdown-menu";
+import { SidebarGlideHighlight } from "@medias/ui/sidebar-glide-highlight";
+import { cn } from "@medias/ui/utils";
 import {
   CenterDialog,
   CenterDialogContent,
@@ -27,7 +27,7 @@ import {
   CenterDialogTitle,
   CenterDialogDescription,
   CenterDialogFooter,
-} from "@meltiply/ui/center-dialog";
+} from "@medias/ui/center-dialog";
 import {
   CenterAlertDialog,
   CenterAlertDialogContent,
@@ -37,8 +37,8 @@ import {
   CenterAlertDialogFooter,
   CenterAlertDialogCancel,
   CenterAlertDialogAction,
-} from "@meltiply/ui/center-alert-dialog";
-import { useMeltiplyAuth } from "@/components/auth/auth-provider";
+} from "@medias/ui/center-alert-dialog";
+import { useMediasAuth } from "@/components/auth/auth-provider";
 import { useWorkspace } from "@/context/workspace.context";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
 import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
@@ -359,7 +359,7 @@ type Confirmation =
 export default function QueuesPage() {
   const { t, language } = useI18n();
   const scope = useSessionScope();
-  const { brandProfileSelectionVersion } = useMeltiplyAuth();
+  const { brandProfileSelectionVersion } = useMediasAuth();
   const navigate = useNavigate();
   const searchParams = useSearchParams();
   const urlCalendar = useMemo(() => queueCalendarParams(searchParams), [searchParams]);

@@ -1,10 +1,10 @@
-import type { AccessClaims } from "@meltiply/auth";
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { AccessClaims } from "@medias/auth";
+import type { EffectTransactionClient } from "@medias/database";
 import {
   ensureWorkspaceEntitlement,
   loadWorkspaceEntitlementOrDefault,
-} from "@meltiply/database/entitlements";
-import type { DatabaseError, WorkspaceEntitlementRecord } from "@meltiply/domain";
+} from "@medias/database/entitlements";
+import type { DatabaseError, WorkspaceEntitlementRecord } from "@medias/domain";
 import { Effect } from "effect";
 import type { z } from "zod";
 

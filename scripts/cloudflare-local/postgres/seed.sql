@@ -2,11 +2,11 @@ BEGIN;
 
 INSERT INTO "user" (id, name, email, "emailVerified")
 VALUES
-  ('auth_user_local_alpha', 'Alpha Creator', 'alpha@meltiply.local', TRUE),
-  ('auth_user_local_beta', 'Beta Admin', 'beta@meltiply.local', TRUE),
-  ('auth_user_local_gamma', 'Gamma Editor', 'gamma@meltiply.local', TRUE),
-  ('auth_user_local_delta', 'Delta Viewer', 'delta@meltiply.local', TRUE),
-  ('auth_user_local_epsilon', 'Epsilon Suspended', 'epsilon@meltiply.local', TRUE)
+  ('auth_user_local_alpha', 'Alpha Creator', 'alpha@medias.local', TRUE),
+  ('auth_user_local_beta', 'Beta Admin', 'beta@medias.local', TRUE),
+  ('auth_user_local_gamma', 'Gamma Editor', 'gamma@medias.local', TRUE),
+  ('auth_user_local_delta', 'Delta Viewer', 'delta@medias.local', TRUE),
+  ('auth_user_local_epsilon', 'Epsilon Suspended', 'epsilon@medias.local', TRUE)
 ON CONFLICT (id) DO UPDATE
 SET name = EXCLUDED.name,
     email = EXCLUDED.email,
@@ -20,35 +20,35 @@ VALUES
     'auth_user_local_alpha',
     'credential',
     'auth_user_local_alpha',
-    '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:51ebb76380734dbeaa0619246752b97221ef1ebff0304296c848df2b68974f91a7c07a7d5f2abd36638784a22f8161967d2b7d089c2b5e1b4fe65d72f9977914'
+    '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:7f2d1585d3f33e085ce8ec2274f46355b500fa65dee3a0577d696a4077ad2f1bd73e97052d04d85d2730471a05400c0b7549d8d62c7f400952f01b7b7cf0a806'
   ),
   (
     'auth_account_local_beta',
     'auth_user_local_beta',
     'credential',
     'auth_user_local_beta',
-    '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:51ebb76380734dbeaa0619246752b97221ef1ebff0304296c848df2b68974f91a7c07a7d5f2abd36638784a22f8161967d2b7d089c2b5e1b4fe65d72f9977914'
+    '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:7f2d1585d3f33e085ce8ec2274f46355b500fa65dee3a0577d696a4077ad2f1bd73e97052d04d85d2730471a05400c0b7549d8d62c7f400952f01b7b7cf0a806'
   ),
   (
     'auth_account_local_gamma',
     'auth_user_local_gamma',
     'credential',
     'auth_user_local_gamma',
-    '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:51ebb76380734dbeaa0619246752b97221ef1ebff0304296c848df2b68974f91a7c07a7d5f2abd36638784a22f8161967d2b7d089c2b5e1b4fe65d72f9977914'
+    '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:7f2d1585d3f33e085ce8ec2274f46355b500fa65dee3a0577d696a4077ad2f1bd73e97052d04d85d2730471a05400c0b7549d8d62c7f400952f01b7b7cf0a806'
   ),
   (
     'auth_account_local_delta',
     'auth_user_local_delta',
     'credential',
     'auth_user_local_delta',
-    '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:51ebb76380734dbeaa0619246752b97221ef1ebff0304296c848df2b68974f91a7c07a7d5f2abd36638784a22f8161967d2b7d089c2b5e1b4fe65d72f9977914'
+    '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:7f2d1585d3f33e085ce8ec2274f46355b500fa65dee3a0577d696a4077ad2f1bd73e97052d04d85d2730471a05400c0b7549d8d62c7f400952f01b7b7cf0a806'
   ),
   (
     'auth_account_local_epsilon',
     'auth_user_local_epsilon',
     'credential',
     'auth_user_local_epsilon',
-    '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:51ebb76380734dbeaa0619246752b97221ef1ebff0304296c848df2b68974f91a7c07a7d5f2abd36638784a22f8161967d2b7d089c2b5e1b4fe65d72f9977914'
+    '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:7f2d1585d3f33e085ce8ec2274f46355b500fa65dee3a0577d696a4077ad2f1bd73e97052d04d85d2730471a05400c0b7549d8d62c7f400952f01b7b7cf0a806'
   )
 ON CONFLICT (id) DO UPDATE
 SET "accountId" = EXCLUDED."accountId",
@@ -58,11 +58,11 @@ SET "accountId" = EXCLUDED."accountId",
 
 INSERT INTO users (id, auth_user_id, email, display_name, installation_owner)
 VALUES
-  ('10000000-0000-4000-8000-000000000001', 'auth_user_local_alpha', 'alpha@meltiply.local', 'Alpha Creator', TRUE),
-  ('10000000-0000-4000-8000-000000000002', 'auth_user_local_beta', 'beta@meltiply.local', 'Beta Admin', FALSE),
-  ('10000000-0000-4000-8000-000000000003', 'auth_user_local_gamma', 'gamma@meltiply.local', 'Gamma Editor', FALSE),
-  ('10000000-0000-4000-8000-000000000004', 'auth_user_local_delta', 'delta@meltiply.local', 'Delta Viewer', FALSE),
-  ('10000000-0000-4000-8000-000000000005', 'auth_user_local_epsilon', 'epsilon@meltiply.local', 'Epsilon Suspended', FALSE)
+  ('10000000-0000-4000-8000-000000000001', 'auth_user_local_alpha', 'alpha@medias.local', 'Alpha Creator', TRUE),
+  ('10000000-0000-4000-8000-000000000002', 'auth_user_local_beta', 'beta@medias.local', 'Beta Admin', FALSE),
+  ('10000000-0000-4000-8000-000000000003', 'auth_user_local_gamma', 'gamma@medias.local', 'Gamma Editor', FALSE),
+  ('10000000-0000-4000-8000-000000000004', 'auth_user_local_delta', 'delta@medias.local', 'Delta Viewer', FALSE),
+  ('10000000-0000-4000-8000-000000000005', 'auth_user_local_epsilon', 'epsilon@medias.local', 'Epsilon Suspended', FALSE)
 ON CONFLICT (id) DO UPDATE
 SET auth_user_id = EXCLUDED.auth_user_id,
     email = EXCLUDED.email,
@@ -136,7 +136,7 @@ INSERT INTO workspace_invitations (
 VALUES (
   'f0000000-0000-4000-8000-000000000001',
   '20000000-0000-4000-8000-000000000005',
-  'pending.invitee@meltiply.local',
+  'pending.invitee@medias.local',
   'editor',
   '10000000-0000-4000-8000-000000000001',
   'seed-pending-invitation-token-hash',
@@ -161,7 +161,7 @@ VALUES
     'f0000000-0000-4000-8000-000000000011',
     '20000000-0000-4000-8000-000000000005',
     '10000000-0000-4000-8000-000000000001',
-    'alpha@meltiply.local',
+    'alpha@medias.local',
     'Alpha Creator',
     'workspace.renamed',
     'workspace',
@@ -175,13 +175,13 @@ VALUES
     'f0000000-0000-4000-8000-000000000012',
     '20000000-0000-4000-8000-000000000005',
     '10000000-0000-4000-8000-000000000001',
-    'alpha@meltiply.local',
+    'alpha@medias.local',
     'Alpha Creator',
     'invitation.created',
     'invitation',
     'f0000000-0000-4000-8000-000000000001',
     NULL,
-    '{"email":"pending.invitee@meltiply.local","role":"editor"}'::jsonb,
+    '{"email":"pending.invitee@medias.local","role":"editor"}'::jsonb,
     'seed-admin-demo-invite',
     now() - interval '5 days'
   ),
@@ -189,7 +189,7 @@ VALUES
     'f0000000-0000-4000-8000-000000000013',
     '20000000-0000-4000-8000-000000000005',
     '10000000-0000-4000-8000-000000000001',
-    'alpha@meltiply.local',
+    'alpha@medias.local',
     'Alpha Creator',
     'member.role_changed',
     'member',
@@ -203,7 +203,7 @@ VALUES
     'f0000000-0000-4000-8000-000000000014',
     '20000000-0000-4000-8000-000000000005',
     '10000000-0000-4000-8000-000000000001',
-    'alpha@meltiply.local',
+    'alpha@medias.local',
     'Alpha Creator',
     'account.suspended',
     'member',
@@ -217,12 +217,12 @@ VALUES
     'f0000000-0000-4000-8000-000000000015',
     '20000000-0000-4000-8000-000000000005',
     '10000000-0000-4000-8000-000000000002',
-    'beta@meltiply.local',
+    'beta@medias.local',
     'Beta Admin',
     'invitation.revoked',
     'invitation',
     'f0000000-0000-4000-8000-000000000099',
-    '{"email":"former.member@meltiply.local","role":"viewer"}'::jsonb,
+    '{"email":"former.member@medias.local","role":"viewer"}'::jsonb,
     NULL,
     'seed-admin-demo-revoke',
     now() - interval '1 day'

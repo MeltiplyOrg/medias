@@ -1,5 +1,5 @@
-import type { components } from "@meltiply/contracts/schema";
-import { isoDateTime } from "@meltiply/domain";
+import type { components } from "@medias/contracts/schema";
+import { isoDateTime } from "@medias/domain";
 
 import { CoreApiError } from "./api-errors";
 import type { QueueConfiguration } from "./contract/queues";

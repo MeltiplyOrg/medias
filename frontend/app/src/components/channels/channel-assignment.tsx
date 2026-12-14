@@ -1,14 +1,14 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import { useCallback, useState } from "react";
 import { AlertCircle, ArrowLeft, Check, Link2, Loader2 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { Alert } from "@meltiply/ui/alert";
-import { Avatar, AvatarFallback, AvatarImage } from "@meltiply/ui/avatar";
-import { Badge } from "@meltiply/ui/badge";
-import { BrandMark } from "@meltiply/ui/brand-mark";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
+import { Alert } from "@medias/ui/alert";
+import { Avatar, AvatarFallback, AvatarImage } from "@medias/ui/avatar";
+import { Badge } from "@medias/ui/badge";
+import { BrandMark } from "@medias/ui/brand-mark";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { ChannelIdentityLines } from "@/components/channels/channel-identity-lines";
 import { formatUsername } from "@/lib/format";
@@ -24,7 +24,7 @@ import {
   useOAuthSelection,
 } from "@/lib/queries";
 import { brandProfileColorClass, type OAuthSelectionAccount } from "@/types";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 export interface ChannelAssignmentProps {
   selectionId: string;
@@ -160,7 +160,7 @@ function ChannelAssignmentContent({ selectionId, onClose, onSuccess }: ChannelAs
           <div className="mb-8 flex w-full items-center justify-center gap-5 py-2 sm:gap-6">
             <span
               role="img"
-              aria-label="Meltiply"
+              aria-label="Medias"
               className="flex size-20 shrink-0 items-center justify-center text-ink sm:size-24"
             >
               <BrandMark className="size-12 sm:size-14" />

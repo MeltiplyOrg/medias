@@ -1,5 +1,5 @@
-import type { ValidationIssue } from "@meltiply/contracts";
-import type { Platform, PlatformCapability } from "@meltiply/domain";
+import type { ValidationIssue } from "@medias/contracts";
+import type { Platform, PlatformCapability } from "@medias/domain";
 
 import { resolveFacebookPostType } from "./facebook/options";
 import { defaultInstagramPostType, resolveInstagramOptions } from "./instagram/options";

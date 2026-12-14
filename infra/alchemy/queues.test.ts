@@ -133,8 +133,8 @@ test("all twelve workload consumer settings match the shared workload table exac
 test("queue and DLQ names match the established naming conventions", () => {
   for (const stageName of ["staging", "production", "dev_openbot", "pr-218"]) {
     const stage = parseStageName(stageName);
-    expect(queueName("analytics", stage)).toBe(`meltiply-analytics-${stageName}`);
-    expect(dlqName("analytics", stage)).toBe(`meltiply-analytics-${stageName}-dlq`);
+    expect(queueName("analytics", stage)).toBe(`medias-analytics-${stageName}`);
+    expect(dlqName("analytics", stage)).toBe(`medias-analytics-${stageName}-dlq`);
   }
 });
 

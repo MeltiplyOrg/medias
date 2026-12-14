@@ -1,6 +1,6 @@
-import { createBetterAuth, type BetterAuthInstance } from "@meltiply/auth";
+import { createBetterAuth, type BetterAuthInstance } from "@medias/auth";
 import { Context } from "effect";
-import { isDevelopmentEnvironment, isRequestScopedDatabasePool } from "@meltiply/domain";
+import { isDevelopmentEnvironment, isRequestScopedDatabasePool } from "@medias/domain";
 import {
   DEVICE_CLIENT_ID,
   DEVICE_CODE_EXPIRES_IN,
@@ -10,7 +10,7 @@ import {
 import { deploymentSettings, requiresEmailVerification, type ApiWorkerEnv } from "./env";
 import { sha256Hex } from "./crypto";
 import { allowedOriginsFor } from "./verifier-cache";
-import { mailSenderConfiguration } from "@meltiply/domain/mail-content";
+import { mailSenderConfiguration } from "@medias/domain/mail-content";
 import { authPolicyHandler } from "./auth-policy";
 import { Database, OutboundMail, type DatabaseBinding } from "./bindings";
 import { lazySystemPoolFor } from "./database-module";
@@ -52,7 +52,7 @@ export async function betterAuthFor(
   const requestOwnedPool = isRequestScopedDatabasePool(env);
   const secret =
     env.BETTER_AUTH_SECRET?.trim() ||
-    (isLocalOrTest ? "meltiply-local-auth-secret-32-chars-long" : undefined);
+    (isLocalOrTest ? "medias-local-auth-secret-32-chars-long" : undefined);
 
   if (!secret) {
     throw new Error("BETTER_AUTH_SECRET must be configured in staging and production");

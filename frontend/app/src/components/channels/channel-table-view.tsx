@@ -1,13 +1,13 @@
 import React from "react";
-import { TooltipProvider } from "@meltiply/ui/tooltip";
-import { SelectionCheckbox } from "@meltiply/ui/input";
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@meltiply/ui/table";
+import { TooltipProvider } from "@medias/ui/tooltip";
+import { SelectionCheckbox } from "@medias/ui/input";
+import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@medias/ui/table";
 import { useI18n } from "@/lib/i18n";
 import { platformDisplayName } from "@/lib/platforms";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { ChannelAvatar } from "@/components/channels/channel-avatar";
 import { brandProfileColorClass, type BrandProfile, type PlatformAccount } from "@/types";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import {
   ChannelCopyValues,
   ChannelHealthControl,

@@ -1,11 +1,11 @@
-import type { JwtIdentity } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { JwtIdentity } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
+import type { EffectTransactionClient } from "@medias/database";
 import type { PublishingQueueApiService } from "../src/publishing-queue-service";
 import type { PublishingPreferencesApiService } from "../src/publishing-preferences-service";
-import { TokenCipher } from "@meltiply/secrets";
-import { ContractValidator } from "@meltiply/contracts/test-support";
-import { ProviderRegistry } from "@meltiply/providers";
+import { TokenCipher } from "@medias/secrets";
+import { ContractValidator } from "@medias/contracts/test-support";
+import { ProviderRegistry } from "@medias/providers";
 import { Effect } from "effect";
 import type { Hono } from "hono";
 import { readFileSync } from "node:fs";

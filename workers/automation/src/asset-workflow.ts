@@ -1,5 +1,5 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { createObjectStoreFromEnv } from "@meltiply/storage";
+import { createObjectStoreFromEnv } from "@medias/storage";
 import { Effect } from "effect";
 
 import { runAssetProcessingSteps, type AssetWorkflowStepConfig } from "./asset-workflow-runtime";

@@ -1,4 +1,4 @@
 import { localStackConfig } from "./infra/alchemy/local-stack";
-import { meltiplyLocalStack } from "./infra/alchemy/stack";
+import { mediasLocalStack } from "./infra/alchemy/stack";
 
-export default meltiplyLocalStack(localStackConfig(process.env));
+export default mediasLocalStack(localStackConfig(process.env));

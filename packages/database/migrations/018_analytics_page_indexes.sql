@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Analytics cohorts select published Distributions by publication instant, not
 -- by the calendar's event_at. These additive partial indexes keep the new
 -- workspace-wide and Brand Profile-scoped cohort scans ordered without reading

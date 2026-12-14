@@ -4,7 +4,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 resolve_cloudflared() {
-  local candidate="${MELTIPLY_CLOUDFLARED_BIN:-cloudflared}"
+  local candidate="${MEDIAS_CLOUDFLARED_BIN:-cloudflared}"
   if [[ "$candidate" == */* ]]; then
     [[ -x "$candidate" ]] || return 1
     printf '%s\n' "$candidate"
@@ -29,7 +29,7 @@ Install it with one of:
                   https://pkg.cloudflare.com/cloudflared any main" \
                   | sudo tee /etc/apt/sources.list.d/cloudflared.list
                 sudo apt-get update && sudo apt-get install cloudflared
-  or point MELTIPLY_CLOUDFLARED_BIN at an existing binary.
+  or point MEDIAS_CLOUDFLARED_BIN at an existing binary.
 See https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/downloads/
 HINT
   return 1
@@ -88,9 +88,9 @@ load_tunnel_api_credentials() {
     );
     process.stdout.write(`${json.apiToken ?? ""} ${json.zoneID ?? ""}`);
   ' "$cert" 2>/dev/null)" || return 0
-  MELTIPLY_TUNNEL_API_TOKEN="${decoded%% *}"
-  MELTIPLY_TUNNEL_ZONE_ID="${decoded##* }"
-  export MELTIPLY_TUNNEL_API_TOKEN MELTIPLY_TUNNEL_ZONE_ID
+  MEDIAS_TUNNEL_API_TOKEN="${decoded%% *}"
+  MEDIAS_TUNNEL_ZONE_ID="${decoded##* }"
+  export MEDIAS_TUNNEL_API_TOKEN MEDIAS_TUNNEL_ZONE_ID
 }
 
 # Prints the UUID of an existing tunnel.
@@ -176,7 +176,7 @@ route_hostname() {
 #
 # @param $1 Hostname.
 record_target() {
-  api_call GET "/zones/$MELTIPLY_TUNNEL_ZONE_ID/dns_records?name=$1" 2>/dev/null |
+  api_call GET "/zones/$MEDIAS_TUNNEL_ZONE_ID/dns_records?name=$1" 2>/dev/null |
     node -e '
       let raw = "";
       process.stdin.on("data", (chunk) => (raw += chunk));
@@ -198,7 +198,7 @@ record_target() {
 # @return 0 when no record remains for the hostname.
 delete_record() {
   local hostname=$1 record_id
-  record_id="$(api_call GET "/zones/$MELTIPLY_TUNNEL_ZONE_ID/dns_records?name=$hostname" 2>/dev/null |
+  record_id="$(api_call GET "/zones/$MEDIAS_TUNNEL_ZONE_ID/dns_records?name=$hostname" 2>/dev/null |
     node -e '
       let raw = "";
       process.stdin.on("data", (chunk) => (raw += chunk));
@@ -214,7 +214,7 @@ delete_record() {
       });
     ')"
   [[ -n "$record_id" ]] || return 0
-  api_call DELETE "/zones/$MELTIPLY_TUNNEL_ZONE_ID/dns_records/$record_id" >/dev/null
+  api_call DELETE "/zones/$MEDIAS_TUNNEL_ZONE_ID/dns_records/$record_id" >/dev/null
 }
 
 # Calls the Cloudflare API with the credential `tunnel login` already wrote.
@@ -224,10 +224,10 @@ delete_record() {
 # @returns The response body on stdout, or nothing on failure.
 api_call() {
   local method=$1 path=$2
-  [[ -n "${MELTIPLY_TUNNEL_API_TOKEN:-}" && -n "${MELTIPLY_TUNNEL_ZONE_ID:-}" ]] || return 0
+  [[ -n "${MEDIAS_TUNNEL_API_TOKEN:-}" && -n "${MEDIAS_TUNNEL_ZONE_ID:-}" ]] || return 0
   curl --silent --show-error --max-time 20 \
     --request "$method" \
-    --header "Authorization: Bearer $MELTIPLY_TUNNEL_API_TOKEN" \
+    --header "Authorization: Bearer $MEDIAS_TUNNEL_API_TOKEN" \
     "https://api.cloudflare.com/client/v4$path"
 }
 
@@ -317,7 +317,7 @@ LOGIN
     printf 'resolve. `tunnel route dns` only writes records for zones in the\n' >&2
     printf 'Cloudflare account that cert.pem was issued for.\n' >&2
     printf '  Re-run `cloudflared tunnel login` in the account that owns %s.\n' \
-      "${MELTIPLY_TUNNEL_DOMAIN:?Set MELTIPLY_TUNNEL_DOMAIN to a domain you own}" >&2
+      "${MEDIAS_TUNNEL_DOMAIN:?Set MEDIAS_TUNNEL_DOMAIN to a domain you own}" >&2
     return 1
   fi
 
@@ -330,7 +330,7 @@ LOGIN
     printf '  on a retry, nothing is wrong. If it never resolves, tunnel route\n' >&2
     printf '  dns wrote the record to a Cloudflare account other than the one\n' >&2
     printf '  serving %s. Re-run `cloudflared tunnel login` in the right\n' \
-      "${MELTIPLY_TUNNEL_DOMAIN:?Set MELTIPLY_TUNNEL_DOMAIN to a domain you own}" >&2
+      "${MEDIAS_TUNNEL_DOMAIN:?Set MEDIAS_TUNNEL_DOMAIN to a domain you own}" >&2
     printf '  account, or use the default Quick Tunnel instead.\n' >&2
     return 1
   fi

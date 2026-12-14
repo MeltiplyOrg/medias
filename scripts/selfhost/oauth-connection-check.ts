@@ -208,9 +208,9 @@ const runtime = new Miniflare(
         durableObjects: { OAUTH_STATE: { className: "OAuthStateCoordinator", useSQLite: true } },
         hyperdrives: {
           DB_AUTHENTICATED:
-            "postgres://meltiply_rls:meltiply-authenticated-local@127.0.0.1:5433/meltiply?sslmode=disable",
+            "postgres://medias_rls:medias-authenticated-local@127.0.0.1:5433/medias?sslmode=disable",
           DB_SYSTEM:
-            "postgres://meltiply_system:meltiply-system-local@127.0.0.1:5433/meltiply?sslmode=disable",
+            "postgres://medias_system:medias-system-local@127.0.0.1:5433/medias?sslmode=disable",
         },
       },
     ],
@@ -256,13 +256,13 @@ const app = createApiApp({
     authUserId: subject,
     claims: { organizationId, organizationRole: "admin", subject, userId },
     displayName: "Alpha Creator",
-    email: "alpha@meltiply.local",
+    email: "alpha@medias.local",
     isInstallationOwner: true,
     role: "admin",
     userId,
     workspace: { id: organizationId, name: "Alpha", slug: "alpha" },
   }),
-  verifyJwtToken: async () => ({ email: "alpha@meltiply.local", name: "Alpha Creator", subject }),
+  verifyJwtToken: async () => ({ email: "alpha@medias.local", name: "Alpha Creator", subject }),
 });
 const profiles: string[] = [];
 

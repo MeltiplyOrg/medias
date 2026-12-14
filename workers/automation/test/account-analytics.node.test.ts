@@ -1,11 +1,11 @@
-import { DatabaseError } from "@meltiply/domain";
+import { DatabaseError } from "@medias/domain";
 import {
   classifyProviderFailure,
   createProviderServiceLive,
   ProviderAdapterError,
   ProviderRegistry,
   type ProviderAdapter,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

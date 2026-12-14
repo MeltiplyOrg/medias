@@ -1,4 +1,4 @@
-import type { Platform } from "@meltiply/domain";
+import type { Platform } from "@medias/domain";
 
 export type WorkloadSettings = {
   readonly batchSize: number;
@@ -73,7 +73,7 @@ export const workloadSettings = (name: WorkloadName): WorkloadSettings => ({
 });
 
 export const workloadQueueName = (workload: WorkloadName, environment: string) =>
-  `meltiply-${workload}-${environment}`;
+  `medias-${workload}-${environment}`;
 
 export const workloadLogicalId = (workload: string, suffix: string) =>
   `${workload

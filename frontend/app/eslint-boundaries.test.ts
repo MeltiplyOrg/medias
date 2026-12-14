@@ -204,14 +204,14 @@ describe("shared UI import contract", () => {
     ["obsolete-reexport.tsx", 'export { Button } from "@/components/ui/button";\n'] as const,
     [
       "deep-shared-import.tsx",
-      'import { Button } from "@meltiply/ui/src/components/ui/button";\nexport { Button };\n',
+      'import { Button } from "@medias/ui/src/components/ui/button";\nexport { Button };\n',
     ] as const,
-    ["retired-dialog.tsx", 'export { DialogContent } from "@meltiply/ui/dialog";\n'] as const,
+    ["retired-dialog.tsx", 'export { DialogContent } from "@medias/ui/dialog";\n'] as const,
     [
       "allowed-wrappers.tsx",
-      'import { CenterDialogContent } from "@meltiply/ui/center-dialog";\n' +
-        'import { SideDialog } from "@meltiply/ui/side-dialog";\n' +
-        'import { toast } from "@meltiply/ui/toast";\n' +
+      'import { CenterDialogContent } from "@medias/ui/center-dialog";\n' +
+        'import { SideDialog } from "@medias/ui/side-dialog";\n' +
+        'import { toast } from "@medias/ui/toast";\n' +
         "export { CenterDialogContent, SideDialog, toast };\n",
     ] as const,
   ]);
@@ -305,7 +305,7 @@ describe("shared UI import contract", () => {
     expect(ruleIdsFor("obsolete-reexport.tsx")).toContain("no-restricted-imports");
   });
 
-  it("rejects deep @meltiply/ui internals specifiers", () => {
+  it("rejects deep @medias/ui internals specifiers", () => {
     expect(ruleIdsFor("deep-shared-import.tsx")).toContain("no-restricted-imports");
   });
 
@@ -470,8 +470,8 @@ describe("astro UI contract", () => {
   it("accepts canonical specifiers and same-workspace relative imports", () => {
     expect(
       astroCodes(
-        'import BrandMark from "@meltiply/ui/public/brand-mark";\n' +
-          'import { toast } from "@meltiply/ui/toast";\n' +
+        'import BrandMark from "@medias/ui/public/brand-mark";\n' +
+          'import { toast } from "@medias/ui/toast";\n' +
           'import Icon from "./Icon.astro";',
       ),
     ).toEqual([]);
@@ -483,7 +483,7 @@ describe("astro UI contract", () => {
     ['import { R } from "@radix-ui/react-dialog";', "radixBypass"],
     ['import { Dialog } from "@ui-sdk/react/dialog";', "uiSdkBypass"],
     ['import { ListBox } from "react-aria-components";', "uiSdkBypass"],
-    ['import { B } from "@meltiply/ui/src/components/ui/button";', "deepSpecifier"],
+    ['import { B } from "@medias/ui/src/components/ui/button";', "deepSpecifier"],
     ['import { B } from "../../../shared/src/components/ui/button";', "bypassSpecifier"],
     ['import L from "../../../docs/src/components/layout.astro";', "crossWorkspace"],
     ['import B from "./BrandMark.astro";', "cloneImport"],

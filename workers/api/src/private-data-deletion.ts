@@ -1,7 +1,7 @@
-import type { EffectTransactionClient } from "@meltiply/database";
-import type { DatabaseError } from "@meltiply/domain";
-import type { ProviderService } from "@meltiply/providers";
-import type { StorageService } from "@meltiply/storage";
+import type { EffectTransactionClient } from "@medias/database";
+import type { DatabaseError } from "@medias/domain";
+import type { ProviderService } from "@medias/providers";
+import type { StorageService } from "@medias/storage";
 import { Effect } from "effect";
 
 import type { Database } from "./bindings";

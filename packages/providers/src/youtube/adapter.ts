@@ -1,4 +1,4 @@
-import type { PlatformCapability } from "@meltiply/domain";
+import type { PlatformCapability } from "@medias/domain";
 
 import { malformed, optionalLookupPostId } from "../failures";
 import { PROVIDER_LIMITS } from "../limits";
@@ -45,8 +45,8 @@ const capability: PlatformCapability = {
   notes: [
     "Standard videos and Shorts share YouTube's resumable video-upload API; YouTube determines Shorts eligibility.",
     "One video publishes one upload, with a maximum duration of 12 hours; unverified channels may have lower account limits.",
-    "MP4 or MOV media uses YouTube's resumable upload protocol without Worker buffering; Meltiply's Asset upload ceiling is 500 MiB.",
-    "Meltiply uses the first non-empty caption line as the title and category 22 by default.",
+    "MP4 or MOV media uses YouTube's resumable upload protocol without Worker buffering; Medias's Asset upload ceiling is 500 MiB.",
+    "Medias uses the first non-empty caption line as the title and category 22 by default.",
     "Live uses a separate stream/broadcast/bind workflow with an external RTMPS encoder; it never uploads a queued Asset as a live stream.",
     "Live controls require renewed youtube.force-ssl consent and an eligible channel; encoder credentials are writer-only, on-demand, and never persisted.",
     "Analytics reads lifetime views, likes, comments, and shares from the YouTube Analytics API for the uploaded video.",

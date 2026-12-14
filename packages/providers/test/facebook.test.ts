@@ -218,7 +218,7 @@ describe("createFacebookAdapter", () => {
             {
               access_token: "page-access-secret",
               id: "page-1",
-              name: "Meltiply Page",
+              name: "Medias Page",
               tasks: ["PROFILE_PLUS_CREATE_CONTENT", "PROFILE_PLUS_ANALYZE"],
             },
           ],
@@ -229,7 +229,7 @@ describe("createFacebookAdapter", () => {
         accounts: [
           {
             accessToken: "page-access-secret",
-            account: { displayName: "Meltiply Page", id: "page-1" },
+            account: { displayName: "Medias Page", id: "page-1" },
             expiresAt: "2026-09-17T00:00:00.000Z",
             refreshToken: '{"pageId":"page-1","userAccessToken":"long-user-secret"}',
             scopes: [
@@ -589,7 +589,7 @@ describe("createFacebookAdapter", () => {
     it("exchanges the user token and derives a fresh Page token", async () => {
       const { adapter, requests } = setup([
         json({ access_token: "new-user-secret", expires_in: 5_184_000, token_type: "bearer" }),
-        json({ access_token: "new-page-secret", id: "page-1", name: "Meltiply Page" }),
+        json({ access_token: "new-page-secret", id: "page-1", name: "Medias Page" }),
         defaultPermissions(),
       ]);
 

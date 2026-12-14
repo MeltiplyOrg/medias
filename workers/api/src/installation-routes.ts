@@ -4,9 +4,9 @@ import {
   INSTALLATION_SEAT_LIMIT,
   isoDateTime,
   isoDateTimeOrNull,
-} from "@meltiply/domain";
-import type { EffectTransactionClient } from "@meltiply/database";
-import type { DatabaseError } from "@meltiply/domain";
+} from "@medias/domain";
+import type { EffectTransactionClient } from "@medias/database";
+import type { DatabaseError } from "@medias/domain";
 import type { Hono } from "hono";
 
 import type { ResolvedActor } from "./actor-types";
@@ -21,7 +21,7 @@ import {
 import * as installation from "./contract/installation";
 import * as installationRuntime from "./contract/installation-runtime";
 import { getWorkspaceEntitlements } from "./contract/entitlements";
-import { loadWorkspaceEntitlementOrDefault } from "@meltiply/database/entitlements";
+import { loadWorkspaceEntitlementOrDefault } from "@medias/database/entitlements";
 import { loadEntitlementUsageEffect } from "./entitlements";
 import { polarBillingConfigured, polarSettings } from "./polar";
 import { deploymentSettings } from "./env";

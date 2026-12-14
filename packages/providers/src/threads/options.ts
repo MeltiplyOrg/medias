@@ -1,4 +1,4 @@
-import type { components } from "@meltiply/contracts/schema";
+import type { components } from "@medias/contracts/schema";
 import { PROVIDER_LIMITS } from "../limits";
 import { codePointLength, secureUrl } from "../values";
 

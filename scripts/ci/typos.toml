@@ -13,7 +13,6 @@ extend-ignore-re = ['"(?:#)?nd-[a-z-]*"']
 
 [default.extend-words]
 GetDel = "GetDel"
-Meltiply = "Meltiply"
 presign = "presign"
 ratelimit = "ratelimit"
 RTO = "RTO"
@@ -66,6 +65,12 @@ extend-glob = ["third-party-notices.txt"]
 [type.third-party-notices.extend-words]
 Friedly = "Friedly"
 Vitaliy = "Vitaliy"
+
+[type.provider-media-test]
+extend-glob = ["provider-media.test.ts"]
+
+[type.provider-media-test.extend-words]
+Admn = "Admn"
 
 [type.auth-mail-test]
 extend-glob = ["auth-mail.test.ts"]

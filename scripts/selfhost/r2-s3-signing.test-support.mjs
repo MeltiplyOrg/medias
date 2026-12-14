@@ -1,7 +1,7 @@
 import { createHash, createHmac } from "node:crypto";
 
-export const accessKeyId = "meltiply-dummy-secret-not-real-key1";
-export const secretAccessKey = "meltiply-dummy-secret-not-real-secret-key-1234";
+export const accessKeyId = "medias-dummy-secret-not-real-key1";
+export const secretAccessKey = "medias-dummy-secret-not-real-secret-key-1234";
 export const proxySecret = "proxy-secret-value";
 
 function encode(value) {

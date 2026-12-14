@@ -244,7 +244,7 @@ describe("authClient.setupStatus", () => {
   });
 });
 
-const json = { "content-type": "application/json", "x-meltiply-language": "en" };
+const json = { "content-type": "application/json", "x-medias-language": "en" };
 const posted = (path: string, body: unknown, headers: Record<string, string> = {}) => ({
   url: `${AUTH}/${path}`,
   method: "POST",
@@ -342,7 +342,7 @@ describe("authClient requests", () => {
 });
 
 describe("authClient.manageTwoFactor", () => {
-  const totpURI = "otpauth://totp/Meltiply:a@b.test?secret=ABC";
+  const totpURI = "otpauth://totp/Medias:a@b.test?secret=ABC";
 
   it.each([
     ["an enrollment", "enable", { totpURI, backupCodes: ["one"] }],

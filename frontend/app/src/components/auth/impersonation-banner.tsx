@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 
 import { useI18n } from "@/lib/i18n";
 import { exitImpersonation } from "@/lib/impersonation";

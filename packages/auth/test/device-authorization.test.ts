@@ -3,7 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import { deviceAuthorizationSettings } from "../src/device-authorization";
 
 const device = {
-  clientId: "melti-cli",
+  clientId: "medias-cli",
   expiresIn: "10m",
   interval: "5s",
   verificationUri: "https://auth.example.test/device",
@@ -17,7 +17,7 @@ describe("deviceAuthorizationSettings", () => {
   it("a padded client ID and a bare verification origin", () => {
     const padded = {
       ...device,
-      clientId: " melti-cli ",
+      clientId: " medias-cli ",
       verificationUri: "https://AUTH.example.test",
     };
 

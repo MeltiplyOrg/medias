@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { useEffect, useState } from "react";
-import { PLATFORM_IDS } from "@meltiply/domain";
+import { PLATFORM_IDS } from "@medias/domain";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { announcedText } from "@/test/accessible-text";
@@ -184,7 +184,7 @@ vi.mock("@/lib/queries", () => ({
   useUpdateScheduledDistribution: () => queryMutations.updateScheduledDistribution,
 }));
 
-vi.mock("@meltiply/ui/sidebar-glide-highlight", () => ({
+vi.mock("@medias/ui/sidebar-glide-highlight", () => ({
   SidebarGlideHighlight: () => null,
 }));
 import { ChannelsView } from "./channels/channels-view";

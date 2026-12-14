@@ -1,6 +1,6 @@
 import { databaseOf, runnerFor } from "../test-support/bindings";
 import { randomUUID } from "node:crypto";
-import { createHyperdrivePool } from "@meltiply/database";
+import { createHyperdrivePool } from "@medias/database";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
@@ -9,12 +9,12 @@ import type { ApiRuntimeEnv } from "../src/bindings";
 import { createOperatorReconciliationService } from "../src/operator-reconciliation";
 import type { OperatorResolutionInput } from "../src/operator-resolution";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL!;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL!;
 
 const adminConnectionString = integrationDatabaseUrl(
-  process.env.MELTIPLY_DATABASE_TEST_URL,
+  process.env.MEDIAS_DATABASE_TEST_URL,
   "admin",
-  process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL,
+  process.env.MEDIAS_DATABASE_TEST_ADMIN_URL,
 );
 const adminPool = createHyperdrivePool({ connectionString: adminConnectionString });
 
@@ -28,7 +28,7 @@ const installationReportingId = "3a5b7c1d-0e22-4f4b-8f11-2a5b7c1d0e33";
 const env = {
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   DEPLOYMENT_CATEGORY: "selfhosted",
   ENVIRONMENT: "test",

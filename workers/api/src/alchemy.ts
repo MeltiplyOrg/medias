@@ -1,4 +1,4 @@
-import { registerNativeTracing } from "@meltiply/observability";
+import { registerNativeTracing } from "@medias/observability";
 import { tracing } from "cloudflare:workers";
 
 import { ApiWorker, apiWorkerImplementation } from "./alchemy-worker";

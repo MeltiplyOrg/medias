@@ -1,4 +1,4 @@
-# Meltiply
+# Medias
 
 State: `developing` — prefer clean cutovers; omit compatibility shims and deprecated wrappers.
 

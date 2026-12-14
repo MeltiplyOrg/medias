@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Account-level follower history and provider counters that are not part of the
 -- original per-Post snapshot. `saves` and `clicks` stay nullable because most
 -- Providers do not expose them; null means "not measured", never zero.
@@ -37,7 +37,7 @@ CREATE INDEX IF NOT EXISTS idx_platform_account_snapshots_retention
 
 -- Provider sync writes account history from the system role; the authenticated
 -- role only reads it through the tenant transaction.
-GRANT SELECT ON TABLE platform_account_snapshots TO meltiply_rls;
+GRANT SELECT ON TABLE platform_account_snapshots TO medias_rls;
 ALTER TABLE platform_account_snapshots ENABLE ROW LEVEL SECURITY;
 
 DO $$
@@ -51,7 +51,7 @@ BEGIN
         CREATE POLICY "Users can view account snapshots in their active org"
         ON platform_account_snapshots
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()));
     END IF;
 END

@@ -3,7 +3,7 @@
 ## Decision
 
 Typed queries are built with Kysely over types that `kysely-codegen` generates from the migrated
-database. Kysely only compiles: `@meltiply/database/typed-sql` has no driver and sends the
+database. Kysely only compiles: `@medias/database/typed-sql` has no driver and sends the
 statement and parameters through the transaction's existing `EffectTransactionClient`.
 
 Migrations stay the source of schema truth. `bun run db:types` regenerates the types from a

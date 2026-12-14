@@ -55,30 +55,30 @@ function freshMetrics(): Metrics {
 
 function renderMetrics(metrics: Metrics, project: string): string {
   const lines = [
-    "# HELP meltiply_frontend_e2e_tests_total Number of completed browser test attempts.",
-    "# TYPE meltiply_frontend_e2e_tests_total counter",
+    "# HELP medias_frontend_e2e_tests_total Number of completed browser test attempts.",
+    "# TYPE medias_frontend_e2e_tests_total counter",
     ...Object.entries(metrics.statuses).map(([status, value]) =>
-      metricLine("meltiply_frontend_e2e_tests_total", value, { project, status }),
+      metricLine("medias_frontend_e2e_tests_total", value, { project, status }),
     ),
-    "# HELP meltiply_frontend_e2e_test_duration_seconds_sum Total browser test duration in seconds.",
-    "# TYPE meltiply_frontend_e2e_test_duration_seconds_sum counter",
-    metricLine("meltiply_frontend_e2e_test_duration_seconds_sum", metrics.durationSeconds, {
+    "# HELP medias_frontend_e2e_test_duration_seconds_sum Total browser test duration in seconds.",
+    "# TYPE medias_frontend_e2e_test_duration_seconds_sum counter",
+    metricLine("medias_frontend_e2e_test_duration_seconds_sum", metrics.durationSeconds, {
       project,
     }),
-    "# HELP meltiply_frontend_e2e_test_duration_seconds_count Number of completed browser test attempts.",
-    "# TYPE meltiply_frontend_e2e_test_duration_seconds_count counter",
-    metricLine("meltiply_frontend_e2e_test_duration_seconds_count", metrics.total, { project }),
-    "# HELP meltiply_frontend_e2e_last_run_success Whether the latest completed browser run passed.",
-    "# TYPE meltiply_frontend_e2e_last_run_success gauge",
-    metricLine("meltiply_frontend_e2e_last_run_success", metrics.lastRunSuccess, { project }),
-    "# HELP meltiply_frontend_e2e_last_run_timestamp_seconds Unix timestamp of the latest completed browser run.",
-    "# TYPE meltiply_frontend_e2e_last_run_timestamp_seconds gauge",
-    metricLine("meltiply_frontend_e2e_last_run_timestamp_seconds", metrics.lastRunTimestamp, {
+    "# HELP medias_frontend_e2e_test_duration_seconds_count Number of completed browser test attempts.",
+    "# TYPE medias_frontend_e2e_test_duration_seconds_count counter",
+    metricLine("medias_frontend_e2e_test_duration_seconds_count", metrics.total, { project }),
+    "# HELP medias_frontend_e2e_last_run_success Whether the latest completed browser run passed.",
+    "# TYPE medias_frontend_e2e_last_run_success gauge",
+    metricLine("medias_frontend_e2e_last_run_success", metrics.lastRunSuccess, { project }),
+    "# HELP medias_frontend_e2e_last_run_timestamp_seconds Unix timestamp of the latest completed browser run.",
+    "# TYPE medias_frontend_e2e_last_run_timestamp_seconds gauge",
+    metricLine("medias_frontend_e2e_last_run_timestamp_seconds", metrics.lastRunTimestamp, {
       project,
     }),
-    "# HELP meltiply_frontend_e2e_run_started_timestamp_seconds Unix timestamp when the browser run started.",
-    "# TYPE meltiply_frontend_e2e_run_started_timestamp_seconds gauge",
-    metricLine("meltiply_frontend_e2e_run_started_timestamp_seconds", metrics.startedAt, {
+    "# HELP medias_frontend_e2e_run_started_timestamp_seconds Unix timestamp when the browser run started.",
+    "# TYPE medias_frontend_e2e_run_started_timestamp_seconds gauge",
+    metricLine("medias_frontend_e2e_run_started_timestamp_seconds", metrics.startedAt, {
       project,
     }),
   ];
@@ -92,8 +92,8 @@ export default class PrometheusReporter implements Reporter {
 
   onBegin(_config: FullConfig, suite: Suite): void {
     this.project = suite.allTests()[0]?.parent.project()?.name ?? "frontend-e2e";
-    const port = Number(process.env.MELTIPLY_E2E_METRICS_PORT ?? defaultPort);
-    const host = process.env.MELTIPLY_E2E_METRICS_HOST ?? "0.0.0.0";
+    const port = Number(process.env.MEDIAS_E2E_METRICS_PORT ?? defaultPort);
+    const host = process.env.MEDIAS_E2E_METRICS_HOST ?? "0.0.0.0";
     this.server = createServer((request, response) => {
       if (request.url !== metricsPath) {
         response.writeHead(404).end();
@@ -103,10 +103,10 @@ export default class PrometheusReporter implements Reporter {
       response.end(renderMetrics(this.metrics, this.project));
     });
     this.server.on("error", (error) => {
-      console.error("[meltiply:frontend-e2e-metrics] server error", error);
+      console.error("[medias:frontend-e2e-metrics] server error", error);
     });
     this.server.listen(port, host, () => {
-      console.info(`[meltiply:frontend-e2e-metrics] listening on ${host}:${port}${metricsPath}`);
+      console.info(`[medias:frontend-e2e-metrics] listening on ${host}:${port}${metricsPath}`);
     });
   }
 
@@ -121,10 +121,10 @@ export default class PrometheusReporter implements Reporter {
     this.metrics.lastRunSuccess = result.status === "passed" ? 1 : 0;
     this.metrics.lastRunTimestamp = Date.now() / 1_000;
 
-    const pushgatewayUrl = process.env.MELTIPLY_E2E_PUSHGATEWAY_URL?.trim();
+    const pushgatewayUrl = process.env.MEDIAS_E2E_PUSHGATEWAY_URL?.trim();
     if (!pushgatewayUrl) return;
     try {
-      const response = await fetch(`${pushgatewayUrl}/metrics/job/meltiply-frontend-e2e`, {
+      const response = await fetch(`${pushgatewayUrl}/metrics/job/medias-frontend-e2e`, {
         body: renderMetrics(this.metrics, this.project),
         headers: { "content-type": contentType },
         method: "PUT",
@@ -133,7 +133,7 @@ export default class PrometheusReporter implements Reporter {
         throw new Error(`Pushgateway returned HTTP ${response.status}`);
       }
     } catch (error) {
-      console.error("[meltiply:frontend-e2e-metrics] push failed", error);
+      console.error("[medias:frontend-e2e-metrics] push failed", error);
     }
   }
 

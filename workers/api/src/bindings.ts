@@ -1,7 +1,7 @@
-import type { AccessClaims, JwtIdentity } from "@meltiply/auth";
-import type { OAuthStateCoordinatorStub } from "@meltiply/contracts";
-import { mailSenderConfiguration } from "@meltiply/domain/mail-content";
-import type { ObjectStorageEnv } from "@meltiply/storage";
+import type { AccessClaims, JwtIdentity } from "@medias/auth";
+import type { OAuthStateCoordinatorStub } from "@medias/contracts";
+import { mailSenderConfiguration } from "@medias/domain/mail-content";
+import type { ObjectStorageEnv } from "@medias/storage";
 import { Context } from "effect";
 
 import type { ResolvedActor } from "./actor-types";
@@ -84,9 +84,7 @@ export interface DatabaseBinding {
   readonly system: Hyperdrive | undefined;
 }
 
-export class Database extends Context.Service<Database, DatabaseBinding>()(
-  "meltiply/api/Database",
-) {}
+export class Database extends Context.Service<Database, DatabaseBinding>()("medias/api/Database") {}
 
 export interface OAuthStateBinding {
   readonly bound: boolean;
@@ -94,7 +92,7 @@ export interface OAuthStateBinding {
 }
 
 export class OAuthState extends Context.Service<OAuthState, OAuthStateBinding>()(
-  "meltiply/api/OAuthState",
+  "medias/api/OAuthState",
 ) {}
 
 export interface AutomationBinding {
@@ -102,7 +100,7 @@ export interface AutomationBinding {
 }
 
 export class Automation extends Context.Service<Automation, AutomationBinding>()(
-  "meltiply/api/Automation",
+  "medias/api/Automation",
 ) {}
 
 export interface OutboundMailBinding {
@@ -112,7 +110,7 @@ export interface OutboundMailBinding {
 }
 
 export class OutboundMail extends Context.Service<OutboundMail, OutboundMailBinding>()(
-  "meltiply/api/OutboundMail",
+  "medias/api/OutboundMail",
 ) {}
 
 export interface AssetBucketBinding {
@@ -120,7 +118,7 @@ export interface AssetBucketBinding {
 }
 
 export class AssetBucket extends Context.Service<AssetBucket, AssetBucketBinding>()(
-  "meltiply/api/AssetBucket",
+  "medias/api/AssetBucket",
 ) {}
 
 export type ApiBindingServices = AssetBucket | Automation | Database | OAuthState | OutboundMail;

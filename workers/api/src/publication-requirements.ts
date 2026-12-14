@@ -1,12 +1,12 @@
-import type { SessionClaims } from "@meltiply/auth";
-import { isAccountUsable, type DatabaseError, type Platform } from "@meltiply/domain";
+import type { SessionClaims } from "@medias/auth";
+import { isAccountUsable, type DatabaseError, type Platform } from "@medias/domain";
 import { Effect, Exit } from "effect";
 import {
   ProviderAdapterError,
   ProviderService,
   type ProviderPublicationRequirements,
   type ProviderRegistry,
-} from "@meltiply/providers";
+} from "@medias/providers";
 
 import { CoreApiError } from "./api-errors";
 import { Database } from "./bindings";

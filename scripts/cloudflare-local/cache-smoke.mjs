@@ -6,7 +6,7 @@ import { managedOwnerCookie } from "../../frontend/app/e2e/cache-smoke.mjs";
 import { cacheSmoke } from "../lib/cache-smoke.mjs";
 import { LOCAL_ADMIN_URL } from "../lib/integration-database.ts";
 
-const apiPort = process.env.MELTIPLY_API_PORT ?? "8787";
+const apiPort = process.env.MEDIAS_API_PORT ?? "8787";
 const frontendPort = "3000";
 const origin = `http://127.0.0.1:${apiPort}`;
 const frontendOrigin = `http://127.0.0.1:${frontendPort}`;

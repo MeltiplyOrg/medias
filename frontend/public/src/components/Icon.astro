@@ -1,6 +1,7 @@
 ---
 import { ArrowRight, Check, ChevronRight, Clock, Layers, LayoutGrid, Menu } from "lucide-react";
-import { resolvePlatformIconSpec } from "@meltiply/ui/platform-icons";
+import { resolvePlatformIconSpec } from "@medias/ui/platform-icons";
+import { withBase } from "../lib/base";
 
 interface Props {
   name:
@@ -34,7 +35,7 @@ const platformSpec = Glyph ? null : resolvePlatformIconSpec(name);
 ) : platformSpec ? (
   <span class:list={["platform-icon", className]} aria-hidden="true">
     <img
-      src={platformSpec.lightSrc}
+      src={withBase(platformSpec.lightSrc)}
       alt=""
       decoding="async"
       draggable="false"
@@ -42,7 +43,7 @@ const platformSpec = Glyph ? null : resolvePlatformIconSpec(name);
     />
     {platformSpec.darkSrc && (
       <img
-        src={platformSpec.darkSrc}
+        src={withBase(platformSpec.darkSrc)}
         alt=""
         decoding="async"
         draggable="false"

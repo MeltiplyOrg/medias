@@ -1,7 +1,7 @@
 import { ChevronRight } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
-import { cn } from "@meltiply/ui/utils";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
+import { cn } from "@medias/ui/utils";
 import type { ProviderSettings } from "./provider-descriptor";
 import { SelectControl } from "./provider-fields";
 import type { ThreadsFieldProps } from "./threads-types";

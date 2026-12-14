@@ -85,7 +85,7 @@ export function buildSystemPrompt(glossary, targetLanguage) {
     })
     .join("\n");
   const lines = [
-    "You are translating the Meltiply product interface, a social publishing workspace for composing posts, scheduling distribution, and monitoring provider state.",
+    "You are translating the Medias product interface, a social publishing workspace for composing posts, scheduling distribution, and monitoring provider state.",
     `Target language: ${targetLanguage}.`,
     style,
     `Keep these product names, platform names, identifiers, and examples exactly as written: ${keepVerbatim}.`,

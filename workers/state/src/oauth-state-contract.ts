@@ -1,5 +1,5 @@
 import type { Effect } from "effect";
-import type { OAuthStateCoordinatorStub } from "@meltiply/contracts";
+import type { OAuthStateCoordinatorStub } from "@medias/contracts";
 
 import type { OAuthStateCoordinatorShape } from "./oauth-state-methods";
 

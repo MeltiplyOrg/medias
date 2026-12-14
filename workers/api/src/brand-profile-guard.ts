@@ -1,7 +1,7 @@
 import { Effect } from "effect";
-import type { DatabaseError } from "@meltiply/domain";
-import type { EffectTransactionClient } from "@meltiply/database";
-import { executeTypedQuery, typedSql, type TableRow } from "@meltiply/database/typed-sql";
+import type { DatabaseError } from "@medias/domain";
+import type { EffectTransactionClient } from "@medias/database";
+import { executeTypedQuery, typedSql, type TableRow } from "@medias/database/typed-sql";
 
 import { CoreApiError } from "./api-errors";
 

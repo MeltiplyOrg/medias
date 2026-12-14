@@ -1,4 +1,4 @@
-import type { BetterAuthInstance } from "@meltiply/auth";
+import type { BetterAuthInstance } from "@medias/auth";
 
 import type { DatabaseBinding } from "./bindings";
 import { lazySystemPoolFor } from "./database-module";
@@ -7,7 +7,7 @@ import { clonedJsonRecord } from "./request-json";
 
 const nonAlphanumericPattern = /[^a-zA-Z0-9]/g;
 
-export const DEVICE_CLIENT_ID = "melti-cli";
+export const DEVICE_CLIENT_ID = "medias-cli";
 export const DEVICE_CODE_EXPIRES_IN = "10m";
 export const DEVICE_POLL_INTERVAL = "5s";
 

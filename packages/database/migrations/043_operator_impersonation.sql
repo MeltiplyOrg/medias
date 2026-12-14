@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Audited operator impersonation (#312): impersonation sessions are ordinary
 -- Better Auth sessions carrying impersonatedBy (added by 041); this migration
 -- widens the operator audit action set for start/stop entries and records

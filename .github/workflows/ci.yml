@@ -133,8 +133,8 @@ jobs:
           git diff --exit-code -- packages/contracts
       - name: PostgreSQL integration tests
         env:
-          MELTIPLY_DATABASE_TEST_URL: postgres://meltiply_rls:meltiply-authenticated-local@127.0.0.1:5433/meltiply?sslmode=disable
-          MELTIPLY_DATABASE_TEST_ADMIN_URL: postgres://postgres:meltiply-admin-local@127.0.0.1:5433/meltiply?sslmode=disable
+          MEDIAS_DATABASE_TEST_URL: postgres://medias_rls:medias-authenticated-local@127.0.0.1:5433/medias?sslmode=disable
+          MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
         run: bun run test:integration
       - name: Stop isolated PostgreSQL
         if: always()
@@ -177,9 +177,9 @@ jobs:
         run: bun run --cwd frontend/app --no-install playwright install --only-shell chromium
       - name: Measure publishing journeys, then exercise publishing preferences
         env:
-          MELTIPLY_E2E_PERFORMANCE: "1"
-          MELTIPLY_E2E_START_PUBLIC: "1"
-          MELTIPLY_E2E_PUBLIC_BASE_URL: http://127.0.0.1:4321
+          MEDIAS_E2E_PERFORMANCE: "1"
+          MEDIAS_E2E_START_PUBLIC: "1"
+          MEDIAS_E2E_PUBLIC_BASE_URL: http://127.0.0.1:4321
         run: bun run --cwd frontend/app test:e2e e2e/performance.spec.ts e2e/publishing-preferences.spec.ts --project performance --project chromium
       - name: Upload traces and reports
         if: always()

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
-import { copyText } from "@meltiply/ui/copy-text";
-import { toast } from "@meltiply/ui/toast";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
+import { copyText } from "@medias/ui/copy-text";
+import { toast } from "@medias/ui/toast";
 import {
   CenterAlertDialog,
   CenterAlertDialogAction,
@@ -12,7 +12,7 @@ import {
   CenterAlertDialogFooter,
   CenterAlertDialogHeader,
   CenterAlertDialogTitle,
-} from "@meltiply/ui/center-alert-dialog";
+} from "@medias/ui/center-alert-dialog";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useBroadcastControls } from "@/lib/queries";
 import type { BroadcastInfo } from "@/lib/api";

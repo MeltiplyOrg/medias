@@ -1,22 +1,22 @@
-Meltiply
+Medias
 
-Required Notice: Copyright (C) 2026 Meltiply (https://github.com/MeltiplyOrg/meltiply)
+Required Notice: Copyright (C) 2026 Meltiply (https://github.com/MeltiplyOrg/medias)
 
 Licensed under the PolyForm Noncommercial License 1.0.0.
 
 In short: personal and other noncommercial use is free. Businesses, and any
 other commercial use, need a paid commercial license from the Meltiply
-maintainers. To buy one, ask at <https://github.com/MeltiplyOrg/meltiply/discussions>.
+maintainers. To buy one, ask at <https://github.com/MeltiplyOrg/medias/discussions>.
 This summary is not part of the license; the terms below decide.
 
-Meltiply is source-available. It is not OSI-approved open source.
+Medias is source-available. It is not OSI-approved open source.
 
 Versions published before this license change remain available under the
 license that shipped with them.
 
 Third-party material keeps its own terms; see THIRD_PARTY_NOTICES.md.
 
-The canonical source is <https://github.com/MeltiplyOrg/meltiply>.
+The canonical source is <https://github.com/MeltiplyOrg/medias>.
 
 ---
 

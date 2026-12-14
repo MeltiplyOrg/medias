@@ -11,7 +11,7 @@ if (!["linux/amd64", "linux/arm64"].includes(platform))
 const values = {
   APP_URL: ci ? "http://localhost:3000" : "",
   CLOUDFLARED_TUNNEL_TOKEN: ci ? "ci-tunnel-disabled" : "",
-  SELFHOST_IMAGE_PREFIX: "ghcr.io/meltiplyorg/meltiply",
+  SELFHOST_IMAGE_PREFIX: "ghcr.io/meltiplyorg/medias",
   SELFHOST_IMAGE_TAG: "latest",
   SELFHOST_PLATFORM: platform,
   SELFHOST_DB_PASSWORD: randomBytes(32).toString("hex"),

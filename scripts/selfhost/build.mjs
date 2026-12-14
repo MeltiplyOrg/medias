@@ -5,7 +5,7 @@ import * as NodePath from "@effect/platform-node/NodePath";
 import { WorkerBundle } from "@alchemy.run/cloudflare/Workers/Sources/Rolldown";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
-import { meltiplyWorkerCompatibility } from "../../infra/alchemy/worker-defaults.ts";
+import { mediasWorkerCompatibility } from "../../infra/alchemy/worker-defaults.ts";
 import {
   workloadBindingNames,
   workloadNames,
@@ -32,7 +32,7 @@ for (const workload of workloadNames) {
 await writeFile(resolve(output, "queues.json"), JSON.stringify(queues));
 
 const platform = Layer.merge(NodeFileSystem.layer, NodePath.layer);
-const stack = { name: "meltiply-selfhost", stage: "selfhost" };
+const stack = { name: "medias-selfhost", stage: "selfhost" };
 const contentBytes = (content) =>
   ArrayBuffer.isView(content) ? content.byteLength : Buffer.byteLength(content, "utf8");
 
@@ -76,10 +76,10 @@ for (const [name, entry] of Object.entries({
 })) {
   const compatibility =
     name === "frontend"
-      ? { date: meltiplyWorkerCompatibility.date, flags: [] }
+      ? { date: mediasWorkerCompatibility.date, flags: [] }
       : {
-          date: meltiplyWorkerCompatibility.date,
-          flags: [...meltiplyWorkerCompatibility.flags],
+          date: mediasWorkerCompatibility.date,
+          flags: [...mediasWorkerCompatibility.flags],
         };
   const { bundle, files } = await buildWorker(name, entry, compatibility);
   metadata[name] = {

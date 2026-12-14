@@ -1,4 +1,4 @@
-import type { components } from "@meltiply/contracts/schema";
+import type { components } from "@medias/contracts/schema";
 
 import type {
   InstagramPostType,

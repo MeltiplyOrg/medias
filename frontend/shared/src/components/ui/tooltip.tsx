@@ -4,7 +4,7 @@ import {
   TooltipContent as TooltipContentPrimitive,
   TooltipTrigger as TooltipTriggerPrimitive,
 } from "@ui-sdk/react/tooltip";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { renderOpenDiv } from "../primitives/state-render";
 
 const TooltipDelayContext = React.createContext<number>(350);

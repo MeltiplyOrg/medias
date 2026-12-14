@@ -1,6 +1,6 @@
 import type React from "react";
 import { Schema } from "effect";
-import { Card } from "@meltiply/ui/card";
+import { Card } from "@medias/ui/card";
 import type { TranslationValues } from "@/lib/i18n";
 import type { PlatformCapability, PostTargetInput, TikTokPublishingRequirements } from "@/types";
 

@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import type { DatabaseError } from "@meltiply/domain";
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { DatabaseError } from "@medias/domain";
+import type { EffectTransactionClient } from "@medias/database";
 
 export function lockOrganizationEffect(
   client: EffectTransactionClient,

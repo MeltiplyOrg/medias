@@ -1,5 +1,5 @@
 import { Edit3, Trash2 } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 import { useI18n } from "@/lib/i18n";
 
 export interface PostActionsProps {

@@ -112,7 +112,7 @@ export function parseQueueArguments(argv) {
 }
 
 function queueNames(options) {
-  const target = `meltiply-${options.workload}-${options.environment}`;
+  const target = `medias-${options.workload}-${options.environment}`;
   return { source: `${target}-dlq`, target };
 }
 

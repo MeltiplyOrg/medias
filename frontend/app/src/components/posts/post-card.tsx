@@ -9,10 +9,10 @@ import {
   Play,
   Share2,
 } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { SelectionCheckbox } from "@meltiply/ui/input";
-import { Card, CardFooter } from "@meltiply/ui/card";
-import { cn } from "@meltiply/ui/utils";
+import { Button } from "@medias/ui/button";
+import { SelectionCheckbox } from "@medias/ui/input";
+import { Card, CardFooter } from "@medias/ui/card";
+import { cn } from "@medias/ui/utils";
 import { MediaPreview } from "@/components/media/media-preview";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { useI18n } from "@/lib/i18n";

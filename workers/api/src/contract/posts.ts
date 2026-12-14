@@ -1,5 +1,5 @@
-import { isUuid } from "@meltiply/domain";
-import { parseProviderWireOptions } from "@meltiply/providers";
+import { isUuid } from "@medias/domain";
+import { parseProviderWireOptions } from "@medias/providers";
 import { z } from "zod";
 
 import {

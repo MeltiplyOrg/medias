@@ -1,4 +1,4 @@
-import { isUuid } from "@meltiply/domain";
+import { isUuid } from "@medias/domain";
 import { z } from "zod";
 
 import { OPERATOR_RESOLUTIONS, type OperatorResolutionInput } from "../operator-resolution";

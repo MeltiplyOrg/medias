@@ -19,7 +19,7 @@ set -euo pipefail
 printf 'docker %s\n' "$*" >>"$COMMAND_LOG"
 # Simulate k6 success without running a container.
 if [[ "$*" == *" grafana/k6:"* ]] || [[ "$*" == *"/scripts/api-local.js"* ]]; then
-  printf '{ "meltiply_k6_summary": { "http_reqs": 1 } }\n'
+  printf '{ "medias_k6_summary": { "http_reqs": 1 } }\n'
   exit 0
 fi
 if [[ "$1" == "compose" ]]; then
@@ -73,8 +73,8 @@ grep -Fq 'up -d prometheus' "$COMMAND_LOG"
 grep -Fq 'docker run' "$COMMAND_LOG"
 grep -Fq 'experimental-prometheus-rw' "$COMMAND_LOG"
 grep -Fq 'grafana/k6:' "$COMMAND_LOG"
-grep -Fq 'MELTIPLY_K6_VUS=2' "$COMMAND_LOG"
-grep -Fq 'MELTIPLY_K6_DURATION=5s' "$COMMAND_LOG"
+grep -Fq 'MEDIAS_K6_VUS=2' "$COMMAND_LOG"
+grep -Fq 'MEDIAS_K6_DURATION=5s' "$COMMAND_LOG"
 grep -Fq '/scripts/api-local.js' "$COMMAND_LOG"
 grep -Fq 'K6_PROMETHEUS_RW_TREND_AS_NATIVE_HISTOGRAM=false' "$COMMAND_LOG"
 

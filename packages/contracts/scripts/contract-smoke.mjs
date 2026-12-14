@@ -47,7 +47,7 @@ async function releaseSmoke() {
   );
   release(["verify"]);
 
-  const directory = await mkdtemp(resolve(tmpdir(), "meltiply-contract-release-"));
+  const directory = await mkdtemp(resolve(tmpdir(), "medias-contract-release-"));
   try {
     const contracts = resolve(directory, "packages/contracts");
     await mkdir(contracts, { recursive: true });
@@ -183,7 +183,7 @@ async function releaseSmoke() {
 
 async function healthSmoke() {
   const source = YAML.parse(await readFile("packages/contracts/openapi.yaml", "utf8"));
-  const bundleDir = await mkdtemp(resolve(tmpdir(), "meltiply-contract-preview-"));
+  const bundleDir = await mkdtemp(resolve(tmpdir(), "medias-contract-preview-"));
   const bundled = spawnSync(
     process.execPath,
     ["scripts/build-worker.mjs", "workers/api/src/index.ts", bundleDir],
@@ -197,7 +197,7 @@ async function healthSmoke() {
       telemetry: { enabled: false },
       workers: [
         {
-          name: "meltiply-api-test",
+          name: "medias-api-test",
           modulesRoot: bundleDir,
           modules: [
             resolve(bundleDir, "index.js"),
@@ -211,12 +211,12 @@ async function healthSmoke() {
           bindings: {
             ENVIRONMENT: "local",
             APP_URL: "http://localhost:3000",
-            MAIL_FROM_ADDRESS: "no-reply@meltiply.test",
-            MAIL_FROM_NAME: "Meltiply Test",
+            MAIL_FROM_ADDRESS: "no-reply@medias.test",
+            MAIL_FROM_NAME: "Medias Test",
             VERSION: "contract-smoke-app",
           },
           sendEmail: {
-            MAIL: { allowedSenderAddresses: ["no-reply@meltiply.test"] },
+            MAIL: { allowedSenderAddresses: ["no-reply@medias.test"] },
           },
         },
       ],

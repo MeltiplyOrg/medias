@@ -210,7 +210,7 @@ export async function createBetterAuth(config: BetterAuthConfig): Promise<Better
   const instance = betterAuth({
     baseURL: config.baseURL,
     database: config.database,
-    appName: "Meltiply",
+    appName: "Medias",
     logger: { disabled: true },
     rateLimit: { enabled: false },
     databaseHooks: {
@@ -293,7 +293,7 @@ export async function createBetterAuth(config: BetterAuthConfig): Promise<Better
         sessionCookieCache: false,
       }),
       twoFactor({
-        issuer: "Meltiply",
+        issuer: "Medias",
         trustDeviceMaxAge: 0,
         backupCodeOptions: { storeBackupCodes: "encrypted" },
       }),

@@ -1,7 +1,7 @@
 import React from "react";
 import { ChevronDown } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { cn } from "@meltiply/ui/utils";
+import { Button } from "@medias/ui/button";
+import { cn } from "@medias/ui/utils";
 
 export interface TopToolbarButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;

@@ -1,12 +1,12 @@
 import { layerFor } from "../test-support/bindings";
-import type { JwtIdentity, SessionClaims } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
-import { ActiveOrganizationRequiredError, DatabaseError } from "@meltiply/domain";
+import type { JwtIdentity, SessionClaims } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
+import { ActiveOrganizationRequiredError, DatabaseError } from "@medias/domain";
 import {
   effectTracerLayer,
   registerNativeTracing,
   resetNativeTracingForTests,
-} from "@meltiply/observability";
+} from "@medias/observability";
 import { Effect, Layer } from "effect";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 

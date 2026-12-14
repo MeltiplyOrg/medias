@@ -18,7 +18,7 @@ describe("flowDatabaseAvailable", () => {
   it.each([
     [
       "usable system Hyperdrive connectionString",
-      { DB_SYSTEM: { connectionString: "postgres://meltiply_system:secret@db/meltiply" } },
+      { DB_SYSTEM: { connectionString: "postgres://medias_system:secret@db/medias" } },
       true,
     ],
     ["empty DB_SYSTEM binding", { DB_SYSTEM: {} }, false],

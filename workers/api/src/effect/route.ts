@@ -1,6 +1,6 @@
 import { Effect, Predicate } from "effect";
-import { ActiveOrganizationRequiredError, type RequestContext } from "@meltiply/domain";
-import { ProviderAdapterError } from "@meltiply/providers";
+import { ActiveOrganizationRequiredError, type RequestContext } from "@medias/domain";
+import { ProviderAdapterError } from "@medias/providers";
 
 import { CoreApiError } from "../api-errors";
 

@@ -1,10 +1,10 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ChevronsUpDown, Search } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
-import { Listbox, ListboxItem, ListboxItemIndicator } from "@meltiply/ui/listbox";
-import { SlidingHighlight } from "@meltiply/ui/sliding-highlight";
-import { SUPPORTED_TIMEZONES } from "@meltiply/domain";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
+import { Listbox, ListboxItem, ListboxItemIndicator } from "@medias/ui/listbox";
+import { SlidingHighlight } from "@medias/ui/sliding-highlight";
+import { SUPPORTED_TIMEZONES } from "@medias/domain";
 import { useI18n } from "@/lib/i18n";
 
 const nonAlphanumericPattern = /[^a-z0-9]/g;

@@ -1,5 +1,5 @@
 import React from "react";
-import { StatusPill } from "@meltiply/ui/status-pill";
+import { StatusPill } from "@medias/ui/status-pill";
 import { useI18n } from "@/lib/i18n";
 import { resolvePublicationStatus } from "@/lib/publication-status";
 import { publicationStatusPresentation } from "./status-presentation";

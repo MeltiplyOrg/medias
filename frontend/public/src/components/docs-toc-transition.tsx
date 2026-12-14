@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { prefersReducedMotion } from "@meltiply/ui/effects";
+import { prefersReducedMotion } from "@medias/ui/effects";
 import { createLoadingPlane, DocsTocPlane } from "./docs-toc-plane";
 
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;

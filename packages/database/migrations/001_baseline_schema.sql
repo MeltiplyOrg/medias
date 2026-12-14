@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Better Auth and native Workspace baseline schema.
 --
 -- Baseline schema definition: every domain table, index, constraint, RLS function,
@@ -13,7 +13,7 @@
 
 -- ---------------------------------------------------------------------------
 -- Better Auth core tables (managed by the Better Auth PG adapter; the API
--- worker accesses them through the meltiply_system role only).
+-- worker accesses them through the medias_system role only).
 -- ---------------------------------------------------------------------------
 
 CREATE TABLE IF NOT EXISTS "user" (
@@ -1107,7 +1107,7 @@ CREATE INDEX IF NOT EXISTS idx_flow_steps_request
 -- transaction-local request.jwt.claims GUC; auth.jwt() exposes it and the
 -- auth_active_* functions resolve the active workspace and user through
 -- users.auth_user_id (with an internal-UUID subject fallback for seeded
--- fixtures). All of this requires the meltiply_rls role, which the local
+-- fixtures). All of this requires the medias_rls role, which the local
 -- migrate script and Neon provisioning create before migrations run.
 -- ---------------------------------------------------------------------------
 
@@ -1116,9 +1116,9 @@ BEGIN
     IF NOT EXISTS (
         SELECT 1
         FROM pg_roles
-        WHERE rolname = 'meltiply_rls'
+        WHERE rolname = 'medias_rls'
     ) THEN
-        RAISE NOTICE 'meltiply_rls role unavailable; skipping RLS setup';
+        RAISE NOTICE 'medias_rls role unavailable; skipping RLS setup';
         RETURN;
     END IF;
 
@@ -1135,7 +1135,7 @@ BEGIN
         $body$
     $fn$;
     EXECUTE 'REVOKE ALL ON FUNCTION auth.jwt() FROM PUBLIC';
-    EXECUTE 'GRANT EXECUTE ON FUNCTION auth.jwt() TO meltiply_rls';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION auth.jwt() TO medias_rls';
 
     -- Active workspace: the org_id claim names an internal organizations.id
     -- the subject belongs to; without the claim the subject's personal
@@ -1229,37 +1229,37 @@ BEGIN
     EXECUTE 'REVOKE ALL ON FUNCTION public.auth_active_user_id() FROM PUBLIC';
     EXECUTE 'REVOKE ALL ON FUNCTION public.auth_active_org_role() FROM PUBLIC';
     EXECUTE 'REVOKE ALL ON FUNCTION public.auth_user_can_access_org(uuid) FROM PUBLIC';
-    EXECUTE 'GRANT USAGE ON SCHEMA public TO meltiply_rls';
-    EXECUTE 'GRANT USAGE ON SCHEMA auth TO meltiply_rls';
-    EXECUTE 'GRANT EXECUTE ON FUNCTION public.auth_active_org_id() TO meltiply_rls';
-    EXECUTE 'GRANT EXECUTE ON FUNCTION public.auth_active_user_id() TO meltiply_rls';
-    EXECUTE 'GRANT EXECUTE ON FUNCTION public.auth_active_org_role() TO meltiply_rls';
-    EXECUTE 'GRANT EXECUTE ON FUNCTION public.auth_user_can_access_org(uuid) TO meltiply_rls';
+    EXECUTE 'GRANT USAGE ON SCHEMA public TO medias_rls';
+    EXECUTE 'GRANT USAGE ON SCHEMA auth TO medias_rls';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.auth_active_org_id() TO medias_rls';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.auth_active_user_id() TO medias_rls';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.auth_active_org_role() TO medias_rls';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.auth_user_can_access_org(uuid) TO medias_rls';
 
     -- Table grants for the authenticated role. Better Auth tables and the
     -- abuse-control ledger stay system-only.
-    EXECUTE 'REVOKE ALL ON TABLE "user", "session", "account", "verification", auth_rate_limits FROM meltiply_rls';
-    EXECUTE 'GRANT SELECT ON TABLE users TO meltiply_rls';
-    EXECUTE 'GRANT SELECT ON TABLE org_members TO meltiply_rls';
-    EXECUTE 'GRANT SELECT ON TABLE organizations TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE brand_profiles TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE workspace_invitations TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE assets TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE distributions TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, DELETE ON TABLE platform_accounts TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE usage_records TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, UPDATE ON TABLE comments TO meltiply_rls';
-    EXECUTE 'GRANT SELECT ON TABLE analytics_snapshots TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE idempotency_keys TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE outbox_events TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE asset_upload_sessions TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE asset_upload_parts TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE asset_quota_reservations TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE provider_operations TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE organization_locks TO meltiply_rls';
-    EXECUTE 'GRANT SELECT ON TABLE flow_runs TO meltiply_rls';
-    EXECUTE 'GRANT SELECT ON TABLE flow_steps TO meltiply_rls';
-    EXECUTE 'GRANT SELECT ON TABLE rate_limit_budgets TO meltiply_rls';
+    EXECUTE 'REVOKE ALL ON TABLE "user", "session", "account", "verification", auth_rate_limits FROM medias_rls';
+    EXECUTE 'GRANT SELECT ON TABLE users TO medias_rls';
+    EXECUTE 'GRANT SELECT ON TABLE org_members TO medias_rls';
+    EXECUTE 'GRANT SELECT ON TABLE organizations TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE brand_profiles TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE workspace_invitations TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE assets TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE distributions TO medias_rls';
+    EXECUTE 'GRANT SELECT, DELETE ON TABLE platform_accounts TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE usage_records TO medias_rls';
+    EXECUTE 'GRANT SELECT, UPDATE ON TABLE comments TO medias_rls';
+    EXECUTE 'GRANT SELECT ON TABLE analytics_snapshots TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE idempotency_keys TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE outbox_events TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE asset_upload_sessions TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE asset_upload_parts TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE asset_quota_reservations TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE provider_operations TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE organization_locks TO medias_rls';
+    EXECUTE 'GRANT SELECT ON TABLE flow_runs TO medias_rls';
+    EXECUTE 'GRANT SELECT ON TABLE flow_steps TO medias_rls';
+    EXECUTE 'GRANT SELECT ON TABLE rate_limit_budgets TO medias_rls';
 
     EXECUTE 'ALTER TABLE users ENABLE ROW LEVEL SECURITY';
     EXECUTE 'ALTER TABLE org_members ENABLE ROW LEVEL SECURITY';
@@ -1286,7 +1286,7 @@ BEGIN
         CREATE POLICY "Users can view their active identity"
         ON users
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (id = (SELECT public.auth_active_user_id()))
     $policy$;
 
@@ -1294,7 +1294,7 @@ BEGIN
         CREATE POLICY "Users can view their active membership"
         ON org_members
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND user_id = (SELECT public.auth_active_user_id())
@@ -1305,7 +1305,7 @@ BEGIN
         CREATE POLICY "Users can view their active organization"
         ON organizations
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1317,7 +1317,7 @@ BEGIN
         CREATE POLICY "Members can view active brand profiles in their workspace"
         ON brand_profiles
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND deleted_at IS NULL
@@ -1328,7 +1328,7 @@ BEGIN
         CREATE POLICY "Admins can view deleted brand profiles in their workspace"
         ON brand_profiles
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND deleted_at IS NOT NULL
@@ -1340,7 +1340,7 @@ BEGIN
         CREATE POLICY "Admins can insert brand profiles in their workspace"
         ON brand_profiles
         FOR INSERT
-        TO meltiply_rls
+        TO medias_rls
         WITH CHECK (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() = 'admin'
@@ -1351,7 +1351,7 @@ BEGIN
         CREATE POLICY "Admins can update brand profiles in their workspace"
         ON brand_profiles
         FOR UPDATE
-        TO meltiply_rls
+        TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() = 'admin'
@@ -1366,7 +1366,7 @@ BEGIN
         CREATE POLICY "Admins can delete brand profiles in their workspace"
         ON brand_profiles
         FOR DELETE
-        TO meltiply_rls
+        TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() = 'admin'
@@ -1377,7 +1377,7 @@ BEGIN
         CREATE POLICY "Users can view invitations in their active workspace"
         ON workspace_invitations
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1385,7 +1385,7 @@ BEGIN
         CREATE POLICY "Admins can manage invitations in their active workspace"
         ON workspace_invitations
         FOR ALL
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
@@ -1394,7 +1394,7 @@ BEGIN
         CREATE POLICY "Users can view assets in their active org"
         ON assets
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1402,7 +1402,7 @@ BEGIN
         CREATE POLICY "Users can insert assets in their active org"
         ON assets
         FOR INSERT
-        TO meltiply_rls
+        TO medias_rls
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1410,7 +1410,7 @@ BEGIN
         CREATE POLICY "Users can update assets in their active org"
         ON assets
         FOR UPDATE
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
@@ -1419,7 +1419,7 @@ BEGIN
         CREATE POLICY "Users can delete assets in their active org"
         ON assets
         FOR DELETE
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1427,7 +1427,7 @@ BEGIN
         CREATE POLICY "Users can view distributions in their active org"
         ON distributions
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1435,7 +1435,7 @@ BEGIN
         CREATE POLICY "Users can insert distributions in their active org"
         ON distributions
         FOR INSERT
-        TO meltiply_rls
+        TO medias_rls
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1443,7 +1443,7 @@ BEGIN
         CREATE POLICY "Users can update distributions in their active org"
         ON distributions
         FOR UPDATE
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
@@ -1452,7 +1452,7 @@ BEGIN
         CREATE POLICY "Users can view platform accounts in their active org"
         ON platform_accounts
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1460,7 +1460,7 @@ BEGIN
         CREATE POLICY "Users can delete platform accounts in their active org"
         ON platform_accounts
         FOR DELETE
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1468,7 +1468,7 @@ BEGIN
         CREATE POLICY "Users can view usage records in their active org"
         ON usage_records
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1476,7 +1476,7 @@ BEGIN
         CREATE POLICY "Users can insert usage records in their active org"
         ON usage_records
         FOR INSERT
-        TO meltiply_rls
+        TO medias_rls
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1484,7 +1484,7 @@ BEGIN
         CREATE POLICY "Users can update usage records in their active org"
         ON usage_records
         FOR UPDATE
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
@@ -1493,7 +1493,7 @@ BEGIN
         CREATE POLICY "Users can view comments in their active org"
         ON comments
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1501,7 +1501,7 @@ BEGIN
         CREATE POLICY "Users can update comments in their active org"
         ON comments
         FOR UPDATE
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
@@ -1510,7 +1510,7 @@ BEGIN
         CREATE POLICY "Users can view analytics snapshots in their active org"
         ON analytics_snapshots
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1518,7 +1518,7 @@ BEGIN
         CREATE POLICY "Users can manage idempotency in their active org"
         ON idempotency_keys
         FOR ALL
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
@@ -1527,7 +1527,7 @@ BEGIN
         CREATE POLICY "Users can create outbox events in their active org"
         ON outbox_events
         FOR INSERT
-        TO meltiply_rls
+        TO medias_rls
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
@@ -1535,14 +1535,14 @@ BEGIN
         CREATE POLICY "Users can view outbox events in their active org"
         ON outbox_events
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
     EXECUTE $policy$
         CREATE POLICY "Users can cancel unpublished outbox events"
         ON outbox_events
-        FOR DELETE TO meltiply_rls
+        FOR DELETE TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id())
                AND state IN ('pending', 'failed'))
     $policy$;
@@ -1550,7 +1550,7 @@ BEGIN
     EXECUTE $policy$
         CREATE POLICY "Users can update unpublished outbox events"
         ON outbox_events
-        FOR UPDATE TO meltiply_rls
+        FOR UPDATE TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id())
                AND state IN ('pending', 'failed'))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
@@ -1560,7 +1560,7 @@ BEGIN
         CREATE POLICY "Users can manage upload sessions in their active org"
         ON asset_upload_sessions
         FOR ALL
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
@@ -1569,7 +1569,7 @@ BEGIN
         CREATE POLICY "Users can manage upload parts in their active org"
         ON asset_upload_parts
         FOR ALL
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
@@ -1578,7 +1578,7 @@ BEGIN
         CREATE POLICY "Users can manage quota reservations in their active org"
         ON asset_quota_reservations
         FOR ALL
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
@@ -1586,7 +1586,7 @@ BEGIN
     EXECUTE $policy$
         CREATE POLICY "Users can manage provider operations in their active org"
         ON provider_operations
-        FOR ALL TO meltiply_rls
+        FOR ALL TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
@@ -1595,7 +1595,7 @@ BEGIN
         CREATE POLICY "Users can lock their active organization"
         ON organization_locks
         FOR ALL
-        TO meltiply_rls
+        TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
@@ -1603,14 +1603,14 @@ BEGIN
     EXECUTE $policy$
         CREATE POLICY "Users can view flow runs in their active org"
         ON flow_runs
-        FOR SELECT TO meltiply_rls
+        FOR SELECT TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 
     EXECUTE $policy$
         CREATE POLICY "Users can view flow steps in their active org"
         ON flow_steps
-        FOR SELECT TO meltiply_rls
+        FOR SELECT TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 END;
@@ -1619,9 +1619,9 @@ $$;
 -- The abuse-control ledger is written through the system role only.
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_system') THEN
-        EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE auth_rate_limits TO meltiply_system';
-        EXECUTE 'GRANT EXECUTE ON FUNCTION public.auth_rate_limit_hit(TEXT, TEXT, INT, INT) TO meltiply_system';
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_system') THEN
+        EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE auth_rate_limits TO medias_system';
+        EXECUTE 'GRANT EXECUTE ON FUNCTION public.auth_rate_limit_hit(TEXT, TEXT, INT, INT) TO medias_system';
     END IF;
 END;
 $$;

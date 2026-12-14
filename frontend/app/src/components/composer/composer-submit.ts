@@ -1,5 +1,5 @@
 import type { RefObject } from "react";
-import { toast } from "@meltiply/ui/toast";
+import { toast } from "@medias/ui/toast";
 import type { useCreatePost, useSchedulePost, useUpdatePost } from "@/lib/queries";
 import type { CreatePostInput, Post, UpdatePostInput } from "@/types";
 import { assetIdsOf, type AttachmentEntry } from "./attachment-state";

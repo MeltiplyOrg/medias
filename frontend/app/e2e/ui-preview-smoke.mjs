@@ -25,9 +25,9 @@ assert.match(direct.headers.get("content-security-policy"), /connect-src 'self'/
 
 async function openPreviewControls(page) {
   const expand = page.getByRole("button", { name: "Expand DevBox", exact: true });
-  await expect(page.getByRole("region", { name: "Meltiply DevBox", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Medias DevBox", exact: true })).toBeVisible();
   if (await expand.isVisible()) await expand.click();
-  const devbox = page.getByRole("region", { name: "Meltiply DevBox", exact: true });
+  const devbox = page.getByRole("region", { name: "Medias DevBox", exact: true });
   const tabRows = await devbox
     .getByRole("tab")
     .evaluateAll((tabs) => new Set(tabs.map((tab) => tab.offsetTop)).size);
@@ -38,7 +38,7 @@ async function openPreviewControls(page) {
 
 async function openRoutesTab(page) {
   const expand = page.getByRole("button", { name: "Expand DevBox", exact: true });
-  await expect(page.getByRole("region", { name: "Meltiply DevBox", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Medias DevBox", exact: true })).toBeVisible();
   if (await expand.isVisible()) await expand.click();
   await page.getByRole("tab", { name: "Routes", exact: true }).click();
   return page.getByRole("region", { name: "Route previews", exact: true });
@@ -69,7 +69,7 @@ try {
     const shell = await shellContext.newPage();
     for (const preference of ["dark", "light"]) {
       await shell.goto(
-        `${origin}/posts?meltiply-theme=${preference}&previewScenario=empty#theme-review`,
+        `${origin}/posts?medias-theme=${preference}&previewScenario=empty#theme-review`,
         { waitUntil: "domcontentloaded" },
       );
       if (preference === "dark") await expect(shell.locator("html")).toHaveClass(/\bdark\b/);
@@ -79,7 +79,7 @@ try {
         preference,
       );
       const url = new URL(shell.url());
-      assert.equal(url.searchParams.has("meltiply-theme"), false);
+      assert.equal(url.searchParams.has("medias-theme"), false);
       assert.equal(url.searchParams.get("previewScenario"), "empty");
       assert.equal(url.hash, "#theme-review");
     }
@@ -236,7 +236,7 @@ try {
   await routesTab.getByRole("button", { name: "Start device request", exact: true }).click();
   await page.waitForURL(/\/device\?user_code=PRV234/);
   await expect(
-    page.getByRole("heading", { name: "Approve melti-cli?", exact: true }),
+    page.getByRole("heading", { name: "Approve medias-cli?", exact: true }),
   ).toBeVisible();
   await expect(page.getByText("PRV234", { exact: true })).toBeVisible();
   for (const dark of [false, true])
@@ -416,7 +416,7 @@ async function inspectProduction(directory) {
     else if (/\.(js|html)$/.test(entry.name))
       assert.doesNotMatch(
         await readFile(path, "utf8"),
-        /alpha-admin@example\.test|alpha@meltiply\.local|MeltiplyLocal1!|mockServiceWorker\.js|preview_unhandled|Expand DevBox/,
+        /alpha-admin@example\.test|alpha@medias\.local|MediasLocal1!|mockServiceWorker\.js|preview_unhandled|Expand DevBox/,
       );
   }
 }

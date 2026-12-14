@@ -1,4 +1,4 @@
-import type { DatabaseError, RequestContext } from "@meltiply/domain";
+import type { DatabaseError, RequestContext } from "@medias/domain";
 import { Effect, Predicate, type Layer } from "effect";
 import { bodyLimit } from "hono/body-limit";
 import type { Context, Hono } from "hono";

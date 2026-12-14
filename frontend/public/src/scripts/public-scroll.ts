@@ -1,7 +1,7 @@
 import Lenis from "lenis";
 import "lenis/dist/lenis.css";
 import { navigate } from "astro:transitions/client";
-import { prefersReducedMotion } from "@meltiply/ui/effects";
+import { prefersReducedMotion } from "@medias/ui/effects";
 
 let scroll: Lenis | undefined;
 let listenersBound = false;

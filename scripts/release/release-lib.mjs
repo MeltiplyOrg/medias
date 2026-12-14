@@ -59,13 +59,13 @@ function validatedDatabaseUrl(value, name) {
 
 export function validateDatabaseEnvironment(environment) {
   const system = validatedDatabaseUrl(
-    environment.MELTIPLY_SYSTEM_DATABASE_URL,
-    "MELTIPLY_SYSTEM_DATABASE_URL",
+    environment.MEDIAS_SYSTEM_DATABASE_URL,
+    "MEDIAS_SYSTEM_DATABASE_URL",
   );
-  if (environment.MELTIPLY_AUTHENTICATED_DATABASE_URL !== undefined) {
+  if (environment.MEDIAS_AUTHENTICATED_DATABASE_URL !== undefined) {
     const authenticated = validatedDatabaseUrl(
-      environment.MELTIPLY_AUTHENTICATED_DATABASE_URL,
-      "MELTIPLY_AUTHENTICATED_DATABASE_URL",
+      environment.MEDIAS_AUTHENTICATED_DATABASE_URL,
+      "MEDIAS_AUTHENTICATED_DATABASE_URL",
     );
     if (authenticated.hostname !== system.hostname) {
       throw new Error("authenticated and system database URLs must target the same Neon endpoint");

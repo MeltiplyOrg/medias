@@ -4,7 +4,7 @@ import {
   InvalidRequestError,
   NotFoundError,
   StorageUnavailableError,
-} from "@meltiply/domain";
+} from "@medias/domain";
 
 export interface ObjectMetadata {
   contentType: string | null;

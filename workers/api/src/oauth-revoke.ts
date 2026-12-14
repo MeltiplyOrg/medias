@@ -1,12 +1,12 @@
-import type { SessionClaims } from "@meltiply/auth";
-import { DatabaseError } from "@meltiply/domain";
-import type { Platform } from "@meltiply/domain";
+import type { SessionClaims } from "@medias/auth";
+import { DatabaseError } from "@medias/domain";
+import type { Platform } from "@medias/domain";
 import { Effect } from "effect";
 import {
   ProviderService,
   type ProviderAdapterError,
   type ProviderRegistry,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { withTenantTransactionEffect } from "./database";
 import type { ApiWorkerEnv } from "./env";
 import { tokenCipherFor } from "./token-credentials";

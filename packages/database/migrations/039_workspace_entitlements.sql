@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Per-workspace cloud entitlements: plan tier, subscription status, numeric
 -- limits with optional manual overrides, and moderation state. One row per
 -- workspace, backfilled for every existing organization. New cloud workspaces
@@ -12,9 +12,9 @@
 -- (#310) and operator actions (#309/#311) update base limits, overrides, and
 -- status through the system role only.
 --
--- Tenant rows are read-only: meltiply_rls may SELECT its own workspace row
+-- Tenant rows are read-only: medias_rls may SELECT its own workspace row
 -- (the read endpoint and tenant-side quota checks) and nothing else. Writes
--- go through meltiply_system (BYPASSRLS), which also reads across tenants for
+-- go through medias_system (BYPASSRLS), which also reads across tenants for
 -- the automation publish gate.
 
 CREATE TABLE workspace_entitlements (
@@ -64,7 +64,7 @@ ON CONFLICT (org_id) DO NOTHING;
 ALTER TABLE workspace_entitlements ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workspace_entitlements FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY workspace_entitlements_read ON workspace_entitlements FOR SELECT TO meltiply_rls
+CREATE POLICY workspace_entitlements_read ON workspace_entitlements FOR SELECT TO medias_rls
     USING (org_id = (SELECT public.auth_active_org_id()));
-GRANT SELECT ON workspace_entitlements TO meltiply_rls;
-GRANT ALL ON workspace_entitlements TO meltiply_system;
+GRANT SELECT ON workspace_entitlements TO medias_rls;
+GRANT ALL ON workspace_entitlements TO medias_system;

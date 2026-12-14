@@ -7,7 +7,7 @@ import {
   AlertDialogDescription as AlertDialogDescriptionPrimitive,
   AlertDialogTitle as AlertDialogTitlePrimitive,
 } from "@ui-sdk/react/alert-dialog";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { renderOpenDiv } from "../primitives/state-render";
 import { useForwardedRef } from "../primitives/use-forwarded-ref";
 import { buttonVariants } from "./button";

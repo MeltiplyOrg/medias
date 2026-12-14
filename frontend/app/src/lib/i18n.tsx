@@ -15,7 +15,7 @@ import {
   readFunctionalStorage,
   subscribeCookieConsent,
   writeFunctionalStorage,
-} from "@meltiply/ui/cookie-consent";
+} from "@medias/ui/cookie-consent";
 
 import { isDevMode } from "@/lib/env";
 import { TranslationContext } from "@/lib/translation-context";
@@ -39,7 +39,7 @@ export const supportedLanguages = [
 export type Language = (typeof supportedLanguages)[number]["code"];
 export type TranslationValues = Record<string, number | string>;
 
-const languageStorageKey = "meltiply.language";
+const languageStorageKey = "medias.language";
 
 type LocaleCatalog = {
   ui: Record<string, string>;

@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { mediaUploadExtension } from "@meltiply/domain";
+import { mediaUploadExtension } from "@medias/domain";
 import { ApiError, getAsset, getAssetBlob } from "@/lib/api";
 import { runQueryEffect } from "@/lib/effect";
 import { createAssetUpload } from "@/lib/upload";

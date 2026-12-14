@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
 import {
   createMemoryHistory,
   createRootRoute,
@@ -153,7 +153,7 @@ afterEach(() => {
   cleanup();
   vi.clearAllMocks();
   window.localStorage.clear();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
   document.documentElement.lang = "en";
 });
 
@@ -291,14 +291,14 @@ describe("workspace navigation selection", () => {
     const { router } = await renderWorkspace();
 
     fireEvent.click(screen.getByRole("link", { name: "Analytics" }));
-    await waitFor(() => expect(document.title).toBe("Analytics — Meltiply"));
+    await waitFor(() => expect(document.title).toBe("Analytics — Medias"));
 
     act(() => router.history.back());
-    await waitFor(() => expect(document.title).toBe("Posts — Meltiply"));
+    await waitFor(() => expect(document.title).toBe("Posts — Medias"));
     expect(screen.getByRole("main", { name: "Posts" })).toHaveFocus();
 
     act(() => router.history.forward());
-    await waitFor(() => expect(document.title).toBe("Analytics — Meltiply"));
+    await waitFor(() => expect(document.title).toBe("Analytics — Medias"));
     expect(screen.getByRole("main", { name: "Analytics" })).toHaveFocus();
   });
 
@@ -317,7 +317,7 @@ describe("workspace navigation selection", () => {
     await renderWorkspace();
 
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-    expect(window.localStorage.getItem("meltiply.sidebar-collapsed")).toBe("true");
+    expect(window.localStorage.getItem("medias.sidebar-collapsed")).toBe("true");
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
 
     cleanup();
@@ -325,23 +325,23 @@ describe("workspace navigation selection", () => {
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
 
     writeCookieConsent({ functional: false });
-    expect(window.localStorage.getItem("meltiply.sidebar-collapsed")).toBeNull();
+    expect(window.localStorage.getItem("medias.sidebar-collapsed")).toBeNull();
 
     cleanup();
     await renderWorkspace();
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
-    expect(window.localStorage.getItem("meltiply.sidebar-collapsed")).toBeNull();
+    expect(window.localStorage.getItem("medias.sidebar-collapsed")).toBeNull();
   });
 
   it("stores an in-session collapse choice when functional consent is granted later", async () => {
     await renderWorkspace();
 
     fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
-    expect(window.localStorage.getItem("meltiply.sidebar-collapsed")).toBeNull();
+    expect(window.localStorage.getItem("medias.sidebar-collapsed")).toBeNull();
 
     writeCookieConsent({ functional: true });
-    expect(window.localStorage.getItem("meltiply.sidebar-collapsed")).toBe("true");
+    expect(window.localStorage.getItem("medias.sidebar-collapsed")).toBe("true");
 
     cleanup();
     await renderWorkspace();
@@ -390,12 +390,12 @@ describe("workspace navigation selection", () => {
 
   it("localizes the fallback workspace name and navigation labels", async () => {
     writeCookieConsent({ functional: true });
-    window.localStorage.setItem("meltiply.language", "de");
+    window.localStorage.setItem("medias.language", "de");
     await loadLanguage("de");
 
     await renderWorkspace();
 
-    expect(screen.getByRole("button", { name: "Meltiply Arbeitsbereich" })).toBeVisible();
+    expect(screen.getByRole("button", { name: "Medias Arbeitsbereich" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Kontomenü" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Einstellungen" })).toBeVisible();
     expect(

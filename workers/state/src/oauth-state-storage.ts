@@ -1,7 +1,7 @@
 import type { DurableObjectState } from "@alchemy.run/cloudflare/Workers/DurableObjectState";
 import type { RuntimeContext } from "alchemy/RuntimeContext";
 import { Cause, Effect } from "effect";
-import type { OAuthSelectionAccount } from "@meltiply/contracts";
+import type { OAuthSelectionAccount } from "@medias/contracts";
 
 import {
   OAuthStateStorageError,

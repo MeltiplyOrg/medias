@@ -1,7 +1,7 @@
 import { Effect } from "effect";
-import type { EffectTransactionClient } from "@meltiply/database";
-import { isoDateTimeOrNull, isPlatform, type DatabaseError } from "@meltiply/domain";
-import { recordPublicationUsage, reportingConfiguration } from "@meltiply/reporting";
+import type { EffectTransactionClient } from "@medias/database";
+import { isoDateTimeOrNull, isPlatform, type DatabaseError } from "@medias/domain";
+import { recordPublicationUsage, reportingConfiguration } from "@medias/reporting";
 
 import { CoreApiError } from "./api-errors";
 import { withSystemTransactionEffect } from "./database";

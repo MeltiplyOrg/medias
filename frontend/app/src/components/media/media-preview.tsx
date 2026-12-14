@@ -3,7 +3,7 @@ import React from "react";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useAsset, useAssetPreviewUrl } from "@/lib/queries";
 import { isVideoPath } from "@/lib/media";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 interface MediaPreviewSource {
   assetId: string;

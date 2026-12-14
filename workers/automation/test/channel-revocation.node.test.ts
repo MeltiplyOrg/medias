@@ -3,7 +3,7 @@ import {
   ProviderAdapterError,
   ProviderRegistry,
   type ProviderAdapter,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

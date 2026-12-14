@@ -57,7 +57,7 @@ function readConfig(env) {
     maxPendingJobs: boundedInt(env.PROCESSOR_MAX_PENDING_JOBS, 1, 0, 8),
     port: boundedInt(env.PROCESSOR_PORT ?? env.PORT, 8080, 1, 65_535),
     token,
-    workDir: env.PROCESSOR_WORK_DIR ?? "/tmp/meltiply-processor",
+    workDir: env.PROCESSOR_WORK_DIR ?? "/tmp/medias-processor",
   };
 }
 

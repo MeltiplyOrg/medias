@@ -4,7 +4,7 @@ import {
   log,
   type LogContext,
   type RetryClass,
-} from "@meltiply/observability";
+} from "@medias/observability";
 import type { Context } from "hono";
 
 import type { ApiWorkerEnvironment } from "./bindings";

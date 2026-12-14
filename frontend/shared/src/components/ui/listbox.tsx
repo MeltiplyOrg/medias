@@ -4,7 +4,7 @@ import {
   ListboxItem as ListboxItemPrimitive,
   ListboxItemIndicator as ListboxItemIndicatorPrimitive,
 } from "@ui-sdk/react/listbox";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 type ListboxPrimitiveProps = React.ComponentPropsWithoutRef<typeof ListboxPrimitive<string, false>>;
 

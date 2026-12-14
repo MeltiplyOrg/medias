@@ -11,7 +11,7 @@ const tokenPermissionGroups = JSON.stringify([
 
 export const CLOUDFLARE_TOKEN_TEMPLATE_URL =
   `https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=${encodeURIComponent(tokenPermissionGroups)}` +
-  `&name=${encodeURIComponent("Meltiply Zero Trust Setup")}`;
+  `&name=${encodeURIComponent("Medias Zero Trust Setup")}`;
 
 export function parseDotEnv(content) {
   const result = {};
@@ -226,7 +226,7 @@ async function findOrCreateBypassPolicy(client, accountId) {
   const policy = await client.createReusablePolicy(accountId, {
     decision: "bypass",
     include: [{ everyone: {} }],
-    name: "Meltiply Bypass Everyone",
+    name: "Medias Bypass Everyone",
   });
   return { created: true, policy };
 }
@@ -259,7 +259,7 @@ export async function ensureMediaBypassApp(
     const app = await client.updateAccessApp(accountId, existing.id, {
       destinations: [{ type: "public", uri: bypassDomain }],
       domain: bypassDomain,
-      name: existing.name || `Meltiply Media Bypass (${hostname})`,
+      name: existing.name || `Medias Media Bypass (${hostname})`,
       policies: [{ id: policy.id, precedence: 1 }],
       session_duration: existing.session_duration || "24h",
       type: "self_hosted",
@@ -277,7 +277,7 @@ export async function ensureMediaBypassApp(
   const app = await client.createAccessApp(accountId, {
     destinations: [{ type: "public", uri: bypassDomain }],
     domain: bypassDomain,
-    name: `Meltiply Media Bypass (${hostname})`,
+    name: `Medias Media Bypass (${hostname})`,
     policies: [{ id: policy.id, precedence: 1 }],
     session_duration: "24h",
     type: "self_hosted",

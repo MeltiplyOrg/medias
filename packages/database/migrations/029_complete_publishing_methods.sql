@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 
 -- Publishing methods carry link carousels and long-form text, not just small
 -- audience toggles. Keep a bounded object while allowing the validated options
@@ -29,13 +29,13 @@ ALTER TABLE distributions ADD CONSTRAINT distributions_status_check
 -- Protect that remote history through both hard and soft Post deletion.
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_rls') THEN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_rls') THEN
         RETURN;
     END IF;
     EXECUTE 'DROP POLICY IF EXISTS "Published Posts require admin deletion" ON posts';
     EXECUTE $policy$
         CREATE POLICY "Published Posts require admin deletion"
-        ON posts AS RESTRICTIVE FOR DELETE TO meltiply_rls
+        ON posts AS RESTRICTIVE FOR DELETE TO medias_rls
         USING (
             public.auth_active_org_role() = 'admin'
             OR NOT EXISTS (

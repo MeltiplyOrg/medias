@@ -1,4 +1,4 @@
-import type { JwtIdentity } from "@meltiply/auth";
+import type { JwtIdentity } from "@medias/auth";
 import { Effect } from "effect";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -24,7 +24,7 @@ const actor: ResolvedActor = {
     userId: "10000000-0000-4000-8000-000000000001",
   },
   displayName: "Alpha Admin",
-  email: "alpha@meltiply.local",
+  email: "alpha@medias.local",
   isInstallationOwner: false,
   role: "admin",
   userId: "10000000-0000-4000-8000-000000000001",

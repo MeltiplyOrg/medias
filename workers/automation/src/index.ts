@@ -4,8 +4,8 @@ import {
   type WorkflowEvent,
   type WorkflowStep,
 } from "cloudflare:workers";
-import { registerNativeTracing } from "@meltiply/observability";
-import { createObjectStoreFromEnv } from "@meltiply/storage";
+import { registerNativeTracing } from "@medias/observability";
+import { createObjectStoreFromEnv } from "@medias/storage";
 
 import { Cause, Effect, Exit, Layer } from "effect";
 

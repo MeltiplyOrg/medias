@@ -1,12 +1,12 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@meltiply/ui/select";
-import { Switch } from "@meltiply/ui/switch";
-import { Textarea } from "@meltiply/ui/textarea";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@medias/ui/select";
+import { Switch } from "@medias/ui/switch";
+import { Textarea } from "@medias/ui/textarea";
 
 import { useI18n } from "@/lib/i18n";
 import {

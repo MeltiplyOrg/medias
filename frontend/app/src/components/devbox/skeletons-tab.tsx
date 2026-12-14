@@ -1,10 +1,10 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
-import { SegmentedControl } from "@meltiply/ui/segmented-control";
-import { Switch } from "@meltiply/ui/switch";
+import { SegmentedControl } from "@medias/ui/segmented-control";
+import { Switch } from "@medias/ui/switch";
 import { useTheme } from "@/lib/theme";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 import { type DevBoxLatency } from "./devbox-state";
 import { isSkeletonHoldActive } from "./network-throttle";

@@ -1,4 +1,4 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import { Data } from "effect";
 
 export class AutomationError extends Data.TaggedError("AutomationError")<{

@@ -1,6 +1,6 @@
 import { Effect, Layer } from "effect";
-import type { EffectTransactionClient } from "@meltiply/database";
-import { effectLoggerLayer, effectTracerLayer, type LogContext } from "@meltiply/observability";
+import type { EffectTransactionClient } from "@medias/database";
+import { effectLoggerLayer, effectTracerLayer, type LogContext } from "@medias/observability";
 import {
   createPostHogTransport,
   createReportingServiceLive,
@@ -8,13 +8,13 @@ import {
   type ReportingConfiguration,
   type ReportingService,
   type ReportingTransactionRunner,
-} from "@meltiply/reporting";
+} from "@medias/reporting";
 import {
   cachedProviderRegistryFromEnvironment,
   createProviderServiceLive,
   type ProviderRegistry,
   type ProviderService,
-} from "@meltiply/providers";
+} from "@medias/providers";
 
 import type { AutomationEnv } from "../env";
 import type { JobContextData } from "./job-context";

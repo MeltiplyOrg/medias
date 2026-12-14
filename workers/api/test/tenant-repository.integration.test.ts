@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { ActiveOrganizationRequiredError } from "@meltiply/domain";
+import { ActiveOrganizationRequiredError } from "@medias/domain";
 import { Effect } from "effect";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 

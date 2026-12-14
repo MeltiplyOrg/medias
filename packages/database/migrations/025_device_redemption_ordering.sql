@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Redemption ordering replaces the browser-session foreign-key cascade.
 --
 -- An approved grant must be redeemed while its claiming browser session is

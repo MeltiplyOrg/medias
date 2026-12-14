@@ -255,14 +255,14 @@ export function createPreviewHandlers(options: PreviewOptions = {}) {
       backlog_count: 0,
       dead_letter: false,
       delayed_count: 0,
-      name: "meltiply-publish-facebook-selfhost",
+      name: "medias-publish-facebook-selfhost",
       oldest_message_at: null,
     },
     {
       backlog_count: 1,
       dead_letter: true,
       delayed_count: 0,
-      name: "meltiply-publish-facebook-selfhost-dlq",
+      name: "medias-publish-facebook-selfhost-dlq",
       oldest_message_at: new Date(now - 12 * 60_000).toISOString(),
     },
   ];
@@ -271,7 +271,7 @@ export function createPreviewHandlers(options: PreviewOptions = {}) {
       attempts: 5,
       created_at: new Date(now - 12 * 60_000).toISOString(),
       id: "92000000-0000-4000-8000-000000000451",
-      queue: "meltiply-publish-facebook-selfhost-dlq",
+      queue: "medias-publish-facebook-selfhost-dlq",
     },
   ];
   const runtimeHandlers = [
@@ -345,7 +345,7 @@ export function createPreviewHandlers(options: PreviewOptions = {}) {
     http.get("/api/auth/device", ({ request }) => {
       const userCode = new URL(request.url).searchParams.get("user_code") ?? "PRV234";
       return HttpResponse.json({
-        client_id: "melti-cli",
+        client_id: "medias-cli",
         scope: "",
         status: "pending",
         user_code: userCode,

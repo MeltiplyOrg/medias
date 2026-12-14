@@ -1,4 +1,4 @@
-import { PLATFORM_IDS } from "@meltiply/domain";
+import { PLATFORM_IDS } from "@medias/domain";
 import { describe, expect, it } from "vite-plus/test";
 
 import { extractRateLimitBudget } from "../src/rate-limit";

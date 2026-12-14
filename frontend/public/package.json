@@ -18,7 +18,7 @@
     "@astrojs/mdx": "^8.1.6",
     "@astrojs/react": "7.1.9",
     "@astrojs/sitemap": "^3.7.7",
-    "@meltiply/ui": "workspace:*",
+    "@medias/ui": "workspace:*",
     "astro": "^7.4.14",
     "fumadocs-core": "16.19.10",
     "fumadocs-ui": "16.19.10",

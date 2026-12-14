@@ -52,7 +52,7 @@ jobs:
           platforms: linux/${{ matrix.platform.arch }}
           build-args: |
             PROCESSOR_PLATFORM=linux/${{ matrix.platform.arch }}
-            MELTIPLY_VERSION=${{ github.sha }}
+            MEDIAS_VERSION=${{ github.sha }}
             REPORTING_POSTHOG_PROJECT_TOKEN=${{ vars.REPORTING_POSTHOG_PROJECT_TOKEN }}
             REPORTING_POSTHOG_HOST=${{ vars.REPORTING_POSTHOG_HOST }}
           push: false
@@ -163,10 +163,10 @@ jobs:
       - name: Enable test-only aggregate observation
         run: |
           docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml up -d --wait postgres
-          docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml exec -T postgres psql -U postgres -d meltiply -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements'"
+          docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml exec -T postgres psql -U postgres -d medias -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements'"
           docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml restart postgres
           docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml up -d --wait postgres
-          docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml exec -T postgres psql -U postgres -d meltiply -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements"
+          docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml exec -T postgres psql -U postgres -d medias -v ON_ERROR_STOP=1 -c "CREATE EXTENSION IF NOT EXISTS pg_stat_statements"
       - name: Start complete production deployment
         run: |
           docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml --profile verification config --quiet

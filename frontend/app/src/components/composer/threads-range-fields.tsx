@@ -1,6 +1,6 @@
-import { Input } from "@meltiply/ui/input";
-import { Button } from "@meltiply/ui/button";
-import { Switch } from "@meltiply/ui/switch";
+import { Input } from "@medias/ui/input";
+import { Button } from "@medias/ui/button";
+import { Switch } from "@medias/ui/switch";
 import type { ThreadsComposerSettings, ThreadsFieldProps } from "./threads-types";
 
 type StyledRange = NonNullable<

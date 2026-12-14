@@ -1,5 +1,5 @@
-import type { SessionClaims } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
+import type { SessionClaims } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
 import { Effect } from "effect";
 
 import { CoreApiError } from "../src/api-errors";

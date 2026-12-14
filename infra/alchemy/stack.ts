@@ -38,7 +38,7 @@ import { parseStageName, assertValidStageName } from "./stages";
 import { stateWorkerResource } from "./state-worker";
 import { defaultStorageConfig, assetsBucketResource, type StorageConfig } from "./storage";
 
-export type MeltiplyStackConfig = {
+export type MediasStackConfig = {
   readonly storage: StorageConfig;
   readonly queues: QueueTopologyConfig;
   readonly automation: AutomationWorkerConfig;
@@ -47,21 +47,21 @@ export type MeltiplyStackConfig = {
   readonly edge: EdgeConfig;
 };
 
-export const defaultMeltiplyStackConfig = {
+export const defaultMediasStackConfig = {
   storage: defaultStorageConfig,
   queues: defaultQueueTopologyConfig,
   automation: defaultAutomationWorkerConfig,
   api: defaultApiWorkerConfig,
   frontends: defaultFrontendsConfig,
   edge: defaultEdgeConfig,
-} satisfies MeltiplyStackConfig;
+} satisfies MediasStackConfig;
 
 type VerifyDatabaseRoles = (
   urls: HyperdriveUrls,
   dev?: boolean,
 ) => Effect.Effect<void, HyperdriveRoleVerificationError, never>;
 
-function assertLocalOverridesAreDevOnly(config: MeltiplyStackConfig, dev: boolean) {
+function assertLocalOverridesAreDevOnly(config: MediasStackConfig, dev: boolean) {
   const overrides = [
     config.api.local,
     config.automation.local,
@@ -74,7 +74,7 @@ function assertLocalOverridesAreDevOnly(config: MeltiplyStackConfig, dev: boolea
   }
 }
 
-export const meltiplyResources = (config: MeltiplyStackConfig, verifyRoles: VerifyDatabaseRoles) =>
+export const mediasResources = (config: MediasStackConfig, verifyRoles: VerifyDatabaseRoles) =>
   Effect.gen(function* () {
     const stageName = yield* Alchemy.Stage;
     assertValidStageName(stageName);
@@ -159,23 +159,23 @@ export const meltiplyResources = (config: MeltiplyStackConfig, verifyRoles: Veri
     };
   });
 
-export const meltiplyProviders = QueueConsumerProvider.pipe(
+export const mediasProviders = QueueConsumerProvider.pipe(
   Layer.provideMerge(Cloudflare.providers()),
 );
 
-export const makeMeltiplyStack = <Requirements extends Alchemy.StackServices>(
+export const makeMediasStack = <Requirements extends Alchemy.StackServices>(
   state: Layer.Layer<State, never, Requirements>,
-  config: MeltiplyStackConfig,
+  config: MediasStackConfig,
   verifyRoles: VerifyDatabaseRoles = verifyDatabaseRoles,
 ) =>
   Alchemy.Stack(
-    "meltiply",
+    "medias",
     {
-      providers: meltiplyProviders,
+      providers: mediasProviders,
       state,
     },
-    meltiplyResources(config, verifyRoles),
+    mediasResources(config, verifyRoles),
   );
 
-export const meltiplyLocalStack = (config: MeltiplyStackConfig) =>
-  makeMeltiplyStack(Alchemy.localState(), config);
+export const mediasLocalStack = (config: MediasStackConfig) =>
+  makeMediasStack(Alchemy.localState(), config);

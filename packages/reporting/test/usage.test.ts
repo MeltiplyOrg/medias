@@ -1,4 +1,4 @@
-import { DatabaseError } from "@meltiply/domain";
+import { DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

@@ -1,4 +1,4 @@
-import type { components } from "@meltiply/contracts/schema";
+import type { components } from "@medias/contracts/schema";
 
 import { isHttp404, malformed, ProviderAdapterError, rejection } from "./failures";
 import type { ProviderHttpClient } from "./http";

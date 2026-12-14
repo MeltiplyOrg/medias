@@ -1,5 +1,5 @@
-import { codePointLength } from "@meltiply/domain";
-import { cn } from "@meltiply/ui/utils";
+import { codePointLength } from "@medias/domain";
+import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 
 export function CaptionCount({

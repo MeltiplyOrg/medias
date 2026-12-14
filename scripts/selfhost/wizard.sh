@@ -383,7 +383,7 @@ configure_platform() {
   fi
 }
 
-print_section "Meltiply Self-Host Credential Wizard"
+print_section "Medias Self-Host Credential Wizard"
 printf 'Target env file: %s\n' "$env_file"
 printf 'All credential inputs are hidden while typing and masked to the last 4 characters.\n'
 
@@ -415,7 +415,7 @@ else
   printf 'Portal: https://one.dash.cloudflare.com/ (Networks -> Tunnels)\n'
   printf 'Point your public hostname to: http://runtime:8081 (or http://127.0.0.1:8081)\n'
   printf 'Guide: docs/self-hosting.md#https-and-public-callbacks\n'
-  prompt_plain "APP_URL" "Public base URL (e.g. https://dev.meltiply.com)" "" validate_http_origin
+  prompt_plain "APP_URL" "Public base URL (e.g. https://dev.medias.meltiply.com)" "" validate_http_origin
   prompt_secret "CLOUDFLARED_TUNNEL_TOKEN" "Cloudflare Tunnel token" true
 fi
 

@@ -1,6 +1,6 @@
-import type { SessionClaims } from "@meltiply/auth";
-import type { EffectTransactionClient } from "@meltiply/database";
-import type { ActiveOrganizationRequiredError, DatabaseError } from "@meltiply/domain";
+import type { SessionClaims } from "@medias/auth";
+import type { EffectTransactionClient } from "@medias/database";
+import type { ActiveOrganizationRequiredError, DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 
 import type { CoreApiError } from "./api-errors";

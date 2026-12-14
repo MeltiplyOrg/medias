@@ -29,7 +29,7 @@ const digest = "b".repeat(64);
 
 function spec(overrides = {}) {
   return validateAlchemyReleaseSpec({
-    app_url: "https://staging.meltiply.com",
+    app_url: "https://staging.medias.meltiply.com",
     deployment_mode: "update",
     environment: "staging",
     git_sha: sha,
@@ -45,16 +45,16 @@ function spec(overrides = {}) {
 test("Alchemy release input is canonical, slim, and rejects legacy or malformed values", () => {
   const input = spec();
   assert.equal(input.schema_version, 2);
-  assert.equal(input.app_url, "https://staging.meltiply.com");
+  assert.equal(input.app_url, "https://staging.medias.meltiply.com");
   assert.throws(() => spec({ environment: "preview" }), /environment/);
   assert.throws(() => spec({ git_sha: "bad" }), /git_sha/);
   assert.throws(() => spec({ runtime: {} }), /Unrecognized key/);
-  assert.throws(() => spec({ app_url: "https://user:pw@staging.meltiply.com" }), /app_url/);
+  assert.throws(() => spec({ app_url: "https://user:pw@staging.medias.meltiply.com" }), /app_url/);
 });
 
 test("input builder derives release id and restore expiry", () => {
   const input = buildAlchemyReleaseInput({
-    appUrl: "https://app.meltiply.com",
+    appUrl: "https://medias.meltiply.com",
     deploymentMode: "update",
     environment: "production",
     gitSha: sha,
@@ -87,7 +87,7 @@ test("release steps are migration, Alchemy deployment, then smoke for every roll
 test("release input rejects the removed adopt_existing field and plans without --adopt", async () => {
   assert.throws(() => spec({ adopt_existing: true }), /adopt_existing/);
   const built = buildAlchemyReleaseInput({
-    appUrl: "https://staging.meltiply.com",
+    appUrl: "https://staging.medias.meltiply.com",
     deploymentMode: "bootstrap",
     environment: "staging",
     gitSha: sha,
@@ -179,15 +179,15 @@ test("bootstrap mode fails closed unless the reviewed plan contains only creates
 
 test("deployment environment wires gradual rollout, domain attachment, consumers, and queue pause state", () => {
   assert.deepEqual(deploymentEnvironment({ percentage: 25, spec: spec() }), {
-    MELTIPLY_API_ROLLOUT_PERCENTAGE: "25",
-    MELTIPLY_APP_URL: "https://staging.meltiply.com",
-    MELTIPLY_ATTACH_CUSTOM_DOMAINS: "true",
-    MELTIPLY_ATTACH_QUEUE_CONSUMERS: "true",
-    MELTIPLY_QUEUE_DELIVERY_PAUSED: "true",
-    MELTIPLY_VERSION: sha,
+    MEDIAS_API_ROLLOUT_PERCENTAGE: "25",
+    MEDIAS_APP_URL: "https://staging.medias.meltiply.com",
+    MEDIAS_ATTACH_CUSTOM_DOMAINS: "true",
+    MEDIAS_ATTACH_QUEUE_CONSUMERS: "true",
+    MEDIAS_QUEUE_DELIVERY_PAUSED: "true",
+    MEDIAS_VERSION: sha,
   });
   assert.equal(
-    deploymentEnvironment({ percentage: 100, spec: spec() }).MELTIPLY_QUEUE_DELIVERY_PAUSED,
+    deploymentEnvironment({ percentage: 100, spec: spec() }).MEDIAS_QUEUE_DELIVERY_PAUSED,
     "false",
   );
 });
@@ -243,7 +243,7 @@ const approvedReviews = [
 function githubActionsEnvironment() {
   return {
     GITHUB_ACTIONS: "true",
-    GITHUB_REPOSITORY: "MeltiplyOrg/meltiply",
+    GITHUB_REPOSITORY: "MeltiplyOrg/medias",
     GITHUB_RUN_ATTEMPT: "1",
     GITHUB_RUN_ID: "12345",
     GITHUB_TOKEN: "workflow-token",
@@ -408,13 +408,13 @@ test("GitHub environment protection fetches and verifies the custom master branc
       }
       return Response.json(protectedEnvironment);
     },
-    repository: "MeltiplyOrg/meltiply",
+    repository: "MeltiplyOrg/medias",
     token: "workflow-token",
   });
   assert.equal(protection.deployment_branch_restriction, "master");
   assert.deepEqual(calls, [
-    "/repos/MeltiplyOrg/meltiply/environments/staging",
-    "/repos/MeltiplyOrg/meltiply/environments/staging/deployment-branch-policies",
+    "/repos/MeltiplyOrg/medias/environments/staging",
+    "/repos/MeltiplyOrg/medias/environments/staging/deployment-branch-policies",
   ]);
 });
 
@@ -423,7 +423,7 @@ test("GitHub environment protection fails closed on non-404 API errors", async (
     verifyGithubEnvironmentProtection({
       environmentName: "staging",
       fetchImpl: async () => new Response("rate limited", { status: 500 }),
-      repository: "MeltiplyOrg/meltiply",
+      repository: "MeltiplyOrg/medias",
       token: "workflow-token",
     }),
     /status 500/,
@@ -469,7 +469,7 @@ test("smoke retries fetch TypeErrors (fresh DNS/TLS) but fast-fails on environme
   try {
     let fetchCalls = 0;
     const dnsError = new TypeError("fetch failed", {
-      cause: Object.assign(new Error("getaddrinfo ENOTFOUND staging.meltiply.com"), {
+      cause: Object.assign(new Error("getaddrinfo ENOTFOUND staging.medias.meltiply.com"), {
         code: "ENOTFOUND",
       }),
     });
@@ -565,19 +565,19 @@ if [[ "$args" == *"/pulls/229"* ]]; then
   if [[ "$args" == *"@tsv"* ]]; then
     case "$PR_MODE" in
       fork)
-        printf '%s\\t%s\\t%s\\t%s\\n' 'fork/meltiply' '${sha}' 'open' '1'
+        printf '%s\\t%s\\t%s\\t%s\\n' 'fork/medias' '${sha}' 'open' '1'
         ;;
       unlabeled)
-        printf '%s\\t%s\\t%s\\t%s\\n' 'MeltiplyOrg/meltiply' '${sha}' 'open' '0'
+        printf '%s\\t%s\\t%s\\t%s\\n' 'MeltiplyOrg/medias' '${sha}' 'open' '0'
         ;;
       closed)
-        printf '%s\\t%s\\t%s\\t%s\\n' 'MeltiplyOrg/meltiply' '${sha}' 'closed' '1'
+        printf '%s\\t%s\\t%s\\t%s\\n' 'MeltiplyOrg/medias' '${sha}' 'closed' '1'
         ;;
       mismatch)
-        printf '%s\\t%s\\t%s\\t%s\\n' 'MeltiplyOrg/meltiply' '${"b".repeat(40)}' 'open' '1'
+        printf '%s\\t%s\\t%s\\t%s\\n' 'MeltiplyOrg/medias' '${"b".repeat(40)}' 'open' '1'
         ;;
       valid)
-        printf '%s\\t%s\\t%s\\t%s\\n' 'MeltiplyOrg/meltiply' '${sha}' 'open' '1'
+        printf '%s\\t%s\\t%s\\t%s\\n' 'MeltiplyOrg/medias' '${sha}' 'open' '1'
         ;;
       *)
         echo "unexpected pull request mode $PR_MODE" >&2
@@ -587,9 +587,9 @@ if [[ "$args" == *"/pulls/229"* ]]; then
     exit 0
   fi
   if [ "$PR_MODE" = "fork" ]; then
-    printf '%s\\n' 'fork/meltiply'
+    printf '%s\\n' 'fork/medias'
   else
-    printf '%s\\n' 'MeltiplyOrg/meltiply'
+    printf '%s\\n' 'MeltiplyOrg/medias'
   fi
   exit 0
 fi
@@ -640,7 +640,7 @@ if [[ "$args" == *"/environments/pull-request"* ]]; then
   esac
   exit 0
 fi
-if [[ "$args" == *"repos/MeltiplyOrg/meltiply --jq .default_branch"* ]]; then
+if [[ "$args" == *"repos/MeltiplyOrg/medias --jq .default_branch"* ]]; then
   if [ "$MODE" = "wrongdefault" ]; then
     printf '%s\\n' 'other'
   else
@@ -677,7 +677,7 @@ exit 99
           EVENT_NUMBER: eventName === "pull_request_target" ? "229" : "",
           GITHUB_OUTPUT: output,
           GITHUB_REF_NAME: "master",
-          GITHUB_REPOSITORY: "MeltiplyOrg/meltiply",
+          GITHUB_REPOSITORY: "MeltiplyOrg/medias",
           GITHUB_TOKEN: "workflow-token",
           INPUT_ACTION: inputAction,
           INPUT_HEAD_SHA: inputHeadSha,

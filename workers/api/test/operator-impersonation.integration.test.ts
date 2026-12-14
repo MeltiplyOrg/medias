@@ -1,6 +1,6 @@
 import { databaseOf } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
-import type { JwtIdentity } from "@meltiply/auth";
+import type { JwtIdentity } from "@medias/auth";
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
@@ -9,13 +9,13 @@ import { createApiApp } from "../src/app";
 import { systemPoolFor } from "../src/database";
 import type { ApiRuntimeEnv } from "../src/bindings";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
-if (!connectionString) throw new Error("MELTIPLY_DATABASE_TEST_URL is required");
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
+if (!connectionString) throw new Error("MEDIAS_DATABASE_TEST_URL is required");
 
 const betaUserId = "10000000-0000-4000-8000-000000000002";
 const betaOrgId = "20000000-0000-4000-8000-000000000002";
 const betaIdentity: JwtIdentity = {
-  email: "beta@meltiply.local",
+  email: "beta@medias.local",
   emailVerified: true,
   name: "Beta Admin",
   subject: "auth_user_local_beta",
@@ -31,7 +31,7 @@ function operatorEnv(overrides: Partial<ApiRuntimeEnv> = {}): ApiRuntimeEnv {
   return {
     ALLOWED_ORIGINS: "http://localhost:3000",
     APP_URL: "http://localhost:3000",
-    BETTER_AUTH_SECRET: "meltiply-local-auth-secret-32-chars-long",
+    BETTER_AUTH_SECRET: "medias-local-auth-secret-32-chars-long",
     DB_AUTHENTICATED: { connectionString: connectionString! } as Hyperdrive,
     DB_SYSTEM: {
       connectionString: integrationDatabaseUrl(connectionString, "system"),
@@ -39,7 +39,7 @@ function operatorEnv(overrides: Partial<ApiRuntimeEnv> = {}): ApiRuntimeEnv {
     DEPLOYMENT_MODE: "cloud",
     ENVIRONMENT: "test",
     MAIL: { send: async () => ({ messageId: "impersonation-test-mail" }) } as SendEmail,
-    MAIL_FROM_ADDRESS: "no-reply@meltiply.test",
+    MAIL_FROM_ADDRESS: "no-reply@medias.test",
     OPERATOR_HOSTNAME: "localhost",
     TOKEN_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef",
     VERSION: "1.0.0-target.0",
@@ -55,7 +55,7 @@ const app = createApiApp({
     resolveActor(databaseOf(environment), identity, request, "impersonation-test", environment),
   verifyAccessToken: async (_env, token) => {
     if (token !== "valid-access-token") throw new Error("invalid access token");
-    return { email: "operator@meltiply.test", subject: "operator-subject-1" };
+    return { email: "operator@medias.test", subject: "operator-subject-1" };
   },
   verifyJwtToken: async (_env, token) =>
     token === "impersonated-jwt" && sessionHolder.sessionId
@@ -207,7 +207,7 @@ describe("operator impersonation", () => {
         "/api/auth/change-password",
         {
           body: JSON.stringify({
-            currentPassword: "MeltiplyLocal1!",
+            currentPassword: "MediasLocal1!",
             newPassword: "ReplacementPassword123!",
           }),
           headers: {

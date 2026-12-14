@@ -22,11 +22,11 @@ import {
 } from "@/lib/auth-session";
 import { authSessionRefreshedEvent } from "@/lib/runtime-events";
 import { exitImpersonation } from "@/lib/impersonation";
-import { readFunctionalStorage, writeFunctionalStorage } from "@meltiply/ui/cookie-consent";
+import { readFunctionalStorage, writeFunctionalStorage } from "@medias/ui/cookie-consent";
 import { WorkspaceLoadingSkeleton } from "@/components/layout/workspace-loading-skeleton";
 import { clearSettingsDrafts } from "@/lib/settings-drafts";
 
-export interface MeltiplyAuthContextValue {
+export interface MediasAuthContextValue {
   brandProfileId: string | null;
   brandProfileSelectionVersion: number;
   cacheScope: string;
@@ -41,10 +41,10 @@ export interface MeltiplyAuthContextValue {
   workspaceId: string | null;
 }
 
-const MeltiplyAuthContext = createContext<MeltiplyAuthContextValue | null>(null);
+const MediasAuthContext = createContext<MediasAuthContextValue | null>(null);
 
 function selectedWorkspaceStorageKey(userId: string): string {
-  return `meltiply.selected-workspace.${userId}`;
+  return `medias.selected-workspace.${userId}`;
 }
 
 function readSelectedWorkspaceId(userId: string): string | null {
@@ -56,7 +56,7 @@ function persistSelectedWorkspaceId(userId: string, workspaceId: string | null):
 }
 
 function selectedBrandProfileStorageKey(userId: string, workspaceId: string | null): string {
-  return `meltiply.selected-brand-profile.${userId}.${workspaceId ?? "personal"}`;
+  return `medias.selected-brand-profile.${userId}.${workspaceId ?? "personal"}`;
 }
 
 function readSelectedBrandProfileId(userId: string, workspaceId: string | null): string | null {
@@ -230,7 +230,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
     [user?.id, workspaceId],
   );
 
-  const value = useMemo<MeltiplyAuthContextValue>(
+  const value = useMemo<MediasAuthContextValue>(
     () => ({
       brandProfileId,
       brandProfileSelectionVersion,
@@ -260,19 +260,19 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
     ],
   );
 
-  return <MeltiplyAuthContext.Provider value={value}>{children}</MeltiplyAuthContext.Provider>;
+  return <MediasAuthContext.Provider value={value}>{children}</MediasAuthContext.Provider>;
 }
 
-export function useMeltiplyAuth(): MeltiplyAuthContextValue {
-  const context = useContext(MeltiplyAuthContext);
+export function useMediasAuth(): MediasAuthContextValue {
+  const context = useContext(MediasAuthContext);
   if (!context) {
-    throw new Error("Meltiply authentication provider is unavailable.");
+    throw new Error("Medias authentication provider is unavailable.");
   }
   return context;
 }
 
 export function RequireAuth({ children }: { children: React.ReactNode }): React.ReactElement {
-  const { isLoaded, isSignedIn } = useMeltiplyAuth();
+  const { isLoaded, isSignedIn } = useMediasAuth();
   if (!isLoaded) {
     return <WorkspaceLoadingSkeleton />;
   }

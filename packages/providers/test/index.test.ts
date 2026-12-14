@@ -1,4 +1,4 @@
-import { ASSET_VIDEO_MAX_BYTES, PLATFORM_IDS, type Platform } from "@meltiply/domain";
+import { ASSET_VIDEO_MAX_BYTES, PLATFORM_IDS, type Platform } from "@medias/domain";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {

@@ -1,4 +1,4 @@
-import type { components, paths } from "@meltiply/contracts/schema";
+import type { components, paths } from "@medias/contracts/schema";
 import createClient from "openapi-fetch";
 
 import { ApiError } from "./api";

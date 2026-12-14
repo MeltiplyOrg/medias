@@ -10,33 +10,31 @@ import {
 import { parseStageName } from "./stages";
 
 const url = (user: string) =>
-  Redacted.make(`postgres://${user}:test-secret-password@db.example.com:5432/meltiply`);
+  Redacted.make(`postgres://${user}:test-secret-password@db.example.com:5432/medias`);
 
 test("Hyperdrive names match the bootstrap conventions", () => {
   expect(hyperdriveName("authenticated", parseStageName("staging"))).toBe(
-    "meltiply-authenticated-staging",
+    "medias-authenticated-staging",
   );
-  expect(hyperdriveName("system", parseStageName("production"))).toBe("meltiply-system-production");
-  expect(hyperdriveName("system", parseStageName("dev_openbot"))).toBe(
-    "meltiply-system-dev_openbot",
-  );
+  expect(hyperdriveName("system", parseStageName("production"))).toBe("medias-system-production");
+  expect(hyperdriveName("system", parseStageName("dev_openbot"))).toBe("medias-system-dev_openbot");
 });
 
 test("database role URL validation accepts distinct exact roles", () => {
-  expect(assertRoleUrlsDistinct(url("meltiply_rls"), url("meltiply_system"))).toEqual({
+  expect(assertRoleUrlsDistinct(url("medias_rls"), url("medias_system"))).toEqual({
     status: "verified",
   });
 });
 
 test("database role URL validation rejects duplicate or wrong roles without leaking secrets", () => {
   const cases: Array<[Redacted.Redacted<string>, Redacted.Redacted<string>]> = [
-    [url("meltiply_rls"), url("meltiply_rls")],
-    [url("postgres"), url("meltiply_system")],
-    [url("meltiply_rls"), url("admin")],
+    [url("medias_rls"), url("medias_rls")],
+    [url("postgres"), url("medias_system")],
+    [url("medias_rls"), url("admin")],
   ];
   for (const pair of cases) {
     expect(() => assertRoleUrlsDistinct(pair[0], pair[1])).toThrowError(
-      /roles|meltiply_rls|meltiply_system/,
+      /roles|medias_rls|medias_system/,
     );
     let thrown: unknown;
     try {
@@ -50,30 +48,30 @@ test("database role URL validation rejects duplicate or wrong roles without leak
 });
 
 test("PostgreSQL origin parsing keeps passwords redacted and hides them in errors", () => {
-  const origin = parsePostgresOrigin(url("meltiply_rls"), "MELTIPLY_AUTHENTICATED_DATABASE_URL");
-  expect(origin.user).toBe("meltiply_rls");
+  const origin = parsePostgresOrigin(url("medias_rls"), "MEDIAS_AUTHENTICATED_DATABASE_URL");
+  expect(origin.user).toBe("medias_rls");
   expect(origin.host).toBe("db.example.com");
   expect(origin.port).toBe(5432);
   expect(JSON.stringify(origin)).not.toContain("test-secret-password");
   expect(() =>
     parsePostgresOrigin(
-      Redacted.make("https://meltiply_rls:test-secret-password@db.example.com/meltiply"),
-      "MELTIPLY_AUTHENTICATED_DATABASE_URL",
+      Redacted.make("https://medias_rls:test-secret-password@db.example.com/medias"),
+      "MEDIAS_AUTHENTICATED_DATABASE_URL",
     ),
   ).toThrowError(/postgres|postgresql/);
 });
 
 test("role verification targets deployed origins and dev mode targets local origins", () => {
   const urls = {
-    authenticatedUrl: url("meltiply_rls"),
-    systemUrl: url("meltiply_system"),
-    devAuthenticatedUrl: Redacted.make("postgres://meltiply_rls:local@127.0.0.1:5432/meltiply"),
-    devSystemUrl: Redacted.make("postgres://meltiply_system:local@127.0.0.1:5432/meltiply"),
+    authenticatedUrl: url("medias_rls"),
+    systemUrl: url("medias_system"),
+    devAuthenticatedUrl: Redacted.make("postgres://medias_rls:local@127.0.0.1:5432/medias"),
+    devSystemUrl: Redacted.make("postgres://medias_system:local@127.0.0.1:5432/medias"),
   };
-  expect(roleVerificationEnvironment(urls, false).MELTIPLY_AUTHENTICATED_DATABASE_URL).toContain(
+  expect(roleVerificationEnvironment(urls, false).MEDIAS_AUTHENTICATED_DATABASE_URL).toContain(
     "db.example.com",
   );
-  expect(roleVerificationEnvironment(urls, true).MELTIPLY_AUTHENTICATED_DATABASE_URL).toContain(
+  expect(roleVerificationEnvironment(urls, true).MEDIAS_AUTHENTICATED_DATABASE_URL).toContain(
     "127.0.0.1",
   );
 });

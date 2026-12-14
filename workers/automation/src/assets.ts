@@ -4,9 +4,9 @@ import {
   assetOrphanGraceSeconds,
   maximumDelayedDeliverySeconds,
   type DatabaseError,
-} from "@meltiply/domain";
-import { createObjectStoreFromEnv, type ObjectStore } from "@meltiply/storage";
-import { errorDiagnostic, log } from "@meltiply/observability";
+} from "@medias/domain";
+import { createObjectStoreFromEnv, type ObjectStore } from "@medias/storage";
+import { errorDiagnostic, log } from "@medias/observability";
 
 import {
   claimObjectsForDeletion,

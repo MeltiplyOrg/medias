@@ -1,5 +1,5 @@
-import { MailSubmissionError } from "@meltiply/domain";
-import { effectTracerLayer } from "@meltiply/observability";
+import { MailSubmissionError } from "@medias/domain";
+import { effectTracerLayer } from "@medias/observability";
 import { Effect, Layer } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -20,7 +20,7 @@ const message: MailMessage = {
   to: "creator@example.com",
 };
 
-const sender = { email: "auth@meltiply.test", name: "Meltiply" };
+const sender = { email: "auth@medias.test", name: "Medias" };
 
 function bindingWith(outcome: { messageId: string } | Error) {
   const calls: EmailMessageBuilder[] = [];
@@ -79,7 +79,7 @@ describe("createCloudflareMailSender", () => {
     });
     expect(calls).toEqual([
       {
-        from: { email: "auth@meltiply.test", name: "Meltiply" },
+        from: { email: "auth@medias.test", name: "Medias" },
         html: message.html,
         subject: "Verify your account",
         text: message.text,
@@ -91,9 +91,9 @@ describe("createCloudflareMailSender", () => {
   it("formats a bare sender address as a plain string", async () => {
     const { binding, calls } = bindingWith({ messageId: "cf-msg-2" });
 
-    await createCloudflareMailSender(binding, { email: "auth@meltiply.test" }).send(message);
+    await createCloudflareMailSender(binding, { email: "auth@medias.test" }).send(message);
 
-    expect(calls[0]?.from).toEqual("auth@meltiply.test");
+    expect(calls[0]?.from).toEqual("auth@medias.test");
   });
 
   it.each([

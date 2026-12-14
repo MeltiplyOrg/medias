@@ -1,5 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
-import { PLATFORM_IDS } from "@meltiply/domain";
+import { PLATFORM_IDS } from "@medias/domain";
 import { useReducedMotion } from "motion/react";
 import {
   Bar,
@@ -13,10 +13,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Badge } from "@meltiply/ui/badge";
-import { Empty, EmptyDescription } from "@meltiply/ui/empty";
-import { SegmentedControl } from "@meltiply/ui/segmented-control";
-import { Card, CardContent, CardHeader, CardTitle } from "@meltiply/ui/card";
+import { Badge } from "@medias/ui/badge";
+import { Empty, EmptyDescription } from "@medias/ui/empty";
+import { SegmentedControl } from "@medias/ui/segmented-control";
+import { Card, CardContent, CardHeader, CardTitle } from "@medias/ui/card";
 import {
   SortableTableHead,
   Table,
@@ -25,7 +25,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@meltiply/ui/table";
+} from "@medias/ui/table";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { platformDisplayName } from "@/lib/platforms";
 import { useI18n } from "@/lib/i18n";

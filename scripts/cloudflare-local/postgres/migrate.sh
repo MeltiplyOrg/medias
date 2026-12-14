@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-database="${POSTGRES_DB:-meltiply}"
+database="${POSTGRES_DB:-medias}"
 admin="${POSTGRES_USER:-postgres}"
 sql_dir="$(dirname "$0")"
 

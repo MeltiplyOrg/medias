@@ -114,7 +114,7 @@ test("external S3 mode adds endpoint and virtual bucket origins to browser CSP",
   applySecurityHeaders(headers, "https://app.example.com", {
     objectStorage: {
       objectStorageProvider: "s3",
-      s3Bucket: "meltiply-media",
+      s3Bucket: "medias-media",
       s3Endpoint: "https://objects.example.com:9443",
       s3ForcePathStyle: "False",
     },
@@ -124,13 +124,13 @@ test("external S3 mode adds endpoint and virtual bucket origins to browser CSP",
     assert.match(policy, new RegExp(`${directive} [^;]*https://objects\\.example\\.com:9443`));
     assert.match(
       policy,
-      new RegExp(`${directive} [^;]*https://meltiply-media\\.objects\\.example\\.com:9443`),
+      new RegExp(`${directive} [^;]*https://medias-media\\.objects\\.example\\.com:9443`),
     );
   }
   assert.deepEqual(
     objectStorageCspOrigins({
       objectStorageProvider: "s3",
-      s3Bucket: "meltiply-media",
+      s3Bucket: "medias-media",
       s3Endpoint: "https://objects.example.com",
       s3ForcePathStyle: "true",
     }),

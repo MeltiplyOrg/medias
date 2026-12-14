@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Copy, Download } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { copyText } from "@meltiply/ui/copy-text";
+import { Button } from "@medias/ui/button";
+import { copyText } from "@medias/ui/copy-text";
 import { useI18n } from "@/lib/i18n";
 
 function downloadTextFile(name: string, text: string): void {
@@ -40,8 +40,8 @@ export function BackupCodesPanel({
   };
   const downloadBackupCodes = () => {
     downloadTextFile(
-      "meltiply-backup-codes.txt",
-      `${t("Meltiply backup codes")}\n\n${codesText}\n\n${t("Each code works once. Keep these codes private.")}`,
+      "medias-backup-codes.txt",
+      `${t("Medias backup codes")}\n\n${codesText}\n\n${t("Each code works once. Keep these codes private.")}`,
     );
   };
 

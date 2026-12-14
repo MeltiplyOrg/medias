@@ -80,8 +80,8 @@ jobs:
       - name: Exercise full publishing lifecycle
         if: (success() || failure()) && (inputs.lane == 'publishing-flow' || inputs.lane == 'publishing-browser')
         env:
-          MELTIPLY_E2E_ACCEPTANCE: "1"
-          MELTIPLY_DATABASE_TEST_ADMIN_URL: postgres://postgres:meltiply-admin-local@127.0.0.1:5433/meltiply?sslmode=disable
+          MEDIAS_E2E_ACCEPTANCE: "1"
+          MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
         run: |
           bash scripts/cloudflare-local/database.sh reset
           status=0
@@ -93,8 +93,8 @@ jobs:
       - name: Exercise publishing queues
         if: (success() || failure()) && (inputs.lane == 'publishing-flow' || inputs.lane == 'publishing-browser')
         env:
-          MELTIPLY_E2E_ACCEPTANCE: "1"
-          MELTIPLY_DATABASE_TEST_ADMIN_URL: postgres://postgres:meltiply-admin-local@127.0.0.1:5433/meltiply?sslmode=disable
+          MEDIAS_E2E_ACCEPTANCE: "1"
+          MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
         run: |
           bash scripts/cloudflare-local/database.sh reset
           status=0
@@ -105,8 +105,8 @@ jobs:
       - name: Exercise composer save and recovery regressions
         if: (success() || failure()) && (inputs.lane == 'publishing-flow' || inputs.lane == 'publishing-browser' || inputs.lane == 'composer-guardrails')
         env:
-          MELTIPLY_E2E_ACCEPTANCE: "1"
-          MELTIPLY_DATABASE_TEST_ADMIN_URL: postgres://postgres:meltiply-admin-local@127.0.0.1:5433/meltiply?sslmode=disable
+          MEDIAS_E2E_ACCEPTANCE: "1"
+          MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
         run: |
           bash scripts/cloudflare-local/database.sh reset
           status=0
@@ -116,7 +116,7 @@ jobs:
           exit "$status"
       - name: Exercise native processor restart and replay
         if: inputs.lane == 'performance-media'
-        run: bun run --filter @meltiply/automation-worker smoke:processor
+        run: bun run --filter @medias/automation-worker smoke:processor
       - name: Type-check and exercise browser cache regressions
         if: inputs.lane == 'performance-focused'
         run: |
@@ -126,10 +126,10 @@ jobs:
       - name: Exercise authenticated request and Worker ownership changes
         if: inputs.lane == 'performance-backend'
         env:
-          MELTIPLY_DATABASE_TEST_URL: postgres://meltiply_rls:meltiply-authenticated-local@127.0.0.1:5433/meltiply?sslmode=disable
+          MEDIAS_DATABASE_TEST_URL: postgres://medias_rls:medias-authenticated-local@127.0.0.1:5433/medias?sslmode=disable
         run: |
           bun run setup --skip-dependencies --skip-image-pull
-          bun run --filter @meltiply/database --filter @meltiply/api-worker --filter @meltiply/automation-worker type-check
+          bun run --filter @medias/database --filter @medias/api-worker --filter @medias/automation-worker type-check
           bun run --cwd workers/api --no-install vp test run test/actor-resolution.test.ts
           bun run --cwd workers/automation test test/provider-sync-due.test.ts test/worker.test.ts --coverage.enabled=false
           bun run --cwd workers/api test:integration test/core-service.integration.test.ts --testNamePattern="summary|analytics|cache"
@@ -183,7 +183,7 @@ jobs:
             const sha = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
             for (const environment of ["staging", "production"]) {
               const input = { ...template, environment, git_sha: sha, release_id: `${environment}-${sha.slice(0, 12)}`,
-                app_url: environment === "production" ? "https://app.meltiply.com" : template.app_url,
+                app_url: environment === "production" ? "https://medias.meltiply.com" : template.app_url,
                 restore_point_expires_at: new Date(Date.now() + 14 * 86400000).toISOString() };
               const file = path.join(directory, `${environment}.json`);
               await writeFile(file, JSON.stringify(input));
@@ -204,7 +204,7 @@ jobs:
 
         if: inputs.lane == 'cloudflare-full'
         run: |
-          bun run --filter @meltiply/state-worker build
+          bun run --filter @medias/state-worker build
           trap 'rm -f scripts/selfhost/.oauth-connection-check.mjs' EXIT
           bunx --no-install tsc --project scripts/selfhost/tsconfig.json
           bun build scripts/selfhost/oauth-connection-check.ts --target=node \
@@ -247,8 +247,8 @@ jobs:
             release_id: "production-aaaaaaaaaaaa", restore_point_expires_at: expiresAt };
           const host = "ep-smoke.us-east-2.aws.neon.tech";
           const environment = {
-            MELTIPLY_SYSTEM_DATABASE_URL: `postgres://meltiply_system:local@${host}/managed_release?sslmode=require`,
-            MELTIPLY_AUTHENTICATED_DATABASE_URL: `postgres://meltiply_rls:local@${host}/managed_release?sslmode=require`,
+            MEDIAS_SYSTEM_DATABASE_URL: `postgres://medias_system:local@${host}/managed_release?sslmode=require`,
+            MEDIAS_AUTHENTICATED_DATABASE_URL: `postgres://medias_rls:local@${host}/managed_release?sslmode=require`,
           };
           // Redirect only the protected connection transport to this disposable database;
           // the migrator still checks real session identities, catalog attributes and RLS.
@@ -261,32 +261,32 @@ jobs:
             planDigest: "b".repeat(64), repoRoot: process.cwd(), spec };
           try {
             await admin.connect();
-            await admin.query("CREATE ROLE meltiply_system LOGIN BYPASSRLS PASSWORD 'local'");
-            await admin.query("CREATE DATABASE managed_release OWNER meltiply_system");
+            await admin.query("CREATE ROLE medias_system LOGIN BYPASSRLS PASSWORD 'local'");
+            await admin.query("CREATE DATABASE managed_release OWNER medias_system");
             await writeFile(path.join(outDir, "restore-point-evidence.json"), JSON.stringify({
               approvals: [], created_at: createdAt, endpoint_host_digest: sha256(host), endpoint_id: "ep-smoke",
               expires_at: expiresAt, git_sha: spec.git_sha, plan_digest: options.planDigest,
               project_id: spec.neon_project_id, provider: "neon", release_id: spec.release_id,
-              schema_version: 1, snapshot_id: "snapshot-local-smoke", snapshot_name: `meltiply-${spec.release_id}`,
-              snapshot_digest: sha256(["snapshot-local-smoke", `meltiply-${spec.release_id}`,
+              schema_version: 1, snapshot_id: "snapshot-local-smoke", snapshot_name: `medias-${spec.release_id}`,
+              snapshot_digest: sha256(["snapshot-local-smoke", `medias-${spec.release_id}`,
                 spec.neon_branch_id, createdAt, expiresAt].join("\0")),
               source_branch_id: spec.neon_branch_id, status: "ready",
             }));
-            await assert.rejects(migrateDatabase(options), /meltiply_rls/);
-            const inspect = await clientFactory(environment.MELTIPLY_SYSTEM_DATABASE_URL);
+            await assert.rejects(migrateDatabase(options), /medias_rls/);
+            const inspect = await clientFactory(environment.MEDIAS_SYSTEM_DATABASE_URL);
             await inspect.connect();
             try {
               assert.equal((await inspect.query("SELECT to_regclass('public.schema_migrations') AS ledger")).rows[0].ledger, null);
             } finally { await inspect.end(); }
             console.log("Missing authenticated role rejected; migration ledger untouched");
-            await admin.query("CREATE ROLE meltiply_rls LOGIN NOBYPASSRLS PASSWORD 'local'");
-            await admin.query("ALTER ROLE meltiply_system NOBYPASSRLS");
+            await admin.query("CREATE ROLE medias_rls LOGIN NOBYPASSRLS PASSWORD 'local'");
+            await admin.query("ALTER ROLE medias_system NOBYPASSRLS");
             await assert.rejects(migrateDatabase(options), /BYPASSRLS/);
-            await admin.query("ALTER ROLE meltiply_system BYPASSRLS");
+            await admin.query("ALTER ROLE medias_system BYPASSRLS");
             const evidence = await migrateDatabase(options);
             assert.equal(evidence.status, "applied");
             console.log(`Applied ${evidence.applied.length} reviewed migrations with verified RLS`);
-            const mutate = await clientFactory(environment.MELTIPLY_SYSTEM_DATABASE_URL);
+            const mutate = await clientFactory(environment.MEDIAS_SYSTEM_DATABASE_URL);
             await mutate.connect();
             try { await mutate.query("DROP FUNCTION auth.jwt() CASCADE"); }
             finally { await mutate.end(); }
@@ -310,7 +310,7 @@ jobs:
           APP_URL: http://127.0.0.1:3000
         run: |
           bash scripts/cloudflare-local/database.sh reset
-          ./scripts/cloudflare-local/compose.sh exec -T postgres psql -U postgres -d meltiply -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements'"
+          ./scripts/cloudflare-local/compose.sh exec -T postgres psql -U postgres -d medias -v ON_ERROR_STOP=1 -c "ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements'"
           ./scripts/cloudflare-local/compose.sh restart postgres
           ./scripts/cloudflare-local/compose.sh up -d --wait postgres
           bun run --cwd frontend/app --no-install playwright install --with-deps chromium
@@ -341,7 +341,7 @@ jobs:
         env:
           APP_URL: http://127.0.0.1:3000
           ALLOWED_ORIGINS: http://127.0.0.1:3000
-          MELTIPLY_DEV_CONTAINERS: "false"
+          MEDIAS_DEV_CONTAINERS: "false"
         run: |
           mkdir -p artifacts/device-auth
           bun run --cwd frontend/app build:production
@@ -372,9 +372,9 @@ jobs:
       - name: Exercise device consent and CLI browser independence
         if: inputs.lane == 'device-authorization'
         env:
-          MELTIPLY_DATABASE_TEST_ADMIN_URL: postgres://postgres:meltiply-admin-local@127.0.0.1:5433/meltiply?sslmode=disable
-          MELTIPLY_E2E_API_BASE_URL: http://127.0.0.1:8787
-          MELTIPLY_E2E_REUSE_SERVERS: "1"
+          MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
+          MEDIAS_E2E_API_BASE_URL: http://127.0.0.1:8787
+          MEDIAS_E2E_REUSE_SERVERS: "1"
         run: bun run --cwd frontend/app test:e2e e2e/device-consent.spec.ts --project chromium
       - name: Exercise the CLI device protocol against the running installation
         if: inputs.lane == 'device-authorization'
@@ -389,8 +389,8 @@ jobs:
           // exists only for this hosted step; no credential or device code is
           // printed or uploaded.
           const origin = "http://127.0.0.1:3000";
-          const email = "gamma@meltiply.local";
-          const password = "MeltiplyLocal1!";
+          const email = "gamma@medias.local";
+          const password = "MediasLocal1!";
           const ip = "2001:db8:aca1::51";
           const json = async (response) => JSON.parse(await response.text());
           const headers = (extra = {}) => ({
@@ -406,7 +406,7 @@ jobs:
               method: "POST",
             });
 
-          const codeResponse = await post("/api/auth/device/code", { client_id: "melti-cli" });
+          const codeResponse = await post("/api/auth/device/code", { client_id: "medias-cli" });
           assert.equal(codeResponse.status, 200, "device code issuance must succeed");
           assert.match(codeResponse.headers.get("cache-control") ?? "", /no-store/);
           const code = await json(codeResponse);
@@ -433,7 +433,7 @@ jobs:
           assert.equal(verify.status, 200, "browser verification must claim the request");
           const review = await json(verify);
           assert.equal(review.status, "pending");
-          assert.equal(review.client_id, "melti-cli");
+          assert.equal(review.client_id, "medias-cli");
 
           const approve = await post(
             "/api/auth/device/approve",
@@ -443,7 +443,7 @@ jobs:
           assert.equal(approve.status, 200, "explicit approval must succeed");
 
           const tokenResponse = await post("/api/auth/device/token", {
-            client_id: "melti-cli",
+            client_id: "medias-cli",
             device_code: code.device_code,
             grant_type: "urn:ietf:params:oauth:grant-type:device_code",
           });
@@ -515,7 +515,7 @@ jobs:
               Authorization: `Bearer ${browserJwt}`,
               "X-Request-ID": webRequestId,
               "X-Client-Channel": "cli",
-              "User-Agent": "melti-cli/spoof",
+              "User-Agent": "medias-cli/spoof",
             }),
           });
           assert.equal(webRequest.status, 200, "browser JWT must authorize");
@@ -586,8 +586,8 @@ jobs:
       - name: Exercise navigation focus and reconnect assignment in the browser
         if: inputs.lane == 'cloudflare-full'
         env:
-          MELTIPLY_DATABASE_TEST_ADMIN_URL: postgres://postgres:meltiply-admin-local@127.0.0.1:5433/meltiply?sslmode=disable
-          MELTIPLY_E2E_ACCEPTANCE: "1"
+          MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
+          MEDIAS_E2E_ACCEPTANCE: "1"
         run: |
           bun run --cwd frontend/app --no-install playwright install --with-deps chromium
           bun run --cwd frontend/app test:e2e e2e/workspace-design.spec.ts --project workspace \
@@ -595,10 +595,10 @@ jobs:
       - name: Exercise first-run setup and opt-in reporting
         if: inputs.lane == 'cloudflare-full'
         env:
-          MELTIPLY_DATABASE_TEST_ADMIN_URL: postgres://postgres:meltiply-admin-local@127.0.0.1:5433/meltiply?sslmode=disable
-          MELTIPLY_E2E_ACCEPTANCE: "1"
-          MELTIPLY_E2E_EGRESS_URL: http://127.0.0.1:9787
-          MELTIPLY_E2E_API_BASE_URL: http://127.0.0.1:8787
+          MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
+          MEDIAS_E2E_ACCEPTANCE: "1"
+          MEDIAS_E2E_EGRESS_URL: http://127.0.0.1:9787
+          MEDIAS_E2E_API_BASE_URL: http://127.0.0.1:8787
         run: |
           bun run --cwd frontend/app --no-install playwright install --with-deps chromium
           status=0
@@ -614,7 +614,7 @@ jobs:
       - name: Check storage types and focused scenarios
         if: inputs.lane == 'object-storage'
         run: |
-          bun run --filter @meltiply/storage type-check
+          bun run --filter @medias/storage type-check
           bunx --no-install tsc --project scripts/selfhost/tsconfig.json
           bun run --cwd packages/storage test test/s3.test.ts test/provider.test.ts --coverage.enabled=false
       - name: Exercise S3-compatible storage against MinIO
@@ -644,7 +644,7 @@ jobs:
         if: inputs.lane == 'object-storage'
         run: |
           ./scripts/cloudflare-local/compose.sh up -d postgres
-          env -u MELTIPLY_DEV_TUNNEL bun run cloudflare:check
+          env -u MEDIAS_DEV_TUNNEL bun run cloudflare:check
           bun run release:test
       - name: Exercise provider switching through application lifecycle
         if: inputs.lane == 'object-storage'
@@ -729,8 +729,8 @@ jobs:
       - name: Exercise durable Queue publishing
         if: inputs.lane == 'publishing-queues'
         env:
-          MELTIPLY_E2E_ACCEPTANCE: "1"
-          MELTIPLY_DATABASE_TEST_ADMIN_URL: postgres://postgres:meltiply-admin-local@127.0.0.1:5433/meltiply?sslmode=disable
+          MEDIAS_E2E_ACCEPTANCE: "1"
+          MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
         run: bun run --cwd frontend/app test:e2e e2e/publishing-queues.spec.ts --project queues --trace on
       - name: Smoke development stylesheet and self-hosted fonts
         if: inputs.lane == 'frontend-ui'
@@ -780,16 +780,16 @@ jobs:
         if: inputs.lane == 'frontend-full'
         working-directory: frontend/app
         env:
-          MELTIPLY_DATABASE_TEST_ADMIN_URL: postgres://postgres:meltiply-admin-local@127.0.0.1:5433/meltiply?sslmode=disable
+          MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
         run: |
           bun run test:e2e --trace on
-          MELTIPLY_E2E_ACCEPTANCE=1 bun run test:e2e e2e/posts-composer.spec.ts --project composer --grep "recovers independent profile copies and retries only unfinished publishing" --trace on
+          MEDIAS_E2E_ACCEPTANCE=1 bun run test:e2e e2e/posts-composer.spec.ts --project composer --grep "recovers independent profile copies and retries only unfinished publishing" --trace on
       - name: Exercise redesigned workspace and public pages
         if: inputs.lane == 'frontend-ui'
         env:
-          MELTIPLY_DATABASE_TEST_ADMIN_URL: postgres://postgres:meltiply-admin-local@127.0.0.1:5433/meltiply?sslmode=disable
-          MELTIPLY_E2E_PUBLIC_URL: http://127.0.0.1:4321
-          MELTIPLY_E2E_ACCEPTANCE: "1"
+          MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
+          MEDIAS_E2E_PUBLIC_URL: http://127.0.0.1:4321/medias
+          MEDIAS_E2E_ACCEPTANCE: "1"
         run: |
           bun run --cwd frontend/public preview --host 127.0.0.1 --port 4321 &
           public_pid=$!

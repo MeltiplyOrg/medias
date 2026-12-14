@@ -5,10 +5,10 @@ import type { paths } from "./generated/schema";
 export const apiVersionPath = "/api/v1";
 
 /**
- * Factory creating a typed openapi-fetch client bound to the Meltiply v1 API surface.
+ * Factory creating a typed openapi-fetch client bound to the Medias v1 API surface.
  * Enforces that baseUrl is an origin without path, query, or fragment, and appends the canonical apiVersionPath (`/api/v1`).
  */
-export function createMeltiplyClient(baseUrl: string, fetchImpl: typeof fetch = fetch) {
+export function createMediasClient(baseUrl: string, fetchImpl: typeof fetch = fetch) {
   const origin = new URL(baseUrl);
   if (
     (origin.protocol !== "https:" && origin.protocol !== "http:") ||
@@ -17,7 +17,7 @@ export function createMeltiplyClient(baseUrl: string, fetchImpl: typeof fetch = 
     origin.search ||
     origin.hash
   ) {
-    throw new TypeError("Meltiply API base URL must be an origin without a path, query, or hash");
+    throw new TypeError("Medias API base URL must be an origin without a path, query, or hash");
   }
 
   return createClient<paths>({
@@ -26,4 +26,4 @@ export function createMeltiplyClient(baseUrl: string, fetchImpl: typeof fetch = 
   });
 }
 
-export type MeltiplyClient = ReturnType<typeof createMeltiplyClient>;
+export type MediasClient = ReturnType<typeof createMediasClient>;

@@ -18,8 +18,8 @@ const config = {
   owner: required("GITHUB_REPOSITORY_OWNER"),
   repository: required("GITHUB_REPOSITORY_NAME"),
   ...(process.env.CLOUDFLARE_ZONE_ID ? { zoneId: process.env.CLOUDFLARE_ZONE_ID } : {}),
-  ...(process.env.MELTIPLY_RELEASE_TOKEN_EXPIRES_ON
-    ? { expiresOn: process.env.MELTIPLY_RELEASE_TOKEN_EXPIRES_ON }
+  ...(process.env.MEDIAS_RELEASE_TOKEN_EXPIRES_ON
+    ? { expiresOn: process.env.MEDIAS_RELEASE_TOKEN_EXPIRES_ON }
     : {}),
 } satisfies ReleaseCredentialsConfig;
 

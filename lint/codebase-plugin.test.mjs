@@ -9,7 +9,7 @@ const workerFile = `${repositoryRoot}workers/api/src/example.ts`;
 const componentFile = `${repositoryRoot}frontend/app/src/components/example.tsx`;
 const rule = (name) => codebasePlugin.rules[name];
 
-ruleTester.run("meltiply/no-chained-type-assertions", rule("no-chained-type-assertions"), {
+ruleTester.run("medias/no-chained-type-assertions", rule("no-chained-type-assertions"), {
   valid: [
     { code: "const value = input as unknown;", filename: workerFile },
     { code: "const value = input as Record<string, string>;", filename: workerFile },
@@ -32,7 +32,7 @@ ruleTester.run("meltiply/no-chained-type-assertions", rule("no-chained-type-asse
   ],
 });
 
-ruleTester.run("meltiply/no-promise-sleep", rule("no-promise-sleep"), {
+ruleTester.run("medias/no-promise-sleep", rule("no-promise-sleep"), {
   valid: [
     { code: "await vi.advanceTimersByTimeAsync(10_000);", filename: componentFile },
     {
@@ -51,41 +51,37 @@ ruleTester.run("meltiply/no-promise-sleep", rule("no-promise-sleep"), {
   ],
 });
 
-ruleTester.run(
-  "meltiply/no-error-message-classification",
-  rule("no-error-message-classification"),
-  {
-    valid: [
-      { code: "if (cause instanceof TokenCiphertextError) handle();", filename: workerFile },
-      { code: "if (labels.includes('verify')) handle();", filename: workerFile },
-      { code: "const text = cause.message;", filename: workerFile },
-    ],
-    invalid: [
-      {
-        code: "if (error.message.includes('unknown key')) handle();",
-        filename: workerFile,
-        errors: [{ messageId: "restricted" }],
-      },
-      {
-        code: "if (message.toLowerCase().includes('verify')) handle();",
-        filename: workerFile,
-        errors: [{ messageId: "restricted" }],
-      },
-      {
-        code: "if (cause.message.toLowerCase().startsWith('timeout')) handle();",
-        filename: workerFile,
-        errors: [{ messageId: "restricted" }],
-      },
-      {
-        code: "if (/rate limit/.test(cause.message)) handle();",
-        filename: workerFile,
-        errors: [{ messageId: "restricted" }],
-      },
-    ],
-  },
-);
+ruleTester.run("medias/no-error-message-classification", rule("no-error-message-classification"), {
+  valid: [
+    { code: "if (cause instanceof TokenCiphertextError) handle();", filename: workerFile },
+    { code: "if (labels.includes('verify')) handle();", filename: workerFile },
+    { code: "const text = cause.message;", filename: workerFile },
+  ],
+  invalid: [
+    {
+      code: "if (error.message.includes('unknown key')) handle();",
+      filename: workerFile,
+      errors: [{ messageId: "restricted" }],
+    },
+    {
+      code: "if (message.toLowerCase().includes('verify')) handle();",
+      filename: workerFile,
+      errors: [{ messageId: "restricted" }],
+    },
+    {
+      code: "if (cause.message.toLowerCase().startsWith('timeout')) handle();",
+      filename: workerFile,
+      errors: [{ messageId: "restricted" }],
+    },
+    {
+      code: "if (/rate limit/.test(cause.message)) handle();",
+      filename: workerFile,
+      errors: [{ messageId: "restricted" }],
+    },
+  ],
+});
 
-ruleTester.run("meltiply/prefer-error-message-helper", rule("prefer-error-message-helper"), {
+ruleTester.run("medias/prefer-error-message-helper", rule("prefer-error-message-helper"), {
   valid: [
     { code: "const message = errorMessage(cause, 'Failed');", filename: workerFile },
     { code: "const value = cause instanceof Error ? cause : null;", filename: workerFile },
@@ -99,7 +95,7 @@ ruleTester.run("meltiply/prefer-error-message-helper", rule("prefer-error-messag
   ],
 });
 
-ruleTester.run("meltiply/no-platform-roster-literal", rule("no-platform-roster-literal"), {
+ruleTester.run("medias/no-platform-roster-literal", rule("no-platform-roster-literal"), {
   valid: [
     { code: "const pair = ['tiktok', 'youtube'];", filename: workerFile },
     { code: "const icons = [['tiktok', 'tiktok'], ['youtube', 'youtube']];", filename: workerFile },
@@ -122,7 +118,7 @@ ruleTester.run("meltiply/no-platform-roster-literal", rule("no-platform-roster-l
   ],
 });
 
-ruleTester.run("meltiply/no-sql-conditional-fragment", rule("no-sql-conditional-fragment"), {
+ruleTester.run("medias/no-sql-conditional-fragment", rule("no-sql-conditional-fragment"), {
   valid: [
     { code: "client.query(`SELECT 1 FROM t WHERE id = $1`, [id]);", filename: workerFile },
     { code: "client.query(lock ? lockedSql : plainSql, [id]);", filename: workerFile },
@@ -142,7 +138,7 @@ ruleTester.run("meltiply/no-sql-conditional-fragment", rule("no-sql-conditional-
   ],
 });
 
-ruleTester.run("meltiply/no-codepoint-spread-length", rule("no-codepoint-spread-length"), {
+ruleTester.run("medias/no-codepoint-spread-length", rule("no-codepoint-spread-length"), {
   valid: [
     { code: "const count = codePointLength(text);", filename: workerFile },
     { code: "const count = [...a, ...b].length;", filename: workerFile },
@@ -157,7 +153,7 @@ ruleTester.run("meltiply/no-codepoint-spread-length", rule("no-codepoint-spread-
   ],
 });
 
-ruleTester.run("meltiply/no-json-parse-cast", rule("no-json-parse-cast"), {
+ruleTester.run("medias/no-json-parse-cast", rule("no-json-parse-cast"), {
   valid: [
     { code: "const parsed = JSON.parse(raw) as unknown;", filename: workerFile },
     { code: "const parsed: unknown = JSON.parse(raw);", filename: workerFile },
@@ -171,7 +167,7 @@ ruleTester.run("meltiply/no-json-parse-cast", rule("no-json-parse-cast"), {
   ],
 });
 
-ruleTester.run("meltiply/no-time-derived-key", rule("no-time-derived-key"), {
+ruleTester.run("medias/no-time-derived-key", rule("no-time-derived-key"), {
   valid: [
     { code: "const entry = { key: `upload-${crypto.randomUUID()}` };", filename: componentFile },
     { code: "const label = `saved-${Date.now()}`;", filename: componentFile },
@@ -190,7 +186,7 @@ ruleTester.run("meltiply/no-time-derived-key", rule("no-time-derived-key"), {
   ],
 });
 
-ruleTester.run("meltiply/no-history-comments", rule("no-history-comments"), {
+ruleTester.run("medias/no-history-comments", rule("no-history-comments"), {
   valid: [
     { code: "// Pools are reused per connection string.\nconst a = 1;", filename: workerFile },
     { code: "/** Lease claims are single-flight. */\nconst b = 2;", filename: workerFile },
@@ -212,14 +208,14 @@ ruleTester.run("meltiply/no-history-comments", rule("no-history-comments"), {
 const packageFile = `${repositoryRoot}packages/domain/src/example.ts`;
 const scriptFile = `${repositoryRoot}scripts/ci/example.mjs`;
 
-ruleTester.run("meltiply/no-export-star", rule("no-export-star"), {
+ruleTester.run("medias/no-export-star", rule("no-export-star"), {
   valid: [{ code: "export { a, type B } from './a';", filename: packageFile }],
   invalid: [
     { code: "export * from './a';", filename: packageFile, errors: [{ messageId: "restricted" }] },
   ],
 });
 
-ruleTester.run("meltiply/no-jsdoc-type-tags", rule("no-jsdoc-type-tags"), {
+ruleTester.run("medias/no-jsdoc-type-tags", rule("no-jsdoc-type-tags"), {
   valid: [
     { code: "/** Encrypts a token for storage. */\nexport function f() {}", filename: packageFile },
   ],
@@ -238,7 +234,7 @@ ruleTester.run("meltiply/no-jsdoc-type-tags", rule("no-jsdoc-type-tags"), {
 });
 
 ruleTester.run(
-  "meltiply/no-doc-comment-outside-package-contract",
+  "medias/no-doc-comment-outside-package-contract",
   rule("no-doc-comment-outside-package-contract"),
   {
     valid: [
@@ -277,7 +273,7 @@ ruleTester.run(
   },
 );
 
-ruleTester.run("meltiply/no-banner-comments", rule("no-banner-comments"), {
+ruleTester.run("medias/no-banner-comments", rule("no-banner-comments"), {
   valid: [
     { code: "// Vendor rejects batches above 50 items.\nconst a = 1;", filename: workerFile },
   ],
@@ -295,7 +291,7 @@ ruleTester.run("meltiply/no-banner-comments", rule("no-banner-comments"), {
   ],
 });
 
-ruleTester.run("meltiply/no-commented-out-code", rule("no-commented-out-code"), {
+ruleTester.run("medias/no-commented-out-code", rule("no-commented-out-code"), {
   valid: [
     { code: "// Vendor rejects batches above 50 items.\nconst a = 1;", filename: workerFile },
     { code: "// prettier-ignore\nconst a = 1;", filename: workerFile },
@@ -314,7 +310,7 @@ ruleTester.run("meltiply/no-commented-out-code", rule("no-commented-out-code"), 
   ],
 });
 
-ruleTester.run("meltiply/no-sql-date-column", rule("no-sql-date-column"), {
+ruleTester.run("medias/no-sql-date-column", rule("no-sql-date-column"), {
   valid: [
     {
       code: "client.query(`SELECT (at AT TIME ZONE 'UTC')::date::text AS day FROM t`);",
@@ -336,7 +332,7 @@ ruleTester.run("meltiply/no-sql-date-column", rule("no-sql-date-column"), {
   ],
 });
 
-ruleTester.run("meltiply/no-workerd-fs-module-cache", rule("no-workerd-fs-module-cache"), {
+ruleTester.run("medias/no-workerd-fs-module-cache", rule("no-workerd-fs-module-cache"), {
   valid: [
     {
       code: "import { defineConfig } from 'vite-plus'; export default defineConfig({ test: { fsModuleCache: true } });",
@@ -356,7 +352,7 @@ ruleTester.run("meltiply/no-workerd-fs-module-cache", rule("no-workerd-fs-module
   ],
 });
 
-ruleTester.run("meltiply/no-session-advisory-lock", rule("no-session-advisory-lock"), {
+ruleTester.run("medias/no-session-advisory-lock", rule("no-session-advisory-lock"), {
   valid: [
     {
       code: "client.query('SELECT pg_advisory_xact_lock($1)', [key]);",
@@ -381,7 +377,7 @@ ruleTester.run("meltiply/no-session-advisory-lock", rule("no-session-advisory-lo
   ],
 });
 
-ruleTester.run("meltiply/no-throw-in-effect-gen", rule("no-throw-in-effect-gen"), {
+ruleTester.run("medias/no-throw-in-effect-gen", rule("no-throw-in-effect-gen"), {
   valid: [
     {
       code: "Effect.gen(function* () { return yield* Effect.fail(new Error('bad')); });",
@@ -401,7 +397,7 @@ ruleTester.run("meltiply/no-throw-in-effect-gen", rule("no-throw-in-effect-gen")
   ],
 });
 
-ruleTester.run("meltiply/no-worker-effect-run", rule("no-worker-effect-run"), {
+ruleTester.run("medias/no-worker-effect-run", rule("no-worker-effect-run"), {
   valid: [
     {
       code: "Effect.runPromiseExit(program);",
@@ -443,7 +439,7 @@ ruleTester.run("meltiply/no-worker-effect-run", rule("no-worker-effect-run"), {
   ],
 });
 
-ruleTester.run("meltiply/require-effect-try-catch", rule("require-effect-try-catch"), {
+ruleTester.run("medias/require-effect-try-catch", rule("require-effect-try-catch"), {
   valid: [
     {
       code: "Effect.try({ try: () => JSON.parse(raw), catch: () => new InvalidRequestError() });",
@@ -473,7 +469,7 @@ ruleTester.run("meltiply/require-effect-try-catch", rule("require-effect-try-cat
   ],
 });
 
-ruleTester.run("meltiply/no-motion-mode-branch", rule("no-motion-mode-branch"), {
+ruleTester.run("medias/no-motion-mode-branch", rule("no-motion-mode-branch"), {
   valid: [
     {
       code: "const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;",
@@ -494,7 +490,7 @@ ruleTester.run("meltiply/no-motion-mode-branch", rule("no-motion-mode-branch"), 
   ],
 });
 
-ruleTester.run("meltiply/no-error-type-assertion", rule("no-error-type-assertion"), {
+ruleTester.run("medias/no-error-type-assertion", rule("no-error-type-assertion"), {
   valid: [
     {
       code: "if (cause instanceof TerminalJobError) expect(cause.code).toBe('bad');",
@@ -515,7 +511,7 @@ ruleTester.run("meltiply/no-error-type-assertion", rule("no-error-type-assertion
   ],
 });
 
-ruleTester.run("meltiply/no-instanceof-promise", rule("no-instanceof-promise"), {
+ruleTester.run("medias/no-instanceof-promise", rule("no-instanceof-promise"), {
   valid: [
     {
       code: "const isThenable = typeof Reflect.get(value, 'then') === 'function';",
@@ -535,7 +531,7 @@ ruleTester.run("meltiply/no-instanceof-promise", rule("no-instanceof-promise"), 
   ],
 });
 
-ruleTester.run("meltiply/no-bare-host-substring", rule("no-bare-host-substring"), {
+ruleTester.run("medias/no-bare-host-substring", rule("no-bare-host-substring"), {
   valid: [
     {
       code: "const allowed = hostname === 'cloudflareaccess.com' || hostname.endsWith('.cloudflareaccess.com');",
@@ -569,7 +565,7 @@ ruleTester.run("meltiply/no-bare-host-substring", rule("no-bare-host-substring")
   ],
 });
 
-ruleTester.run("meltiply/no-naive-redirect-prefix", rule("no-naive-redirect-prefix"), {
+ruleTester.run("medias/no-naive-redirect-prefix", rule("no-naive-redirect-prefix"), {
   valid: [
     {
       code: "const safe = sameOriginPath(candidate, origin);",
@@ -589,7 +585,7 @@ ruleTester.run("meltiply/no-naive-redirect-prefix", rule("no-naive-redirect-pref
   ],
 });
 
-ruleTester.run("meltiply/require-schema-routes", rule("require-schema-routes"), {
+ruleTester.run("medias/require-schema-routes", rule("require-schema-routes"), {
   valid: [
     {
       code: "registerQuery(app, contract.listPosts, (_c, _params, query) => listPosts(query));",
@@ -698,7 +694,7 @@ ruleTester.run("meltiply/require-schema-routes", rule("require-schema-routes"), 
   ],
 });
 
-ruleTester.run("meltiply/no-raw-api-binding", rule("no-raw-api-binding"), {
+ruleTester.run("medias/no-raw-api-binding", rule("no-raw-api-binding"), {
   valid: [
     {
       code: "const system = env.DB_SYSTEM;",

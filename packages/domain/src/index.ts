@@ -1,4 +1,4 @@
-import type { components } from "@meltiply/contracts/schema";
+import type { components } from "@medias/contracts/schema";
 import { SUPPORTED_TIMEZONES } from "./timezones";
 
 export { canonicalizeTimeZone } from "./timezone-aliases";

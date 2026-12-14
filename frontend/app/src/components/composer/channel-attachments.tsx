@@ -1,6 +1,6 @@
 import { Check, Image as ImageIcon } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { Switch } from "@meltiply/ui/switch";
+import { Button } from "@medias/ui/button";
+import { Switch } from "@medias/ui/switch";
 import { platformAccountName } from "@/lib/platform-accounts";
 import { useI18n } from "@/lib/i18n";
 import { assetIdsOf } from "./attachment-state";

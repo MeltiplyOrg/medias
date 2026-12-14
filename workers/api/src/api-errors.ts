@@ -1,5 +1,5 @@
-import type { components } from "@meltiply/contracts/schema";
-import type { ActiveOrganizationRequiredError, DatabaseError } from "@meltiply/domain";
+import type { components } from "@medias/contracts/schema";
+import type { ActiveOrganizationRequiredError, DatabaseError } from "@medias/domain";
 
 type Schemas = components["schemas"];
 

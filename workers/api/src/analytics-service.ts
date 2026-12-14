@@ -1,13 +1,13 @@
 import { Effect, Exit } from "effect";
-import type { components } from "@meltiply/contracts/schema";
-import type { SessionClaims } from "@meltiply/auth";
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { components } from "@medias/contracts/schema";
+import type { SessionClaims } from "@medias/auth";
+import type { EffectTransactionClient } from "@medias/database";
 import {
   ActiveOrganizationRequiredError,
   type DatabaseError,
   isoDateTime,
   isoDateTimeOrNull,
-} from "@meltiply/domain";
+} from "@medias/domain";
 
 import { AnalyticsSummaryCache, type AnalyticsSummaryFlight } from "./analytics-summary-cache";
 import { CoreApiError } from "./api-errors";

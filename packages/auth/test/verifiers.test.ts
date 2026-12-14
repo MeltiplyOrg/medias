@@ -10,10 +10,10 @@ import {
   createRemoteJwtVerifier,
 } from "../src";
 
-const jwtConfig = { audience: "meltiply-api", issuer: "https://api.example.test/api/auth" };
+const jwtConfig = { audience: "medias-api", issuer: "https://api.example.test/api/auth" };
 const accessConfig = {
   audience: "operator-application",
-  teamDomain: "https://meltiply.cloudflareaccess.com",
+  teamDomain: "https://medias.cloudflareaccess.com",
 };
 const identity = { email: "alpha@example.test", name: "Alpha User", subject: "user-alpha" };
 const operator = { email: "operator@example.test", subject: "access-user" };
@@ -160,7 +160,7 @@ describe("createCloudflareAccessTokenVerifier", () => {
   it("a team domain with padding and a trailing slash", async () => {
     const verify = localAccessVerifier({
       ...accessConfig,
-      teamDomain: " https://meltiply.cloudflareaccess.com/ ",
+      teamDomain: " https://medias.cloudflareaccess.com/ ",
     });
 
     expect(await verify(await accessToken({}))).toEqual(operator);
@@ -183,7 +183,7 @@ describe("createCloudflareAccessTokenVerifier", () => {
 
     expect(await verify(await accessToken({}))).toEqual(operator);
     expect(fetched.mock.calls.map(([url]) => url)).toEqual([
-      "https://meltiply.cloudflareaccess.com/cdn-cgi/access/certs",
+      "https://medias.cloudflareaccess.com/cdn-cgi/access/certs",
     ]);
   });
 
@@ -194,15 +194,15 @@ describe("createCloudflareAccessTokenVerifier", () => {
   });
 
   it.each([
-    ["plain http", "http://meltiply.cloudflareaccess.com"],
+    ["plain http", "http://medias.cloudflareaccess.com"],
     ["another host", "https://access.example.test"],
     ["the bare provider domain", "https://cloudflareaccess.com"],
-    ["a path", "https://meltiply.cloudflareaccess.com/path"],
-    ["a query", "https://meltiply.cloudflareaccess.com?a=1"],
-    ["a fragment", "https://meltiply.cloudflareaccess.com#a"],
-    ["credentials", "https://user:pass@meltiply.cloudflareaccess.com"],
-    ["a port written out", "https://meltiply.cloudflareaccess.com:443"],
-    ["text that is not a URL", "meltiply"],
+    ["a path", "https://medias.cloudflareaccess.com/path"],
+    ["a query", "https://medias.cloudflareaccess.com?a=1"],
+    ["a fragment", "https://medias.cloudflareaccess.com#a"],
+    ["credentials", "https://user:pass@medias.cloudflareaccess.com"],
+    ["a port written out", "https://medias.cloudflareaccess.com:443"],
+    ["text that is not a URL", "medias"],
   ])("a team domain with %s", (_example, teamDomain) => {
     expect(() => localAccessVerifier({ ...accessConfig, teamDomain })).toThrow(
       new TypeError("Access team domain must be a canonical HTTPS cloudflareaccess.com origin"),

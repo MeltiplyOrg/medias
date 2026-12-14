@@ -22,10 +22,10 @@ const bootstrapSpec = {
 };
 
 const databaseEnvironment = {
-  MELTIPLY_SYSTEM_DATABASE_URL:
-    "postgresql://meltiply_system:secret@ep-staging-pooler.us-east-2.aws.neon.tech/meltiply?sslmode=require",
-  MELTIPLY_AUTHENTICATED_DATABASE_URL:
-    "postgresql://meltiply_rls:secret@ep-staging.us-east-2.aws.neon.tech/meltiply?sslmode=require",
+  MEDIAS_SYSTEM_DATABASE_URL:
+    "postgresql://medias_system:secret@ep-staging-pooler.us-east-2.aws.neon.tech/medias?sslmode=require",
+  MEDIAS_AUTHENTICATED_DATABASE_URL:
+    "postgresql://medias_rls:secret@ep-staging.us-east-2.aws.neon.tech/medias?sslmode=require",
 };
 
 function migrationClientFactory(
@@ -41,8 +41,8 @@ function migrationClientFactory(
         if (text.includes("FROM pg_catalog.pg_roles")) {
           return {
             rows: [
-              { rolname: "meltiply_system", rolbypassrls: systemBypass, rolsuper: false },
-              { rolname: "meltiply_rls", rolbypassrls: authenticatedBypass, rolsuper: false },
+              { rolname: "medias_system", rolbypassrls: systemBypass, rolsuper: false },
+              { rolname: "medias_rls", rolbypassrls: authenticatedBypass, rolsuper: false },
             ]
               .values()
               .filter((row) => row.rolname !== missing)
@@ -65,7 +65,7 @@ async function writeRestorePoint(outDir, spec, planDigest = "b".repeat(64)) {
   await mkdir(outDir, { recursive: true });
   const createdAt = "2026-07-22T12:00:00.000Z";
   const snapshotId = "snapshot-release-123";
-  const snapshotName = `meltiply-${spec.release_id}`;
+  const snapshotName = `medias-${spec.release_id}`;
   await writeFile(
     path.join(outDir, "restore-point-evidence.json"),
     JSON.stringify({
@@ -125,7 +125,7 @@ test("update releases accept only pending expand-marked migrations", () => {
   const initial = migration(1);
   const marked = migration(
     2,
-    "-- meltiply-release-phase: expand\nALTER TABLE example ADD COLUMN value text;\n",
+    "-- medias-release-phase: expand\nALTER TABLE example ADD COLUMN value text;\n",
   );
   const updateSpec = { ...bootstrapSpec, deployment_mode: "update" };
   assert.deepEqual(
@@ -287,8 +287,8 @@ test("migrator never connects when restore-point evidence is missing", async (co
         factoryCalled = true;
       },
       environment: {
-        MELTIPLY_SYSTEM_DATABASE_URL:
-          "postgresql://system:secret@ep-staging-pooler.us-east-2.aws.neon.tech/meltiply?sslmode=require",
+        MEDIAS_SYSTEM_DATABASE_URL:
+          "postgresql://system:secret@ep-staging-pooler.us-east-2.aws.neon.tech/medias?sslmode=require",
       },
       now: () => Date.parse("2026-07-22T12:00:00.000Z"),
       outDir: path.join(repoRoot, ".release"),
@@ -315,8 +315,8 @@ test("migrator never connects when the restore point has less than seven days re
         factoryCalled = true;
       },
       environment: {
-        MELTIPLY_SYSTEM_DATABASE_URL:
-          "postgresql://system:secret@ep-staging-pooler.us-east-2.aws.neon.tech/meltiply?sslmode=require",
+        MEDIAS_SYSTEM_DATABASE_URL:
+          "postgresql://system:secret@ep-staging-pooler.us-east-2.aws.neon.tech/medias?sslmode=require",
       },
       now: () => Date.parse("2026-07-30T12:00:00.001Z"),
       outDir,
@@ -339,11 +339,11 @@ test("invalid roles leave the migration database and ledger untouched", async (c
   const outDir = path.join(repoRoot, ".release");
   await writeRestorePoint(outDir, bootstrapSpec);
   for (const [fixture, diagnostic] of [
-    [{ missing: "meltiply_system" }, /meltiply_system.*missing/],
-    [{ missing: "meltiply_rls" }, /meltiply_rls.*missing/],
-    [{ systemBypass: false }, /meltiply_system.*BYPASSRLS/],
-    [{ authenticatedBypass: true }, /meltiply_rls.*NOBYPASSRLS/],
-    [{ identity: "neondb_owner" }, /MELTIPLY_SYSTEM_DATABASE_URL.*meltiply_system/],
+    [{ missing: "medias_system" }, /medias_system.*missing/],
+    [{ missing: "medias_rls" }, /medias_rls.*missing/],
+    [{ systemBypass: false }, /medias_system.*BYPASSRLS/],
+    [{ authenticatedBypass: true }, /medias_rls.*NOBYPASSRLS/],
+    [{ identity: "neondb_owner" }, /MEDIAS_SYSTEM_DATABASE_URL.*medias_system/],
   ]) {
     const databaseOperations = [];
     const client = {

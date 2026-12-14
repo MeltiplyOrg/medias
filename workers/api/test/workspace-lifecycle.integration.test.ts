@@ -1,6 +1,6 @@
 import { databaseOf, runnerFor } from "../test-support/bindings";
-import type { JwtIdentity } from "@meltiply/auth";
-import { MailSubmissionError } from "@meltiply/domain";
+import type { JwtIdentity } from "@medias/auth";
+import { MailSubmissionError } from "@medias/domain";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
@@ -13,8 +13,8 @@ import type { ApiRuntimeEnv } from "../src/bindings";
 import { type MailMessage } from "../src/mail";
 import { createMailServiceTest } from "../test-support/mail";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
-if (!connectionString) throw new Error("MELTIPLY_DATABASE_TEST_URL is required");
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
+if (!connectionString) throw new Error("MEDIAS_DATABASE_TEST_URL is required");
 
 const env = {
   ALLOWED_ORIGINS: "http://localhost:3000",
@@ -36,19 +36,19 @@ const gammaUserId = "10000000-0000-4000-8000-000000000003";
 const alphaUserId = "10000000-0000-4000-8000-000000000001";
 const identities = {
   admin: {
-    email: "beta@meltiply.local",
+    email: "beta@medias.local",
     emailVerified: true,
     name: "Beta Admin",
     subject: "auth_user_local_beta",
   },
   editor: {
-    email: "gamma@meltiply.local",
+    email: "gamma@medias.local",
     emailVerified: true,
     name: "Gamma Editor",
     subject: "auth_user_local_gamma",
   },
   owner: {
-    email: "alpha@meltiply.local",
+    email: "alpha@medias.local",
     emailVerified: true,
     name: "Alpha Creator",
     subject: "auth_user_local_alpha",
@@ -272,7 +272,7 @@ describe("workspace lifecycle routes", () => {
   describe("invitation lifecycle", () => {
     it("answers 410 for a revoked or expired invitation and previews every state", async () => {
       const token = run();
-      const email = `lifecycle-410-${token}@meltiply.local`;
+      const email = `lifecycle-410-${token}@medias.local`;
       const { request, sent } = harness();
       const created = await request(`/api/v1/workspaces/${shared}/invitations`, {
         body: { email, role: "viewer" },
@@ -362,7 +362,7 @@ describe("workspace lifecycle routes", () => {
           : new MailSubmissionError({ classification: mode, message: "mail" });
       });
       const emails = ["rejected", "ambiguous", "unavailable", "ok"].map(
-        (name) => `mail-${name}-${token}@meltiply.local`,
+        (name) => `mail-${name}-${token}@medias.local`,
       );
       failures[emails[0]!] = "rejected";
       failures[emails[1]!] = "ambiguous";
@@ -400,7 +400,7 @@ describe("workspace lifecycle routes", () => {
       } finally {
         await database((query) =>
           query("DELETE FROM workspace_invitations WHERE email LIKE $1", [
-            `mail-%-${token}@meltiply.local`,
+            `mail-%-${token}@medias.local`,
           ]),
         );
       }

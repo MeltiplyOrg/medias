@@ -41,7 +41,7 @@ function parse(argv) {
 
 const required = (values, name) => {
   const value =
-    values.get(name) ?? process.env[`MELTIPLY_RELEASE_${name.replaceAll("-", "_").toUpperCase()}`];
+    values.get(name) ?? process.env[`MEDIAS_RELEASE_${name.replaceAll("-", "_").toUpperCase()}`];
   if (!value) throw new TypeError(`--${name} is required`);
   return value;
 };
@@ -58,7 +58,7 @@ const optionalPercentage = (values) => {
 async function main() {
   const { booleans, command, values } = parse(process.argv.slice(2));
   const outDir = path.resolve(
-    values.get("out-dir") ?? process.env.MELTIPLY_RELEASE_DIR ?? ".release",
+    values.get("out-dir") ?? process.env.MEDIAS_RELEASE_DIR ?? ".release",
   );
   if (command === "input") {
     const environment = required(values, "environment");

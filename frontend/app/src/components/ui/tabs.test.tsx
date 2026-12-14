@@ -5,7 +5,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@meltiply/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@medias/ui/tabs";
 
 afterEach(cleanup);
 

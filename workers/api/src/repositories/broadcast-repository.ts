@@ -1,5 +1,5 @@
-import type { SessionClaims } from "@meltiply/auth";
-import type { DatabaseError, Platform } from "@meltiply/domain";
+import type { SessionClaims } from "@medias/auth";
+import type { DatabaseError, Platform } from "@medias/domain";
 import { Effect } from "effect";
 
 import { activeBrandProfilePredicate } from "../brand-profile-guard";

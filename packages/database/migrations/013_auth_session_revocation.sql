@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Preserve migration 011's pending-factor and trusted-device revocation while
 -- dropping the retired auth-user owner marker. Without this, a password change
 -- or reset would delete sessions but leave an earlier sign-in challenge usable.

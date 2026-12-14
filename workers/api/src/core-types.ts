@@ -1,6 +1,6 @@
 import type { Effect } from "effect";
-import type { SessionClaims } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
+import type { SessionClaims } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
 
 import { CoreApiError, toCoreApiErrorOrRethrow, type TenantServiceError } from "./api-errors";
 import type { ApiWorkerEnv } from "./env";

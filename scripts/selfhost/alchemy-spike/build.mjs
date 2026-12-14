@@ -20,7 +20,7 @@ export async function buildSpikeBundles() {
     const bundler = yield* WorkerBundle;
     const shared = {
       compatibility,
-      stack: { name: "meltiply-spike", stage: "dev_openbot" },
+      stack: { name: "medias-spike", stage: "dev_openbot" },
       extraOptions: undefined,
     };
     const asyncBundle = yield* bundler.build({

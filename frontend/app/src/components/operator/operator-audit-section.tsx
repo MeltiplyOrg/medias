@@ -1,4 +1,4 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import { useQuery } from "@tanstack/react-query";
 
 import { useI18n } from "@/lib/i18n";

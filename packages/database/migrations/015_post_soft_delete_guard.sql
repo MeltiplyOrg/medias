@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 
 -- Extend the protected-history predicate to every state that represents a
 -- provider attempt or retained publication outcome. The previous policy only
@@ -6,15 +6,15 @@
 -- Post whose Distribution was processing or awaiting reconciliation.
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_rls') THEN
-        RAISE NOTICE 'meltiply_rls role unavailable; skipping Post delete guard';
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_rls') THEN
+        RAISE NOTICE 'medias_rls role unavailable; skipping Post delete guard';
         RETURN;
     END IF;
 
     EXECUTE 'DROP POLICY IF EXISTS "Published Posts require admin deletion" ON posts';
     EXECUTE $policy$
         CREATE POLICY "Published Posts require admin deletion"
-        ON posts AS RESTRICTIVE FOR DELETE TO meltiply_rls
+        ON posts AS RESTRICTIVE FOR DELETE TO medias_rls
         USING (
             public.auth_active_org_role() = 'admin'
             OR NOT EXISTS (
@@ -65,7 +65,7 @@ BEGIN
         $body$
     $fn$;
 
-    EXECUTE 'GRANT EXECUTE ON FUNCTION public.reject_protected_post_soft_delete() TO meltiply_rls';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.reject_protected_post_soft_delete() TO medias_rls';
     EXECUTE 'DROP TRIGGER IF EXISTS posts_reject_protected_soft_delete ON posts';
     EXECUTE 'CREATE TRIGGER posts_reject_protected_soft_delete
              BEFORE UPDATE OF deleted_at ON posts

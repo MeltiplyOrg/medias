@@ -3,7 +3,7 @@ import * as Redacted from "effect/Redacted";
 
 import type { LocalMediaProcessor } from "./automation-worker";
 import type { LocalWorkerRuntime, ManagedWorkerRuntimeConfig } from "./managed-worker";
-import { defaultMeltiplyStackConfig, type MeltiplyStackConfig } from "./stack";
+import { defaultMediasStackConfig, type MediasStackConfig } from "./stack";
 
 export type LocalEnvironment = Readonly<Record<string, string | undefined>>;
 
@@ -122,13 +122,13 @@ function mediaProcessor(
   apiOrigin: string,
   hostArchitecture: string,
 ): LocalMediaProcessor {
-  if (!flag(env, "MELTIPLY_DEV_CONTAINERS", true)) return { enabled: false };
+  if (!flag(env, "MEDIAS_DEV_CONTAINERS", true)) return { enabled: false };
   const native = value(env, "ALCHEMY_LOCAL_CONTAINER_PLATFORM") === "host";
   const architecture = hostArchitecture === "arm64" ? "arm64" : "amd64";
   return {
     enabled: true,
     buildArgs: native ? { PROCESSOR_PLATFORM: `linux/${architecture}` } : {},
-    env: { MELTIPLY_LOCAL_STORAGE_ORIGIN: apiOrigin },
+    env: { MEDIAS_LOCAL_STORAGE_ORIGIN: apiOrigin },
   };
 }
 
@@ -138,21 +138,21 @@ const acceptanceEntry = (worker: "api" | "automation") =>
 export function localStackConfig(
   env: LocalEnvironment,
   hostArchitecture: string = process.arch,
-): MeltiplyStackConfig {
-  const apiPort = port(env, "MELTIPLY_API_PORT", 8787);
-  const appPort = port(env, "MELTIPLY_FRONTEND_PORT", 3000);
+): MediasStackConfig {
+  const apiPort = port(env, "MEDIAS_API_PORT", 8787);
+  const appPort = port(env, "MEDIAS_FRONTEND_PORT", 3000);
   const publicPort = port(env, "PUBLIC_SITE_DEV_PORT", 4321);
-  const acceptance = flag(env, "MELTIPLY_DEV_ACCEPTANCE", false);
-  const apiHost = value(env, "MELTIPLY_API_HOST") ?? "127.0.0.1";
+  const acceptance = flag(env, "MEDIAS_DEV_ACCEPTANCE", false);
+  const apiHost = value(env, "MEDIAS_API_HOST") ?? "127.0.0.1";
   const siteHost = value(env, "FRONTEND_DEV_HOST") ?? "127.0.0.1";
   const appUrl = value(env, "APP_URL") ?? `http://localhost:${appPort}`;
   const publicSiteUrl = value(env, "PUBLIC_SITE_URL") ?? `http://localhost:${publicPort}`;
-  const version = value(env, "VERSION") ?? defaultMeltiplyStackConfig.api.version;
+  const version = value(env, "VERSION") ?? defaultMediasStackConfig.api.version;
   const apiOrigin = `http://127.0.0.1:${apiPort}`;
   const storage = objectStorage(env, apiOrigin);
   const processor = mediaProcessor(env, apiOrigin, hostArchitecture);
   if (acceptance && !processor.enabled) {
-    throw new TypeError("acceptance runs require MELTIPLY_DEV_CONTAINERS=true");
+    throw new TypeError("acceptance runs require MEDIAS_DEV_CONTAINERS=true");
   }
 
   const declaredMode = value(env, "DEPLOYMENT_MODE");
@@ -160,13 +160,13 @@ export function localStackConfig(
     throw new TypeError('DEPLOYMENT_MODE must be "selfhost" or "cloud"');
   }
   const runtime = {
-    ...defaultMeltiplyStackConfig.api,
+    ...defaultMediasStackConfig.api,
     ...storage.runtime,
     ...(declaredMode === undefined ? {} : { deploymentMode: declaredMode }),
     appUrl,
     version,
-    mailFromAddress: value(env, "MAIL_FROM_ADDRESS") ?? "no-reply@meltiply.local",
-    mailFromName: value(env, "MAIL_FROM_NAME") ?? "Meltiply Local",
+    mailFromAddress: value(env, "MAIL_FROM_ADDRESS") ?? "no-reply@medias.local",
+    mailFromName: value(env, "MAIL_FROM_NAME") ?? "Medias Local",
   } satisfies ManagedWorkerRuntimeConfig;
   const workerRuntime = (worker: "api" | "automation"): LocalWorkerRuntime => ({
     // Only the browser-facing API may follow a network-wide dev host; the
@@ -186,8 +186,8 @@ export function localStackConfig(
   });
 
   return {
-    ...defaultMeltiplyStackConfig,
-    queues: { ...defaultMeltiplyStackConfig.queues, attachConsumers: true, deliveryPaused: false },
+    ...defaultMediasStackConfig,
+    queues: { ...defaultMediasStackConfig.queues, attachConsumers: true, deliveryPaused: false },
     automation: {
       ...runtime,
       local: workerRuntime("automation"),

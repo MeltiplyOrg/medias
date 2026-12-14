@@ -4,7 +4,7 @@ export function WorkspaceBootSkeleton(): React.ReactElement {
   const { t } = useI18n();
   return (
     <div className="ws-boot" role="status" aria-busy="true">
-      <span className="sr-only">{t("Loading Meltiply…")}</span>
+      <span className="sr-only">{t("Loading Medias…")}</span>
       <div className="ws-boot-rail">
         <div className="ws-boot-brand">
           <i className="ws-boot-bar ws-boot-mark" />

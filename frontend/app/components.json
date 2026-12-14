@@ -14,8 +14,8 @@
   "rtl": false,
   "aliases": {
     "components": "@/components",
-    "utils": "@meltiply/ui/utils",
-    "ui": "@meltiply/ui",
+    "utils": "@medias/ui/utils",
+    "ui": "@medias/ui",
     "lib": "@/lib",
     "hooks": "@/hooks"
   },

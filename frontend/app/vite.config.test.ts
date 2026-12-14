@@ -20,7 +20,7 @@ async function canonicalMiddleware(frontendUrl: string): Promise<Middleware> {
       typeof candidate === "object" &&
       candidate !== null &&
       "name" in candidate &&
-      candidate.name === "meltiply-canonical-frontend-origin",
+      candidate.name === "medias-canonical-frontend-origin",
   ) as Plugin | undefined;
   if (!plugin) throw new Error("canonical frontend origin plugin is unavailable");
   let middleware: Middleware | undefined;
@@ -74,7 +74,7 @@ function flattenPlugins(option: PluginOption): Plugin[] {
 }
 
 async function alchemyDefine(plugins: Plugin[], appUrl: string) {
-  const plugin = plugins.find((candidate) => candidate.name === "meltiply-alchemy-app-url");
+  const plugin = plugins.find((candidate) => candidate.name === "medias-alchemy-app-url");
   const hook = plugin?.config;
   const handler = hook && "handler" in hook ? hook.handler : hook;
   const result = await handler?.call(
@@ -106,7 +106,7 @@ describe("Alchemy-managed builds", () => {
   });
 
   it.each([
-    "https://app.meltiply.com",
+    "https://medias.meltiply.com",
     "http://128.0.0.1:3000",
     "http://localhost.example.com",
     "http://[::ffff:128.0.0.1]:3000",

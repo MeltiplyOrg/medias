@@ -1,4 +1,4 @@
-import type { SessionClaims } from "@meltiply/auth";
+import type { SessionClaims } from "@medias/auth";
 import { Effect } from "effect";
 
 import type { PreferenceRow } from "../src/publishing-preferences-rules";

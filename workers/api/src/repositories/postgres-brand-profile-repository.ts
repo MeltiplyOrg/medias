@@ -1,5 +1,5 @@
-import type { EffectTransactionClient } from "@meltiply/database";
-import { executeTypedQuery, typedSql, type Compilable } from "@meltiply/database/typed-sql";
+import type { EffectTransactionClient } from "@medias/database";
+import { executeTypedQuery, typedSql, type Compilable } from "@medias/database/typed-sql";
 import { Effect } from "effect";
 
 import {

@@ -8,7 +8,7 @@ import { setupServer } from "msw/node";
 import { useLayoutEffect } from "react";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { Toaster } from "@meltiply/ui/toast";
+import { Toaster } from "@medias/ui/toast";
 import { AppAuthProvider } from "@/components/auth/auth-provider";
 import { WorkspaceProvider } from "@/context/workspace.context";
 import { authSessionQueryKey } from "@/lib/auth-session";

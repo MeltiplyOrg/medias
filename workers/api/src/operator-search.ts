@@ -1,6 +1,6 @@
-import type { AccessClaims } from "@meltiply/auth";
-import { loadWorkspaceEntitlementsOrDefault } from "@meltiply/database/entitlements";
-import { isoDateTime, isoDateTimeOrNull, type DatabaseError } from "@meltiply/domain";
+import type { AccessClaims } from "@medias/auth";
+import { loadWorkspaceEntitlementsOrDefault } from "@medias/database/entitlements";
+import { isoDateTime, isoDateTimeOrNull, type DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 import { z } from "zod";
 

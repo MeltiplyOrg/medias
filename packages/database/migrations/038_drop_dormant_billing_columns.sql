@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Retires dormant billing columns and constraints on organizations that no application code reads or writes.
 
 DROP INDEX IF EXISTS idx_organizations_billing_customer_id;

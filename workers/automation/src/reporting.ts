@@ -3,7 +3,7 @@ import {
   REPORTING_MAX_DELIVERY_BATCH,
   ReportingService,
   type DeliverySummary,
-} from "@meltiply/reporting";
+} from "@medias/reporting";
 
 import { classifyJobError, type AutomationJobError } from "./effect/index";
 

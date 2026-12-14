@@ -197,16 +197,16 @@ export function validateReadinessCatalog(openApi, catalog) {
 }
 
 function evidenceRequestHeaders(url, environment) {
-  const authorization = environment.MELTIPLY_READINESS_EVIDENCE_AUTHORIZATION?.trim();
+  const authorization = environment.MEDIAS_READINESS_EVIDENCE_AUTHORIZATION?.trim();
   if (!authorization) return undefined;
   if (headerLineBreakPattern.test(authorization)) {
-    throw new Error("MELTIPLY_READINESS_EVIDENCE_AUTHORIZATION must be one HTTP header value");
+    throw new Error("MEDIAS_READINESS_EVIDENCE_AUTHORIZATION must be one HTTP header value");
   }
 
-  const configuredOrigin = environment.MELTIPLY_READINESS_EVIDENCE_AUTH_ORIGIN?.trim();
+  const configuredOrigin = environment.MEDIAS_READINESS_EVIDENCE_AUTH_ORIGIN?.trim();
   if (!configuredOrigin) {
     throw new Error(
-      "MELTIPLY_READINESS_EVIDENCE_AUTH_ORIGIN is required when evidence authorization is configured",
+      "MEDIAS_READINESS_EVIDENCE_AUTH_ORIGIN is required when evidence authorization is configured",
     );
   }
   let origin;
@@ -222,7 +222,7 @@ function evidenceRequestHeaders(url, environment) {
     }
     origin = parsed.origin;
   } catch {
-    throw new Error("MELTIPLY_READINESS_EVIDENCE_AUTH_ORIGIN must be an HTTPS origin");
+    throw new Error("MEDIAS_READINESS_EVIDENCE_AUTH_ORIGIN must be an HTTPS origin");
   }
 
   return new URL(url).origin === origin ? { authorization } : undefined;
@@ -442,7 +442,7 @@ cannot promote an operation.
 - \`bun run contract:readiness:check\`
 - \`bun run contract:test-readiness\`
 - \`bun run contract:check\`
-- \`bun run --filter @meltiply/api-worker test\`
+- \`bun run --filter @medias/api-worker test\`
 - \`bun run test:integration\`
 - \`bun run local:smoke\`
 

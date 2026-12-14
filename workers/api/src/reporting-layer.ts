@@ -1,12 +1,12 @@
 import { Effect, Layer } from "effect";
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { EffectTransactionClient } from "@medias/database";
 import {
   createPostHogTransport,
   createReportingServiceLive,
   type ReportingService,
   reportingConfiguration,
   type ReportingTransactionRunner,
-} from "@meltiply/reporting";
+} from "@medias/reporting";
 import { Database } from "./bindings";
 import { lazyWithSystemTransactionEffect } from "./database-module";
 import type { ApiWorkerEnv } from "./env";

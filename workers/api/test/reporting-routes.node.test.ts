@@ -2,8 +2,8 @@ import {
   createReportingServiceTest,
   type DiagnosticReportInput,
   type ReportingServiceShape,
-} from "@meltiply/reporting";
-import { DatabaseError } from "@meltiply/domain";
+} from "@medias/reporting";
+import { DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -31,7 +31,7 @@ function appFor(role: "admin" | "viewer", service: Partial<ReportingServiceShape
         userId: "10000000-0000-4000-8000-000000000001",
       },
       displayName: "Alpha Creator",
-      email: "alpha@meltiply.local",
+      email: "alpha@medias.local",
       isInstallationOwner: role === "admin",
       role,
       userId: "10000000-0000-4000-8000-000000000001",
@@ -42,7 +42,7 @@ function appFor(role: "admin" | "viewer", service: Partial<ReportingServiceShape
       },
     }),
     verifyJwtToken: async () => ({
-      email: "alpha@meltiply.local",
+      email: "alpha@medias.local",
       emailVerified: true,
       subject: "auth_user_local_alpha",
     }),

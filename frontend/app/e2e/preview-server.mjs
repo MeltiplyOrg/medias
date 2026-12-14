@@ -7,14 +7,14 @@ import { pathToFileURL } from "node:url";
 
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
-import { meltiplyWorkerCompatibility } from "../../../infra/alchemy/worker-defaults.ts";
+import { mediasWorkerCompatibility } from "../../../infra/alchemy/worker-defaults.ts";
 
 export function previewWorkerOptions({ assetsDirectory, bundlePath }) {
   return {
-    name: "meltiply-ui-preview",
+    name: "medias-ui-preview",
     modulesRoot: resolve(bundlePath, ".."),
     modules: [{ type: "ESModule", path: resolve(bundlePath) }],
-    compatibilityDate: meltiplyWorkerCompatibility.date,
+    compatibilityDate: mediasWorkerCompatibility.date,
     compatibilityFlags: [],
     assets: {
       directory: resolve(assetsDirectory),

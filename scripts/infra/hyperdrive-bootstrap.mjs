@@ -146,16 +146,16 @@ export async function bootstrapHyperdrive(options = {}) {
     "CLOUDFLARE_ACCOUNT_ID",
   );
   const apiToken = required("CLOUDFLARE_API_TOKEN", environment);
-  const targetEnvironment = environment.MELTIPLY_ENVIRONMENT?.trim() || "staging";
+  const targetEnvironment = environment.MEDIAS_ENVIRONMENT?.trim() || "staging";
   if (!environmentName.test(targetEnvironment)) {
-    throw new TypeError("MELTIPLY_ENVIRONMENT must be a lowercase alphanumeric slug");
+    throw new TypeError("MEDIAS_ENVIRONMENT must be a lowercase alphanumeric slug");
   }
 
   const authenticatedOrigin = originFromConnectionString(
-    required("MELTIPLY_AUTHENTICATED_DATABASE_URL", environment),
+    required("MEDIAS_AUTHENTICATED_DATABASE_URL", environment),
   );
   const systemOrigin = originFromConnectionString(
-    required("MELTIPLY_SYSTEM_DATABASE_URL", environment),
+    required("MEDIAS_SYSTEM_DATABASE_URL", environment),
   );
   if (authenticatedOrigin.user === systemOrigin.user) {
     throw new TypeError(
@@ -163,13 +163,13 @@ export async function bootstrapHyperdrive(options = {}) {
     );
   }
 
-  const authenticatedExistingId = environment.MELTIPLY_AUTHENTICATED_HYPERDRIVE_ID?.trim();
-  const systemExistingId = environment.MELTIPLY_SYSTEM_HYPERDRIVE_ID?.trim();
+  const authenticatedExistingId = environment.MEDIAS_AUTHENTICATED_HYPERDRIVE_ID?.trim();
+  const systemExistingId = environment.MEDIAS_SYSTEM_HYPERDRIVE_ID?.trim();
   if (authenticatedExistingId) {
-    validatedId(authenticatedExistingId, "MELTIPLY_AUTHENTICATED_HYPERDRIVE_ID");
+    validatedId(authenticatedExistingId, "MEDIAS_AUTHENTICATED_HYPERDRIVE_ID");
   }
   if (systemExistingId) {
-    validatedId(systemExistingId, "MELTIPLY_SYSTEM_HYPERDRIVE_ID");
+    validatedId(systemExistingId, "MEDIAS_SYSTEM_HYPERDRIVE_ID");
   }
   if (authenticatedExistingId && systemExistingId && authenticatedExistingId === systemExistingId) {
     throw new TypeError("authenticated and system Hyperdrive IDs must differ");
@@ -183,7 +183,7 @@ export async function bootstrapHyperdrive(options = {}) {
       apiToken,
       existingId: authenticatedExistingId,
       fetchImpl,
-      name: `meltiply-authenticated-${targetEnvironment}`,
+      name: `medias-authenticated-${targetEnvironment}`,
       origin: authenticatedOrigin,
     });
   } catch (cause) {
@@ -200,7 +200,7 @@ export async function bootstrapHyperdrive(options = {}) {
       apiToken,
       existingId: systemExistingId,
       fetchImpl,
-      name: `meltiply-system-${targetEnvironment}`,
+      name: `medias-system-${targetEnvironment}`,
       origin: systemOrigin,
     });
   } catch (cause) {

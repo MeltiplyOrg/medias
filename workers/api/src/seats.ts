@@ -1,7 +1,7 @@
 import { Effect } from "effect";
-import type { EffectTransactionClient } from "@meltiply/database";
-import type { DatabaseError } from "@meltiply/domain";
-import { INSTALLATION_SEAT_LIMIT } from "@meltiply/domain";
+import type { EffectTransactionClient } from "@medias/database";
+import type { DatabaseError } from "@medias/domain";
+import { INSTALLATION_SEAT_LIMIT } from "@medias/domain";
 
 import { CoreApiError } from "./api-errors";
 

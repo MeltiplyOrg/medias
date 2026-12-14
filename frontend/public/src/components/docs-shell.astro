@@ -12,7 +12,7 @@ interface Props {
 }
 
 const content = await Astro.slots.render("default");
-const appUrl = process.env.APP_URL?.trim() || "https://app.meltiply.com";
+const appUrl = process.env.APP_URL?.trim() || "https://medias.meltiply.com";
 ---
 
 <Docs
@@ -20,7 +20,7 @@ const appUrl = process.env.APP_URL?.trim() || "https://app.meltiply.com";
   content={content}
   appUrl={appUrl}
   client:load
-  transition:persist="meltiply-docs-shell"
+  transition:persist="medias-docs-shell"
 />
 
 <script>

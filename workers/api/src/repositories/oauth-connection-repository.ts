@@ -1,5 +1,5 @@
-import type { DatabaseError, Platform, WorkspaceEntitlementRecord } from "@meltiply/domain";
-import { loadWorkspaceEntitlement } from "@meltiply/database/entitlements";
+import type { DatabaseError, Platform, WorkspaceEntitlementRecord } from "@medias/domain";
+import { loadWorkspaceEntitlement } from "@medias/database/entitlements";
 import { Effect } from "effect";
 
 import { requireActiveBrandProfileEffect } from "../brand-profile-guard";

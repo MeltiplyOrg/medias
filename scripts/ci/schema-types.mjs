@@ -33,7 +33,7 @@ export async function schemaTypes({ connectionString, verify }) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   await schemaTypes({
-    connectionString: process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL ?? LOCAL_ADMIN_URL,
+    connectionString: process.env.MEDIAS_DATABASE_TEST_ADMIN_URL ?? LOCAL_ADMIN_URL,
     verify: process.argv.includes("--check"),
   });
 }

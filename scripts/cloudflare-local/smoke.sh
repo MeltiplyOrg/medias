@@ -3,7 +3,7 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 log_file="$(mktemp)"
-backend_port="${MELTIPLY_API_PORT:-8787}"
+backend_port="${MEDIAS_API_PORT:-8787}"
 api_base_url="http://127.0.0.1:${backend_port}"
 backend_pid=
 
@@ -40,7 +40,7 @@ trap 'cleanup_on_signal 130' INT
 trap 'cleanup_on_signal 143' TERM
 trap 'cleanup_on_signal 129' HUP
 
-MELTIPLY_API_PORT="$backend_port" \
+MEDIAS_API_PORT="$backend_port" \
 ALLOWED_ORIGINS=http://localhost:3000 \
 APP_URL="$api_base_url" \
   setsid "$repo_root/scripts/cloudflare-local/dev-stack.sh" backend >"$log_file" 2>&1 &
@@ -103,7 +103,7 @@ printf 'smoke: probes passed\n' >&2
 printf 'smoke: contract prerequisites passed\n' >&2
 
 timeout --signal=TERM --kill-after=20s 90s \
-  env MELTIPLY_API_BASE_URL="$api_base_url" \
+  env MEDIAS_API_BASE_URL="$api_base_url" \
     "$repo_root/packages/contracts/node_modules/.bin/vp" \
     test run test/live-worker.test.ts --coverage.enabled=false
 printf 'smoke: contract tests passed\n' >&2

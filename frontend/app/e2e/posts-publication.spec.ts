@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 
-import type { components } from "@meltiply/contracts/schema";
-import { PLATFORM_IDS } from "@meltiply/domain";
+import type { components } from "@medias/contracts/schema";
+import { PLATFORM_IDS } from "@medias/domain";
 import {
   expect,
   test,

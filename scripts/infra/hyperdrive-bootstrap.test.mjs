@@ -16,10 +16,10 @@ const ids = {
 const environment = {
   CLOUDFLARE_ACCOUNT_ID: ids.account,
   CLOUDFLARE_API_TOKEN: "cloudflare-secret-token",
-  MELTIPLY_AUTHENTICATED_DATABASE_URL:
-    "postgres://meltiply_rls:authenticated-secret@db.example.test/meltiply?sslmode=require",
-  MELTIPLY_SYSTEM_DATABASE_URL:
-    "postgres://meltiply_system:system-secret@db.example.test/meltiply?sslmode=verify-full",
+  MEDIAS_AUTHENTICATED_DATABASE_URL:
+    "postgres://medias_rls:authenticated-secret@db.example.test/medias?sslmode=require",
+  MEDIAS_SYSTEM_DATABASE_URL:
+    "postgres://medias_system:system-secret@db.example.test/medias?sslmode=verify-full",
 };
 
 function roleClientFactory({ connection, missing, bypass, identity, superuser = false } = {}) {
@@ -31,14 +31,14 @@ function roleClientFactory({ connection, missing, bypass, identity, superuser = 
       end: async () => {},
       query: async () => ({
         rows: [
-          { rolname: "meltiply_system", rolbypassrls: true, rolsuper: false },
-          { rolname: "meltiply_rls", rolbypassrls: false, rolsuper: false },
+          { rolname: "medias_system", rolbypassrls: true, rolsuper: false },
+          { rolname: "medias_rls", rolbypassrls: false, rolsuper: false },
         ]
           .values()
           .filter((row) => !affected || row.rolname !== missing)
           .map((row) => ({
             ...row,
-            ...(affected && row.rolname === "meltiply_rls"
+            ...(affected && row.rolname === "medias_rls"
               ? { rolbypassrls: bypass ?? false, rolsuper: superuser }
               : {}),
             current_user: affected ? (identity ?? role) : role,
@@ -79,10 +79,10 @@ function fetchSequence(responses) {
 test("database URL validation preserves only required Hyperdrive origin fields", () => {
   assert.deepEqual(
     originFromConnectionString(
-      "postgresql://role%2Bname:secret%2Fvalue@db.example.test:5434/meltiply?sslmode=verify-ca",
+      "postgresql://role%2Bname:secret%2Fvalue@db.example.test:5434/medias?sslmode=verify-ca",
     ),
     {
-      database: "meltiply",
+      database: "medias",
       host: "db.example.test",
       password: "secret/value",
       port: 5434,
@@ -91,12 +91,11 @@ test("database URL validation preserves only required Hyperdrive origin fields",
     },
   );
   assert.throws(
-    () =>
-      originFromConnectionString("mysql://role:secret@db.example.test/meltiply?sslmode=require"),
+    () => originFromConnectionString("mysql://role:secret@db.example.test/medias?sslmode=require"),
     /only PostgreSQL/,
   );
   assert.throws(
-    () => originFromConnectionString("postgres://role:secret@db.example.test/meltiply"),
+    () => originFromConnectionString("postgres://role:secret@db.example.test/medias"),
     /sslmode/,
   );
 });
@@ -124,27 +123,27 @@ test("bootstrap creates missing configurations without exposing credentials", as
   assert.deepEqual(requestBodies, [
     {
       caching: { disabled: true },
-      name: "meltiply-authenticated-staging",
+      name: "medias-authenticated-staging",
       origin: {
-        database: "meltiply",
+        database: "medias",
         host: "db.example.test",
         password: "authenticated-secret",
         port: 5432,
         scheme: "postgres",
-        user: "meltiply_rls",
+        user: "medias_rls",
       },
       origin_connection_limit: 20,
     },
     {
       caching: { disabled: true },
-      name: "meltiply-system-staging",
+      name: "medias-system-staging",
       origin: {
-        database: "meltiply",
+        database: "medias",
         host: "db.example.test",
         password: "system-secret",
         port: 5432,
         scheme: "postgres",
-        user: "meltiply_system",
+        user: "medias_system",
       },
       origin_connection_limit: 20,
     },
@@ -158,9 +157,9 @@ test("bootstrap creates missing configurations without exposing credentials", as
 
 test("bootstrap discovers named configurations and rotates them with PUT", async () => {
   const { calls, fetchImpl } = fetchSequence([
-    apiResponse([{ id: ids.authenticated, name: "meltiply-authenticated-staging" }]),
+    apiResponse([{ id: ids.authenticated, name: "medias-authenticated-staging" }]),
     apiResponse({ id: ids.authenticated }),
-    apiResponse([{ id: ids.system, name: "meltiply-system-staging" }]),
+    apiResponse([{ id: ids.system, name: "medias-system-staging" }]),
     apiResponse({ id: ids.system }),
   ]);
 
@@ -182,9 +181,9 @@ test("bootstrap discovers named configurations and rotates them with PUT", async
 test("bootstrap follows bounded lookup pagination before updating", async () => {
   const { calls, fetchImpl } = fetchSequence([
     apiResponse([], { resultInfo: { total_pages: 2 } }),
-    apiResponse([{ id: ids.authenticated, name: "meltiply-authenticated-staging" }]),
+    apiResponse([{ id: ids.authenticated, name: "medias-authenticated-staging" }]),
     apiResponse({ id: ids.authenticated }),
-    apiResponse([{ id: ids.system, name: "meltiply-system-staging" }]),
+    apiResponse([{ id: ids.system, name: "medias-system-staging" }]),
     apiResponse({ id: ids.system }),
   ]);
 
@@ -239,8 +238,8 @@ test("partial failure retains only the completed non-secret ID", async () => {
 test("bootstrap rejects ambiguous names, IDs, and database roles before writes", async () => {
   const duplicateLookup = fetchSequence([
     apiResponse([
-      { id: ids.authenticated, name: "meltiply-authenticated-staging" },
-      { id: "d".repeat(32), name: "meltiply-authenticated-staging" },
+      { id: ids.authenticated, name: "medias-authenticated-staging" },
+      { id: "d".repeat(32), name: "medias-authenticated-staging" },
     ]),
   ]);
   await assert.rejects(
@@ -257,7 +256,7 @@ test("bootstrap rejects ambiguous names, IDs, and database roles before writes",
     bootstrapHyperdrive({
       environment: {
         ...environment,
-        MELTIPLY_SYSTEM_DATABASE_URL: environment.MELTIPLY_AUTHENTICATED_DATABASE_URL,
+        MEDIAS_SYSTEM_DATABASE_URL: environment.MEDIAS_AUTHENTICATED_DATABASE_URL,
       },
       fetchImpl: () => {
         throw new Error("network should not be called");
@@ -269,8 +268,8 @@ test("bootstrap rejects ambiguous names, IDs, and database roles before writes",
     bootstrapHyperdrive({
       environment: {
         ...environment,
-        MELTIPLY_AUTHENTICATED_HYPERDRIVE_ID: ids.authenticated,
-        MELTIPLY_SYSTEM_HYPERDRIVE_ID: ids.authenticated,
+        MEDIAS_AUTHENTICATED_HYPERDRIVE_ID: ids.authenticated,
+        MEDIAS_SYSTEM_HYPERDRIVE_ID: ids.authenticated,
       },
       fetchImpl: () => {
         throw new Error("network should not be called");
@@ -282,11 +281,11 @@ test("bootstrap rejects ambiguous names, IDs, and database roles before writes",
 
 test("bootstrap rejects unsafe roles through either protected login before any provider mutation", async () => {
   for (const fixture of [
-    { missing: "meltiply_rls" },
-    { connection: "meltiply_rls", missing: "meltiply_system" },
-    { connection: "meltiply_rls", bypass: true },
-    { connection: "meltiply_rls", superuser: true },
-    { connection: "meltiply_rls", identity: "neondb_owner" },
+    { missing: "medias_rls" },
+    { connection: "medias_rls", missing: "medias_system" },
+    { connection: "medias_rls", bypass: true },
+    { connection: "medias_rls", superuser: true },
+    { connection: "medias_rls", identity: "neondb_owner" },
   ]) {
     let providerCalls = 0;
     await assert.rejects(
@@ -298,7 +297,7 @@ test("bootstrap rejects unsafe roles through either protected login before any p
           throw new Error("must not provision");
         },
       }),
-      /meltiply_(?:rls|system)/,
+      /medias_(?:rls|system)/,
     );
     assert.equal(providerCalls, 0);
   }

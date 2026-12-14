@@ -37,7 +37,7 @@ const frame = (filename: string, lineno: number) => ({
 
 describe("containsForbiddenValue", () => {
   it.each([
-    ["an email address", "alpha@meltiply.local", true],
+    ["an email address", "alpha@medias.local", true],
     ["a URL", "https://api.threads.test/v1/posts", true],
     ["a UUID", "00000000-0000-4000-8000-000000000001", true],
     ["a bearer credential", "Bearer abc.def.ghi", true],
@@ -239,7 +239,7 @@ describe("sanitizedFrames", () => {
       "assets/AbCdEf12.js",
       1,
     ],
-    ["a release bundle", "    at run (/opt/meltiply/worker.js:9:1)", "worker.js", 9],
+    ["a release bundle", "    at run (/opt/medias/worker.js:9:1)", "worker.js", 9],
   ])("%s", (_example, stack, filename, lineno) => {
     expect(sanitizedFrames(stack)).toEqual([frame(filename, lineno)]);
   });
@@ -248,7 +248,7 @@ describe("sanitizedFrames", () => {
     ["no stack", undefined],
     ["an empty stack", ""],
     ["a dependency bundle", "    at handler (https://cdn.provider.test/bundle.js:1:22)"],
-    ["an arbitrary absolute path", "    at run (/opt/meltiply/app.js:9:1)"],
+    ["an arbitrary absolute path", "    at run (/opt/medias/app.js:9:1)"],
     ["an unhashed asset name", "    at x (https://app.example/assets/customer-name.js:1:1)"],
     ["an unknown source area", "    at x (workers/billing/src/app.ts:1:1)"],
     ["a source path with no code extension", "    at x (workers/api/notes.txt:1:1)"],
@@ -437,7 +437,7 @@ describe("payloadViolation", () => {
     ["strings seven levels deep", { channels: nested(6) }, "payload_too_deep"],
     ["an array of 65 items", { channels: Array.from({ length: 65 }, () => 1) }, "payload_too_wide"],
     ["a value of 201 characters", { platform: "a".repeat(201) }, "oversized_value"],
-    ["a leaked value", { platform: "alpha@meltiply.local" }, "forbidden_value"],
+    ["a leaked value", { platform: "alpha@medias.local" }, "forbidden_value"],
     ["an exception list that is not a list", { $exception_list: "x" }, "exception_list_not_list"],
     ["an exception that is not an object", listOf("x"), "exception_entry_invalid"],
     ["an unapproved exception type", listOf({ type: "CustomerName" }), "unapproved_exception_type"],

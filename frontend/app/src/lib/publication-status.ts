@@ -1,4 +1,4 @@
-import type { DistributionStatus } from "@meltiply/domain";
+import type { DistributionStatus } from "@medias/domain";
 
 export type PublicationStatus = DistributionStatus | "draft" | "unknown";
 

@@ -1,6 +1,6 @@
-export const authRefreshRequestEvent = "meltiply:auth-refresh-request";
-export const authSessionRefreshedEvent = "meltiply:auth-session-refreshed";
-export const runtimeStatusEvent = "meltiply:runtime-status";
+export const authRefreshRequestEvent = "medias:auth-refresh-request";
+export const authSessionRefreshedEvent = "medias:auth-session-refreshed";
+export const runtimeStatusEvent = "medias:runtime-status";
 
 const runtimeStatusKinds = new Set([
   "active-organization",

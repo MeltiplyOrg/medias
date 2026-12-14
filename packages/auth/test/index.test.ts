@@ -28,7 +28,7 @@ const EMAIL = "device-user@example.test";
 const PASSWORD = "device-password-for-http-test";
 const ID = expect.stringMatching(/^[A-Za-z0-9]{32}$/);
 const device = {
-  clientId: "melti-cli",
+  clientId: "medias-cli",
   expiresIn: "10m",
   interval: "5s",
   verificationUri: `${ORIGIN}/device`,
@@ -62,9 +62,9 @@ function build(database: Database, config: Partial<BetterAuthConfig> = {}) {
     baseURL: ORIGIN,
     database: memoryAdapter(database),
     deviceAuthorization: device,
-    jwt: { audience: "meltiply-api", issuer: "https://issuer.example.test" },
+    jwt: { audience: "medias-api", issuer: "https://issuer.example.test" },
     requireEmailVerification: false,
-    secret: "meltiply-auth-http-test-secret-32",
+    secret: "medias-auth-http-test-secret-32-chars",
     trustedOrigins: [ORIGIN],
     ...config,
   });
@@ -112,7 +112,7 @@ const signUp = (auth: BetterAuthInstance, email: string, extra: Row = {}) =>
 
 async function approvedDeviceCode(auth: BetterAuthInstance, cookie: string): Promise<string> {
   const issued = await record(
-    await post(auth, "/api/auth/device/code", { client_id: "melti-cli" }),
+    await post(auth, "/api/auth/device/code", { client_id: "medias-cli" }),
   );
   const userCode = String(issued.user_code);
   await get(auth, `/api/auth/device?user_code=${userCode}`, { Cookie: cookie });
@@ -122,7 +122,7 @@ async function approvedDeviceCode(auth: BetterAuthInstance, cookie: string): Pro
 
 const redeem = (auth: BetterAuthInstance, deviceCode: string) =>
   post(auth, "/api/auth/device/token", {
-    client_id: "melti-cli",
+    client_id: "medias-cli",
     device_code: deviceCode,
     grant_type: "urn:ietf:params:oauth:grant-type:device_code",
     clientChannel: "web",
@@ -224,7 +224,7 @@ describe("createBetterAuth", () => {
     expect(mail.sent).toEqual([
       {
         html: expect.stringContaining(`<a href="${ORIGIN}/api/auth/verify-email?token=`),
-        subject: "Verify your Meltiply email",
+        subject: "Verify your Medias email",
         text: expect.stringContaining(`${ORIGIN}/api/auth/verify-email?token=`),
         to: "new@example.test",
       },
@@ -252,7 +252,7 @@ describe("createBetterAuth", () => {
     expect(mail.sent).toEqual([
       {
         html: expect.stringContaining(`<a href="${ORIGIN}/api/auth/reset-password/`),
-        subject: "Reset your Meltiply password",
+        subject: "Reset your Medias password",
         text: expect.stringContaining(`${ORIGIN}/api/auth/reset-password/`),
         to: EMAIL,
       },
@@ -368,7 +368,7 @@ describe("createBetterAuth", () => {
   it("a device code for the first-party client", async () => {
     const { auth } = await setup();
 
-    const response = await post(auth, "/api/auth/device/code", { client_id: "melti-cli" });
+    const response = await post(auth, "/api/auth/device/code", { client_id: "medias-cli" });
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ verification_uri: `${ORIGIN}/device` });
@@ -389,7 +389,7 @@ describe("createBetterAuth", () => {
   it("a device code without device authorization", async () => {
     const { auth } = await setup({ deviceAuthorization: undefined });
 
-    const response = await post(auth, "/api/auth/device/code", { client_id: "melti-cli" });
+    const response = await post(auth, "/api/auth/device/code", { client_id: "medias-cli" });
 
     expect(response.status).toBe(404);
   });
@@ -397,13 +397,13 @@ describe("createBetterAuth", () => {
   it("a device code under review", async () => {
     const { auth } = await setup();
     const issued = await record(
-      await post(auth, "/api/auth/device/code", { client_id: "melti-cli" }),
+      await post(auth, "/api/auth/device/code", { client_id: "medias-cli" }),
     );
 
     const response = await get(auth, `/api/auth/device?user_code=${issued.user_code}`, browser());
 
     expect(await response.json()).toMatchObject({
-      client_id: "melti-cli",
+      client_id: "medias-cli",
       status: "pending",
       user_code: issued.user_code,
     });
@@ -445,7 +445,7 @@ describe("createBetterAuth", () => {
     expect(body.session).not.toHaveProperty("clientChannel");
     const claims = decodeJwt(response.headers.get("set-auth-jwt") ?? "");
     expect(claims).toEqual({
-      aud: "meltiply-api",
+      aud: "medias-api",
       email: EMAIL,
       exp: (claims.iat ?? 0) + 900,
       iat: expect.any(Number),

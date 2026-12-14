@@ -2,10 +2,10 @@ import { createHmac } from "node:crypto";
 
 import { databaseOf, runnerFor } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
-import type { JwtIdentity } from "@meltiply/auth";
-import type { Queryable } from "@meltiply/database";
-import { ProviderRegistry } from "@meltiply/providers";
-import { createStorageServiceTest } from "@meltiply/storage";
+import type { JwtIdentity } from "@medias/auth";
+import type { Queryable } from "@medias/database";
+import { ProviderRegistry } from "@medias/providers";
+import { createStorageServiceTest } from "@medias/storage";
 import { Effect } from "effect";
 import type { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
@@ -19,9 +19,9 @@ import { authenticatedPoolFor, systemPoolFor, withSystemTransactionEffect } from
 import { createPostApiService } from "../src/post-service";
 import { storageShapeFromLayer } from "../test-support/fakes";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 const describeIntegration = describe;
 
@@ -36,7 +36,7 @@ const baseEnv = {
   APP_URL: "http://localhost:3000",
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   POLAR_ACCESS_TOKEN: "polar_oat_test",
@@ -67,7 +67,7 @@ const coreService = createCoreApiService(capabilities);
 const postService = createPostApiService(capabilities);
 
 const identity: JwtIdentity = {
-  email: "alpha@meltiply.local",
+  email: "alpha@medias.local",
   emailVerified: true,
   name: "Alpha Creator",
   subject: "auth_user_local_alpha",
@@ -88,7 +88,7 @@ const app: Hono<ApiWorkerEnvironment> = createApiApp({
       userId: seededUserId,
     },
     displayName: "Alpha Creator",
-    email: "alpha@meltiply.local",
+    email: "alpha@medias.local",
     isInstallationOwner: false,
     role: viewerMode ? "viewer" : "admin",
     userId: seededUserId,
@@ -283,7 +283,7 @@ function subscriptionEvent(
       customer: { external_id: organizationId, id: "cus_test_1" },
       customer_id: "cus_test_1",
       id: "sub_test_1",
-      metadata: { meltiply_plan_tier: "pro", workspace_id: organizationId },
+      metadata: { medias_plan_tier: "pro", workspace_id: organizationId },
       modified_at: overrides.modified_at ?? "2026-01-10T00:00:00Z",
       product: { id: overrides.product_id ?? "prod_pro_1", metadata: {} },
       product_id: overrides.product_id ?? "prod_pro_1",
@@ -496,7 +496,7 @@ describeIntegration("Polar billing with PostgreSQL", () => {
     expect(polarCalls[0]?.url).toBe("https://api.polar.sh/v1/checkouts/");
     expect(polarCalls[0]?.body).toMatchObject({
       external_customer_id: organizationId,
-      metadata: { meltiply_plan_tier: "pro", workspace_id: organizationId },
+      metadata: { medias_plan_tier: "pro", workspace_id: organizationId },
       products: ["prod_pro_1"],
     });
 

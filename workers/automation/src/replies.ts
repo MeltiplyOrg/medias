@@ -1,14 +1,14 @@
 import { Effect } from "effect";
 import { claimJobLease, finishJobLease } from "./job-lease";
-import type { DatabaseError, Platform } from "@meltiply/domain";
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { DatabaseError, Platform } from "@medias/domain";
+import type { EffectTransactionClient } from "@medias/database";
 import {
   cachedProviderRegistryFromEnvironment,
   type ProviderFailure,
   type ProviderOperationResult,
   type ProviderRegistry,
   type ProviderService,
-} from "@meltiply/providers";
+} from "@medias/providers";
 
 import { withSystemTransactionEffect } from "./database";
 import { classifyJobError, RetryableJobError, type AutomationJobError } from "./effect/index";

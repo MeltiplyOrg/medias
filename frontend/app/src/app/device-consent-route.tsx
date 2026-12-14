@@ -1,20 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useSearchParamsState } from "@/lib/navigation";
-import { isWorkspaceRole } from "@meltiply/domain";
+import { isWorkspaceRole } from "@medias/domain";
 import { CheckCircle2, Loader2, MonitorSmartphone, ShieldAlert, XCircle } from "lucide-react";
-import { Alert } from "@meltiply/ui/alert";
-import { BrandMark } from "@meltiply/ui/brand-mark";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
-import { cn } from "@meltiply/ui/utils";
+import { Alert } from "@medias/ui/alert";
+import { BrandMark } from "@medias/ui/brand-mark";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { cn } from "@medias/ui/utils";
 
 import { DeviceCodeSlots, DEVICE_USER_CODE_LENGTH } from "@/app/device-code-slots";
 import { DevicePermissions } from "@/app/device-permissions";
 import { AppProviders } from "@/app/providers";
 import { AuthBoundary } from "@/components/auth/auth-boundary";
-import { useMeltiplyAuth } from "@/components/auth/auth-provider";
+import { useMediasAuth } from "@/components/auth/auth-provider";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import {
   approveDeviceAuthorization,
@@ -28,7 +28,7 @@ import { workspaceRoleLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useCurrentUser } from "@/lib/queries";
 
-const DEVICE_CLIENT = "melti-cli";
+const DEVICE_CLIENT = "medias-cli";
 
 type Decision = "approve" | "deny";
 
@@ -54,7 +54,7 @@ interface ConsentError {
 function claimConsentError(t: Translate): ConsentError {
   return {
     message: t(
-      "This request is bound to another account or browser session. Return to the browser session that verified it; if that session is unavailable, run melti-cli auth login again for a new code.",
+      "This request is bound to another account or browser session. Return to the browser session that verified it; if that session is unavailable, run medias-cli auth login again for a new code.",
     ),
   };
 }
@@ -63,7 +63,7 @@ function consentErrorFor(t: Translate, cause: unknown): ConsentError {
   if (cause instanceof DeviceAuthorizationError) {
     if (cause.code === "expired_token") {
       return {
-        message: t("This code has expired. Run melti-cli auth login again to get a new code."),
+        message: t("This code has expired. Run medias-cli auth login again to get a new code."),
       };
     }
     if (cause.code === "rate_limited" || cause.status === 429) {
@@ -92,7 +92,7 @@ function consentErrorFor(t: Translate, cause: unknown): ConsentError {
   }
   if (cause instanceof TypeError) {
     return {
-      message: t("We couldn't reach Meltiply. Check your connection and try again."),
+      message: t("We couldn't reach Medias. Check your connection and try again."),
     };
   }
   return { message: t("The request could not be completed. Try again.") };
@@ -107,29 +107,29 @@ function outcomeCopy(t: Translate, outcome: Outcome): OutcomeCopy {
   switch (outcome) {
     case "approved":
       return {
-        heading: t("melti-cli is approved"),
+        heading: t("medias-cli is approved"),
         intro: t(
-          "Return to your terminal to finish signing in. melti-cli receives its own session with your current Workspace access. Signing out of the CLI will not sign out this browser.",
+          "Return to your terminal to finish signing in. medias-cli receives its own session with your current Workspace access. Signing out of the CLI will not sign out this browser.",
         ),
       };
     case "denied":
       return {
         heading: t("Access denied"),
         intro: t(
-          "melti-cli was not granted access. You can close this page, or run melti-cli auth login again from your terminal.",
+          "medias-cli was not granted access. You can close this page, or run medias-cli auth login again from your terminal.",
         ),
       };
     case "already-approved":
       return {
         heading: t("This request was already approved"),
         intro: t(
-          "No further action is needed. Run melti-cli auth login if you meant to start a new request.",
+          "No further action is needed. Run medias-cli auth login if you meant to start a new request.",
         ),
       };
     case "already-denied":
       return {
         heading: t("This request was already denied"),
-        intro: t("Run melti-cli auth login from your terminal to start a new request."),
+        intro: t("Run medias-cli auth login from your terminal to start a new request."),
       };
     case "session-mismatch":
       return {
@@ -154,7 +154,7 @@ export default function DeviceConsentRoute(): React.ReactElement {
 }
 
 function DeviceConsentSurface(): React.ReactElement | null {
-  const { isSignedIn } = useMeltiplyAuth();
+  const { isSignedIn } = useMediasAuth();
   const [params] = useSearchParamsState();
   const navigate = useNavigate();
   const [initialCode] = useState(() => normalizeDeviceUserCode(params.get("user_code") ?? ""));
@@ -175,7 +175,7 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
   const { t } = useI18n();
   const navigate = useNavigate();
   const [, setParams] = useSearchParamsState();
-  const { user } = useMeltiplyAuth();
+  const { user } = useMediasAuth();
   const scope = useSessionScope();
   const currentUser = useCurrentUser(scope);
   const [code, setCode] = useState(initialCode);
@@ -300,11 +300,11 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
             intro: t("Comparing the code with the pending request."),
           }
         : {
-            heading: t("Approve melti-cli?"),
+            heading: t("Approve medias-cli?"),
             intro:
               phase.kind === "enter"
                 ? t("Enter the code shown in your terminal to review the request.")
-                : t("melti-cli is asking to use your Meltiply Workspace from a terminal."),
+                : t("medias-cli is asking to use your Medias Workspace from a terminal."),
           };
 
   return (
@@ -319,7 +319,7 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
         <header className="flex items-center justify-between gap-3 border-b border-line px-6 py-4">
           <div className="flex items-center gap-3 text-lg font-semibold tracking-tight text-ink">
             <BrandMark className="size-8" />
-            Meltiply
+            Medias
           </div>
           <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-3">
             <MonitorSmartphone className="size-3.5" aria-hidden="true" />
@@ -436,7 +436,7 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
                   </code>
                   <p className="mt-2 text-xs leading-relaxed text-ink-3">
                     {t(
-                      "Compare this with the code shown by melti-cli. Only approve if they match.",
+                      "Compare this with the code shown by medias-cli. Only approve if they match.",
                     )}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-ink-3">
@@ -469,7 +469,7 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
 
                 <p className="text-xs leading-relaxed text-ink-3">
                   {t(
-                    "If this is not the account you meant to authorize, deny the request and run melti-cli auth login again.",
+                    "If this is not the account you meant to authorize, deny the request and run medias-cli auth login again.",
                   )}
                 </p>
               </div>
@@ -477,11 +477,11 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
               <div className="space-y-4">
                 <div className="space-y-2">
                   <h2 className="text-sm font-medium text-ink">
-                    {t("Access granted to melti-cli")}
+                    {t("Access granted to medias-cli")}
                   </h2>
                   <p className="text-xs leading-relaxed text-ink-2">
                     {t(
-                      "melti-cli acts with your current Workspace permissions. It cannot do more than you can, and it never receives your password.",
+                      "medias-cli acts with your current Workspace permissions. It cannot do more than you can, and it never receives your password.",
                     )}
                   </p>
                   {currentUser.isPending ? (
@@ -503,7 +503,7 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
                 {review.client_id && !supportedClient && (
                   <Alert variant="destructive">
                     {t(
-                      "This client is not supported. Deny the request and check that melti-cli is up to date.",
+                      "This client is not supported. Deny the request and check that medias-cli is up to date.",
                     )}
                   </Alert>
                 )}
@@ -512,14 +512,14 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
                   <ShieldAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                   <p>
                     {t(
-                      "Approve only if you started melti-cli auth login on a device you control. Never approve a code someone sent you: approval gives that terminal access to your Workspace.",
+                      "Approve only if you started medias-cli auth login on a device you control. Never approve a code someone sent you: approval gives that terminal access to your Workspace.",
                     )}
                   </p>
                 </Alert>
 
                 <p className="text-xs leading-relaxed text-ink-3">
                   {t(
-                    "melti-cli is waiting in your terminal. Nothing is granted until you approve.",
+                    "medias-cli is waiting in your terminal. Nothing is granted until you approve.",
                   )}
                 </p>
 
@@ -554,7 +554,7 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
                       void decide("approve");
                     }}
                   >
-                    {workingDecision === "approve" ? t("Approving…") : t("Approve melti-cli")}
+                    {workingDecision === "approve" ? t("Approving…") : t("Approve medias-cli")}
                   </Button>
                 </div>
               </div>

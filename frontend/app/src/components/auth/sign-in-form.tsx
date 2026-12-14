@@ -1,16 +1,16 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import React, { useEffect, useRef, useState } from "react";
 import { useSearchParamsState } from "@/lib/navigation";
 import type { SignInSearch } from "@/lib/sign-in-search";
 import { useNavigate } from "@tanstack/react-router";
 import { QueryClientContext } from "@tanstack/react-query";
 import { ArrowRight, ShieldCheck } from "lucide-react";
-import { BrandMark } from "@meltiply/ui/brand-mark";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
+import { BrandMark } from "@medias/ui/brand-mark";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { SignInSample } from "./sign-in-sample";
-import { Alert } from "@meltiply/ui/alert";
+import { Alert } from "@medias/ui/alert";
 import { AuthRequestError, authClient, type DeploymentMode } from "@/lib/auth-client";
 import { clearQueryCacheForCredentialTransition } from "@/lib/auth-session";
 import { localDevOwnerSignIn } from "@/lib/dev-sign-in";
@@ -181,7 +181,7 @@ function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignIn
     switchTo("signin");
   };
 
-  const derivedLabel = (name.trim() || email.trim().split("@")[0] || "Meltiply").slice(0, 180);
+  const derivedLabel = (name.trim() || email.trim().split("@")[0] || "Medias").slice(0, 180);
   const derivedWorkspaceName = t("{name}'s workspace", { name: derivedLabel });
   const chosenWorkspaceName = workspaceNameDraft.touched ? workspaceNameDraft.value.trim() : "";
   const workspaceNameValue = workspaceNameDraft.touched
@@ -430,7 +430,7 @@ export function SignInForm(props: SignInFormProps): React.ReactElement {
       <aside className="flex flex-col justify-between gap-6 border-b border-line bg-canvas p-6 lg:gap-12 lg:border-r lg:border-b-0 lg:p-8">
         <div className="flex items-center gap-3 text-lg font-semibold tracking-tight text-ink">
           <BrandMark className="size-8" />
-          Meltiply
+          Medias
         </div>
         <div className="hidden max-w-sm space-y-5 lg:block">
           <p className="text-(length:--text-title) font-semibold leading-8 tracking-page-title text-ink">

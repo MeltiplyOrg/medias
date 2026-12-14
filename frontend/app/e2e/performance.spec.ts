@@ -51,9 +51,9 @@ const budgets = {
 } satisfies Record<string, JourneyBudget>;
 
 const credentials = {
-  email: "alpha@meltiply.local",
+  email: "alpha@medias.local",
   name: "Alpha Creator",
-  password: "MeltiplyLocal1!",
+  password: "MediasLocal1!",
 };
 
 function postRows(page: Page) {
@@ -118,8 +118,8 @@ test.describe("production publishing journeys", () => {
   test.setTimeout(180_000);
 
   test("measures the separate public landing when its preview is configured", async ({ page }) => {
-    const publicBase = process.env.MELTIPLY_E2E_PUBLIC_BASE_URL?.trim();
-    test.skip(!publicBase, "Set MELTIPLY_E2E_PUBLIC_BASE_URL to measure the public landing.");
+    const publicBase = process.env.MEDIAS_E2E_PUBLIC_BASE_URL?.trim();
+    test.skip(!publicBase, "Set MEDIAS_E2E_PUBLIC_BASE_URL to measure the public landing.");
     await installPerformanceCollector(page);
     const landing = await measureJourney(page, async () => {
       await page.goto(`${publicBase}/`);
@@ -260,8 +260,8 @@ test.describe("production publishing journeys", () => {
         document.body.prepend(banner);
       });
       await delayedPage.waitForFunction((budget) => {
-        const target = window as Window & { __meltiplyPerf?: { cls: number } };
-        return (target.__meltiplyPerf?.cls ?? 0) > budget;
+        const target = window as Window & { __mediasPerf?: { cls: number } };
+        return (target.__mediasPerf?.cls ?? 0) > budget;
       }, budgets.warmPosts.cls);
     });
     expect(shifted.cls).toBeGreaterThan(budgets.warmPosts.cls);

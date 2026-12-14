@@ -1,4 +1,4 @@
-import { PROVIDER_MEDIA_ROUTE_PREFIX } from "@meltiply/domain";
+import { PROVIDER_MEDIA_ROUTE_PREFIX } from "@medias/domain";
 
 import { normalizeSegment } from "./keys";
 
@@ -21,7 +21,7 @@ export function validateProviderMediaKey(key: string): string {
 }
 
 function providerMediaPayload(expiresAtSeconds: number, key: string): string {
-  return `meltiply-provider-media-v1\n${expiresAtSeconds}\n${key}`;
+  return `medias-provider-media-v1\n${expiresAtSeconds}\n${key}`;
 }
 
 function base64UrlEncode(bytes: Uint8Array): string {

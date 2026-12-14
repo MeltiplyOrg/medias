@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Durable local publication measurements for the opt-in daily usage summary.
 --
 -- Publication success is counted when a Distribution row actually transitions
@@ -6,7 +6,7 @@
 -- queued work, Provider attempts, retries, and Ambiguous outcomes never
 -- contribute. The aggregates are installation-local: no Post, Distribution,
 -- Channel or Workspace identifier ever leaves the installation, and none of
--- these tables is reachable from a tenant transaction (`meltiply_rls` is
+-- these tables is reachable from a tenant transaction (`medias_rls` is
 -- revoked), so a member session can neither inspect nor forge measurements.
 --
 -- Deliberately absent: foreign keys to domain tables. Deleting a Post, a
@@ -73,14 +73,14 @@ CREATE INDEX idx_distributions_usage_published_cohort
 
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_system') THEN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_system') THEN
         EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON reporting_post_marks,
                  reporting_distribution_marks, reporting_publication_daily
-                 TO meltiply_system';
+                 TO medias_system';
     END IF;
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_rls') THEN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_rls') THEN
         EXECUTE 'REVOKE ALL ON reporting_post_marks, reporting_distribution_marks,
-                 reporting_publication_daily FROM meltiply_rls';
+                 reporting_publication_daily FROM medias_rls';
     END IF;
 END;
 $$;

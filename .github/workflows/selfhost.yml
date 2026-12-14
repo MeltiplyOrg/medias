@@ -323,18 +323,18 @@ jobs:
           {
             echo "image=$image"
             echo "digest=$digest"
-            echo "sbom=${{ runner.temp }}/meltiply-${{ matrix.component }}-sha-$GITHUB_SHA.cdx.json"
+            echo "sbom=${{ runner.temp }}/medias-${{ matrix.component }}-sha-$GITHUB_SHA.cdx.json"
           } >> "$GITHUB_OUTPUT"
           node scripts/ci/combine-cyclonedx.mjs \
             --image "$image" \
             --version "sha-$GITHUB_SHA" \
-            --output "${{ runner.temp }}/meltiply-${{ matrix.component }}-sha-$GITHUB_SHA.cdx.json" \
+            --output "${{ runner.temp }}/medias-${{ matrix.component }}-sha-$GITHUB_SHA.cdx.json" \
             "amd64=${{ runner.temp }}/scan/selfhost-${{ matrix.component }}-amd64.cdx.json" \
             "arm64=${{ runner.temp }}/scan/selfhost-${{ matrix.component }}-arm64.cdx.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: combined-sbom-${{ matrix.component }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/meltiply-${{ matrix.component }}-sha-${{ github.sha }}.cdx.json
+          path: ${{ runner.temp }}/medias-${{ matrix.component }}-sha-${{ github.sha }}.cdx.json
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
@@ -355,11 +355,11 @@ jobs:
           push-to-registry: true
           create-storage-record: false
       - name: Preserve the provenance bundle for the release
-        run: cp "${{ steps.provenance.outputs.bundle-path }}" "${{ runner.temp }}/meltiply-${{ matrix.component }}-sha-$GITHUB_SHA.provenance.sigstore.json"
+        run: cp "${{ steps.provenance.outputs.bundle-path }}" "${{ runner.temp }}/medias-${{ matrix.component }}-sha-$GITHUB_SHA.provenance.sigstore.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: provenance-${{ matrix.component }}-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/meltiply-${{ matrix.component }}-sha-${{ github.sha }}.provenance.sigstore.json
+          path: ${{ runner.temp }}/medias-${{ matrix.component }}-sha-${{ github.sha }}.provenance.sigstore.json
           compression-level: 0
           retention-days: 7
           if-no-files-found: error
@@ -411,9 +411,9 @@ jobs:
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           scripts/ci/verify-image-evidence.sh \
             "${{ runner.temp }}/image-indexes/${{ matrix.component }}.json" \
-            "${{ runner.temp }}/sbom/meltiply-${{ matrix.component }}-sha-$GITHUB_SHA.cdx.json" \
+            "${{ runner.temp }}/sbom/medias-${{ matrix.component }}-sha-$GITHUB_SHA.cdx.json" \
             "${{ runner.temp }}/evidence" \
-            "${{ runner.temp }}/provenance/meltiply-${{ matrix.component }}-sha-$GITHUB_SHA.provenance.sigstore.json"
+            "${{ runner.temp }}/provenance/medias-${{ matrix.component }}-sha-$GITHUB_SHA.provenance.sigstore.json"
 
   release-tags:
     name: Publish release tags and SBOM assets

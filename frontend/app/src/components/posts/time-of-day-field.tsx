@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Clock } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@meltiply/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@meltiply/ui/select";
-import { TimeInput } from "@meltiply/ui/time-input";
+import { Button } from "@medias/ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@medias/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@medias/ui/select";
+import { TimeInput } from "@medias/ui/time-input";
 import { useI18n } from "@/lib/i18n";
 
 const HOURS = Array.from({ length: 24 }, (_, value) => String(value).padStart(2, "0"));

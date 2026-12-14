@@ -1,4 +1,4 @@
-import { InvalidRequestError, StorageUnavailableError, type NotFoundError } from "@meltiply/domain";
+import { InvalidRequestError, StorageUnavailableError, type NotFoundError } from "@medias/domain";
 import { Effect, type Layer } from "effect";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 

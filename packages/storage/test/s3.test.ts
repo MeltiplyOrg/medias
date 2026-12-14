@@ -4,11 +4,11 @@ import { S3ObjectStore, S3SigV4Signer, type S3SigV4SignerOptions } from "../src/
 
 const NOW = new Date("2026-07-18T12:34:56Z");
 const KEY = "org/asset/image.png";
-const PATH = "/meltiply-assets/org/asset/image.png";
+const PATH = "/medias-assets/org/asset/image.png";
 
 const options: S3SigV4SignerOptions = {
   accessKeyId: "AKIAEXAMPLE",
-  bucket: "meltiply-assets",
+  bucket: "medias-assets",
   endpoint: "https://objects.example.com",
   now: () => NOW,
   region: "eu-west-1",
@@ -251,7 +251,7 @@ describe("S3ObjectStore", () => {
 
   describe("copyObject", () => {
     const source = "staging/org/asset/session/image.png";
-    const copySource = "/meltiply-assets/staging/org/asset/session/image.png";
+    const copySource = "/medias-assets/staging/org/asset/session/image.png";
     const copied = () => xml("<CopyObjectResult><ETag>e</ETag></CopyObjectResult>");
 
     it("a promotion with every condition", async () => {
@@ -447,7 +447,7 @@ describe("S3SigV4Signer", () => {
 
   it("path-style addressing in the configured region", async () => {
     expect(await new S3SigV4Signer(options).signUpload(request)).toEqual(
-      "https://objects.example.com/meltiply-assets/org%20one/asset/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAEXAMPLE%2F20260718%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20260718T123456Z&X-Amz-Expires=900&X-Amz-Signature=9c928fa459487e7e8a556582aecd0592a8f431ca977464940110379f4b6ddcad&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost",
+      "https://objects.example.com/medias-assets/org%20one/asset/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAEXAMPLE%2F20260718%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20260718T123456Z&X-Amz-Expires=900&X-Amz-Signature=de14e6afa905fd45666ba6392bf90c7d7f566e585ff356ff56ce39687abd731b&X-Amz-SignedHeaders=content-length%3Bcontent-type%3Bhost",
     );
   });
 
@@ -455,7 +455,7 @@ describe("S3SigV4Signer", () => {
     const signer = new S3SigV4Signer({ ...options, forcePathStyle: false });
 
     expect(await signer.signDownload({ expiresInSeconds: 60, key: KEY })).toEqual(
-      "https://meltiply-assets.objects.example.com/org/asset/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAEXAMPLE%2F20260718%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20260718T123456Z&X-Amz-Expires=60&X-Amz-Signature=4e8de84090297279c47f1ad35b7f8d7f01c3a25a756adf0cab704d85e7e94018&X-Amz-SignedHeaders=host",
+      "https://medias-assets.objects.example.com/org/asset/image.png?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=AKIAEXAMPLE%2F20260718%2Feu-west-1%2Fs3%2Faws4_request&X-Amz-Date=20260718T123456Z&X-Amz-Expires=60&X-Amz-Signature=f2ba387aa911885bb40d9849b4548325bd5a2c17ecad97340b1ae5af2b4a1e35&X-Amz-SignedHeaders=host",
     );
   });
 

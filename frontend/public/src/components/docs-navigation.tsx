@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useRef, useState } from "react"
 import type { ReactElement } from "react";
 import { SidebarItem } from "fumadocs-ui/components/sidebar/base";
 import type { Separator as PageTreeSeparator, Item as PageTreeItem } from "fumadocs-core/page-tree";
-import { SidebarGlideHighlight } from "@meltiply/ui/sidebar-glide-highlight";
+import { SidebarGlideHighlight } from "@medias/ui/sidebar-glide-highlight";
 
 export const DocsPathnameContext = createContext("/");
 

@@ -21,8 +21,8 @@ import { oauthStateDurableObject } from "./state-worker";
 import type { ParsedStage } from "./stages";
 import {
   apiWorkersDev,
-  meltiplyWorkerCompatibility,
-  meltiplyWorkerObservability,
+  mediasWorkerCompatibility,
+  mediasWorkerObservability,
 } from "./worker-defaults";
 
 type ApiPlatformResources = {
@@ -50,9 +50,9 @@ export const defaultApiWorkerConfig = {
 } satisfies ApiWorkerConfig;
 
 export function apiWorkerName(stage: ParsedStage) {
-  if (stage.kind === "staging") return "meltiply-api";
-  if (stage.kind === "production") return "meltiply-api-production";
-  return `meltiply-api-${dnsStageSuffix(stage)}`;
+  if (stage.kind === "staging") return "medias-api";
+  if (stage.kind === "production") return "medias-api-production";
+  return `medias-api-${dnsStageSuffix(stage)}`;
 }
 
 const loopbackHostname = (hostname: string) =>
@@ -186,8 +186,8 @@ export function apiWorkerResource(
     return {
       name: apiWorkerName(stage),
       main: config.local?.main ?? new URL("../../workers/api/src/alchemy.ts", import.meta.url).href,
-      compatibility: meltiplyWorkerCompatibility,
-      observability: meltiplyWorkerObservability,
+      compatibility: mediasWorkerCompatibility,
+      observability: mediasWorkerObservability,
       workersDev: apiWorkersDev(stage),
       ...localDevServer(config.local),
       ...(config.localDevMode === "external" ? { dev: { mode: "external" as const } } : {}),

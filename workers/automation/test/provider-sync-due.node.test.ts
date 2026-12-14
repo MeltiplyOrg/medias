@@ -1,11 +1,11 @@
 import { Effect, Layer } from "effect";
-import type { EffectTransactionClient } from "@meltiply/database";
-import { analyticsTerminalAgeSeconds, demandDrivenCommentsAgeSeconds } from "@meltiply/domain";
+import type { EffectTransactionClient } from "@medias/database";
+import { analyticsTerminalAgeSeconds, demandDrivenCommentsAgeSeconds } from "@medias/domain";
 import {
   createProviderServiceLive,
   ProviderRegistry,
   type ProviderAdapter,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 const { withSystemTransactionEffect } = vi.hoisted(() => ({

@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Alert } from "@meltiply/ui/alert";
-import { Button } from "@meltiply/ui/button";
+import { Alert } from "@medias/ui/alert";
+import { Button } from "@medias/ui/button";
 import { RouteErrorFallback as errorComponent } from "@/components/layout/frontend-error-boundary";
 import { useI18n } from "@/lib/i18n";
 import { validUuid } from "@/lib/queues-search";

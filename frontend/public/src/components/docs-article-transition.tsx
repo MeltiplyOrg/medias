@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { effectEasing, prefersReducedMotion } from "@meltiply/ui/effects";
+import { effectEasing, prefersReducedMotion } from "@medias/ui/effects";
 
 const useClientLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 

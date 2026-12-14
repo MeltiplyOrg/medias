@@ -1,5 +1,5 @@
-import type { components } from "@meltiply/contracts/schema";
-import type { DatabaseError } from "@meltiply/domain";
+import type { components } from "@medias/contracts/schema";
+import type { DatabaseError } from "@medias/domain";
 import type { Effect } from "effect";
 
 import type { PreferenceRow } from "../publishing-preferences-rules";

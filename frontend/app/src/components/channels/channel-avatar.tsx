@@ -1,7 +1,7 @@
-import { Avatar, AvatarFallback, AvatarImage } from "@meltiply/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@medias/ui/avatar";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { platformDisplayName } from "@/lib/platforms";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 const whitespacePattern = /\s+/;
 

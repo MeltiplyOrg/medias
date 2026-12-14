@@ -15,5 +15,5 @@ printf 'processor smoke: running the engine smoke on %s\n' \
   "$(container_image_platform)" >&2
 
 cd "$repo_root"
-exec "${BUN:-bun}" run --no-install --filter @meltiply/automation-worker \
+exec "${BUN:-bun}" run --no-install --filter @medias/automation-worker \
   smoke:processor "$@"

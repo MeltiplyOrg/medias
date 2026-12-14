@@ -1,4 +1,4 @@
-import { typedSql, type TableRow } from "@meltiply/database/typed-sql";
+import { typedSql, type TableRow } from "@medias/database/typed-sql";
 import { sql, type RawBuilder } from "kysely";
 
 import { sqlNow, sqlSecondsFromNow } from "./distribution-sql";

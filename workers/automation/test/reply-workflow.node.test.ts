@@ -25,7 +25,7 @@ const workflowEvent = {
   instanceId: `reply-${payload.event_id}`,
   payload,
   timestamp: new Date("2026-01-01T00:00:00Z"),
-  workflowName: "meltiply-reply-test",
+  workflowName: "medias-reply-test",
 };
 
 describe("replyWorkflowEffect", () => {

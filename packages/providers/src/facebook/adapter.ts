@@ -1,4 +1,4 @@
-import type { PlatformCapability } from "@meltiply/domain";
+import type { PlatformCapability } from "@medias/domain";
 
 import { PROVIDER_LIMITS } from "../limits";
 import { adapterRuntime, type ProviderAdapterOptions } from "../runtime";

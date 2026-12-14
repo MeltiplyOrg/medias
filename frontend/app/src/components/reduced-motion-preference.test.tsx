@@ -5,7 +5,7 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import { useReducedMotion } from "motion/react";
-import { useReducedMotionPreference } from "@meltiply/ui/use-reduced-motion";
+import { useReducedMotionPreference } from "@medias/ui/use-reduced-motion";
 
 type Listener = (event: MediaQueryListEvent) => void;
 

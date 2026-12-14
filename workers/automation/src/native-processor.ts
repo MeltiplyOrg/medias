@@ -1,6 +1,6 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import { Effect } from "effect";
-import { createObjectUrlSignerFromEnv } from "@meltiply/storage";
+import { createObjectUrlSignerFromEnv } from "@medias/storage";
 
 import type { AutomationEnv } from "./env";
 import type {

@@ -2,7 +2,7 @@ import { expect, test, type Browser } from "@playwright/test";
 
 import { signIn, waitForWorkspace } from "./workspace-session";
 
-const password = "MeltiplyLocal1!";
+const password = "MediasLocal1!";
 
 async function openSeededAccount(browser: Browser, email: string) {
   const context = await browser.newContext();
@@ -19,10 +19,10 @@ async function openAdministration(page: import("@playwright/test").Page) {
 }
 
 test("limits installation lifecycle controls to the Installation Owner", async ({ browser }) => {
-  const admin = await openSeededAccount(browser, "beta@meltiply.local");
+  const admin = await openSeededAccount(browser, "beta@medias.local");
   await openAdministration(admin.page);
-  await expect(admin.page.getByText("gamma@meltiply.local")).toBeVisible();
-  await expect(admin.page.getByText("epsilon@meltiply.local")).toBeVisible();
+  await expect(admin.page.getByText("gamma@medias.local")).toBeVisible();
+  await expect(admin.page.getByText("epsilon@medias.local")).toBeVisible();
   await expect(admin.page.getByText("Suspended", { exact: true })).toBeVisible();
   await expect(admin.page.getByRole("button", { name: "Invite" })).toBeVisible();
   await expect(
@@ -41,7 +41,7 @@ test("limits installation lifecycle controls to the Installation Owner", async (
   ).toBeVisible();
   await admin.context.close();
 
-  const owner = await openSeededAccount(browser, "alpha@meltiply.local");
+  const owner = await openSeededAccount(browser, "alpha@medias.local");
   await openAdministration(owner.page);
   await expect(
     owner.page.getByRole("switch", { name: "Toggle active state for Epsilon Suspended" }),
@@ -55,8 +55,8 @@ test("limits installation lifecycle controls to the Installation Owner", async (
 });
 
 for (const [role, email] of [
-  ["Editor", "gamma@meltiply.local"],
-  ["Viewer", "delta@meltiply.local"],
+  ["Editor", "gamma@medias.local"],
+  ["Viewer", "delta@medias.local"],
 ] as const) {
   test(`hides administration from a ${role}`, async ({ browser }) => {
     const { context, page } = await openSeededAccount(browser, email);

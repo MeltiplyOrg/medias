@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 import {
   clearRecovery,
@@ -27,7 +27,7 @@ const composition: RecoverableComposition = {
 
 afterEach(() => {
   window.localStorage.clear();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
 });
 
 describe("composer recovery", () => {
@@ -80,7 +80,7 @@ describe("composer recovery", () => {
 
   it("discards a record it cannot decode", () => {
     writeCookieConsent({ functional: true });
-    window.localStorage.setItem("meltiply.composer.v2.scope", "{");
+    window.localStorage.setItem("medias.composer.v2.scope", "{");
     expect(readRecovery("scope")).toBeNull();
   });
 });

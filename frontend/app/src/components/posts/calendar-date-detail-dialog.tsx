@@ -1,10 +1,10 @@
 import React from "react";
 import { CalendarDays, Edit3, Trash2, Plus, Info } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { Card } from "@meltiply/ui/card";
-import { Empty, EmptyDescription } from "@meltiply/ui/empty";
-import { MorphingText } from "@meltiply/ui/morphing-text";
-import { SelectionCheckbox } from "@meltiply/ui/input";
+import { Button } from "@medias/ui/button";
+import { Card } from "@medias/ui/card";
+import { Empty, EmptyDescription } from "@medias/ui/empty";
+import { MorphingText } from "@medias/ui/morphing-text";
+import { SelectionCheckbox } from "@medias/ui/input";
 import {
   CenterDialog,
   CenterDialogContent,
@@ -12,12 +12,12 @@ import {
   CenterDialogTitle,
   CenterDialogDescription,
   CenterDialogFooter,
-} from "@meltiply/ui/center-dialog";
+} from "@medias/ui/center-dialog";
 import { MediaPreview } from "@/components/media/media-preview";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { StatusBadge } from "./status-badge";
 import { Trans, useI18n } from "@/lib/i18n";
-import { useLatchedValue } from "@meltiply/ui/use-latched-value";
+import { useLatchedValue } from "@medias/ui/use-latched-value";
 import {
   normalizePostStatus,
   resolveRowCaption,

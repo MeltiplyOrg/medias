@@ -1,5 +1,5 @@
-import { maximumDelayedDeliverySeconds, overdueRecoveryGraceSeconds } from "@meltiply/domain";
-import type { Platform } from "@meltiply/domain";
+import { maximumDelayedDeliverySeconds, overdueRecoveryGraceSeconds } from "@medias/domain";
+import type { Platform } from "@medias/domain";
 import { Effect } from "effect";
 
 import { withSystemTransactionEffect } from "./database";

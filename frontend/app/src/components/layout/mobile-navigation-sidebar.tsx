@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { CenterDialog, NavigationDialogContent } from "@meltiply/ui/center-dialog";
+import { CenterDialog, NavigationDialogContent } from "@medias/ui/center-dialog";
 import { SidebarNav } from "@/components/primitives/sidebar-nav";
 import { useI18n } from "@/lib/i18n";
 import type { WorkspaceView } from "@/lib/navigation";

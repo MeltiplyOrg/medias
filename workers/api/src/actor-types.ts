@@ -1,5 +1,5 @@
-import type { SessionClaims } from "@meltiply/auth";
-import type { WorkspaceRole } from "@meltiply/domain";
+import type { SessionClaims } from "@medias/auth";
+import type { WorkspaceRole } from "@medias/domain";
 
 export interface ResolvedActor {
   authUserId: string;

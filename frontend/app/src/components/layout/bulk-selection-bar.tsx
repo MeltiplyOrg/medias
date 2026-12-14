@@ -1,8 +1,8 @@
 import { createPortal } from "react-dom";
 import { LoaderCircle, X, type LucideIcon } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { MorphingText } from "@meltiply/ui/morphing-text";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
+import { Button } from "@medias/ui/button";
+import { MorphingText } from "@medias/ui/morphing-text";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
 import { useI18n } from "@/lib/i18n";
 import { bulkSelectedMessage, PilotTrans } from "@/lib/lingui-pilot";
 

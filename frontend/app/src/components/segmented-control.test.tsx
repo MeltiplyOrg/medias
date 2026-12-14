@@ -3,14 +3,14 @@ import { useState } from "react";
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { SegmentedControl } from "@meltiply/ui/segmented-control";
+import { SegmentedControl } from "@medias/ui/segmented-control";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
-} from "@meltiply/ui/dropdown-menu";
+} from "@medias/ui/dropdown-menu";
 
 function createMatchMediaMock(matches = false): typeof window.matchMedia {
   return (query: string): MediaQueryList => ({

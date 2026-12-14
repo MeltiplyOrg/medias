@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
-import { Toaster, toast } from "@meltiply/ui/toast";
+import { Toaster, toast } from "@medias/ui/toast";
 
 import { AppAuthProvider } from "@/components/auth/auth-provider";
 import type { InstallationRuntimeStatus } from "@/lib/api";

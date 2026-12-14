@@ -12,7 +12,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-p
 import ImpersonateRoute from "@/app/impersonate-route";
 
 import { AuthBoundary } from "./auth-boundary";
-import { useMeltiplyAuth } from "./auth-provider";
+import { useMediasAuth } from "./auth-provider";
 
 const api = "http://localhost:8787/api";
 const assign = vi.fn();
@@ -52,7 +52,7 @@ const server = setupServer(
       active: true,
       expires_at: "2099-07-18T16:00:00Z",
       impersonated_by: "operator-subject-1",
-      return_url: "https://desk.meltiply.test/operator",
+      return_url: "https://desk.medias.test/operator",
     }),
   ),
   http.post(`${api}/v1/impersonation/end`, () => {
@@ -78,7 +78,7 @@ function renderWithClient(children: React.ReactNode) {
 }
 
 function SignOutButton() {
-  const { signOut } = useMeltiplyAuth();
+  const { signOut } = useMediasAuth();
   return <button onClick={() => void signOut()}>Sign out</button>;
 }
 
@@ -111,7 +111,7 @@ describe("impersonation banner", () => {
     expect(await screen.findByText("Viewing as viewed@example.com")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Exit impersonation" }));
     await waitFor(() => {
-      expect(assign).toHaveBeenCalledWith("https://desk.meltiply.test/operator");
+      expect(assign).toHaveBeenCalledWith("https://desk.medias.test/operator");
     });
     expect(sent.ended).toBe(1);
   });

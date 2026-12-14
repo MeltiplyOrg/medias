@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- A device grant is consented to by one live browser session. Deleting that
 -- session (sign-out, security change, or account/session revocation) must
 -- invalidate any pending or approved request it claimed before the FK's

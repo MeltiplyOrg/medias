@@ -12,7 +12,7 @@ import {
   SEGMENTED_ITEM,
   SEGMENTED_TRACK,
 } from "../primitives/segmented-chrome";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 function renderActiveTabButton(
   props: React.ButtonHTMLAttributes<HTMLButtonElement>,

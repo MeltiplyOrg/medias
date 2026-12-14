@@ -193,7 +193,7 @@ const guardrailCases = [
       export const Surface = () => <Skeleton loading>sample</Skeleton>;
     `,
     valid: `
-      import { MeasuredSkeleton } from '@meltiply/ui/measured-skeleton';
+      import { MeasuredSkeleton } from '@medias/ui/measured-skeleton';
       export const Surface = () => <MeasuredSkeleton label="Loading" sample={null} />;
     `,
     rules: ["no-restricted-imports"],
@@ -203,12 +203,12 @@ const guardrailCases = [
     directory: "frontend/app/src/components",
     filename: "surface.tsx",
     invalid: `
-      import { Skeleton } from '@meltiply/ui/skeleton';
+      import { Skeleton } from '@medias/ui/skeleton';
       export const Surface = () => <Skeleton className="h-4" />;
       export const Block = () => <div className="h-4 animate-pulse bg-muted" />;
     `,
     valid: `
-      import { MeasuredSkeleton } from '@meltiply/ui/measured-skeleton';
+      import { MeasuredSkeleton } from '@medias/ui/measured-skeleton';
       export const Surface = () => <MeasuredSkeleton label="Loading" sample={null} />;
       export const Spinner = () => <div className="size-4 animate-spin" />;
     `,

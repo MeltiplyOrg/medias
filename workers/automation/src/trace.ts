@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import type { errorDiagnostic, LogContext, RetryClass } from "@meltiply/observability";
-import { log } from "@meltiply/observability";
+import type { errorDiagnostic, LogContext, RetryClass } from "@medias/observability";
+import { log } from "@medias/observability";
 
 import type { OutboxMessage } from "./messages";
 
@@ -40,9 +40,9 @@ export function withDistributionOutcomeSpan<A, E, R>(
   return effect.pipe(
     Effect.withSpan("distribution.outcome.write", {
       attributes: {
-        "meltiply.distribution.operation": operation,
-        "meltiply.outbox.topic": message.topic,
-        "meltiply.provider": platform,
+        "medias.distribution.operation": operation,
+        "medias.outbox.topic": message.topic,
+        "medias.provider": platform,
       },
     }),
   );

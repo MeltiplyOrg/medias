@@ -1,4 +1,4 @@
-import { RequestContext, type RequestContextData } from "@meltiply/domain";
+import { RequestContext, type RequestContextData } from "@medias/domain";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

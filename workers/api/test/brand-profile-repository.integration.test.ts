@@ -1,7 +1,7 @@
 import { runnerFor } from "../test-support/bindings";
 import { randomUUID } from "node:crypto";
-import type { SessionClaims } from "@meltiply/auth";
-import { executeTypedQuery, typedSql } from "@meltiply/database/typed-sql";
+import type { SessionClaims } from "@medias/auth";
+import { executeTypedQuery, typedSql } from "@medias/database/typed-sql";
 import { Effect } from "effect";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const script = fileURLToPath(new URL("./contract-diff.mjs", import.meta.url));
-const directory = mkdtempSync(join(tmpdir(), "meltiply-contract-diff-test-"));
+const directory = mkdtempSync(join(tmpdir(), "medias-contract-diff-test-"));
 const base = join(directory, "base.json");
 const current = join(directory, "current.json");
 const changelog = join(directory, "CHANGELOG.md");

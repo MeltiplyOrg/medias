@@ -1,4 +1,4 @@
-import { codePointLength, hasControlCharacters, isUuid } from "@meltiply/domain";
+import { codePointLength, hasControlCharacters, isUuid } from "@medias/domain";
 import { Predicate } from "effect";
 import { z } from "zod";
 

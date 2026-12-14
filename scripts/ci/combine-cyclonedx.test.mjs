@@ -34,20 +34,20 @@ test("combined CycloneDX SBOM preserves platform contents and vulnerability affe
       ),
       input("arm64", "arm-root", [openssl, musl], [{ affects: [{ ref: "musl" }], id: "CVE-1" }]),
     ],
-    { image: "ghcr.io/meltiplyorg/meltiply-runtime", version: "sha-abc" },
+    { image: "ghcr.io/meltiplyorg/medias-runtime", version: "sha-abc" },
   );
 
   assert.equal(bom.bomFormat, "CycloneDX");
   assert.equal(bom.specVersion, "1.6");
   assert.match(bom.serialNumber, /^urn:uuid:[0-9a-f-]{36}$/u);
-  assert.equal(bom.metadata.component["bom-ref"], "meltiply:image-index");
+  assert.equal(bom.metadata.component["bom-ref"], "medias:image-index");
   assert.deepEqual(
     bom.components.map((component) => component["bom-ref"]),
     ["amd64:image", "amd64:openssl", "amd64:zod", "arm64:image", "arm64:openssl", "arm64:musl"],
   );
   assert.deepEqual(bom.dependencies[0], {
     dependsOn: ["amd64:image", "arm64:image"],
-    ref: "meltiply:image-index",
+    ref: "medias:image-index",
   });
   assert.deepEqual(bom.vulnerabilities, [
     {

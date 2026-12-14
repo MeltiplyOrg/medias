@@ -123,7 +123,7 @@ other advanced modes.
       semantics, Provider-owned outcomes remain truthful, and existing platform copies remain.
 - [ ] Complete one immediate and one deferred publication for every supported Provider/method
       and media combination. Confirm destination, caption, media/order, visibility, audience,
-      and account-specific options in the native Provider, not only Meltiply's success badge.
+      and account-specific options in the native Provider, not only Medias's success badge.
 - [ ] For native drafts, inbox handoffs, experiments, or prepared broadcasts, confirm the
       native outcome and terminal **Delivered** state rather than fabricated **Published**.
       Warnings from secondary shares or partial content remain visible without duplicating

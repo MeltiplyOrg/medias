@@ -114,7 +114,7 @@ export async function ownerBrowserSession({ origin, email, password, setupSecret
       page.getByRole("status").filter({ hasText: "Owner account created" }),
     ).toBeVisible();
     phase = "email verification across a browser restart";
-    const link = await mailLink(email, "Verify your Meltiply email", new Set());
+    const link = await mailLink(email, "Verify your Medias email", new Set());
     await page.goto(link);
     await context.close();
     const restartedContext = await browser.newContext({
@@ -127,14 +127,14 @@ export async function ownerBrowserSession({ origin, email, password, setupSecret
     await restartedPage.getByLabel("Password", { exact: true }).fill(password);
     await restartedPage.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(
-      restartedPage.getByRole("heading", { name: "Help improve Meltiply", exact: true }),
+      restartedPage.getByRole("heading", { name: "Help improve Medias", exact: true }),
     ).toBeVisible({ timeout: 30_000 });
     context = restartedContext;
     page = restartedPage;
     phase = "resumed first-run improvement screen";
     await expect(page.getByRole("switch", { name: "Usage statistics" })).not.toBeChecked();
     await expect(page.getByRole("switch", { name: "Diagnostic reports" })).not.toBeChecked();
-    await captureOptionalSurface("improvement", "Help improve Meltiply");
+    await captureOptionalSurface("improvement", "Help improve Medias");
     await page.getByRole("button", { name: "Skip", exact: true }).click();
     phase = "final first-run screen";
     await expect(page.getByRole("heading", { name: "You're ready", exact: true })).toBeFocused();
@@ -198,7 +198,7 @@ export async function ownerBrowserSession({ origin, email, password, setupSecret
       page.getByRole("status").filter({ hasText: "If this address belongs" }),
     ).toBeVisible();
     phase = "password reset SMTP delivery";
-    const resetLink = await mailLink(email, "Reset your Meltiply password", new Set());
+    const resetLink = await mailLink(email, "Reset your Medias password", new Set());
     const callback = await context.request.get(resetLink, { maxRedirects: 0 });
     assert.equal(
       callback.status(),
@@ -231,7 +231,7 @@ export async function ownerBrowserSession({ origin, email, password, setupSecret
     const backupCodes = (await security.locator("pre").textContent()).trim().split("\n");
     await security
       .getByLabel("Authenticator code", { exact: true })
-      .fill(totp(`otpauth://totp/Meltiply?secret=${setupKey}`));
+      .fill(totp(`otpauth://totp/Medias?secret=${setupKey}`));
     await security.getByRole("button", { name: "I saved my codes — verify", exact: true }).click();
     await page.waitForURL(/\/sign-in/);
     phase = "backup recovery";

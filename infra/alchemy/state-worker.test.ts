@@ -17,8 +17,8 @@ import {
 import { dnsStageSuffix } from "./dns-stage";
 import {
   ephemeralWorkersDev,
-  meltiplyWorkerCompatibility,
-  meltiplyWorkerObservability,
+  mediasWorkerCompatibility,
+  mediasWorkerObservability,
 } from "./worker-defaults";
 
 const { test, deploy, destroy } = Test.make({
@@ -48,7 +48,7 @@ const oauthRecord = (org: string, expiresAt = Date.now() + 60_000): OAuthStateRe
 });
 
 const stateHarnessStack = Alchemy.Stack(
-  "meltiply-state-harness",
+  "medias-state-harness",
   {
     providers: Cloudflare.providers(),
     state: inMemoryState(),
@@ -58,9 +58,9 @@ const stateHarnessStack = Alchemy.Stack(
     const stage = parseStageName(stageName);
     const stateWorker = yield* stateWorkerResource(stage);
     const callerWorker = yield* Cloudflare.Worker("StateCallerWorker", {
-      name: `meltiply-state-caller-${stage.stage}`,
+      name: `medias-state-caller-${stage.stage}`,
       main: fileURLToPath(new URL("./test-fixtures/state-caller-worker.ts", import.meta.url)),
-      compatibility: meltiplyWorkerCompatibility,
+      compatibility: mediasWorkerCompatibility,
       workersDev: true,
       env: {
         OAUTH_STATE: oauthStateDurableObject(stateWorker.workerName),
@@ -85,12 +85,12 @@ async function rpc<T>(callerUrl: string, payload: Record<string, unknown>) {
 test(
   "state worker names and parity defaults match managed environments",
   Effect.sync(() => {
-    expect(stateWorkerName(parseStageName("staging"))).toBe("meltiply-state");
-    expect(stateWorkerName(parseStageName("production"))).toBe("meltiply-state-production");
+    expect(stateWorkerName(parseStageName("staging"))).toBe("medias-state");
+    expect(stateWorkerName(parseStageName("production"))).toBe("medias-state-production");
     expect(stateWorkerName(parseStageName("dev_openbot"))).toBe(
-      `meltiply-state-${dnsStageSuffix(parseStageName("dev_openbot"))}`,
+      `medias-state-${dnsStageSuffix(parseStageName("dev_openbot"))}`,
     );
-    expect(stateWorkerName(parseStageName("pr-42"))).toBe("meltiply-state-pr-42");
+    expect(stateWorkerName(parseStageName("pr-42"))).toBe("medias-state-pr-42");
 
     expect(ephemeralWorkersDev(parseStageName("staging"))).toBe(false);
     expect(ephemeralWorkersDev(parseStageName("production"))).toBe(false);
@@ -98,11 +98,11 @@ test(
       enabled: true,
       previewsEnabled: false,
     });
-    expect(meltiplyWorkerCompatibility).toEqual({
+    expect(mediasWorkerCompatibility).toEqual({
       date: "2026-11-29",
       flags: ["nodejs_compat"],
     });
-    expect(meltiplyWorkerObservability.traces).toEqual({
+    expect(mediasWorkerObservability.traces).toEqual({
       enabled: true,
       headSamplingRate: 0.1,
       persist: true,
@@ -120,7 +120,7 @@ test(
     const deployed = yield* deploy(stateHarnessStack, { stage: "dev_state_harness" });
     try {
       expect(deployed.stateWorker.workerName).toBe(
-        `meltiply-state-${dnsStageSuffix(parseStageName("dev_state_harness"))}`,
+        `medias-state-${dnsStageSuffix(parseStageName("dev_state_harness"))}`,
       );
       const stateUrl = deployed.stateWorker.url;
       const callerUrl = deployed.callerWorker.url;
@@ -242,7 +242,7 @@ test(
                 id: "page-1",
                 username: "pageone",
               },
-              encryptedConnection: "meltiply:v2:primary:ciphertext1",
+              encryptedConnection: "medias:v2:primary:ciphertext1",
             },
           ],
         }),
@@ -287,7 +287,7 @@ test(
         ),
       );
       expect(claim1.body.result.status).toBe("claimed");
-      expect(claim1.body.result.encryptedConnection).toBe("meltiply:v2:primary:ciphertext1");
+      expect(claim1.body.result.encryptedConnection).toBe("medias:v2:primary:ciphertext1");
       const released = yield* Effect.promise(() =>
         rpc<{ result: boolean }>(callerUrl, {
           op: "releaseSelectionClaim",

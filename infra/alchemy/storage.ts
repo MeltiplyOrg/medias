@@ -22,7 +22,7 @@ export type StorageConfig = {
 };
 
 export const defaultStorageConfig = {
-  appUrl: "https://staging.meltiply.com",
+  appUrl: "https://staging.medias.meltiply.com",
   allowedOrigins: [],
   jurisdiction: "default",
   locationHint: "enam",
@@ -73,7 +73,7 @@ export function validateStorageConfig(config: StorageConfig): StorageConfig {
 }
 
 export function assetsBucketName(stage: ParsedStage, override?: string) {
-  const name = override ?? `meltiply-assets-${stage.stage}`;
+  const name = override ?? `medias-assets-${stage.stage}`;
   if (!name.endsWith(`-${stage.stage}`)) {
     throw new TypeError(`assets bucket name must end with -${stage.stage}`);
   }

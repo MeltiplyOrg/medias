@@ -5,13 +5,13 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 compose=("$repo_root/scripts/cloudflare-local/compose.sh")
 
 base_url="${BASE_URL:-http://127.0.0.1:8787}"
-k6_image="${MELTIPLY_K6_IMAGE:-grafana/k6:2.2.0}"
-k6_vus="${MELTIPLY_K6_VUS:-5}"
-k6_duration="${MELTIPLY_K6_DURATION:-30s}"
+k6_image="${MEDIAS_K6_IMAGE:-grafana/k6:2.2.0}"
+k6_vus="${MEDIAS_K6_VUS:-5}"
+k6_duration="${MEDIAS_K6_DURATION:-30s}"
 k6_auth_token="${K6_AUTH_TOKEN:-}"
 prometheus_rw_url="${K6_PROMETHEUS_RW_SERVER_URL:-http://127.0.0.1:9090/api/v1/write}"
 skip_prometheus="${K6_SKIP_PROMETHEUS:-0}"
-k6_scenario="${MELTIPLY_K6_SCENARIO:-api}"
+k6_scenario="${MEDIAS_K6_SCENARIO:-api}"
 script_path="$repo_root/scripts/cloudflare-local/k6/api-local.js"
 
 usage() {
@@ -19,7 +19,7 @@ usage() {
 usage: k6-run.sh [--ci] [--skip-prometheus] [--base-url URL] [--vus N] [--duration DUR]
                [--scenario api|posts|analytics|workspace]
 
-Runs k6 against the live local Meltiply API (real Workers, no mocks).
+Runs k6 against the live local Medias API (real Workers, no mocks).
 
   --ci               Short CI profile (3 VUs, 20s). Implies Prometheus write when available.
   --skip-prometheus  Do not remote-write metrics to local Prometheus.
@@ -34,8 +34,8 @@ Runs k6 against the live local Meltiply API (real Workers, no mocks).
                      Authenticated families measure the 401 boundary without
                      K6_AUTH_TOKEN and the real reads with it.
 
-Environment overrides: BASE_URL, MELTIPLY_K6_VUS, MELTIPLY_K6_DURATION, MELTIPLY_K6_SCENARIO,
-K6_AUTH_TOKEN, K6_PROMETHEUS_RW_SERVER_URL, MELTIPLY_K6_IMAGE, K6_SKIP_PROMETHEUS=1
+Environment overrides: BASE_URL, MEDIAS_K6_VUS, MEDIAS_K6_DURATION, MEDIAS_K6_SCENARIO,
+K6_AUTH_TOKEN, K6_PROMETHEUS_RW_SERVER_URL, MEDIAS_K6_IMAGE, K6_SKIP_PROMETHEUS=1
 
 Note: do not set k6's reserved K6_VUS/K6_DURATION — they override script scenarios.
 EOF
@@ -44,8 +44,8 @@ EOF
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --ci)
-      k6_vus="${MELTIPLY_K6_VUS:-3}"
-      k6_duration="${MELTIPLY_K6_DURATION:-20s}"
+      k6_vus="${MEDIAS_K6_VUS:-3}"
+      k6_duration="${MEDIAS_K6_DURATION:-20s}"
       shift
       ;;
     --skip-prometheus)
@@ -141,9 +141,9 @@ docker_args=(
   -e
   "BASE_URL=$base_url"
   -e
-  "MELTIPLY_K6_VUS=$k6_vus"
+  "MEDIAS_K6_VUS=$k6_vus"
   -e
-  "MELTIPLY_K6_DURATION=$k6_duration"
+  "MEDIAS_K6_DURATION=$k6_duration"
   -v
   "$repo_root/scripts/cloudflare-local/k6:/scripts:ro"
 )

@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- One Brand Profile owns at most one Channel per Provider. Multiple distinct
 -- external accounts of the same Platform must be split across Brand Profiles;
 -- the global (platform, platform_user_id) key from 001 still prevents the same

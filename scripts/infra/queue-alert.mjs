@@ -5,9 +5,9 @@ export async function alertQueue(options, { environment = process.env, fetchImpl
   if (options.command !== "metrics") throw new TypeError("Queue alerting accepts metrics only");
   let webhook;
   try {
-    webhook = new URL(environment.MELTIPLY_ALERT_WEBHOOK_URL);
+    webhook = new URL(environment.MEDIAS_ALERT_WEBHOOK_URL);
   } catch {
-    throw new TypeError("MELTIPLY_ALERT_WEBHOOK_URL must be configured");
+    throw new TypeError("MEDIAS_ALERT_WEBHOOK_URL must be configured");
   }
   const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(webhook.hostname);
   if (
@@ -37,7 +37,7 @@ export async function alertQueue(options, { environment = process.env, fetchImpl
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      service: "meltiply",
+      service: "medias",
       occurred_at: new Date().toISOString(),
       ...result,
     }),

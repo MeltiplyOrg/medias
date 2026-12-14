@@ -1,4 +1,4 @@
-import { isUuid } from "@meltiply/domain";
+import { isUuid } from "@medias/domain";
 import { z } from "zod";
 
 export const timestamp = z.string().meta({ format: "date-time" });

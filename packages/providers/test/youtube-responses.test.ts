@@ -183,18 +183,18 @@ describe("youtubeChannelAccount", () => {
           {
             id: "channel-1",
             snippet: {
-              customUrl: " @meltiply ",
+              customUrl: " @medias ",
               thumbnails: { default: { url: "https://cdn.example/avatar.jpg" } },
-              title: "Meltiply Channel",
+              title: "Medias Channel",
             },
           },
         ],
       }),
     ).toEqual({
       avatarUrl: "https://cdn.example/avatar.jpg",
-      displayName: "Meltiply Channel",
+      displayName: "Medias Channel",
       id: "channel-1",
-      username: "meltiply",
+      username: "medias",
     });
   });
 

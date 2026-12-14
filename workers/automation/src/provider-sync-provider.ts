@@ -1,4 +1,4 @@
-import type { Platform } from "@meltiply/domain";
+import type { Platform } from "@medias/domain";
 import { Effect, Predicate } from "effect";
 import {
   classifyProviderFailure,
@@ -15,7 +15,7 @@ import {
   type ProviderRetryPolicy,
   type ProviderTokenSet,
   type ProviderRegistry,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { normalizeIdentifier } from "./validation";
 
 export function safeProviderUrl(value: string | undefined): string | undefined {

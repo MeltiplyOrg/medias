@@ -7,8 +7,8 @@
   "neon_project_id": "replace-with-neon-project-id",
   "neon_branch_id": "replace-with-neon-branch-id",
   "restore_point_expires_at": "REPLACE_WITH_7_TO_30_DAY_RFC3339",
-  "api_workers_dev_url": "https://meltiply-api.example.workers.dev",
-  "app_url": "https://staging.meltiply.com",
+  "api_workers_dev_url": "https://medias-api.example.workers.dev",
+  "app_url": "https://staging.medias.meltiply.com",
   "automation_guard": {
     "consumers_paused": true,
     "cron_safe": true
@@ -23,8 +23,8 @@
     "youtube": false
   },
   "runtime": {
-    "mail_from_address": "auth@staging.meltiply.com",
-    "mail_from_name": "Meltiply",
+    "mail_from_address": "auth@staging.medias.meltiply.com",
+    "mail_from_name": "Medias",
     "object_storage_provider": "r2",
     "r2_account_id": "00000000000000000000000000000000",
     "reporting_forced_off": false

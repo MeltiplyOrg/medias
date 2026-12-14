@@ -1,7 +1,7 @@
 import { runnerFor } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
 /* oxlint-disable @typescript-eslint/no-unnecessary-type-assertion */
-import type { JwtIdentity } from "@meltiply/auth";
+import type { JwtIdentity } from "@medias/auth";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import type { ResolvedActor } from "../src/actor-resolution";
@@ -9,9 +9,9 @@ import { createApiApp } from "../src/app";
 import { withSystemTransactionEffect } from "../src/database";
 import type { ApiRuntimeEnv } from "../src/bindings";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 const describeIntegration = describe;
 
@@ -19,7 +19,7 @@ const env = {
   ALLOWED_ORIGINS: "http://localhost:3000",
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   VERSION: "1.0.0-target.0",
@@ -35,7 +35,7 @@ const alpha: ResolvedActor = {
     userId: "10000000-0000-4000-8000-000000000001",
   },
   displayName: "Alpha Admin",
-  email: "alpha@meltiply.local",
+  email: "alpha@medias.local",
   isInstallationOwner: false,
   role: "admin",
   userId: "10000000-0000-4000-8000-000000000001",
@@ -55,7 +55,7 @@ const beta: ResolvedActor = {
     userId: "10000000-0000-4000-8000-000000000002",
   },
   displayName: "Beta Admin",
-  email: "beta@meltiply.local",
+  email: "beta@medias.local",
   isInstallationOwner: false,
   role: "admin",
   userId: "10000000-0000-4000-8000-000000000002",

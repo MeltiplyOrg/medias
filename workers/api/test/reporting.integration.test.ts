@@ -3,7 +3,7 @@ import { databaseOf } from "../test-support/bindings";
 import { randomUUID } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { JwtIdentity } from "@meltiply/auth";
+import type { JwtIdentity } from "@medias/auth";
 import {
   createPostHogTransport,
   createReportingServiceLive,
@@ -12,7 +12,7 @@ import {
   type DeliverySummary,
   type ReportingServiceOptions,
   type ReportingServiceShape,
-} from "@meltiply/reporting";
+} from "@medias/reporting";
 import { Effect } from "effect";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
@@ -21,9 +21,9 @@ import { createApiApp } from "../src/app";
 import { systemPoolFor, withSystemTransactionEffect } from "../src/database";
 import type { ApiRuntimeEnv } from "../src/bindings";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 
 const projectToken = "phc_acceptanceReportingToken";
@@ -95,7 +95,7 @@ const env: ApiRuntimeEnv = {
   APP_URL: "http://localhost:3000",
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   DEPLOYMENT_CATEGORY: "selfhosted",
   ENVIRONMENT: "test",
@@ -104,8 +104,8 @@ const env: ApiRuntimeEnv = {
 };
 
 const identities = {
-  owner: { email: "alpha@meltiply.local", emailVerified: true, subject: "auth_user_local_alpha" },
-  viewer: { email: "delta@meltiply.local", emailVerified: true, subject: "auth_user_local_delta" },
+  owner: { email: "alpha@medias.local", emailVerified: true, subject: "auth_user_local_alpha" },
+  viewer: { email: "delta@medias.local", emailVerified: true, subject: "auth_user_local_delta" },
 } satisfies Record<string, JwtIdentity>;
 const identityByToken = new Map(Object.entries(identities));
 
@@ -192,7 +192,7 @@ async function resetReportingState() {
   );
   await database.query("UPDATE users SET installation_owner = FALSE WHERE installation_owner");
   await database.query("UPDATE users SET installation_owner = TRUE WHERE email = $1", [
-    "alpha@meltiply.local",
+    "alpha@medias.local",
   ]);
 }
 
@@ -564,7 +564,7 @@ describe("discovery-source feedback", () => {
 
     const captured = receiver.requests.at(-1)!;
     expect(captured.body.distinct_id).not.toBe(policy.installation_reporting_id);
-    expect(captured.body.event).toBe("meltiply_feedback_discovery_source");
+    expect(captured.body.event).toBe("medias_feedback_discovery_source");
   });
 
   it("rejects an answer outside the fixed enumeration", async () => {
@@ -588,7 +588,7 @@ describe("discovery-source feedback", () => {
     expect(response.status).toBe(200);
     expect((await readPolicy()).categories.usage.effective).toBe(false);
     expect(await runDelivery()).toMatchObject({ delivered: 1 });
-    expect(receiver.requests.at(-1)!.body.event).toBe("meltiply_feedback_discovery_source");
+    expect(receiver.requests.at(-1)!.body.event).toBe("medias_feedback_discovery_source");
   });
 });
 
@@ -681,7 +681,7 @@ describe("diagnostic ingestion", () => {
         category: "unhandled_exception",
         error_name: "TypeError",
         error_stack: [
-          "TypeError: Post 'Acme launch' failed for alpha@meltiply.local",
+          "TypeError: Post 'Acme launch' failed for alpha@medias.local",
           "    at publishDistribution (workers/automation/src/distribution.ts:42:7)",
           "    at fetch (https://api.threads.test/v1/posts?access_token=secret-value)",
           "    at handler (https://cdn.provider.test/bundle.js:1:22)",
@@ -696,7 +696,7 @@ describe("diagnostic ingestion", () => {
     const serialized = JSON.stringify(captured.body);
     for (const canary of [
       "Acme launch",
-      "alpha@meltiply.local",
+      "alpha@medias.local",
       "secret-value",
       "api.threads.test",
       "cdn.provider.test",
@@ -739,7 +739,7 @@ describe("bounded local delivery", () => {
     await runDelivery();
     const captured = receiver.requests.at(-1)!;
     expect(captured.body.uuid).toBe(row!.event_uuid);
-    expect(captured.body.event).toBe("meltiply_usage_daily");
+    expect(captured.body.event).toBe("medias_usage_daily");
   });
 
   it("sends the aggregate measurements a maintainer dashboard needs", async () => {
@@ -871,7 +871,7 @@ describe("sensitive canaries never reach the destination", () => {
       "Error: failed to publish 'Quarterly launch teaser' to @acme-channels",
       "    at publish (workers/automation/src/distribution.ts:42:7)",
       "    at fetch (https://graph.facebook.test/v19/posts?access_token=canary-token)",
-      "    at auth (workers/api/src/better-auth.ts:12:1) alpha@meltiply.local password=canary-password",
+      "    at auth (workers/api/src/better-auth.ts:12:1) alpha@medias.local password=canary-password",
     ].join("\n");
     await request("/installation/reporting/diagnostics", "owner", {
       body: {
@@ -887,7 +887,7 @@ describe("sensitive canaries never reach the destination", () => {
     for (const canary of [
       "Quarterly launch teaser",
       "acme-channels",
-      "alpha@meltiply.local",
+      "alpha@medias.local",
       "canary-token",
       "canary-password",
       "graph.facebook.test",

@@ -6,8 +6,8 @@ import React from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
-import { themeStorageKey } from "@meltiply/ui/theme-preference";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
+import { themeStorageKey } from "@medias/ui/theme-preference";
 import { ThemeProvider, useTheme } from "./theme";
 
 function ToggleProbe(): React.ReactElement {
@@ -51,8 +51,8 @@ function SelectProbe(): React.ReactElement {
   );
 }
 beforeEach(() => {
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
-  document.cookie = "meltiply-theme=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-theme=; Path=/; Max-Age=0";
   document.documentElement.removeAttribute("data-theme-preference");
   document.documentElement.classList.remove("dark");
   window.localStorage.clear();
@@ -67,12 +67,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   window.localStorage.clear();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
-  document.cookie = "meltiply-theme=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-theme=; Path=/; Max-Age=0";
 });
 
 it("preserves a transferred light palette through hydration without functional consent", () => {
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
   document.documentElement.removeAttribute("data-cookie-functional");
   document.documentElement.removeAttribute("data-cookie-decided");
   document.documentElement.setAttribute("data-theme-preference", "light");
@@ -140,7 +140,7 @@ it("persists the current choice on acceptance and clears it on withdrawal", () =
     writeCookieConsent({ functional: false });
   });
   expect(window.localStorage.getItem(themeStorageKey)).toBeNull();
-  expect(document.cookie).not.toContain("meltiply-theme=dark");
+  expect(document.cookie).not.toContain("medias-theme=dark");
   expect(screen.getByTestId("committed")).toHaveTextContent("light");
 });
 
@@ -155,7 +155,7 @@ it("retains current-page intent when optional stores are cleared", () => {
 
   act(() => {
     window.localStorage.removeItem(themeStorageKey);
-    document.cookie = "meltiply-theme=; Path=/; Max-Age=0";
+    document.cookie = "medias-theme=; Path=/; Max-Age=0";
     window.dispatchEvent(new Event("focus"));
   });
 
@@ -175,7 +175,7 @@ it("drops current-page intent when functional consent is withdrawn", () => {
 
   act(() => {
     window.localStorage.removeItem(themeStorageKey);
-    document.cookie = "meltiply-theme=; Path=/; Max-Age=0";
+    document.cookie = "medias-theme=; Path=/; Max-Age=0";
     window.dispatchEvent(new Event("focus"));
   });
   expect(document.documentElement).toHaveAttribute("data-theme-preference", "dark");

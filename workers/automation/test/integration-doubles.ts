@@ -3,7 +3,7 @@ import {
   cachedProviderRegistryFromEnvironment,
   createProviderServiceLive,
   type ProviderRegistry,
-} from "@meltiply/providers";
+} from "@medias/providers";
 
 import { automationReportingLayer } from "../src/effect/scope";
 import { createQueuePublisherLive } from "../src/effect/services";

@@ -1,6 +1,6 @@
 import { databaseOf } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
-import type { JwtIdentity } from "@meltiply/auth";
+import type { JwtIdentity } from "@medias/auth";
 import { describe, expect, it } from "vite-plus/test";
 import { z } from "zod";
 
@@ -14,8 +14,8 @@ import { createApiApp } from "../src/app";
 import { systemPoolFor } from "../src/database";
 import type { ApiRuntimeEnv } from "../src/bindings";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
-if (!connectionString) throw new Error("MELTIPLY_DATABASE_TEST_URL is required");
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
+if (!connectionString) throw new Error("MEDIAS_DATABASE_TEST_URL is required");
 
 const alphaUserId = "10000000-0000-4000-8000-000000000001";
 const betaUserId = "10000000-0000-4000-8000-000000000002";
@@ -31,7 +31,7 @@ function operatorEnv(overrides: Partial<ApiRuntimeEnv> = {}): ApiRuntimeEnv {
   return {
     ALLOWED_ORIGINS: "http://localhost:3000",
     APP_URL: "http://localhost:3000",
-    BETTER_AUTH_SECRET: "meltiply-local-auth-secret-32-chars-long",
+    BETTER_AUTH_SECRET: "medias-local-auth-secret-32-chars-long",
     DB_AUTHENTICATED: { connectionString } as Hyperdrive,
     DB_SYSTEM: {
       connectionString: integrationDatabaseUrl(connectionString, "system"),
@@ -39,7 +39,7 @@ function operatorEnv(overrides: Partial<ApiRuntimeEnv> = {}): ApiRuntimeEnv {
     DEPLOYMENT_MODE: "cloud",
     ENVIRONMENT: "test",
     MAIL: { send: async () => ({ messageId: "operator-test-mail" }) } as SendEmail,
-    MAIL_FROM_ADDRESS: "no-reply@meltiply.test",
+    MAIL_FROM_ADDRESS: "no-reply@medias.test",
     OPERATOR_HOSTNAME: "localhost",
     TOKEN_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef",
     VERSION: "1.0.0-target.0",
@@ -50,7 +50,7 @@ function operatorEnv(overrides: Partial<ApiRuntimeEnv> = {}): ApiRuntimeEnv {
 const baseEnv = operatorEnv();
 
 const betaIdentity: JwtIdentity = {
-  email: "beta@meltiply.local",
+  email: "beta@medias.local",
   emailVerified: true,
   name: "Beta Admin",
   subject: "auth_user_local_beta",
@@ -70,7 +70,7 @@ const app = createApiApp({
     resolveActor(databaseOf(environment), identity, request, "operator-test", environment),
   verifyAccessToken: async (_env, token) => {
     if (token !== "valid-access-token") throw new Error("invalid access token");
-    return { email: "operator@meltiply.test", subject: "operator-subject-1" };
+    return { email: "operator@medias.test", subject: "operator-subject-1" };
   },
   verifyJwtToken: async () => betaIdentity,
 });
@@ -121,11 +121,11 @@ describe("operator management API", () => {
     const wrongHost = await operatorRequest(
       "/operator/v1/users/search",
       {},
-      operatorEnv({ OPERATOR_HOSTNAME: "operator.meltiply.test" }),
+      operatorEnv({ OPERATOR_HOSTNAME: "operator.medias.test" }),
     );
     expect(wrongHost.status).toBe(403);
 
-    const ok = await operatorRequest("/operator/v1/users/search?q=alpha@meltiply.local");
+    const ok = await operatorRequest("/operator/v1/users/search?q=alpha@medias.local");
     expect(ok.status).toBe(200);
   });
 
@@ -155,7 +155,7 @@ describe("operator management API", () => {
       [alphaOrgId],
     );
     try {
-      const byEmail = await operatorRequest("/operator/v1/users/search?q=alpha@meltiply.local");
+      const byEmail = await operatorRequest("/operator/v1/users/search?q=alpha@medias.local");
       expect(byEmail.status).toBe(200);
       const byEmailBody = z
         .object({ users: z.array(z.object({ id: z.string(), email: z.string() })) })
@@ -231,7 +231,7 @@ describe("operator management API", () => {
         entitlements: z.object({ plan_tier: z.string(), status: z.string() }),
       })
       .parse(await inspected.json());
-    expect(detail.members.map((m) => m.email)).toContain("alpha@meltiply.local");
+    expect(detail.members.map((m) => m.email)).toContain("alpha@medias.local");
     expect(detail.entitlements.status).toBe("active");
   });
 
@@ -464,7 +464,7 @@ describe("operator management API", () => {
     const customerHostAdmin = await app.request(
       "/api/auth/admin/list-users",
       { method: "GET" },
-      operatorEnv({ OPERATOR_HOSTNAME: "operator.meltiply.test" }),
+      operatorEnv({ OPERATOR_HOSTNAME: "operator.medias.test" }),
     );
     expect(customerHostAdmin.status).toBe(404);
 
@@ -474,21 +474,21 @@ describe("operator management API", () => {
     const gateUserId = "auth_user_operator_gate_test";
     await systemQuery(
       `INSERT INTO "user" (id, name, email, "emailVerified")
-       VALUES ($1, 'Gate Probe', 'gate-probe@meltiply.local', TRUE)
+       VALUES ($1, 'Gate Probe', 'gate-probe@medias.local', TRUE)
        ON CONFLICT (id) DO NOTHING`,
       [gateUserId],
     );
     await systemQuery(
       `INSERT INTO "account" (id, "accountId", "providerId", "userId", password)
        VALUES ($1, $2, 'credential', $2,
-         '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:51ebb76380734dbeaa0619246752b97221ef1ebff0304296c848df2b68974f91a7c07a7d5f2abd36638784a22f8161967d2b7d089c2b5e1b4fe65d72f9977914')
+         '0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:7f2d1585d3f33e085ce8ec2274f46355b500fa65dee3a0577d696a4077ad2f1bd73e97052d04d85d2730471a05400c0b7549d8d62c7f400952f01b7b7cf0a806')
        ON CONFLICT (id) DO NOTHING`,
       [`account-${gateUserId}`, gateUserId],
     );
     const signIn = await app.request(
       "/api/auth/sign-in/email",
       {
-        body: JSON.stringify({ email: "gate-probe@meltiply.local", password: "MeltiplyLocal1!" }),
+        body: JSON.stringify({ email: "gate-probe@medias.local", password: "MediasLocal1!" }),
         headers: { "Content-Type": "application/json" },
         method: "POST",
       },

@@ -4,7 +4,7 @@ import {
   flowDatabaseAvailable,
   flowExplorerEnabled,
   type FlowLedgerRecorder,
-} from "@meltiply/observability";
+} from "@medias/observability";
 
 import { runJobProgram } from "./effect/boundary";
 import { toError } from "./errors";

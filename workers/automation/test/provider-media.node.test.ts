@@ -197,7 +197,7 @@ describe("createProviderMediaResolver", () => {
       ...baseEnv,
       OBJECT_STORAGE_PROVIDER: "s3",
       S3_ACCESS_KEY_ID: "s3-access-key",
-      S3_BUCKET: "meltiply-assets",
+      S3_BUCKET: "medias-assets",
       S3_ENDPOINT: "https://objects.example.test",
       S3_SECRET_ACCESS_KEY: "s3-secret",
     });
@@ -207,13 +207,13 @@ describe("createProviderMediaResolver", () => {
     expect(requests).toEqual([
       {
         method: "HEAD",
-        url: "https://objects.example.test/meltiply-assets/org-1/asset-1/video.mp4",
+        url: "https://objects.example.test/medias-assets/org-1/asset-1/video.mp4",
       },
     ]);
     if (resolved.mode !== "remote_ingest") throw new Error("expected remote-ingest media");
     const url = new URL(resolved.url);
     expect(url.origin).toEqual("https://objects.example.test");
-    expect(url.pathname).toEqual("/meltiply-assets/org-1/asset-1/video.mp4");
+    expect(url.pathname).toEqual("/medias-assets/org-1/asset-1/video.mp4");
     expect(url.searchParams.get("X-Amz-Credential")).toContain("/s3/aws4_request");
     expect(resolved.url).not.toContain("s3-secret");
   });

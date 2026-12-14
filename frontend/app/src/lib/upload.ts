@@ -1,4 +1,4 @@
-import { hasCookieConsent } from "@meltiply/ui/cookie-consent";
+import { hasCookieConsent } from "@medias/ui/cookie-consent";
 
 import { Effect, Exit, Fiber, type Cause } from "effect";
 
@@ -118,8 +118,8 @@ const defaultApi: UploadApi = {
   getUploadSession,
 };
 
-const resumeKeyPrefix = "meltiply.upload.v1.";
-const pendingCreateKeyPrefix = "meltiply.upload.create.v1.";
+const resumeKeyPrefix = "medias.upload.v1.";
+const pendingCreateKeyPrefix = "medias.upload.create.v1.";
 const pendingCreateMaxAgeMs = 24 * 60 * 60 * 1_000;
 const maximumPartUrlBatch = 100;
 const maximumUploadAttempts = 3;

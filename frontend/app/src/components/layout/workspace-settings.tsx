@@ -15,10 +15,10 @@ import {
   Users,
 } from "lucide-react";
 import { useSearchParamsState } from "@/lib/navigation";
-import { Button } from "@meltiply/ui/button";
-import { SegmentedControl } from "@meltiply/ui/segmented-control";
-import { SidebarGlideHighlight } from "@meltiply/ui/sidebar-glide-highlight";
-import { cn } from "@meltiply/ui/utils";
+import { Button } from "@medias/ui/button";
+import { SegmentedControl } from "@medias/ui/segmented-control";
+import { SidebarGlideHighlight } from "@medias/ui/sidebar-glide-highlight";
+import { cn } from "@medias/ui/utils";
 import { useWorkspaceSignOut } from "@/hooks/use-workspace-sign-out";
 import { useWorkspace } from "@/context/workspace.context";
 import { useTheme } from "@/lib/theme";
@@ -132,7 +132,7 @@ export default function WorkspaceSettings() {
         label: t("Privacy"),
         navLabel: t("Privacy"),
         description: t(
-          "Review what this installation shares with the Meltiply maintainer and who decides it.",
+          "Review what this installation shares with the Medias maintainer and who decides it.",
         ),
         icon: Eye,
       },
@@ -381,7 +381,7 @@ export default function WorkspaceSettings() {
                 {[
                   { label: t("Name"), value: user?.name },
                   { label: t("Email"), value: user?.email },
-                  { label: t("Workspace"), value: workspaceName ?? "Meltiply" },
+                  { label: t("Workspace"), value: workspaceName ?? "Medias" },
                 ].map((field) => (
                   <div
                     key={field.label}

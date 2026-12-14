@@ -65,10 +65,10 @@ export type ManagedWorkerRuntimeConfig = {
 };
 
 export const defaultManagedWorkerRuntimeConfig = {
-  appUrl: "https://staging.meltiply.com",
+  appUrl: "https://staging.medias.meltiply.com",
   version: "1.0.0-target.0",
-  mailFromAddress: "noreply@staging.meltiply.com",
-  mailFromName: "Meltiply",
+  mailFromAddress: "noreply@staging.medias.meltiply.com",
+  mailFromName: "Medias",
   objectStorageProvider: "r2",
   providerAcceptance: {
     facebook: false,

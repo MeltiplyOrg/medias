@@ -16,7 +16,7 @@
     "types": ["vite/client"],
     "paths": {
       "@/*": ["./src/*"],
-      "@meltiply/ui": ["../shared/src/components/ui"]
+      "@medias/ui": ["../shared/src/components/ui"]
     }
   },
   "include": ["**/*.ts", "**/*.tsx", "**/*.mts"],

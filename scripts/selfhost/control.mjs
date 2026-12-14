@@ -37,7 +37,7 @@ export async function startControl(
   systemDatabaseUrl,
   api,
 ) {
-  const socket = "/tmp/meltiply-admin.sock";
+  const socket = "/tmp/medias-admin.sock";
   await rm(socket, { force: true });
   const handleCommand = async (request, response) => {
     try {
@@ -69,8 +69,8 @@ export async function startControl(
         );
         const payload = Buffer.from(
           JSON.stringify({
-            iss: "meltiply-selfhost",
-            aud: "meltiply-operator",
+            iss: "medias-selfhost",
+            aud: "medias-operator",
             sub: command.subject,
             email: command.email,
             iat: now,
@@ -237,7 +237,7 @@ export async function startControl(
         } finally {
           await client.end();
         }
-        const queue = "meltiply-publish-facebook-selfhost";
+        const queue = "medias-publish-facebook-selfhost";
         jobs.enqueue(queue, [
           {
             body: {

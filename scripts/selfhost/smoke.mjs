@@ -428,7 +428,7 @@ await cacheSmoke({
           `import pg from './scripts/selfhost/node_modules/pg/lib/index.js';
            import { readFileSync } from 'node:fs';
            const { text, values } = JSON.parse(readFileSync(0, 'utf8'));
-           const pool = new pg.Pool({host:'postgres',user:'postgres',database:'meltiply',password:process.env.SELFHOST_DB_PASSWORD});
+           const pool = new pg.Pool({host:'postgres',user:'postgres',database:'medias',password:process.env.SELFHOST_DB_PASSWORD});
            try { const result = await pool.query(text, values); console.log(JSON.stringify({rows: result.rows})); }
            finally { await pool.end(); }`,
         ],
@@ -479,7 +479,7 @@ compose(
   "exec",
   "-T",
   "-e",
-  `MELTIPLY_WORKER_COMPATIBILITY_DATE=${requirementsCompatibilityDate}`,
+  `MEDIAS_WORKER_COMPATIBILITY_DATE=${requirementsCompatibilityDate}`,
   "-e",
   "REQUIREMENTS_SMOKE_BUNDLE=/tmp/cache-proof/requirements-smoke.js",
   "-e",
@@ -603,7 +603,7 @@ console.log(
 );
 
 async function assertDlqProbe() {
-  const publishQueue = "meltiply-publish-facebook-selfhost";
+  const publishQueue = "medias-publish-facebook-selfhost";
   const publishDlq = `${publishQueue}-dlq`;
   let queueCounts;
   const exhaustionDeadline = Date.now() + 150000;
@@ -707,12 +707,12 @@ console.log(
 );
 
 async function verifyFullRestore() {
-  const directory = await mkdtemp(join(tmpdir(), "meltiply-restore-"));
+  const directory = await mkdtemp(join(tmpdir(), "medias-restore-"));
   await chmod(directory, 0o700);
   const protectedEnv = join(directory, "environment");
   const dump = join(directory, "postgres.dump");
   const archive = join(directory, "runtime.tar");
-  const project = `meltiply-restore-${randomUUID()}`;
+  const project = `medias-restore-${randomUUID()}`;
   const args = composeArgs.map((argument) =>
     argument === ".env.selfhost" ? protectedEnv : argument,
   );
@@ -744,7 +744,7 @@ async function verifyFullRestore() {
           "-U",
           "postgres",
           "-d",
-          "meltiply",
+          "medias",
           "-Fc",
         ],
       ],
@@ -774,7 +774,7 @@ async function verifyFullRestore() {
           "-U",
           "postgres",
           "-d",
-          "meltiply",
+          "medias",
           "--clean",
           "--if-exists",
           "--exit-on-error",

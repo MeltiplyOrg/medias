@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Post-owned media: durable Post identities, ordered scoped Post attachments
 -- and targets, Distribution.post_id, immutable publication snapshots, and a
 -- complete per-object storage inventory with deterministic rendition
@@ -831,18 +831,18 @@ FOR EACH ROW EXECUTE FUNCTION public.assets_guard_delete_claim();
 DO $$
 BEGIN
     IF NOT EXISTS (
-        SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_rls'
+        SELECT 1 FROM pg_roles WHERE rolname = 'medias_rls'
     ) THEN
-        RAISE NOTICE 'meltiply_rls role unavailable; skipping RLS setup';
+        RAISE NOTICE 'medias_rls role unavailable; skipping RLS setup';
         RETURN;
     END IF;
 
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE posts TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE post_attachments TO meltiply_rls';
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE post_targets TO meltiply_rls';
-    EXECUTE 'GRANT SELECT ON TABLE asset_objects TO meltiply_rls';
-    EXECUTE 'GRANT SELECT ON TABLE asset_renditions TO meltiply_rls';
-    EXECUTE 'GRANT SELECT ON TABLE provider_operation_media TO meltiply_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE posts TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE post_attachments TO medias_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE post_targets TO medias_rls';
+    EXECUTE 'GRANT SELECT ON TABLE asset_objects TO medias_rls';
+    EXECUTE 'GRANT SELECT ON TABLE asset_renditions TO medias_rls';
+    EXECUTE 'GRANT SELECT ON TABLE provider_operation_media TO medias_rls';
 
     EXECUTE 'ALTER TABLE posts ENABLE ROW LEVEL SECURITY';
     EXECUTE 'ALTER TABLE post_attachments ENABLE ROW LEVEL SECURITY';
@@ -853,80 +853,80 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Users can view posts in their active org"
-        ON posts FOR SELECT TO meltiply_rls
+        ON posts FOR SELECT TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can insert posts in their active org"
-        ON posts FOR INSERT TO meltiply_rls
+        ON posts FOR INSERT TO medias_rls
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can update posts in their active org"
-        ON posts FOR UPDATE TO meltiply_rls
+        ON posts FOR UPDATE TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can delete posts in their active org"
-        ON posts FOR DELETE TO meltiply_rls
+        ON posts FOR DELETE TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can view post attachments in their active org"
-        ON post_attachments FOR SELECT TO meltiply_rls
+        ON post_attachments FOR SELECT TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can insert post attachments in their active org"
-        ON post_attachments FOR INSERT TO meltiply_rls
+        ON post_attachments FOR INSERT TO medias_rls
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can update post attachments in their active org"
-        ON post_attachments FOR UPDATE TO meltiply_rls
+        ON post_attachments FOR UPDATE TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can delete post attachments in their active org"
-        ON post_attachments FOR DELETE TO meltiply_rls
+        ON post_attachments FOR DELETE TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can view post targets in their active org"
-        ON post_targets FOR SELECT TO meltiply_rls
+        ON post_targets FOR SELECT TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can insert post targets in their active org"
-        ON post_targets FOR INSERT TO meltiply_rls
+        ON post_targets FOR INSERT TO medias_rls
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can update post targets in their active org"
-        ON post_targets FOR UPDATE TO meltiply_rls
+        ON post_targets FOR UPDATE TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can delete post targets in their active org"
-        ON post_targets FOR DELETE TO meltiply_rls
+        ON post_targets FOR DELETE TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can view asset objects in their active org"
-        ON asset_objects FOR SELECT TO meltiply_rls
+        ON asset_objects FOR SELECT TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can view asset renditions in their active org"
-        ON asset_renditions FOR SELECT TO meltiply_rls
+        ON asset_renditions FOR SELECT TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Users can view provider operation media in their active org"
-        ON provider_operation_media FOR SELECT TO meltiply_rls
+        ON provider_operation_media FOR SELECT TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 END;

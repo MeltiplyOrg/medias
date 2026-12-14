@@ -45,7 +45,7 @@ export function checkAstroSource(source, file) {
     flag(
       "nameClone",
       1,
-      `${stemOf(filename)} re-implements a canonical shared component — import it from @meltiply/ui instead.`,
+      `${stemOf(filename)} re-implements a canonical shared component — import it from @medias/ui instead.`,
     );
   }
 
@@ -79,7 +79,7 @@ export function checkAstroSource(source, file) {
         flag(
           "obsoleteSpecifier",
           line,
-          `\`${value}\` targets the retired app component dirs — use @meltiply/ui/<basename>.`,
+          `\`${value}\` targets the retired app component dirs — use @medias/ui/<basename>.`,
         );
       }
     } else if (radixSpecifierPattern.test(value)) {
@@ -94,11 +94,11 @@ export function checkAstroSource(source, file) {
         line,
         `\`${value}\` — interactive primitives belong to the canonical wrappers in frontend/shared/src/components/ui.`,
       );
-    } else if (value.startsWith("@meltiply/ui/") && deepSpecifierPattern.test(value)) {
+    } else if (value.startsWith("@medias/ui/") && deepSpecifierPattern.test(value)) {
       flag(
         "deepSpecifier",
         line,
-        `\`${value}\` reaches into @meltiply/ui internals — use the flat package specifier.`,
+        `\`${value}\` reaches into @medias/ui internals — use the flat package specifier.`,
       );
     } else if (resolved?.includes("/frontend/")) {
       const importerWs = filename.match(frontendWorkspacePattern)?.[1];
@@ -107,7 +107,7 @@ export function checkAstroSource(source, file) {
         flag(
           targetWs === "shared" ? "bypassSpecifier" : "crossWorkspace",
           line,
-          `\`${value}\` crosses frontend workspaces — share via @meltiply/ui.`,
+          `\`${value}\` crosses frontend workspaces — share via @medias/ui.`,
         );
       } else if (
         COMPONENT_EXT.test(resolved) &&
@@ -116,7 +116,7 @@ export function checkAstroSource(source, file) {
         flag(
           "cloneImport",
           line,
-          `\`${value}\` imports a local clone of a canonical component — use @meltiply/ui/<basename>.`,
+          `\`${value}\` imports a local clone of a canonical component — use @medias/ui/<basename>.`,
         );
       }
     }

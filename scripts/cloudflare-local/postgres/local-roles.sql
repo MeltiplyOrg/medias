@@ -1,16 +1,16 @@
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_system') THEN
-    CREATE ROLE meltiply_system
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_system') THEN
+    CREATE ROLE medias_system
       LOGIN
-      PASSWORD 'meltiply-system-local'
+      PASSWORD 'medias-system-local'
       BYPASSRLS;
   END IF;
 
-  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_rls') THEN
-    CREATE ROLE meltiply_rls
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_rls') THEN
+    CREATE ROLE medias_rls
       LOGIN
-      PASSWORD 'meltiply-authenticated-local'
+      PASSWORD 'medias-authenticated-local'
       NOBYPASSRLS;
   END IF;
 END;

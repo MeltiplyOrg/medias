@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { cn } from "@meltiply/ui/utils";
+import { Button } from "@medias/ui/button";
+import { cn } from "@medias/ui/utils";
 
 export function Table({
   variant = "spreadsheet",

@@ -10,7 +10,7 @@ const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 const temporaryRoots = [];
 
 function fixture({ en, es, glossary, namespace = "ui.json" }) {
-  const root = mkdtempSync(join(tmpdir(), "meltiply-i18n-check-"));
+  const root = mkdtempSync(join(tmpdir(), "medias-i18n-check-"));
   temporaryRoots.push(root);
   const files = {
     "glossary.json": JSON.stringify(
@@ -34,7 +34,7 @@ function fixture({ en, es, glossary, namespace = "ui.json" }) {
 }
 
 function runCheck(root) {
-  const checkout = mkdtempSync(join(tmpdir(), "meltiply-i18n-checkout-"));
+  const checkout = mkdtempSync(join(tmpdir(), "medias-i18n-checkout-"));
   temporaryRoots.push(checkout);
   const scripts = join(checkout, "scripts", "i18n");
   mkdirSync(scripts, { recursive: true });

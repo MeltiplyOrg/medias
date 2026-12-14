@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Polar billing sync state on workspace_entitlements (#310): the Polar
 -- customer/subscription ids, current period, cancel-at-period-end flag, and
 -- the newest applied webhook event instant. The event instant is the

@@ -22,7 +22,7 @@ const body = JSON.stringify(command);
 const result = await new Promise((resolve, reject) => {
   const connection = request(
     {
-      socketPath: "/tmp/meltiply-admin.sock",
+      socketPath: "/tmp/medias-admin.sock",
       path: "/",
       method: "POST",
       headers: { "content-type": "application/json", "content-length": Buffer.byteLength(body) },

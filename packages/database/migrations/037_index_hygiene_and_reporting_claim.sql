@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Retires superseded and prefix-redundant indexes and adds a composite claim
 -- index covering reporting delivery lease reclamation.
 --

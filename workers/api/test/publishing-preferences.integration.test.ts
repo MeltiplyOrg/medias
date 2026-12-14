@@ -1,7 +1,7 @@
 import { databaseOf } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
-import type { JwtIdentity } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
+import type { JwtIdentity } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
@@ -10,14 +10,14 @@ import { systemPoolFor } from "../src/database";
 import type { ApiRuntimeEnv } from "../src/bindings";
 
 type Schemas = components["schemas"];
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
-if (!connectionString) throw new Error("MELTIPLY_DATABASE_TEST_URL is required");
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
+if (!connectionString) throw new Error("MEDIAS_DATABASE_TEST_URL is required");
 
 const env = {
   ALLOWED_ORIGINS: "http://localhost:3000",
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   VERSION: "1.0.0-target.0",
@@ -25,8 +25,8 @@ const env = {
 
 const organizationId = "2f000000-0000-4000-8000-000000000001";
 const identities = {
-  admin: { email: "alpha@meltiply.local", emailVerified: true, subject: "auth_user_local_alpha" },
-  editor: { email: "gamma@meltiply.local", emailVerified: true, subject: "auth_user_local_gamma" },
+  admin: { email: "alpha@medias.local", emailVerified: true, subject: "auth_user_local_alpha" },
+  editor: { email: "gamma@medias.local", emailVerified: true, subject: "auth_user_local_gamma" },
 } satisfies Record<string, JwtIdentity>;
 const identityByToken = new Map(Object.entries(identities));
 const members = {
@@ -158,7 +158,7 @@ describe("publishing preferences HTTP", () => {
         channels: {
           email: {
             enabled: true,
-            recipients: ["alpha@meltiply.local", "ops@meltiply.local"],
+            recipients: ["alpha@medias.local", "ops@medias.local"],
           },
         },
         events: { channel_disconnected: false, publication_failed: false },

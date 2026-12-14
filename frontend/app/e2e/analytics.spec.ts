@@ -115,8 +115,8 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
   await expect(page).toHaveURL(/metric=views/);
 
   await page.evaluate(() => {
-    localStorage.setItem("meltiply.theme", "light");
-    document.cookie = "meltiply-theme=light; Path=/; Max-Age=31536000; SameSite=Lax";
+    localStorage.setItem("medias.theme", "light");
+    document.cookie = "medias-theme=light; Path=/; Max-Age=31536000; SameSite=Lax";
   });
   await page.reload();
   await activeBrandProfileName(page, workspace.profileName);
@@ -127,8 +127,8 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
     path: testInfo.outputPath("analytics-light.png"),
   });
   await page.evaluate(() => {
-    localStorage.setItem("meltiply.theme", "dark");
-    document.cookie = "meltiply-theme=dark; Path=/; Max-Age=31536000; SameSite=Lax";
+    localStorage.setItem("medias.theme", "dark");
+    document.cookie = "medias-theme=dark; Path=/; Max-Age=31536000; SameSite=Lax";
   });
   await page.reload();
   await activeBrandProfileName(page);

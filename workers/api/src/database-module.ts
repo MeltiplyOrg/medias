@@ -1,5 +1,5 @@
-import type { EffectTransactionClient, Pool } from "@meltiply/database";
-import type { DatabaseError } from "@meltiply/domain";
+import type { EffectTransactionClient, Pool } from "@medias/database";
+import type { DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 
 import type * as DatabaseModuleNamespace from "./database";

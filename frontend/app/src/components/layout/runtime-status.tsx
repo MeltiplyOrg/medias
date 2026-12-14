@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { Alert } from "@meltiply/ui/alert";
-import { Button } from "@meltiply/ui/button";
+import { Alert } from "@medias/ui/alert";
+import { Button } from "@medias/ui/button";
 
 import {
   runtimeStatusDetailFrom,
@@ -13,9 +13,9 @@ import { useI18n } from "@/lib/i18n";
 const titles: Record<RuntimeStatusDetail["kind"], string> = {
   "active-organization": "Choose an organization",
   "auth-expired": "Your session expired",
-  maintenance: "Meltiply is temporarily unavailable",
+  maintenance: "Medias is temporarily unavailable",
   offline: "You are offline",
-  recoverable: "Meltiply could not refresh this view",
+  recoverable: "Medias could not refresh this view",
 };
 
 export function RuntimeStatus(): React.ReactElement | null {

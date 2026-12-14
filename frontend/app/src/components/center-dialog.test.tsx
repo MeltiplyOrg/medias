@@ -9,7 +9,7 @@ import {
   CenterDialogHeader,
   CenterDialogTitle,
   CenterDialogTrigger,
-} from "@meltiply/ui/center-dialog";
+} from "@medias/ui/center-dialog";
 import {
   CenterAlertDialog,
   CenterAlertDialogAction,
@@ -19,7 +19,7 @@ import {
   CenterAlertDialogFooter,
   CenterAlertDialogHeader,
   CenterAlertDialogTitle,
-} from "@meltiply/ui/center-alert-dialog";
+} from "@medias/ui/center-alert-dialog";
 
 function OrdinaryDialog({ closeLabel }: { closeLabel?: string }): React.ReactElement {
   return (

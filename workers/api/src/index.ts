@@ -1,5 +1,5 @@
 import { tracing } from "cloudflare:workers";
-import { registerNativeTracing } from "@meltiply/observability";
+import { registerNativeTracing } from "@medias/observability";
 
 import type { ApiRuntimeEnv } from "./bindings";
 import { createApiHandler } from "./worker";

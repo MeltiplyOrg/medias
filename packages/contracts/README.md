@@ -1,4 +1,4 @@
-# Meltiply contracts
+# Medias contracts
 
 [openapi.yaml](openapi.yaml) defines the `/api/v1` API. This private workspace
 package generates TypeScript types and an `openapi-fetch` client. The public
@@ -7,11 +7,11 @@ package or a copied repository snapshot.
 
 ## Pin and upgrade
 
-Download an exact version from [contract releases](https://github.com/MeltiplyOrg/meltiply/releases):
+Download an exact version from [contract releases](https://github.com/MeltiplyOrg/medias/releases):
 
 ```bash
 version=1.0.0
-gh release download "contract-v$version" --repo MeltiplyOrg/meltiply \
+gh release download "contract-v$version" --repo MeltiplyOrg/medias \
   --pattern openapi.json --pattern openapi.yaml --pattern changelog.json --pattern SHA256SUMS
 sha256sum --check SHA256SUMS
 ```
@@ -172,6 +172,6 @@ evidence. Other operations remain `specified` until their documented gates have
 real immutable evidence; existing implementation alone is not a promotion.
 
 For private evidence, provide the complete authorization-header value through
-`MELTIPLY_READINESS_EVIDENCE_AUTHORIZATION` and its exact HTTPS origin through
-`MELTIPLY_READINESS_EVIDENCE_AUTH_ORIGIN`. Credentials are sent only to that origin.
+`MEDIAS_READINESS_EVIDENCE_AUTHORIZATION` and its exact HTTPS origin through
+`MEDIAS_READINESS_EVIDENCE_AUTH_ORIGIN`. Credentials are sent only to that origin.
 `specified` metadata requires neither network evidence nor those credentials.

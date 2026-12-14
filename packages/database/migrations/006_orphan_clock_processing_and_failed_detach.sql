@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Orphan-clock corrections for finalized uploads.
 --
 -- Two defects in migration 003 made a saved draft lose its media:

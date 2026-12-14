@@ -1,5 +1,5 @@
 import { lazy, Suspense, useMemo } from "react";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import type { WorkspaceView } from "@/lib/navigation";
 import { useI18n } from "@/lib/i18n";
 import type { PostDrawerSurface } from "./posts-drawer";

@@ -16,7 +16,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
 
 import { AppAuthProvider } from "@/components/auth/auth-provider";
 import { WorkspaceProvider } from "@/context/workspace.context";
@@ -159,7 +159,7 @@ afterEach(() => {
   cleanup();
   server.resetHandlers();
   localStorage.clear();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
   try {
     Object.defineProperty(window, "location", { configurable: true, value: originalLocation });
   } catch {
@@ -169,7 +169,7 @@ afterEach(() => {
 
 function renderData() {
   writeCookieConsent({ functional: true });
-  localStorage.setItem("meltiply.selected-workspace.user-1", "ws-1");
+  localStorage.setItem("medias.selected-workspace.user-1", "ws-1");
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>

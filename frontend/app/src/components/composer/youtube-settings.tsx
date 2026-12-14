@@ -1,6 +1,6 @@
 import type React from "react";
 import { useId } from "react";
-import { Input } from "@meltiply/ui/input";
+import { Input } from "@medias/ui/input";
 import type { YoutubeSettings } from "@/api/types";
 import {
   defineProviderDescriptor,

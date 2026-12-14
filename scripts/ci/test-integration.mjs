@@ -16,15 +16,15 @@ import {
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const postgresDir = join(repositoryRoot, "scripts/cloudflare-local/postgres");
 
-const testUrl = process.env.MELTIPLY_DATABASE_TEST_URL ?? LOCAL_TEST_URL;
+const testUrl = process.env.MEDIAS_DATABASE_TEST_URL ?? LOCAL_TEST_URL;
 const adminUrl = integrationDatabaseUrl(
   testUrl,
   "admin",
-  process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL,
+  process.env.MEDIAS_DATABASE_TEST_ADMIN_URL,
 );
 
 const positiveOffsetTimeZone = "Asia/Bangkok";
-const suiteFilters = ["@meltiply/database", "@meltiply/api-worker", "@meltiply/automation-worker"];
+const suiteFilters = ["@medias/database", "@medias/api-worker", "@medias/automation-worker"];
 
 function fail(message) {
   console.error(`test:integration: ${message}`);
@@ -109,16 +109,16 @@ async function applyMigrations(admin) {
 }
 
 async function prepareTestDatabase() {
-  assertLocalTestDatabase(adminUrl, "MELTIPLY_DATABASE_TEST_ADMIN_URL");
-  assertLocalTestDatabase(testUrl, "MELTIPLY_DATABASE_TEST_URL");
+  assertLocalTestDatabase(adminUrl, "MEDIAS_DATABASE_TEST_ADMIN_URL");
+  assertLocalTestDatabase(testUrl, "MEDIAS_DATABASE_TEST_URL");
 
   const admin = await connectWhenReady(adminUrl);
   try {
     const dbResult = await admin.query("SELECT current_database() AS db");
     const currentDb = dbResult.rows[0]?.db;
-    if (currentDb !== "meltiply") {
+    if (currentDb !== "medias") {
       fail(
-        `Safety guard: connected database is '${currentDb}', expected 'meltiply'. ` +
+        `Safety guard: connected database is '${currentDb}', expected 'medias'. ` +
           "Refusing to reset an unexpected database.",
       );
     }
@@ -132,7 +132,7 @@ async function prepareTestDatabase() {
     await admin.query(await readFile(join(postgresDir, "local-roles.sql"), "utf8"));
     await applyMigrations(admin);
     await admin.query(await readFile(join(postgresDir, "grants.sql"), "utf8"));
-    await admin.query("GRANT CREATE ON SCHEMA public TO meltiply_system");
+    await admin.query("GRANT CREATE ON SCHEMA public TO medias_system");
     await admin.query(await readFile(join(postgresDir, "seed.sql"), "utf8"));
   } finally {
     await admin.end().catch(() => {});
@@ -148,8 +148,8 @@ function runSuites() {
       env: {
         ...process.env,
         TZ: positiveOffsetTimeZone,
-        MELTIPLY_DATABASE_TEST_URL: testUrl,
-        MELTIPLY_DATABASE_TEST_ADMIN_URL: adminUrl,
+        MEDIAS_DATABASE_TEST_URL: testUrl,
+        MEDIAS_DATABASE_TEST_ADMIN_URL: adminUrl,
       },
     });
     if (result.error) {

@@ -31,8 +31,8 @@ write_config() {
 
   # cloudflared finds tunnel credentials in ~/.cloudflared by itself.
   local credentials_line=""
-  if [[ -n "${MELTIPLY_TUNNEL_CREDENTIALS_FILE:-}" ]]; then
-    credentials_line="credentials-file: ${MELTIPLY_TUNNEL_CREDENTIALS_FILE}"
+  if [[ -n "${MEDIAS_TUNNEL_CREDENTIALS_FILE:-}" ]]; then
+    credentials_line="credentials-file: ${MEDIAS_TUNNEL_CREDENTIALS_FILE}"
   fi
 
   mkdir -p "$config_dir"
@@ -45,9 +45,9 @@ write_config() {
     # cloudflared evaluates ingress rules top to bottom.
     printf '  - hostname: %s\n' "$(quote "$public_hostname")"
     printf '    service: http://127.0.0.1:%s\n' "$public_port"
-    if [[ "${MELTIPLY_TUNNEL_SHARED:-0}" == "1" &&
-      "${MELTIPLY_TUNNEL_HOST_STYLE:-wildcard}" == "wildcard" ]]; then
-      printf '  - hostname: %s\n' "$(quote "*.${MELTIPLY_TUNNEL_DEV_LABEL:-dev}.${MELTIPLY_TUNNEL_DOMAIN:?Set MELTIPLY_TUNNEL_DOMAIN to a domain you own}")"
+    if [[ "${MEDIAS_TUNNEL_SHARED:-0}" == "1" &&
+      "${MEDIAS_TUNNEL_HOST_STYLE:-wildcard}" == "wildcard" ]]; then
+      printf '  - hostname: %s\n' "$(quote "*.${MEDIAS_TUNNEL_DEV_LABEL:-dev}.${MEDIAS_TUNNEL_DOMAIN:?Set MEDIAS_TUNNEL_DOMAIN to a domain you own}")"
     else
       printf '  - hostname: %s\n' "$(quote "$app_hostname")"
     fi

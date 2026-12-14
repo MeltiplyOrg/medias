@@ -96,7 +96,7 @@ export function log(level: LogLevel, context: LogContext, fields: LogFields): vo
 async function shipLogToLoki(level: LogLevel, context: LogContext, line: string): Promise<void> {
   const stream = {
     environment: context.environment,
-    job: "meltiply-worker",
+    job: "medias-worker",
     level,
     service: context.service,
   };

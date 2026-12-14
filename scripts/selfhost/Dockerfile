@@ -23,8 +23,8 @@ COPY workers/api/package.json ./workers/api/
 COPY workers/automation/package.json ./workers/automation/
 COPY workers/state/package.json ./workers/state/
 COPY scripts/selfhost/package.json ./scripts/selfhost/
-RUN bun install --frozen-lockfile --production --filter @meltiply/selfhost-runtime --linker=hoisted \
-  && rm -rf node_modules/@meltiply node_modules/.bin \
+RUN bun install --frozen-lockfile --production --filter @medias/selfhost-runtime --linker=hoisted \
+  && rm -rf node_modules/@medias node_modules/.bin \
   && find node_modules/@img -maxdepth 1 -name "*musl*" -exec rm -rf {} + \
   && find node_modules -type d -name "@types" -prune -exec rm -rf {} +
 
@@ -66,8 +66,8 @@ RUN bun run --cwd frontend/app build:production
 RUN node scripts/selfhost/build.mjs && node scripts/selfhost/notices.mjs
 
 FROM runtime-dependencies AS runtime
-ARG MELTIPLY_VERSION=selfhost-local
-ENV VERSION=$MELTIPLY_VERSION
+ARG MEDIAS_VERSION=selfhost-local
+ENV VERSION=$MEDIAS_VERSION
 COPY --from=build /source/dist/selfhost ./dist/selfhost
 COPY scripts/selfhost/server.mjs scripts/selfhost/runtime.mjs scripts/selfhost/control.mjs scripts/selfhost/admin.mjs scripts/selfhost/jobs.mjs scripts/selfhost/configure.mjs scripts/selfhost/ingress.mjs scripts/selfhost/proxy.mjs scripts/selfhost/r2-s3-proxy.mjs scripts/selfhost/reporting.mjs scripts/selfhost/workflow-recovery.mjs ./scripts/selfhost/
 COPY LICENSE* THIRD_PARTY_NOTICES.md ./

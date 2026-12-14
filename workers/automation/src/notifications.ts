@@ -1,5 +1,5 @@
-import { MAXIMUM_NOTIFICATION_RECIPIENTS } from "@meltiply/domain";
-import { escapeMailHtml, mailSenderConfiguration } from "@meltiply/domain/mail-content";
+import { MAXIMUM_NOTIFICATION_RECIPIENTS } from "@medias/domain";
+import { escapeMailHtml, mailSenderConfiguration } from "@medias/domain/mail-content";
 import { Cause, Effect } from "effect";
 
 import { withSystemTransactionEffect } from "./database";

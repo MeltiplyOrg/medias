@@ -4,7 +4,7 @@ import {
   validateProviderMediaKey,
   verifyProviderMediaSignature,
   type ConfiguredObjectStore,
-} from "@meltiply/storage";
+} from "@medias/storage";
 import { Effect, Context as Services } from "effect";
 import type { Hono } from "hono";
 

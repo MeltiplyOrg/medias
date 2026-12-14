@@ -1,4 +1,4 @@
-import { createProviderServiceLive } from "@meltiply/providers";
+import { createProviderServiceLive } from "@medias/providers";
 import { Effect } from "effect";
 import type { Hono } from "hono";
 

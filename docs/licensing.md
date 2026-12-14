@@ -2,7 +2,7 @@
 
 ## What the repository license means
 
-Original Meltiply material is licensed under the [PolyForm Noncommercial License 1.0.0](../LICENSE.md). It is source-available, not OSI-approved open source: anyone may use, modify, and share it for noncommercial purposes. Businesses and any other commercial use need a paid commercial license from the maintainers ([ask in Discussions](https://github.com/MeltiplyOrg/meltiply/discussions)). Copies must carry the terms and the `Required Notice:` line. Versions published before the change remain available under the license that shipped with them.
+Original Medias material is licensed under the [PolyForm Noncommercial License 1.0.0](../LICENSE.md). It is source-available, not OSI-approved open source: anyone may use, modify, and share it for noncommercial purposes. Businesses and any other commercial use need a paid commercial license from the maintainers ([ask in Discussions](https://github.com/MeltiplyOrg/medias/discussions)). Copies must carry the terms and the `Required Notice:` line. Versions published before the change remain available under the license that shipped with them.
 
 Third-party material is excluded from that grant and keeps its own terms. Ship [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and the applicable [`LICENSES`](../LICENSES) files with source distributions. Do not describe the whole checkout or its dependencies as PolyForm-only, MIT-only, or cleared for unrestricted commercial redistribution.
 
@@ -39,7 +39,7 @@ A source-only checkout does not include installed `node_modules`. A production b
 
 For each actual release artifact, preserve the copyright/license notices for the dependencies it contains, including bundled transitive code. Include required Apache notices and changes; provide source for modified MPL-covered files when required. Selecting Apache-2.0 for dual-licensed DOMPurify requires preserving its Apache terms and applicable notices, not simply deleting the MPL label. Keep development-only tools out of production artifacts.
 
-Run `bun run notices` to regenerate the checked-in browser and public-site bundles at `frontend/app/public/third-party-notices.txt` and `frontend/public/public/third-party-notices.txt`. The app HTML declares the bundle with `rel="license"`; the public footer links to it. Each bundle reproduces Meltiply's [GNU Affero General Public License](../LICENSE.md) first, so the permissive dependency notices cannot be mistaken for a grant to Meltiply material. The generator then reads the installed production graph, embeds shipped license files, includes copied interface code (shadcn, Lucide/Feather, and the permission-only Gr8r adaptation), and supplies canonical LGPL/GPL text for native `libvips`. Regenerate after every dependency change.
+Run `bun run notices` to regenerate the checked-in browser and public-site bundles at `frontend/app/public/third-party-notices.txt` and `frontend/public/public/third-party-notices.txt`. The app HTML declares the bundle with `rel="license"`; the public footer links to it. Each bundle reproduces Medias's [GNU Affero General Public License](../LICENSE.md) first, so the permissive dependency notices cannot be mistaken for a grant to Medias material. The generator then reads the installed production graph, embeds shipped license files, includes copied interface code (shadcn, Lucide/Feather, and the permission-only Gr8r adaptation), and supplies canonical LGPL/GPL text for native `libvips`. Regenerate after every dependency change.
 
 The JavaScript gate is a review aid, not artifact-level clearance. The generated bundles cover npm and copied-interface works; they do not certify native binaries, container base images, or FFmpeg codecs. The SBOM alone is not a notice or source-compliance package.
 
@@ -52,7 +52,7 @@ For every image/binary release:
 - Record the exact image digest, OS, architecture, installed package versions, build configuration, and dependencies from the **built artifact**, not just an Alpine release name.
 - Preserve copyright and license texts for FFmpeg, libvips, codecs, and their transitive native libraries. Alpine's FFmpeg package can contain GPL- and LGPL-covered code; do not label the whole image LGPL or PolyForm. The canonical [`LGPL-3.0-or-later`](../LICENSES/LGPL-3.0-or-later.txt) and [`GPL-3.0-or-later`](../LICENSES/GPL-3.0-or-later.txt) texts cover the libvips fallback used by the notice generator; they do not replace the corresponding-source obligation.
 - Provide the exact corresponding source, patches, build/install scripts, and any relinking/install information required by the applicable GPL/LGPL versions using a license-compliant distribution method. A package URL, generic upstream checkout, SBOM, or unsupported promise to supply source is not automatically sufficient.
-- Keep those third-party rights separate from Meltiply's terms. Review the actual subprocess/linking boundaries; invocation of FFmpeg as a separate executable does not by itself determine every combined-work question.
+- Keep those third-party rights separate from Medias's terms. Review the actual subprocess/linking boundaries; invocation of FFmpeg as a separate executable does not by itself determine every combined-work question.
 - Review codec patents and trademark permissions separately from copyright licensing.
 
 Primary references: [Alpine 3.23 FFmpeg package](https://pkgs.alpinelinux.org/package/v3.23/community/x86_64/ffmpeg), [FFmpeg legal guidance](https://ffmpeg.org/legal.html), [libvips license](https://github.com/libvips/libvips/blob/master/COPYING), [GNU GPL FAQ](https://www.gnu.org/licenses/gpl-faq.html), and [MPL 2.0 FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
@@ -62,7 +62,7 @@ publish such artifacts until their exact-version notices and source obligations 
 
 ## Rights confirmation and future contributions
 
-The repository owner confirmed control of the rights to original Meltiply code and branding, including necessary employer/contractor permissions, and permission to publish under the project license. This is an owner attestation, not an independently verified legal opinion. Third-party material remains under its original terms.
+The repository owner confirmed control of the rights to original Medias code and branding, including necessary employer/contractor permissions, and permission to publish under the project license. This is an owner attestation, not an independently verified legal opinion. Third-party material remains under its original terms.
 
 The Gr8r Studio adaptation recorded in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) is used under written permission that includes sublicensing the adapted material under the GNU Affero General Public License. The repository owner confirms that Gr8r Studio has also allowed it under the Elastic License 2.0 and the PolyForm Noncommercial License 1.0.0, including paid commercial licenses sold by the repository owner.
 

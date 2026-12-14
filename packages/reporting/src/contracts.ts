@@ -3,7 +3,7 @@ import {
   type EngagementMetric,
   type Platform,
   type ProviderFailureClass,
-} from "@meltiply/domain";
+} from "@medias/domain";
 
 export type ReportingCategory = "usage" | "diagnostics";
 

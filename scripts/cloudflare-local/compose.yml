@@ -1,24 +1,24 @@
-name: meltiply-cloudflare
+name: medias-cloudflare
 
 services:
   postgres:
     image: postgres:18.6-alpine
     environment:
-      POSTGRES_DB: meltiply
-      POSTGRES_PASSWORD: meltiply-admin-local
+      POSTGRES_DB: medias
+      POSTGRES_PASSWORD: medias-admin-local
       POSTGRES_USER: postgres
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d meltiply"]
+      test: ["CMD-SHELL", "pg_isready -U postgres -d medias"]
       interval: 2s
       timeout: 5s
       retries: 30
     ports:
-      - "127.0.0.1:${MELTIPLY_CLOUDFLARE_POSTGRES_PORT:-5433}:5432"
+      - "127.0.0.1:${MEDIAS_CLOUDFLARE_POSTGRES_PORT:-5433}:5432"
     volumes:
-      - meltiply-cloudflare-postgres:/var/lib/postgresql
+      - medias-cloudflare-postgres:/var/lib/postgresql
       - ./packages/database/migrations:/migrations:ro
       - ./scripts/cloudflare-local/postgres:/local:ro
-      - ./scripts/cloudflare-local/postgres/docker-entrypoint.sh:/docker-entrypoint-initdb.d/000-meltiply.sh:ro
+      - ./scripts/cloudflare-local/postgres/docker-entrypoint.sh:/docker-entrypoint-initdb.d/000-medias.sh:ro
 
   tempo:
     profiles: [observability]
@@ -26,7 +26,7 @@ services:
     command: ["-config.file=/etc/tempo.yaml"]
     volumes:
       - ./scripts/cloudflare-local/observability/tempo.yaml:/etc/tempo.yaml:ro
-      - meltiply-cloudflare-tempo:/var/tempo
+      - medias-cloudflare-tempo:/var/tempo
     ports:
       - "127.0.0.1:3200:3200"
       - "127.0.0.1:4317:4317"
@@ -44,7 +44,7 @@ services:
     command: ["-config.file=/etc/loki/loki.yaml"]
     volumes:
       - ./scripts/cloudflare-local/observability/loki.yaml:/etc/loki/loki.yaml:ro
-      - meltiply-cloudflare-loki:/loki
+      - medias-cloudflare-loki:/loki
     ports:
       - "127.0.0.1:3100:3100"
     healthcheck:
@@ -68,14 +68,14 @@ services:
       GF_AUTH_ANONYMOUS_ENABLED: "true"
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_AUTH_DISABLE_LOGIN_FORM: "false"
-      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/json/meltiply-traces.json
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/grafana/provisioning/dashboards/json/medias-traces.json
       GF_USERS_DEFAULT_THEME: dark
       GF_SERVER_HTTP_PORT: "3000"
       GF_SECURITY_ALLOW_EMBEDDING: "true"
       GF_FEATURE_TOGGLES_ENABLE: traceqlEditor traceQLStreaming correlations
     volumes:
       - ./scripts/cloudflare-local/observability/grafana/provisioning:/etc/grafana/provisioning:ro
-      - meltiply-cloudflare-grafana:/var/lib/grafana
+      - medias-cloudflare-grafana:/var/lib/grafana
     ports:
       - "127.0.0.1:3001:3000"
     healthcheck:
@@ -110,7 +110,7 @@ services:
       - --enable-feature=native-histograms
     volumes:
       - ./scripts/cloudflare-local/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
-      - meltiply-cloudflare-prometheus:/prometheus
+      - medias-cloudflare-prometheus:/prometheus
     ports:
       - "127.0.0.1:9090:9090"
     healthcheck:
@@ -121,8 +121,8 @@ services:
       start_period: 10s
 
 volumes:
-  meltiply-cloudflare-postgres:
-  meltiply-cloudflare-tempo:
-  meltiply-cloudflare-loki:
-  meltiply-cloudflare-grafana:
-  meltiply-cloudflare-prometheus:
+  medias-cloudflare-postgres:
+  medias-cloudflare-tempo:
+  medias-cloudflare-loki:
+  medias-cloudflare-grafana:
+  medias-cloudflare-prometheus:

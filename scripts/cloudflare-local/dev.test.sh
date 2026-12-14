@@ -33,7 +33,7 @@ for entry in "${path_entries[@]}"; do
   sanitized_path="${sanitized_path:+$sanitized_path:}$entry"
 done
 export LAUNCHER_PATH="$fixture/bin:$sanitized_path"
-export MELTIPLY_CLOUDFLARED_BIN="$fixture/bin/cloudflared"
+export MEDIAS_CLOUDFLARED_BIN="$fixture/bin/cloudflared"
 export COMMAND_LOG="$fixture/commands.log"
 printf 'fixture certificate material\n' >"$fixture/cert.pem"
 export TUNNEL_ORIGIN_CERT="$fixture/cert.pem"
@@ -62,8 +62,8 @@ cat >"$fixture/.env" <<'EOF'
 ALLOWED_ORIGINS=
 APP_URL=
 PUBLIC_SITE_URL=
-MELTIPLY_DEV_TUNNEL=1
-MELTIPLY_TUNNEL_DOMAIN=meltiply.com
+MEDIAS_DEV_TUNNEL=1
+MEDIAS_TUNNEL_DOMAIN=medias.meltiply.com
 TUNNEL_TRANSPORT_PROTOCOL=auto
 EOF
 
@@ -93,7 +93,7 @@ case "$*" in
   *tunnel\ list*)
     if [[ "${FIXTURE_TUNNEL_EXISTS:-0}" == "1" ]]; then
       printf '[{"id":"11111111-2222-3333-4444-555555555555","name":"%s"}]\n' \
-        "${MELTIPLY_TUNNEL_NAME:-meltiply-dev}"
+        "${MEDIAS_TUNNEL_NAME:-medias-dev}"
     else
       printf '[]\n'
     fi
@@ -143,7 +143,7 @@ cat >"$fixture/bin/curl" <<'EOF'
 set -euo pipefail
 for argument in "$@"; do
   case "$argument" in
-    https://fixture-*.trycloudflare.com/* | https://dev-tunnel.meltiply.com/*)
+    https://fixture-*.trycloudflare.com/* | https://dev-tunnel.medias.meltiply.com/*)
       if [[ "${FIXTURE_ACCESS_REDIRECT:-0}" == "1" ]]; then
         printf '302 https://fixture.cloudflareaccess.com/cdn-cgi/access/login'
       else
@@ -161,13 +161,13 @@ cat >"$fixture/scripts/cloudflare-local/dev-stack.sh" <<'EOF'
 set -euo pipefail
 {
   printf 'scope=%s\n' "${1:-}"
-  printf 'MELTIPLY_API_PORT=%s\n' "${MELTIPLY_API_PORT:-}"
+  printf 'MEDIAS_API_PORT=%s\n' "${MEDIAS_API_PORT:-}"
   printf 'ALLOWED_ORIGINS=%s\n' "${ALLOWED_ORIGINS:-}"
   printf 'APP_URL=%s\n' "${APP_URL:-}"
   printf 'PUBLIC_SITE_URL=%s\n' "${PUBLIC_SITE_URL:-}"
-} >"$MELTIPLY_DEV_FIXTURE/stack.env"
+} >"$MEDIAS_DEV_FIXTURE/stack.env"
 sleep 60 &
-printf '%s\n' "$!" >"$MELTIPLY_DEV_FIXTURE/service.pid"
+printf '%s\n' "$!" >"$MEDIAS_DEV_FIXTURE/service.pid"
 exit 17
 EOF
 chmod +x \
@@ -203,12 +203,12 @@ set +e
 (
   cd "$fixture"
   PATH="$LAUNCHER_PATH" \
-    MELTIPLY_API_PORT=9911 \
-    MELTIPLY_FRONTEND_PORT=9912 \
+    MEDIAS_API_PORT=9911 \
+    MEDIAS_FRONTEND_PORT=9912 \
     PUBLIC_SITE_DEV_PORT=9913 \
-    MELTIPLY_DEV_TUNNEL_MODE=quick \
+    MEDIAS_DEV_TUNNEL_MODE=quick \
     TUNNEL_TRANSPORT_PROTOCOL=http2 \
-    MELTIPLY_DEV_FIXTURE="$fixture" \
+    MEDIAS_DEV_FIXTURE="$fixture" \
     "$fixture/scripts/cloudflare-local/dev.sh" >"$log_file" 2>&1
 )
 status=$?
@@ -239,7 +239,7 @@ fi
 expect_contains "$log_file" "deletes this tunnel and its DNS record" cleanup-promise
 
 expect_contains "$fixture/stack.env" "scope=full" full-stack-launch
-expect_contains "$fixture/stack.env" "MELTIPLY_API_PORT=9911" api-port
+expect_contains "$fixture/stack.env" "MEDIAS_API_PORT=9911" api-port
 expect_contains "$fixture/stack.env" "APP_URL=$app_tunnel" app-canonical-origin
 expect_contains "$fixture/stack.env" \
   "PUBLIC_SITE_URL=$public_tunnel" public-canonical-origin
@@ -263,13 +263,13 @@ set +e
 (
   cd "$fixture"
   PATH="$LAUNCHER_PATH" \
-    MELTIPLY_API_PORT=9911 \
-    MELTIPLY_FRONTEND_PORT=9912 \
+    MEDIAS_API_PORT=9911 \
+    MEDIAS_FRONTEND_PORT=9912 \
     PUBLIC_SITE_DEV_PORT=9913 \
-    MELTIPLY_DEV_TUNNEL_MODE=named \
+    MEDIAS_DEV_TUNNEL_MODE=named \
     TUNNEL_TRANSPORT_PROTOCOL=http2 \
-    MELTIPLY_TUNNEL_BRANCH=dev-tunnel \
-    MELTIPLY_DEV_FIXTURE="$fixture" \
+    MEDIAS_TUNNEL_BRANCH=dev-tunnel \
+    MEDIAS_DEV_FIXTURE="$fixture" \
     "$fixture/scripts/cloudflare-local/dev.sh" >"$log_file" 2>&1
 )
 status=$?
@@ -283,37 +283,37 @@ expect_contains "$COMMAND_LOG" "transport=http2" named-container-transport
 if grep -q 'transport=auto' "$COMMAND_LOG"; then
   fail "root .env overwrote the container's named tunnel transport"
 fi
-expect_contains "$log_file" "Creating tunnel meltiply-dev-dev-tunnel" tunnel-created
-expect_contains "$log_file" "app + api  https://dev-tunnel.meltiply.com" named-app-url
+expect_contains "$log_file" "Creating tunnel medias-dev-dev-tunnel" tunnel-created
+expect_contains "$log_file" "app + api  https://dev-tunnel.medias.meltiply.com" named-app-url
 expect_contains "$fixture/stack.env" \
-  "APP_URL=https://dev-tunnel.meltiply.com" named-api-base
+  "APP_URL=https://dev-tunnel.medias.meltiply.com" named-api-base
 expect_contains "$fixture/stack.env" \
-  "ALLOWED_ORIGINS=http://127.0.0.1:9912,https://dev-tunnel.meltiply.com" \
+  "ALLOWED_ORIGINS=http://127.0.0.1:9912,https://dev-tunnel.medias.meltiply.com" \
   named-allowed-origins
 if grep -q 'trycloudflare' "$COMMAND_LOG"; then
   fail "named mode still launched a quick tunnel"
 fi
 
-expect_contains "$COMMAND_LOG" "tunnel create meltiply-dev-dev-tunnel" tunnel-create-argv
+expect_contains "$COMMAND_LOG" "tunnel create medias-dev-dev-tunnel" tunnel-create-argv
 expect_contains "$COMMAND_LOG" \
-  "tunnel route dns meltiply-dev-dev-tunnel dev-tunnel.meltiply.com" route-app
+  "tunnel route dns medias-dev-dev-tunnel dev-tunnel.medias.meltiply.com" route-app
 expect_contains "$COMMAND_LOG" \
-  "tunnel route dns meltiply-dev-dev-tunnel dev-tunnel-public.meltiply.com" route-public
+  "tunnel route dns medias-dev-dev-tunnel dev-tunnel-public.medias.meltiply.com" route-public
 if grep -q 'route dns.*\*' "$COMMAND_LOG"; then
   fail "a per-branch tunnel must not create a wildcard DNS record"
 fi
 
 config="$fixture/.dev-tunnel/config.yml"
 [[ -f "$config" ]] || fail "named mode did not write a tunnel config"
-expect_contains "$config" "tunnel: 'meltiply-dev-dev-tunnel'" ingress-tunnel-name
+expect_contains "$config" "tunnel: 'medias-dev-dev-tunnel'" ingress-tunnel-name
 expect_contains "$config" "http://127.0.0.1:9912" ingress-app-port
 expect_contains "$config" "http://127.0.0.1:9913" ingress-public-port
 expect_contains "$config" "http_status:404" ingress-catchall
 if grep -q "'\*\.dev" "$config"; then
   fail "a per-branch tunnel must not use a wildcard ingress rule"
 fi
-public_line="$(grep -n "dev-tunnel-public.meltiply.com" "$config" | cut -d: -f1)"
-app_line="$(grep -n "'dev-tunnel.meltiply.com'" "$config" | cut -d: -f1)"
+public_line="$(grep -n "dev-tunnel-public.medias.meltiply.com" "$config" | cut -d: -f1)"
+app_line="$(grep -n "'dev-tunnel.medias.meltiply.com'" "$config" | cut -d: -f1)"
 [[ "$public_line" -lt "$app_line" ]] ||
   fail "the public ingress rule must precede the app rule"
 
@@ -325,13 +325,13 @@ set +e
 (
   cd "$fixture"
   PATH="$LAUNCHER_PATH" \
-    MELTIPLY_API_PORT=9911 \
-    MELTIPLY_FRONTEND_PORT=9912 \
+    MEDIAS_API_PORT=9911 \
+    MEDIAS_FRONTEND_PORT=9912 \
     PUBLIC_SITE_DEV_PORT=9913 \
-    MELTIPLY_DEV_TUNNEL_MODE=named \
+    MEDIAS_DEV_TUNNEL_MODE=named \
     TUNNEL_TRANSPORT_PROTOCOL=http2 \
-    MELTIPLY_TUNNEL_BRANCH=dev-tunnel \
-    MELTIPLY_DEV_FIXTURE="$fixture" \
+    MEDIAS_TUNNEL_BRANCH=dev-tunnel \
+    MEDIAS_DEV_FIXTURE="$fixture" \
     FIXTURE_ACCESS_REDIRECT=1 \
     "$fixture/scripts/cloudflare-local/dev.sh" >"$log_file" 2>&1
 )
@@ -339,7 +339,7 @@ status=$?
 set -e
 [[ "$status" == "17" ]] || fail "expected backend exit 17 in Access run, got $status"
 expect_contains "$log_file" \
-  "Tunnel live: https://dev-tunnel.meltiply.com is reachable behind Cloudflare Access (HTTP 302)" \
+  "Tunnel live: https://dev-tunnel.medias.meltiply.com is reachable behind Cloudflare Access (HTTP 302)" \
   access-health-probe
 if grep -q "did not answer /api/v1/health" "$log_file"; then
   fail "an Access login redirect was reported as a failed health probe"
@@ -352,11 +352,11 @@ set +e
 (
   cd "$fixture"
   PATH="$LAUNCHER_PATH" \
-    MELTIPLY_API_PORT=9911 \
-    MELTIPLY_FRONTEND_PORT=9912 \
+    MEDIAS_API_PORT=9911 \
+    MEDIAS_FRONTEND_PORT=9912 \
     PUBLIC_SITE_DEV_PORT=9913 \
-    MELTIPLY_DEV_TUNNEL=0 \
-    MELTIPLY_DEV_FIXTURE="$fixture" \
+    MEDIAS_DEV_TUNNEL=0 \
+    MEDIAS_DEV_FIXTURE="$fixture" \
     "$fixture/scripts/cloudflare-local/dev.sh" >"$log_file" 2>&1
 )
 status=$?
@@ -379,31 +379,31 @@ set +e
 (
   cd "$fixture"
   PATH="$LAUNCHER_PATH" \
-    MELTIPLY_API_PORT=9911 \
-    MELTIPLY_FRONTEND_PORT=9912 \
-    MELTIPLY_DEV_TUNNEL_MODE=quick \
-    MELTIPLY_DEV_FIXTURE="$fixture" \
+    MEDIAS_API_PORT=9911 \
+    MEDIAS_FRONTEND_PORT=9912 \
+    MEDIAS_DEV_TUNNEL_MODE=quick \
+    MEDIAS_DEV_FIXTURE="$fixture" \
     "$fixture/scripts/cloudflare-local/dev.sh" >"$log_file" 2>&1
 )
 status=$?
 set -e
 [[ "$status" == "1" ]] || fail "expected exit 1 when the tunnel cannot publish, got $status"
 expect_contains "$log_file" "Could not publish a quick tunnel" tunnel-failure
-expect_contains "$log_file" "MELTIPLY_DEV_TUNNEL=0 make dev" opt-out-hint
+expect_contains "$log_file" "MEDIAS_DEV_TUNNEL=0 make dev" opt-out-hint
 [[ ! -e "$fixture/stack.env" ]] ||
   fail "services booted even though the tunnel could not be published"
 
-export MELTIPLY_CLOUDFLARED_BIN="$fixture/bin/no-cloudflared"
+export MEDIAS_CLOUDFLARED_BIN="$fixture/bin/no-cloudflared"
 reset_run_state
 log_file="$fixture/dev-missing.log"
 set +e
 (
   cd "$fixture"
   PATH="$LAUNCHER_PATH" \
-    MELTIPLY_API_PORT=9911 \
-    MELTIPLY_FRONTEND_PORT=9912 \
-    MELTIPLY_DEV_TUNNEL_MODE=quick \
-    MELTIPLY_DEV_FIXTURE="$fixture" \
+    MEDIAS_API_PORT=9911 \
+    MEDIAS_FRONTEND_PORT=9912 \
+    MEDIAS_DEV_TUNNEL_MODE=quick \
+    MEDIAS_DEV_FIXTURE="$fixture" \
     "$fixture/scripts/cloudflare-local/dev.sh" >"$log_file" 2>&1
 )
 status=$?
@@ -417,7 +417,7 @@ cat >"$fixture/bin/cloudflared" <<'EOF'
 set -euo pipefail
 printf 'cloudflared %s\n' "$*" >>"${COMMAND_LOG:?}"
 case "$*" in
-  *tunnel\ list*) printf '[{"id":"abc","name":"meltiply-dev-dev-tunnel"}]\n' ;;
+  *tunnel\ list*) printf '[{"id":"abc","name":"medias-dev-dev-tunnel"}]\n' ;;
   *tunnel\ route\ dns*) printf 'INF Added CNAME which will route to this tunnel\n' ;;
   *tunnel\ ingress\ validate*) printf 'OK\n' ;;
   *) exit 0 ;;
@@ -425,7 +425,7 @@ esac
 exit 0
 EOF
 chmod +x "$fixture/bin/cloudflared"
-export MELTIPLY_CLOUDFLARED_BIN="$fixture/bin/cloudflared"
+export MEDIAS_CLOUDFLARED_BIN="$fixture/bin/cloudflared"
 export FIXTURE_DNS_OK=0
 mkdir -p "$fixture/dns-bin"
 cat >"$fixture/dns-bin/sleep" <<'EOF'
@@ -441,11 +441,11 @@ set +e
 (
   cd "$fixture"
   PATH="$fixture/dns-bin:$LAUNCHER_PATH" \
-    MELTIPLY_API_PORT=9911 \
-    MELTIPLY_FRONTEND_PORT=9912 \
-    MELTIPLY_DEV_TUNNEL_MODE=named \
-    MELTIPLY_TUNNEL_BRANCH=dev-tunnel \
-    MELTIPLY_DEV_FIXTURE="$fixture" \
+    MEDIAS_API_PORT=9911 \
+    MEDIAS_FRONTEND_PORT=9912 \
+    MEDIAS_DEV_TUNNEL_MODE=named \
+    MEDIAS_TUNNEL_BRANCH=dev-tunnel \
+    MEDIAS_DEV_FIXTURE="$fixture" \
     "$fixture/scripts/cloudflare-local/dev.sh" >"$log_file" 2>&1
 )
 status=$?
@@ -465,17 +465,17 @@ cat >"$fixture/scripts/cloudflare-local/dev-stack.sh" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 sleep 60 &
-printf '%s\n' "$!" >"$MELTIPLY_DEV_FIXTURE/service.pid"
-printf '%s\n' "$$" >"$MELTIPLY_DEV_FIXTURE/stack.pid"
+printf '%s\n' "$!" >"$MEDIAS_DEV_FIXTURE/service.pid"
+printf '%s\n' "$$" >"$MEDIAS_DEV_FIXTURE/stack.pid"
 trap 'exit 0' TERM
 while :; do sleep 0.1; done
 EOF
 
 launch_replacement_fixture() {
   exec env PATH="$LAUNCHER_PATH" \
-    MELTIPLY_API_PORT=9911 MELTIPLY_FRONTEND_PORT=9912 \
+    MEDIAS_API_PORT=9911 MEDIAS_FRONTEND_PORT=9912 \
     PUBLIC_SITE_DEV_PORT=9913 \
-    MELTIPLY_DEV_TUNNEL=0 MELTIPLY_DEV_FIXTURE="$fixture" \
+    MEDIAS_DEV_TUNNEL=0 MEDIAS_DEV_FIXTURE="$fixture" \
     "$fixture/scripts/cloudflare-local/dev.sh"
 }
 
@@ -542,8 +542,8 @@ cat >"$fixture/node_modules/.bin/alchemy" <<'EOF'
 set -euo pipefail
 printf 'alchemy %s\n' "$*" >>"${COMMAND_LOG:?}"
 for name in CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN CLOUDFLARE_API_KEY \
-  CLOUDFLARE_EMAIL ALCHEMY_PROFILE MELTIPLY_DEV_ACCEPTANCE \
-  MELTIPLY_DEV_SYSTEM_DATABASE_URL; do
+  CLOUDFLARE_EMAIL ALCHEMY_PROFILE MEDIAS_DEV_ACCEPTANCE \
+  MEDIAS_DEV_SYSTEM_DATABASE_URL; do
   printf '%s=%s\n' "$name" "${!name-unset}" >>"$COMMAND_LOG"
 done
 EOF
@@ -561,7 +561,7 @@ run_stack() {
   (
     cd "$fixture"
     env PATH="$LAUNCHER_PATH" CLOUDFLARE_ACCOUNT_ID=live-account-from-shell \
-      MELTIPLY_DEV_CONTAINERS="$2" \
+      MEDIAS_DEV_CONTAINERS="$2" \
       "$fixture/scripts/cloudflare-local/dev-stack.sh" "$1" \
       >"$fixture/dev-stack.log" 2>&1
   )
@@ -577,9 +577,9 @@ expect_contains "$COMMAND_LOG" \
   "CLOUDFLARE_API_TOKEN=local-development-has-no-cloud-credentials" placeholder-token
 expect_contains "$COMMAND_LOG" "CLOUDFLARE_API_KEY=unset" no-api-key
 expect_contains "$COMMAND_LOG" "ALCHEMY_PROFILE=unset" no-profile
-expect_contains "$COMMAND_LOG" "MELTIPLY_DEV_ACCEPTANCE=false" product-entrypoints
+expect_contains "$COMMAND_LOG" "MEDIAS_DEV_ACCEPTANCE=false" product-entrypoints
 expect_contains "$COMMAND_LOG" \
-  "MELTIPLY_DEV_SYSTEM_DATABASE_URL=postgres://meltiply_system:" system-database
+  "MEDIAS_DEV_SYSTEM_DATABASE_URL=postgres://medias_system:" system-database
 if grep -q 'live-' "$COMMAND_LOG"; then
   fail "a cloud credential reached alchemy dev"
 fi

@@ -9,7 +9,7 @@ import {
   AnimatedShare,
   AnimatedSquarePen,
   ControlIcon,
-} from "@meltiply/ui/animated-icons";
+} from "@medias/ui/animated-icons";
 
 const icons = {
   calendar: AnimatedCalendar,

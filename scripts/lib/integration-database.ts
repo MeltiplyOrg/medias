@@ -1,15 +1,15 @@
 export const LOCAL_TEST_URL =
-  "postgres://meltiply_rls:meltiply-authenticated-local@127.0.0.1:5433/meltiply?sslmode=disable";
+  "postgres://medias_rls:medias-authenticated-local@127.0.0.1:5433/medias?sslmode=disable";
 export const LOCAL_SYSTEM_URL =
-  "postgres://meltiply_system:meltiply-system-local@127.0.0.1:5433/meltiply?sslmode=disable";
+  "postgres://medias_system:medias-system-local@127.0.0.1:5433/medias?sslmode=disable";
 export const LOCAL_ADMIN_URL =
-  "postgres://postgres:meltiply-admin-local@127.0.0.1:5433/meltiply?sslmode=disable";
+  "postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable";
 
 const LOCAL_LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
 
 export function assertLocalTestDatabaseUrl(
   urlString: string | undefined,
-  label = "MELTIPLY_DATABASE_TEST_URL",
+  label = "MEDIAS_DATABASE_TEST_URL",
 ): URL {
   if (!urlString) throw new TypeError(`${label} is required`);
   let url: URL;
@@ -21,10 +21,10 @@ export function assertLocalTestDatabaseUrl(
   if (
     !["postgres:", "postgresql:"].includes(url.protocol) ||
     !LOCAL_LOOPBACK_HOSTS.has(url.hostname) ||
-    url.pathname !== "/meltiply"
+    url.pathname !== "/medias"
   ) {
     throw new TypeError(
-      `${label}: integration connections must target the local meltiply test database on loopback`,
+      `${label}: integration connections must target the local medias test database on loopback`,
     );
   }
   return url;
@@ -35,7 +35,7 @@ export function integrationDatabaseUrl(
   role: "admin" | "system",
   privilegedUrl?: string,
 ): string {
-  const url = assertLocalTestDatabaseUrl(authenticatedUrl, "MELTIPLY_DATABASE_TEST_URL");
+  const url = assertLocalTestDatabaseUrl(authenticatedUrl, "MEDIAS_DATABASE_TEST_URL");
   if (privilegedUrl) {
     const privileged = assertLocalTestDatabaseUrl(
       privilegedUrl,
@@ -52,7 +52,7 @@ export function integrationDatabaseUrl(
     }
     return privileged.href;
   }
-  url.username = role === "admin" ? "postgres" : "meltiply_system";
-  url.password = role === "admin" ? "meltiply-admin-local" : "meltiply-system-local";
+  url.username = role === "admin" ? "postgres" : "medias_system";
+  url.password = role === "admin" ? "medias-admin-local" : "medias-system-local";
   return url.href;
 }

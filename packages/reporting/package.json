@@ -1,5 +1,5 @@
 {
-  "name": "@meltiply/reporting",
+  "name": "@medias/reporting",
   "version": "1.0.0-target.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "type-check": "tsc --project tsconfig.json"
   },
   "dependencies": {
-    "@meltiply/domain": "workspace:*",
+    "@medias/domain": "workspace:*",
     "effect": "4.2.0"
   },
   "devDependencies": {

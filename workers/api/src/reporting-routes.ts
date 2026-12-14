@@ -7,7 +7,7 @@ import {
   type ReportingFeedbackState,
   type ReportingServiceShape,
   type ReportingPolicySnapshot,
-} from "@meltiply/reporting";
+} from "@medias/reporting";
 import type { Context, Hono } from "hono";
 
 import { auditActorFromResolved, recordWorkspaceAuditEffect } from "./audit";

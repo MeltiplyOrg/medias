@@ -6,7 +6,7 @@ export default defineConfig({
     cloudflareTest({
       main: "test-support/worker-entry.ts",
       miniflare: {
-        name: "meltiply-automation-test",
+        name: "medias-automation-test",
         compatibilityDate: "2026-11-29",
         compatibilityFlags: ["nodejs_compat"],
         bindings: {

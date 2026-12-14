@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { toast } from "@meltiply/ui/toast";
+import { toast } from "@medias/ui/toast";
 import { useWorkspace } from "@/context/workspace.context";
 import { useI18n } from "@/lib/i18n";
 

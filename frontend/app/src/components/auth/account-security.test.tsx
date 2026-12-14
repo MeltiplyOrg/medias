@@ -47,7 +47,7 @@ const server = setupServer(
     requests.push("enable");
     return HttpResponse.json({
       backupCodes: ["backup-one", "backup-two"],
-      totpURI: "otpauth://totp/Meltiply:owner?secret=ABC",
+      totpURI: "otpauth://totp/Medias:owner?secret=ABC",
     });
   }),
   http.post("*/api/auth/two-factor/disable", () => {

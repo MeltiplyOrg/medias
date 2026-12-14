@@ -42,9 +42,9 @@ describe("SignInForm development prefill", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByLabelText("Email address")).toHaveValue("alpha@meltiply.local");
+      expect(screen.getByLabelText("Email address")).toHaveValue("alpha@medias.local");
     });
-    expect(screen.getByLabelText("Password")).toHaveValue("MeltiplyLocal1!");
+    expect(screen.getByLabelText("Password")).toHaveValue("MediasLocal1!");
   });
 
   it("leaves the credentials empty outside development mode", async () => {

@@ -63,7 +63,7 @@ describe("frontend Worker", () => {
 
       expect(response.status).toEqual(200);
       expect(response.headers.get("Cache-Control")).toEqual("no-store");
-      expect(await response.json()).toEqual({ service: "meltiply-frontend", status: "ok" });
+      expect(await response.json()).toEqual({ service: "medias-frontend", status: "ok" });
       expect(assets.requests).toEqual([]);
     });
 
@@ -338,7 +338,7 @@ describe("frontend Worker", () => {
       const { env } = setup({ api });
 
       const response = await worker.fetch(
-        new Request("https://desk.meltiply.com/operator/v1/users/search?q=ada", {
+        new Request("https://desk.medias.meltiply.com/operator/v1/users/search?q=ada", {
           headers: {
             "Cf-Access-Jwt-Assertion": "access.jwt.token",
             Cookie: "CF_Access=access; better-auth.session_token=secret",
@@ -355,7 +355,7 @@ describe("frontend Worker", () => {
       }).toEqual({
         assertion: "access.jwt.token",
         cookie: "CF_Access=access; better-auth.session_token=secret",
-        url: "https://desk.meltiply.com/operator/v1/users/search?q=ada",
+        url: "https://desk.medias.meltiply.com/operator/v1/users/search?q=ada",
       });
     });
 
@@ -456,13 +456,13 @@ describe("frontend Worker", () => {
 
       await worker.fetch(
         new Request("https://frontend.test/api/v1/health", {
-          headers: { "x-meltiply-forwarded-origin": "https://evil.example" },
+          headers: { "x-medias-forwarded-origin": "https://evil.example" },
         }),
         env,
       );
 
       expect(api.requests[0].headers.get("Origin")).toEqual("https://evil.example");
-      expect(api.requests[0].headers.get("x-meltiply-forwarded-origin")).toEqual(null);
+      expect(api.requests[0].headers.get("x-medias-forwarded-origin")).toEqual(null);
     });
 
     it("200: routes non-API paths like /apiary to ASSETS", async () => {
@@ -543,7 +543,7 @@ describe("frontend Worker", () => {
 
       const response = await worker.fetch(
         new Request("https://frontend.test/sign-in", {
-          headers: { "Sec-Fetch-Mode": "cors", "x-meltiply-fetch-mode": "navigate" },
+          headers: { "Sec-Fetch-Mode": "cors", "x-medias-fetch-mode": "navigate" },
         }),
         env,
       );

@@ -1,4 +1,4 @@
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 export interface ChannelIdentityLinesProps {
   name: string;

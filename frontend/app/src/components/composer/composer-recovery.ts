@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { readFunctionalStorage, writeFunctionalStorage } from "@meltiply/ui/cookie-consent";
+import { readFunctionalStorage, writeFunctionalStorage } from "@medias/ui/cookie-consent";
 import {
   terminalUploadStatuses,
   type AttachmentEntry,
@@ -62,7 +62,7 @@ const composerRecoverySchema = Schema.Struct({
 });
 export type ComposerRecoveryRecord = typeof composerRecoverySchema.Type;
 
-const recoveryKeyPrefix = "meltiply.composer.v2.";
+const recoveryKeyPrefix = "medias.composer.v2.";
 
 export function readRecovery(namespace: string): ComposerRecoveryRecord | null {
   try {

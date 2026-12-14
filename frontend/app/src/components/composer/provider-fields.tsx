@@ -1,5 +1,5 @@
-import { Switch } from "@meltiply/ui/switch";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@meltiply/ui/select";
+import { Switch } from "@medias/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@medias/ui/select";
 
 export type SelectOption = readonly [value: string, label: string, disabled?: boolean];
 

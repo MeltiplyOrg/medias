@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { hasCookieConsent, subscribeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { hasCookieConsent, subscribeCookieConsent } from "@medias/ui/cookie-consent";
 import { restoredAttachmentRows } from "./attachment-state";
 import {
   readRecovery,

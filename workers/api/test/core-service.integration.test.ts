@@ -9,7 +9,7 @@ import {
   type PlatformCapability,
   COMMUNITY_LIMITS,
   isoPeriodKey,
-} from "@meltiply/domain";
+} from "@medias/domain";
 import {
   classifyProviderFailure,
   createProviderServiceLive,
@@ -17,9 +17,9 @@ import {
   type ProviderCredentials,
   ProviderRegistry,
   type ProviderRequestContext,
-} from "@meltiply/providers";
-import type { JwtIdentity } from "@meltiply/auth";
-import type { TransactionClient } from "@meltiply/database";
+} from "@medias/providers";
+import type { JwtIdentity } from "@medias/auth";
+import type { TransactionClient } from "@medias/database";
 import { storageShapeFromLayer, unreplayed, wrapPoolConnect } from "../test-support/fakes";
 import { Effect, Layer } from "effect";
 import {
@@ -28,9 +28,9 @@ import {
   type ObjectMetadata,
   readyObjectKey,
   type StorageServiceShape,
-} from "@meltiply/storage";
+} from "@medias/storage";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import type * as Domain from "@meltiply/domain";
+import type * as Domain from "@medias/domain";
 
 const communityLimits = vi.hoisted(() => ({
   current: {
@@ -41,7 +41,7 @@ const communityLimits = vi.hoisted(() => ({
   } satisfies typeof Domain.COMMUNITY_LIMITS as typeof Domain.COMMUNITY_LIMITS,
 }));
 
-vi.mock("@meltiply/domain", async (importOriginal) => ({
+vi.mock("@medias/domain", async (importOriginal) => ({
   ...(await importOriginal<typeof Domain>()),
   get COMMUNITY_LIMITS() {
     return communityLimits.current;
@@ -57,7 +57,7 @@ import { createBoundAssetApiService } from "../test-support/asset-service";
 import { createCoreApiService } from "../src/core-service";
 import { createPostApiService } from "../src/post-service";
 import type { PostApiService, PostTargetInput } from "../src/post-types";
-import type { components } from "@meltiply/contracts/schema";
+import type { components } from "@medias/contracts/schema";
 import {
   authenticatedPoolFor,
   systemPoolFor,
@@ -131,7 +131,7 @@ function jwtIdentity(user: { email: string; id: string; name?: string | null }):
 }
 
 function actorRequest(headers: Record<string, string> = {}): Request {
-  return new Request("https://api.meltiply.local/api/v1/platforms", {
+  return new Request("https://api.medias.local/api/v1/platforms", {
     headers,
   });
 }
@@ -150,9 +150,9 @@ function resolveActor(
   );
 }
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 const describeIntegration = describe;
 
@@ -160,7 +160,7 @@ const env = {
   ALLOWED_ORIGINS: "http://localhost:3000",
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   APP_URL: "http://localhost:3000",
@@ -271,7 +271,7 @@ const alphaActor: ResolvedActor = {
   authUserId: alpha.subject,
   claims: alpha,
   displayName: "Alpha Creator",
-  email: "alpha@meltiply.local",
+  email: "alpha@medias.local",
   isInstallationOwner: true,
   role: "admin",
   userId: alpha.userId,
@@ -283,7 +283,7 @@ const alphaActor: ResolvedActor = {
 };
 
 const alphaIdentity: JwtIdentity = {
-  email: "alpha@meltiply.local",
+  email: "alpha@medias.local",
   emailVerified: true,
   name: "Alpha Creator",
   subject: alpha.subject,
@@ -686,8 +686,8 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
         yield* client.query(
           `DELETE FROM workspace_invitations
            WHERE token_hash = 'integration-actor-invitation-hash'
-              OR email LIKE 'lifecycle-seat-%@meltiply.local'
-              OR email LIKE 'lifecycle-delete-%@meltiply.local'`,
+              OR email LIKE 'lifecycle-seat-%@medias.local'
+              OR email LIKE 'lifecycle-delete-%@medias.local'`,
         );
         yield* client.query(
           `UPDATE comments
@@ -731,13 +731,13 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
     await systemTransaction((client) =>
       client.query(
         `INSERT INTO "user" (id, name, email, "emailVerified")
-         VALUES ($1, 'Actor Personal', 'actor-personal@meltiply.local', TRUE)
+         VALUES ($1, 'Actor Personal', 'actor-personal@medias.local', TRUE)
          ON CONFLICT (id) DO NOTHING`,
         [personalActorUserId],
       ),
     );
     const actorIdentity = jwtIdentity({
-      email: "actor-personal@meltiply.local",
+      email: "actor-personal@medias.local",
       id: personalActorUserId,
       name: "Actor Personal",
     });
@@ -768,20 +768,20 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
       Effect.gen(function* () {
         yield* client.query(
           `INSERT INTO "user" (id, name, email, "emailVerified")
-           VALUES ($1, 'Actor Organization', 'actor-organization@meltiply.local', TRUE)
+           VALUES ($1, 'Actor Organization', 'actor-organization@medias.local', TRUE)
            ON CONFLICT (id) DO NOTHING`,
           [organizationActorUserId],
         );
         yield* client.query(
           `INSERT INTO users (auth_user_id, email)
-           VALUES ($1, 'actor-organization@meltiply.local')
+           VALUES ($1, 'actor-organization@medias.local')
            ON CONFLICT (auth_user_id) DO NOTHING`,
           [organizationActorUserId],
         );
       }),
     );
     const actorIdentity = jwtIdentity({
-      email: "actor-organization@meltiply.local",
+      email: "actor-organization@medias.local",
       id: organizationActorUserId,
       name: "Actor Organization",
     });
@@ -840,21 +840,21 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
       Effect.gen(function* () {
         yield* client.query(
           `INSERT INTO "user" (id, name, email, "emailVerified")
-           VALUES ($1, 'Personal Provision', 'personal-provision@meltiply.local', TRUE)
+           VALUES ($1, 'Personal Provision', 'personal-provision@medias.local', TRUE)
            ON CONFLICT (id) DO NOTHING`,
           [personalProvisionUserId],
         );
         yield* client.query(
           `DELETE FROM workspace_invitations
            WHERE token_hash = 'integration-actor-invitation-hash'
-              OR email = 'personal-provision@meltiply.local'`,
+              OR email = 'personal-provision@medias.local'`,
         );
         yield* client.query(
           `INSERT INTO workspace_invitations
              (org_id, email, role, invited_by, token_hash, expires_at)
            VALUES (
              '20000000-0000-4000-8000-000000000005',
-             'personal-provision@meltiply.local',
+             'personal-provision@medias.local',
              'editor',
              '10000000-0000-4000-8000-000000000001',
              'integration-actor-invitation-hash',
@@ -864,7 +864,7 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
       }),
     );
     const actorIdentity = jwtIdentity({
-      email: "personal-provision@meltiply.local",
+      email: "personal-provision@medias.local",
       id: personalProvisionUserId,
       name: "Personal Provision",
     });
@@ -2697,11 +2697,7 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
     const analyticsService = createCoreApiService(undefined, { now: () => clock.current });
     const sharedProfileId = "a0000000-0000-4000-8000-000000000091";
     try {
-      const actor = await resolveActor(
-        env,
-        alphaIdentity,
-        new Request("https://api.meltiply.test"),
-      );
+      const actor = await resolveActor(env, alphaIdentity, new Request("https://api.medias.test"));
       await systemTransaction((client) =>
         client.query(
           "INSERT INTO brand_profiles (id, org_id, name, color) VALUES ($1, $2, 'Suspension cache fixture', '#1d4ed8')",
@@ -3602,7 +3598,7 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
 
       const boundedPolicy = communityLimits.current;
       try {
-        const community = await vi.importActual<typeof Domain>("@meltiply/domain");
+        const community = await vi.importActual<typeof Domain>("@medias/domain");
         communityLimits.current = community.COMMUNITY_LIMITS;
         const accepted = await scheduleAlphaPost(
           posts,
@@ -7458,7 +7454,7 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
 
       const boundedPolicy = communityLimits.current;
       try {
-        const community = await vi.importActual<typeof Domain>("@meltiply/domain");
+        const community = await vi.importActual<typeof Domain>("@medias/domain");
         communityLimits.current = community.COMMUNITY_LIMITS;
         await Promise.all(candidates.map(({ id, platform }) => connection(id, platform)));
         await systemTransaction((client) =>
@@ -7532,8 +7528,8 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
             scopes: ["threads_basic", "threads_content_publish"],
             username: "integration-handle",
           });
-          expect(result.rows[0]?.access_token).toMatch(/^meltiply:v2:primary:/);
-          expect(result.rows[0]?.refresh_token).toMatch(/^meltiply:v2:primary:/);
+          expect(result.rows[0]?.access_token).toMatch(/^medias:v2:primary:/);
+          expect(result.rows[0]?.refresh_token).toMatch(/^medias:v2:primary:/);
           expect(result.rows[0]?.access_token).not.toContain("integration-access-token");
         }),
       );
@@ -7794,19 +7790,19 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
   it("administers the shared workspace, roles, invitations, seats, and audit", async () => {
     const sharedWorkspaceId = "20000000-0000-4000-8000-000000000005";
     const run = lifecycleRunToken();
-    const inviteEmail = `lifecycle-seat-${run}@meltiply.local`;
+    const inviteEmail = `lifecycle-seat-${run}@medias.local`;
     const ownerIdentity = jwtIdentity({
-      email: "alpha@meltiply.local",
+      email: "alpha@medias.local",
       id: alpha.subject,
       name: "Alpha Creator",
     });
     const adminIdentity = jwtIdentity({
-      email: "beta@meltiply.local",
+      email: "beta@medias.local",
       id: beta.subject,
       name: "Beta Admin",
     });
     const editorIdentity = jwtIdentity({
-      email: "gamma@meltiply.local",
+      email: "gamma@medias.local",
       id: "auth_user_local_gamma",
       name: "Gamma Editor",
     });
@@ -7840,18 +7836,18 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
     expect(memberBody.members).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
-          email: "alpha@meltiply.local",
+          email: "alpha@medias.local",
           is_installation_owner: true,
           role: "admin",
         }),
-        expect.objectContaining({ email: "gamma@meltiply.local", role: "editor" }),
+        expect.objectContaining({ email: "gamma@medias.local", role: "editor" }),
       ]),
     );
 
     const forbiddenAdminInvite = await request(
       `/api/v1/workspaces/${sharedWorkspaceId}/invitations`,
       {
-        body: JSON.stringify({ email: `admin-invite-${run}@meltiply.local`, role: "admin" }),
+        body: JSON.stringify({ email: `admin-invite-${run}@medias.local`, role: "admin" }),
         headers: { "Idempotency-Key": `admin-invite-${run}` },
         method: "POST",
       },
@@ -7952,12 +7948,12 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
     const sharedWorkspaceId = "20000000-0000-4000-8000-000000000005";
     const run = lifecycleRunToken();
     const ownerIdentity = jwtIdentity({
-      email: "alpha@meltiply.local",
+      email: "alpha@medias.local",
       id: alpha.subject,
       name: "Alpha Creator",
     });
     const { request } = lifecycleInvitationHarness({ identities: { owner: ownerIdentity } });
-    const emailFor = (index: number) => `seat-limit-${run}-${index}@meltiply.local`;
+    const emailFor = (index: number) => `seat-limit-${run}-${index}@medias.local`;
     const created: { id: string; email: string }[] = [];
     try {
       await systemTransaction((client) =>
@@ -8023,9 +8019,9 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
   it("allows a resend retry after a definitive mail failure", async () => {
     const sharedWorkspaceId = "20000000-0000-4000-8000-000000000005";
     const run = lifecycleRunToken();
-    const email = `resend-failure-${run}@meltiply.local`;
+    const email = `resend-failure-${run}@medias.local`;
     const ownerIdentity = jwtIdentity({
-      email: "alpha@meltiply.local",
+      email: "alpha@medias.local",
       id: alpha.subject,
       name: "Alpha Creator",
     });
@@ -8094,7 +8090,7 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
     const sharedWorkspaceId = "20000000-0000-4000-8000-000000000005";
     const run = lifecycleRunToken();
     const ownerIdentity = jwtIdentity({
-      email: "alpha@meltiply.local",
+      email: "alpha@medias.local",
       id: alpha.subject,
       name: "Alpha Creator",
     });
@@ -8144,10 +8140,10 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
   it("accepts an invitation through the link and hard-deletes the invited account", async () => {
     const sharedWorkspaceId = "20000000-0000-4000-8000-000000000005";
     const run = lifecycleRunToken();
-    const inviteEmail = `lifecycle-delete-${run}@meltiply.local`;
+    const inviteEmail = `lifecycle-delete-${run}@medias.local`;
     const subject = `auth_user_lifecycle_delete_${run}`;
     const ownerIdentity = jwtIdentity({
-      email: "alpha@meltiply.local",
+      email: "alpha@medias.local",
       id: alpha.subject,
       name: "Alpha Creator",
     });

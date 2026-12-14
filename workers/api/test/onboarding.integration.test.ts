@@ -1,7 +1,7 @@
 import { databaseOf } from "../test-support/bindings";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
-import { createHyperdrivePool } from "@meltiply/database";
-import type { JwtIdentity } from "@meltiply/auth";
+import { createHyperdrivePool } from "@medias/database";
+import type { JwtIdentity } from "@medias/auth";
 import type { Hono } from "hono";
 
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
@@ -11,13 +11,13 @@ import type { ApiRuntimeEnv, ApiWorkerEnvironment } from "../src/bindings";
 import { sha256Hex } from "../src/crypto";
 
 const baseSystemConnectionString = integrationDatabaseUrl(
-  process.env.MELTIPLY_DATABASE_TEST_URL,
+  process.env.MEDIAS_DATABASE_TEST_URL,
   "system",
 );
 const adminConnectionString = integrationDatabaseUrl(
-  process.env.MELTIPLY_DATABASE_TEST_URL,
+  process.env.MEDIAS_DATABASE_TEST_URL,
   "admin",
-  process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL,
+  process.env.MEDIAS_DATABASE_TEST_ADMIN_URL,
 );
 const schema = "onboarding_lifecycle";
 const isolatedDatabase = new URL(baseSystemConnectionString);
@@ -73,22 +73,22 @@ const truncatedTables = [
 ];
 
 const setupSecret = crypto.randomUUID() + crypto.randomUUID();
-const authSecret = "meltiply-local-auth-secret-32-chars-long";
+const authSecret = "medias-local-auth-secret-32-chars-long";
 const authOrigin = "https://auth.onboarding.test";
 
 beforeAll(async () => {
   for (const connection of [systemConnectionString, adminConnectionString]) {
     const url = new URL(connection);
-    if (url.hostname !== "127.0.0.1" || url.pathname !== "/meltiply")
+    if (url.hostname !== "127.0.0.1" || url.pathname !== "/medias")
       throw new Error("Onboarding tests require the isolated local database.");
   }
   await adminPool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
-  await adminPool.query(`CREATE SCHEMA ${schema} AUTHORIZATION meltiply_system`);
+  await adminPool.query(`CREATE SCHEMA ${schema} AUTHORIZATION medias_system`);
   for (const table of copiedTables) {
     await adminPool.query(
       `CREATE TABLE ${schema}."${table}" (LIKE public."${table}" INCLUDING ALL)`,
     );
-    await adminPool.query(`GRANT ALL ON ${schema}."${table}" TO meltiply_system`);
+    await adminPool.query(`GRANT ALL ON ${schema}."${table}" TO medias_system`);
   }
   await adminPool.query(`
     CREATE TRIGGER revoke_password_sessions AFTER UPDATE OF password ON ${schema}."account"

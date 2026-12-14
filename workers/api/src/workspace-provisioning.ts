@@ -1,7 +1,7 @@
 import { Effect } from "effect";
-import type { EffectTransactionClient } from "@meltiply/database";
-import { ensureWorkspaceEntitlement } from "@meltiply/database/entitlements";
-import { isWorkspaceRole, type DatabaseError } from "@meltiply/domain";
+import type { EffectTransactionClient } from "@medias/database";
+import { ensureWorkspaceEntitlement } from "@medias/database/entitlements";
+import { isWorkspaceRole, type DatabaseError } from "@medias/domain";
 
 import { CoreApiError } from "./api-errors";
 import { auditActorFrom, recordWorkspaceAuditEffect } from "./audit";
@@ -59,10 +59,7 @@ export function ensurePersonalWorkspace(
 ): Effect.Effect<void, CoreApiError | DatabaseError> {
   return Effect.gen(function* () {
     const chosenName = yield* bootstrapWorkspaceName(client, user);
-    const label = (user.display_name?.trim() || user.email.split("@")[0] || "Meltiply").slice(
-      0,
-      180,
-    );
+    const label = (user.display_name?.trim() || user.email.split("@")[0] || "Medias").slice(0, 180);
     const slug = `workspace-${user.id.replaceAll("-", "")}`;
     yield* client.query(
       `INSERT INTO organizations (name, slug)

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
 import { Effect } from "effect";
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
@@ -289,7 +289,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
   window.localStorage.clear();
 });
 
@@ -525,7 +525,7 @@ describe("createAssetUpload", () => {
     });
     const storage = new MemoryStorage();
     storage.setItem(
-      "meltiply.upload.v1.session-multipart",
+      "medias.upload.v1.session-multipart",
       JSON.stringify({
         assetId: "asset-1",
         brandProfileId: BRAND_PROFILE_ID,
@@ -685,7 +685,7 @@ describe("listResumableUploads", () => {
       type: "video/mp4",
     });
     storage.setItem(
-      "meltiply.upload.v1.session-1",
+      "medias.upload.v1.session-1",
       JSON.stringify({
         assetId: "asset-1",
         brandProfileId: BRAND_PROFILE_ID,
@@ -716,7 +716,7 @@ describe("listResumableUploads", () => {
   it("drops expired records from storage", () => {
     const storage = new MemoryStorage();
     storage.setItem(
-      "meltiply.upload.v1.expired",
+      "medias.upload.v1.expired",
       JSON.stringify({
         assetId: "asset-old",
         completedParts: [],

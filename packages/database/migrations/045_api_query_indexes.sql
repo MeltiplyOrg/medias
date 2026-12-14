@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 
 CREATE INDEX IF NOT EXISTS idx_operator_actions_created_id
     ON operator_actions(created_at DESC, id DESC);

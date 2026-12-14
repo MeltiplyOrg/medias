@@ -48,7 +48,7 @@ test("zone policies are omitted when the shared zone is not managed", () => {
 });
 
 test("credentials config rejects malformed account, repository, environment, and expiry values", () => {
-  const valid = { accountId, owner: "MeltiplyOrg", repository: "meltiply" };
+  const valid = { accountId, owner: "MeltiplyOrg", repository: "medias" };
   expect(validateReleaseCredentialsConfig(valid)).toBe(valid);
   expect(() => validateReleaseCredentialsConfig({ ...valid, accountId: "bad" })).toThrow(
     "accountId",

@@ -1,12 +1,12 @@
 import { runnerFor } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
-import type { JwtIdentity } from "@meltiply/auth";
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { JwtIdentity } from "@medias/auth";
+import type { EffectTransactionClient } from "@medias/database";
 import {
   ProviderRegistry,
   type ProviderAdapter,
   type ProviderPublicationRequirements,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { Effect } from "effect";
 import type { Hono } from "hono";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
@@ -17,19 +17,19 @@ import { withSystemTransactionEffect } from "../src/database";
 import type { ApiRuntimeEnv, ApiWorkerEnvironment } from "../src/bindings";
 import { tokenCipherFor } from "../src/token-credentials";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 
 const env = {
   ALLOWED_ORIGINS: "http://localhost:3000",
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
-  APP_URL: "https://api.meltiply.local",
+  APP_URL: "https://api.medias.local",
   TOKEN_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef",
   VERSION: "1.0.0-target.0",
 } satisfies ApiRuntimeEnv;
@@ -70,7 +70,7 @@ function actorFor(claims: typeof alpha): ResolvedActor {
     authUserId: claims.subject,
     claims,
     displayName: "Integration Actor",
-    email: `${claims.subject}@meltiply.local`,
+    email: `${claims.subject}@medias.local`,
     isInstallationOwner: false,
     role: "admin",
     userId: claims.userId,

@@ -1,5 +1,5 @@
 import type { Layer } from "effect";
-import { StorageUnavailableError } from "@meltiply/domain";
+import { StorageUnavailableError } from "@medias/domain";
 import {
   createObjectStoreFromEnv,
   createObjectUrlSignerFromEnv,
@@ -8,7 +8,7 @@ import {
   type ObjectStorageEnv,
   type ObjectUrlSigner,
   type StorageService,
-} from "@meltiply/storage";
+} from "@medias/storage";
 
 export class StorageConfigurationError extends StorageUnavailableError {}
 

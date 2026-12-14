@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Notification email is no longer locked to the Installation Owner. Each saved
 -- row now names an explicit recipient array, so the owner can send alerts to a
 -- team inbox or several operators without sharing a password.

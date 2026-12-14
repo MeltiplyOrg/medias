@@ -11,9 +11,9 @@ import {
   type EffectTransactionClient,
 } from "../src/index";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for the RLS integration suite");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for the RLS integration suite");
 }
 
 const pool = createHyperdrivePool({ connectionString }, { max: 2 });
@@ -121,9 +121,9 @@ describe("PostgreSQL authenticated-role tenant isolation", () => {
 
   it("round-trips hostile claims text through the combined BEGIN statement", async () => {
     // Contains the default dollar-quote tag, quotes, and a backslash. The
-    // combined BEGIN must still parse (tag name grows to `_meltiply_`) and the
+    // combined BEGIN must still parse (tag name grows to `_medias_`) and the
     // claims JSON must arrive byte-for-byte.
-    const hostileSub = "us'er\"$meltiply$\\$meltiply$_";
+    const hostileSub = "us'er\"$medias$\\$medias$_";
     const result = await Effect.runPromise(
       withAuthenticatedTransactionEffect(pool, { org_id: alphaOrgId, sub: hostileSub }, (client) =>
         client.query<{ claims: string }>(
@@ -537,7 +537,7 @@ describe("Brand Profile ownership and lifecycle constraints", () => {
       connectionString: integrationDatabaseUrl(
         connectionString,
         "system",
-        process.env.MELTIPLY_DATABASE_SYSTEM_TEST_URL,
+        process.env.MEDIAS_DATABASE_SYSTEM_TEST_URL,
       ),
     },
     { max: 1 },

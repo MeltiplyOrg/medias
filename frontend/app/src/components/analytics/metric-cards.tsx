@@ -1,9 +1,9 @@
 import { Info } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { Card } from "@meltiply/ui/card";
-import { MorphingText } from "@meltiply/ui/morphing-text";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
-import { cn } from "@meltiply/ui/utils";
+import { Button } from "@medias/ui/button";
+import { Card } from "@medias/ui/card";
+import { MorphingText } from "@medias/ui/morphing-text";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
+import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 import {
   formatAnalyticsCompact,

@@ -1,7 +1,7 @@
 import { Loader2, MonitorSmartphone } from "lucide-react";
 import { useState } from "react";
 
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 
 import { authClient } from "@/lib/auth-client";
 
@@ -32,7 +32,7 @@ export function RoutesTab({
     setError(null);
     try {
       const response = await authClient.requestDeviceAuthorization("device/code", {
-        body: JSON.stringify({ client_id: "melti-cli" }),
+        body: JSON.stringify({ client_id: "medias-cli" }),
         headers: { Accept: "application/json", "Content-Type": "application/json" },
         method: "POST",
       });
@@ -57,7 +57,7 @@ export function RoutesTab({
           <div className="min-w-0">
             <p className="font-mono text-xs font-medium text-ink">/device</p>
             <p className="mt-1 text-xs leading-relaxed text-ink-2">
-              Browser consent, review, and terminal outcomes for melti-cli.
+              Browser consent, review, and terminal outcomes for medias-cli.
             </p>
           </div>
           <MonitorSmartphone className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden="true" />

@@ -17,7 +17,7 @@ test("docs link checker accepts resolvable file links and ignores external or an
         "# Guide",
         "[file](target.md) [anchor](target.md#target) [self](#guide)",
         "[external](https://example.com/missing) [mail](mailto:a@example.com)",
-        "[mail-style](https://staging.meltiply.com)",
+        "[mail-style](https://staging.medias.meltiply.com)",
       ].join("\n"),
     );
     assert.deepEqual(checkDocsLinks(root), []);

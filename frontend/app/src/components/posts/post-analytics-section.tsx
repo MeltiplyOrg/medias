@@ -9,10 +9,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@meltiply/ui/card";
-import { Button } from "@meltiply/ui/button";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
-import { MorphingText } from "@meltiply/ui/morphing-text";
+import { Card, CardContent, CardHeader, CardTitle } from "@medias/ui/card";
+import { Button } from "@medias/ui/button";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { MorphingText } from "@medias/ui/morphing-text";
 import { formatAnalyticsInteger } from "@/components/analytics/analytics-helpers";
 import { ChartTooltipPanel } from "@/components/analytics/chart-tooltip-panel";
 import { useSessionScope } from "@/hooks/use-session-scope";

@@ -12,7 +12,7 @@ ENV NODE_ENV=production \
     PROCESSOR_MAX_OUTPUT_BYTES=536870912 \
     PROCESSOR_MAX_PENDING_JOBS=1 \
     PROCESSOR_PORT=8080 \
-    PROCESSOR_WORK_DIR=/tmp/meltiply-processor
+    PROCESSOR_WORK_DIR=/tmp/medias-processor
 
 WORKDIR /engine
 COPY engine/server.mjs engine/engine-job.mjs ./

@@ -8,12 +8,12 @@ import {
 
 export type ThemePreference = "light" | "dark" | "system";
 
-export const themeStorageKey = "meltiply.theme";
-export const themeCookieName = "meltiply-theme";
-export const themeQueryParam = "meltiply-theme";
+export const themeStorageKey = "medias.theme";
+export const themeCookieName = "medias-theme";
+export const themeQueryParam = "medias-theme";
 export const themePreferenceAttribute = "data-theme-preference";
 
-const preferenceChangeEvent = "meltiply:theme-preference";
+const preferenceChangeEvent = "medias:theme-preference";
 const themeCookieLifetimeSeconds = 365 * 24 * 60 * 60;
 
 function isThemePreference(value: string | null): value is ThemePreference {

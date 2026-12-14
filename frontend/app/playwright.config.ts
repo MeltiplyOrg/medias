@@ -7,12 +7,12 @@ import { frontendOrigin, frontendPort } from "./e2e/ports";
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const stagingBaseUrl = process.env.STAGING_E2E_BASE_URL?.trim();
 const stagingStorageState = process.env.STAGING_E2E_STORAGE_STATE?.trim();
-const localApiOrigin = process.env.MELTIPLY_E2E_API_BASE_URL?.trim() || "http://127.0.0.1:8787";
-const reuseExistingServers = process.env.MELTIPLY_E2E_REUSE_SERVERS === "1";
-const publicPreview = process.env.MELTIPLY_E2E_START_PUBLIC === "1";
+const localApiOrigin = process.env.MEDIAS_E2E_API_BASE_URL?.trim() || "http://127.0.0.1:8787";
+const reuseExistingServers = process.env.MEDIAS_E2E_REUSE_SERVERS === "1";
+const publicPreview = process.env.MEDIAS_E2E_START_PUBLIC === "1";
 const publicOrigin = "http://127.0.0.1:4321";
 const acceptanceMode =
-  process.env.MELTIPLY_E2E_PUBLICATION === "1" || process.env.MELTIPLY_E2E_ACCEPTANCE === "1";
+  process.env.MEDIAS_E2E_PUBLICATION === "1" || process.env.MEDIAS_E2E_ACCEPTANCE === "1";
 
 if (stagingBaseUrl && !stagingStorageState) {
   throw new Error("STAGING_E2E_STORAGE_STATE is required when STAGING_E2E_BASE_URL is set.");
@@ -29,7 +29,7 @@ const controlledComposerPatterns = [
 ];
 
 const performanceProjects =
-  process.env.MELTIPLY_E2E_PERFORMANCE === "1"
+  process.env.MEDIAS_E2E_PERFORMANCE === "1"
     ? [
         {
           name: "performance",
@@ -162,7 +162,7 @@ export default defineConfig({
                 cwd: repositoryRoot,
                 reuseExistingServer: reuseExistingServers,
                 timeout: 180_000,
-                url: `${publicOrigin}/`,
+                url: `${publicOrigin}/medias/`,
               },
             ]
           : []),

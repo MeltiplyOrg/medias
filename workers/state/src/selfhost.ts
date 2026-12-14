@@ -8,14 +8,14 @@ import type {
   OAuthSelectionPublic,
   OAuthStateCoordinatorStub,
   OAuthStateRecord,
-} from "@meltiply/contracts";
+} from "@medias/contracts";
 
 import {
   createOAuthStateCoordinatorShape,
   stateWorkerNotFoundBody,
   type OAuthStateEffectStorage,
 } from "./oauth-state-runtime";
-import { registerNativeTracing } from "@meltiply/observability";
+import { registerNativeTracing } from "@medias/observability";
 
 registerNativeTracing(tracing);
 

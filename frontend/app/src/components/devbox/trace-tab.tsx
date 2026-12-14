@@ -1,9 +1,9 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useState } from "react";
 
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { useTheme } from "@/lib/theme";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 import { appendDevBoxEvent, subscribeDevBoxEvents, type DevBoxEvent } from "./event-log";
 

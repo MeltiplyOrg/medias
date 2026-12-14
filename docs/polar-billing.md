@@ -1,6 +1,6 @@
 # Polar hosted billing (cloud only)
 
-Meltiply Cloud sells workspace plans through [Polar](https://polar.sh/docs/integrate/webhooks/delivery),
+Medias Cloud sells workspace plans through [Polar](https://polar.sh/docs/integrate/webhooks/delivery),
 the Merchant of Record. The API creates Polar Checkout sessions and customer
 portal sessions server-side, and a signature-verified webhook keeps
 `workspace_entitlements` in sync with the subscription. Prices live only in
@@ -32,7 +32,7 @@ need are present.
 
 1. Switch Polar to the sandbox first (`https://sandbox-api.polar.sh`) and
    create two subscription products, Pro and Team, with your prices. Optionally
-   set product metadata `meltiply_plan_tier` to `pro` or `team` on each; the
+   set product metadata `medias_plan_tier` to `pro` or `team` on each; the
    webhook mapping accepts it as a fallback when product ids are not
    configured.
 2. Create the webhook endpoint (Settings → Webhooks) with URL

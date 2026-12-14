@@ -1,10 +1,10 @@
-import { errorMessage } from "@meltiply/domain";
-import { Alert } from "@meltiply/ui/alert";
-import { Button } from "@meltiply/ui/button";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
-import { StatusPill } from "@meltiply/ui/status-pill";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@meltiply/ui/table";
-import { toast } from "@meltiply/ui/toast";
+import { errorMessage } from "@medias/domain";
+import { Alert } from "@medias/ui/alert";
+import { Button } from "@medias/ui/button";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { StatusPill } from "@medias/ui/status-pill";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@medias/ui/table";
+import { toast } from "@medias/ui/toast";
 
 import { useSessionScope } from "@/hooks/use-session-scope";
 import type { InstallationRuntimeStatus } from "@/lib/api";

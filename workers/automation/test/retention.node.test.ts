@@ -1,4 +1,4 @@
-import { DatabaseError } from "@meltiply/domain";
+import { DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -76,7 +76,7 @@ describe("runRetention", () => {
           ...env,
           OBJECT_STORAGE_PROVIDER: "s3",
           S3_ACCESS_KEY_ID: "s3-access-key",
-          S3_BUCKET: "meltiply-assets",
+          S3_BUCKET: "medias-assets",
           S3_ENDPOINT: "https://objects.example.test",
           S3_SECRET_ACCESS_KEY: "s3-secret",
         },
@@ -85,7 +85,7 @@ describe("runRetention", () => {
     );
 
     expect(requests).toEqual([
-      { method: "DELETE", url: "https://objects.example.test/meltiply-assets/org/asset/original" },
+      { method: "DELETE", url: "https://objects.example.test/medias-assets/org/asset/original" },
     ]);
     expect(store.settledObjectIds).toEqual(["object-1"]);
     expect(store.deletedProfileBatches).toEqual([["profile-1"]]);

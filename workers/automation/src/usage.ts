@@ -1,7 +1,7 @@
 import { Cause, Effect } from "effect";
 import { AutomationError } from "./errors";
-import { isoPeriodKey, type DatabaseError } from "@meltiply/domain";
-import { errorDiagnostic, log } from "@meltiply/observability";
+import { isoPeriodKey, type DatabaseError } from "@medias/domain";
+import { errorDiagnostic, log } from "@medias/observability";
 
 import type { AutomationEnv } from "./env";
 import {

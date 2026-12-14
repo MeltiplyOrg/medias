@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 
-import { Button } from "@meltiply/ui/button";
-import { Textarea } from "@meltiply/ui/textarea";
+import { Button } from "@medias/ui/button";
+import { Textarea } from "@medias/ui/textarea";
 
 import { useI18n } from "@/lib/i18n";
 

@@ -10,7 +10,7 @@ import {
   SelectValue as SelectValuePrimitive,
 } from "@ui-sdk/react/select";
 import { Check, ChevronDown } from "lucide-react";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { SlidingHighlight } from "../primitives/sliding-highlight";
 import { renderPopupDiv } from "../primitives/state-render";
 import { useForwardedRef } from "../primitives/use-forwarded-ref";

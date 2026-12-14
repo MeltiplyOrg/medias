@@ -4,7 +4,7 @@ import {
   TimeInputSegment as TimeInputSegmentPrimitive,
   type TimeInputState,
 } from "@ui-sdk/react/time-input";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { inputVariants } from "./input";
 
 type TimeInputPrimitiveProps = React.ComponentPropsWithoutRef<typeof TimeInputPrimitive>;

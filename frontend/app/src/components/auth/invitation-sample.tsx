@@ -1,6 +1,6 @@
 import { ArrowRight, MailCheck, ShieldCheck } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
 import { workspaceRoleLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
@@ -22,7 +22,7 @@ export function InvitationSample({ signedIn }: { signedIn: boolean }) {
           {t("Workspace invitation")}
         </span>
         <h1 className="text-(length:--text-title) font-semibold leading-8 tracking-page-title">
-          {t("Join {workspace}", { workspace: t("Meltiply Workspace") })}
+          {t("Join {workspace}", { workspace: t("Medias Workspace") })}
         </h1>
         <p className="text-sm leading-relaxed">
           {t("You were invited as {role} for {email}.", {

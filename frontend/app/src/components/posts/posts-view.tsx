@@ -1,11 +1,11 @@
 import { reportFrontendError } from "@/lib/frontend-telemetry";
 import { useState, useCallback, useMemo } from "react";
 import { useWorkspace } from "@/context/workspace.context";
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
 import { BulkSelectionBar } from "@/components/layout/bulk-selection-bar";
 import { AlertCircle, Plus, Trash2 } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@meltiply/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
 
 import { useSessionScope } from "@/hooks/use-session-scope";
 import {
@@ -16,7 +16,7 @@ import {
   usePosts,
   POSTS_PAGE_SIZE,
 } from "@/lib/queries";
-import { MorphingText } from "@meltiply/ui/morphing-text";
+import { MorphingText } from "@medias/ui/morphing-text";
 import { Trans, useI18n } from "@/lib/i18n";
 import {
   postsBulkDeleteConfirmMessage,
@@ -25,9 +25,9 @@ import {
   usePilotT,
 } from "@/lib/lingui-pilot";
 import { useSearchParams } from "@/lib/navigation";
-import { toast } from "@meltiply/ui/toast";
-import { Alert } from "@meltiply/ui/alert";
-import { useLatchedValue } from "@meltiply/ui/use-latched-value";
+import { toast } from "@medias/ui/toast";
+import { Alert } from "@medias/ui/alert";
+import { useLatchedValue } from "@medias/ui/use-latched-value";
 import {
   CenterAlertDialog,
   CenterAlertDialogContent,
@@ -37,7 +37,7 @@ import {
   CenterAlertDialogFooter,
   CenterAlertDialogAction,
   CenterAlertDialogCancel,
-} from "@meltiply/ui/center-alert-dialog";
+} from "@medias/ui/center-alert-dialog";
 import type { PlatformAccount, Post, PostQueryParams } from "@/types";
 
 import { PostTableView } from "./post-table-view";

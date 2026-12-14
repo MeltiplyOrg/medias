@@ -1,4 +1,4 @@
-import type { components, operations } from "@meltiply/contracts/schema";
+import type { components, operations } from "@medias/contracts/schema";
 export type BrandProfile = components["schemas"]["BrandProfile"];
 export type BrandProfileColor = components["schemas"]["BrandProfileColor"];
 export type CreateBrandProfileInput = components["schemas"]["CreateBrandProfileRequest"];

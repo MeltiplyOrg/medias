@@ -10,6 +10,6 @@ test("agent skills are not vendored", () => {
       encoding: "utf8",
     }),
     "",
-    "Install generic skills in your agent tool, not here; narrow this contract before adding a Meltiply-only skill",
+    "Install generic skills in your agent tool, not here; narrow this contract before adding a Medias-only skill",
   );
 });

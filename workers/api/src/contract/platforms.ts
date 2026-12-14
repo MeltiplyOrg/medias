@@ -1,4 +1,4 @@
-import { isUuid, PLATFORM_IDS } from "@meltiply/domain";
+import { isUuid, PLATFORM_IDS } from "@medias/domain";
 import { z } from "zod";
 
 import { AssetType } from "./assets";

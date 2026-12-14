@@ -195,7 +195,7 @@ test("UI preview worker remains isolated with no backend bindings or secrets", a
     assert.equal(options[key], undefined, `UI preview must not declare ${key}`);
   }
   assert.equal(options.assets.binding, "ASSETS");
-  assert.equal(options.name, "meltiply-ui-preview");
+  assert.equal(options.name, "medias-ui-preview");
 });
 
 test("native tracing is the only span pipeline across asynchronous boundaries", () => {
@@ -566,7 +566,7 @@ test("text morphing is owned by the shared torph adapter", () => {
   assert.deepEqual(
     offenders,
     [],
-    `Text morphing must go through @meltiply/ui/morphing-text: ${offenders.join(", ")}`,
+    `Text morphing must go through @medias/ui/morphing-text: ${offenders.join(", ")}`,
   );
 });
 
@@ -708,10 +708,10 @@ test("dashboard loading surfaces use one measured skeleton", () => {
         : source;
     assert.match(
       measuredSource,
-      /@meltiply\/ui\/measured-skeleton/,
+      /@medias\/ui\/measured-skeleton/,
       `${file} must use MeasuredSkeleton`,
     );
-    assert.doesNotMatch(source, /@meltiply\/ui\/skeleton/, `${file} must not import Skeleton`);
+    assert.doesNotMatch(source, /@medias\/ui\/skeleton/, `${file} must not import Skeleton`);
   }
 });
 
@@ -775,7 +775,7 @@ test("the public site leaves the Node prerender environment unbundled in dev", a
   const { default: config } = await import("../frontend/public/astro.config.mjs");
   const plugin = config.vite.plugins
     .flat()
-    .find((candidate) => candidate.name === "meltiply:unbundled-node-prerender");
+    .find((candidate) => candidate.name === "medias:unbundled-node-prerender");
 
   assert.equal(plugin?.apply, "serve");
   assert.equal(plugin.enforce, "pre");

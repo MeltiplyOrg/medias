@@ -13,9 +13,9 @@
   "iconLibrary": "lucide",
   "rtl": false,
   "aliases": {
-    "components": "@meltiply/ui",
-    "utils": "@meltiply/ui/utils",
-    "ui": "@meltiply/ui"
+    "components": "@medias/ui",
+    "utils": "@medias/ui/utils",
+    "ui": "@medias/ui"
   },
   "menuColor": "default",
   "menuAccent": "subtle",

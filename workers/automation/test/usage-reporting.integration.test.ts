@@ -1,12 +1,12 @@
-import { createHyperdrivePool } from "@meltiply/database";
+import { createHyperdrivePool } from "@medias/database";
 import { Effect } from "effect";
-import { createThreadsAdapter, ProviderRegistry, type ProviderAdapter } from "@meltiply/providers";
+import { createThreadsAdapter, ProviderRegistry, type ProviderAdapter } from "@medias/providers";
 import {
   REPORTING_DISCLOSURE_VERSION,
   REPORTING_SCHEMA_VERSION,
   recordPublicationUsage,
   reportingConfiguration,
-} from "@meltiply/reporting";
+} from "@medias/reporting";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
@@ -19,20 +19,20 @@ import { integrationJobLayer } from "./integration-doubles";
 import { systemPoolFor, withSystemTransactionEffect } from "../src/database";
 import { runSystemTransaction } from "./system-transaction";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 
 const schema = "usage_reporting_measurement";
 const adminConnectionString = integrationDatabaseUrl(
-  process.env.MELTIPLY_DATABASE_TEST_URL,
+  process.env.MEDIAS_DATABASE_TEST_URL,
   "admin",
-  process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL,
+  process.env.MEDIAS_DATABASE_TEST_ADMIN_URL,
 );
 const adminPool = createHyperdrivePool({ connectionString: adminConnectionString });
 const baseSystemConnectionString = integrationDatabaseUrl(
-  process.env.MELTIPLY_DATABASE_TEST_URL,
+  process.env.MEDIAS_DATABASE_TEST_URL,
   "system",
 );
 const isolatedDatabase = new URL(baseSystemConnectionString);
@@ -344,16 +344,16 @@ function platformCounts(value: unknown) {
 
 beforeAll(async () => {
   const url = new URL(isolatedConnectionString);
-  if (url.hostname !== "127.0.0.1" || url.pathname !== "/meltiply") {
+  if (url.hostname !== "127.0.0.1" || url.pathname !== "/medias") {
     throw new Error("Usage measurement tests require the isolated local database.");
   }
   await adminPool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
-  await adminPool.query(`CREATE SCHEMA ${schema} AUTHORIZATION meltiply_system`);
+  await adminPool.query(`CREATE SCHEMA ${schema} AUTHORIZATION medias_system`);
   for (const table of copiedTables) {
     await adminPool.query(
       `CREATE TABLE ${schema}."${table}" (LIKE public."${table}" INCLUDING ALL)`,
     );
-    await adminPool.query(`GRANT ALL ON ${schema}."${table}" TO meltiply_system`);
+    await adminPool.query(`GRANT ALL ON ${schema}."${table}" TO medias_system`);
   }
   await runSystemTransaction(env, async (client) => {
     await client.query(

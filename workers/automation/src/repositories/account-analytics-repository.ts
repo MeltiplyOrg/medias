@@ -1,4 +1,4 @@
-import type { DatabaseError, Platform } from "@meltiply/domain";
+import type { DatabaseError, Platform } from "@medias/domain";
 import { Effect } from "effect";
 
 import { withSystemTransactionEffect } from "../database";

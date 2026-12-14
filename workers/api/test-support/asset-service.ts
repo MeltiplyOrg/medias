@@ -1,4 +1,4 @@
-import { StorageService, type StorageServiceShape } from "@meltiply/storage";
+import { StorageService, type StorageServiceShape } from "@medias/storage";
 import { Effect } from "effect";
 
 import { createAssetApiService } from "../src/asset-service";

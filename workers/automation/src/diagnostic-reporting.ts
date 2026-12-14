@@ -5,9 +5,9 @@ import {
   ReportingService,
   type DiagnosticReportInput,
   type OperationCategory,
-} from "@meltiply/reporting";
-import { errorDiagnostic, log, type LogContext } from "@meltiply/observability";
-import { isPlatform, type DatabaseError } from "@meltiply/domain";
+} from "@medias/reporting";
+import { errorDiagnostic, log, type LogContext } from "@medias/observability";
+import { isPlatform, type DatabaseError } from "@medias/domain";
 
 import { runJobProgram } from "./effect/boundary";
 import type { AutomationEnv } from "./env";

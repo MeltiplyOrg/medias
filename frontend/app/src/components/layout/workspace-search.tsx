@@ -1,13 +1,13 @@
 import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { ArrowRight, LayoutGrid, Search } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
 import {
   CenterDialog,
   CenterDialogContent,
   CenterDialogDescription,
   CenterDialogTitle,
-} from "@meltiply/ui/center-dialog";
+} from "@medias/ui/center-dialog";
 import { WORKSPACE_NAV_ITEMS, type WorkspaceView } from "@/lib/navigation";
 import { useWorkspace } from "@/context/workspace.context";
 import { useI18n } from "@/lib/i18n";

@@ -1,4 +1,4 @@
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { EffectTransactionClient } from "@medias/database";
 import { Effect } from "effect";
 
 import type { PreferenceRow } from "../publishing-preferences-rules";

@@ -1,7 +1,7 @@
 import { Effect, Layer } from "effect";
 import { z } from "zod";
-import { mailLanguageFromHeaders, workspaceInvitationMail } from "@meltiply/auth";
-import type { EffectTransactionClient } from "@meltiply/database";
+import { mailLanguageFromHeaders, workspaceInvitationMail } from "@medias/auth";
+import type { EffectTransactionClient } from "@medias/database";
 import {
   can,
   isoDateTime,
@@ -9,7 +9,7 @@ import {
   isWorkspaceRole,
   type DatabaseError,
   type WorkspaceRole,
-} from "@meltiply/domain";
+} from "@medias/domain";
 import type { Hono } from "hono";
 
 import type { ResolvedActor } from "./actor-types";

@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 
-import type { DatabaseError, Platform } from "@meltiply/domain";
+import type { DatabaseError, Platform } from "@medias/domain";
 
 import type { ReportingConfiguration } from "./configuration";
 import { categoryStatus } from "./policy";

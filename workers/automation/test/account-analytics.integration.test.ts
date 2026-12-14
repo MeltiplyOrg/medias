@@ -6,7 +6,7 @@ import {
   classifyProviderFailure,
   ProviderAdapterError,
   ProviderRegistry,
-} from "@meltiply/providers";
+} from "@medias/providers";
 
 import { sweepAccountAnalytics } from "../src/account-analytics";
 import { systemPoolFor } from "../src/database";
@@ -17,7 +17,7 @@ import { runSystemTransaction } from "./system-transaction";
 const organizationId = "9b000000-0000-4000-8000-000000000001";
 const env = {
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   TOKEN_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef",

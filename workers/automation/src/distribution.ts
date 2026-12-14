@@ -6,7 +6,7 @@ import {
   type ProviderPublishOptions,
   type ProviderRegistry,
   type ProviderService,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import {
   entitlementPublishBlock,
   isPlatform,
@@ -14,17 +14,17 @@ import {
   type DatabaseError,
   type Platform,
   type PlatformCapability,
-} from "@meltiply/domain";
-import type { EffectTransactionClient } from "@meltiply/database";
-import { loadWorkspaceEntitlementOrDefault } from "@meltiply/database/entitlements";
-import { executeTypedQuery } from "@meltiply/database/typed-sql";
-import { errorDiagnostic, log } from "@meltiply/observability";
+} from "@medias/domain";
+import type { EffectTransactionClient } from "@medias/database";
+import { loadWorkspaceEntitlementOrDefault } from "@medias/database/entitlements";
+import { executeTypedQuery } from "@medias/database/typed-sql";
+import { errorDiagnostic, log } from "@medias/observability";
 import {
   isProviderFailureClass,
   recordPublicationUsage,
   reportingConfiguration,
   type ReportingService,
-} from "@meltiply/reporting";
+} from "@medias/reporting";
 
 import { withSystemTransactionEffect } from "./database";
 import { withDistributionOutcomeSpan } from "./trace";

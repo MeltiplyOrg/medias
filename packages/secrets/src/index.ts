@@ -1,8 +1,8 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 
 const base64PaddingPattern = /=+$/;
 
-const currentPrefix = "meltiply:v2:primary:";
+const currentPrefix = "medias:v2:primary:";
 const nonceLength = 12;
 type Bytes = Uint8Array<ArrayBuffer>;
 
@@ -68,7 +68,7 @@ async function decryptPayload(key: Promise<CryptoKey>, encoded: string): Promise
 }
 
 /**
- * AES-256-GCM token cipher with one configured key. Writes `meltiply:v2:primary:<base64url(nonce ‖ ciphertext)>`
+ * AES-256-GCM token cipher with one configured key. Writes `medias:v2:primary:<base64url(nonce ‖ ciphertext)>`
  * and reads only that format.
  */
 export class TokenCipher {

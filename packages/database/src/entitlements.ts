@@ -5,7 +5,7 @@ import {
   type WorkspacePlanTier,
   type WorkspaceEntitlementStatus,
   type WorkspaceSubscriptionStatus,
-} from "@meltiply/domain";
+} from "@medias/domain";
 import { Effect } from "effect";
 
 import type { EffectTransactionClient } from "./index";

@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- The owner marker is server-only. Non-owner rows remain useful for isolated RLS
 -- fixtures, but cannot establish application sessions. Registration always sets it.
 ALTER TABLE "user" ADD COLUMN "installationOwner" BOOLEAN NOT NULL DEFAULT FALSE;
@@ -27,8 +27,8 @@ CREATE TABLE "twoFactor" (
 );
 CREATE INDEX two_factor_user_id ON "twoFactor" ("userId");
 CREATE INDEX two_factor_secret ON "twoFactor" (secret);
-REVOKE ALL ON "twoFactor" FROM PUBLIC, meltiply_rls;
-GRANT SELECT, INSERT, UPDATE, DELETE ON "twoFactor" TO meltiply_system;
+REVOKE ALL ON "twoFactor" FROM PUBLIC, medias_rls;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "twoFactor" TO medias_system;
 
 -- Credentials and factor changes invalidate previously minted authority. New
 -- replacement sessions, if any, are created by Better Auth after these writes.

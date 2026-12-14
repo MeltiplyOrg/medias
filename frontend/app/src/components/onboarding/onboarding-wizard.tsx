@@ -1,12 +1,12 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { ArrowRight, Check, Share2, UserRoundPlus } from "lucide-react";
-import { Alert } from "@meltiply/ui/alert";
-import { Button } from "@meltiply/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@meltiply/ui/select";
-import { Switch } from "@meltiply/ui/switch";
-import { StatusPill } from "@meltiply/ui/status-pill";
+import { Alert } from "@medias/ui/alert";
+import { Button } from "@medias/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@medias/ui/select";
+import { Switch } from "@medias/ui/switch";
+import { StatusPill } from "@medias/ui/status-pill";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -221,7 +221,7 @@ function ImprovementScreen({
             id="wizard-feedback-heading"
             className="text-(length:--font-size-control) font-medium text-ink"
           >
-            {t("How did you hear about Meltiply?")}
+            {t("How did you hear about Medias?")}
           </h2>
           <p className="text-xs leading-relaxed text-ink-2">
             {stored?.destination_configured
@@ -351,7 +351,7 @@ export function OnboardingWizard({
             tabIndex={-1}
             className="text-(length:--text-title) leading-8 font-semibold tracking-page-title text-ink"
           >
-            {step === "improvement" ? t("Help improve Meltiply") : t("You're ready")}
+            {step === "improvement" ? t("Help improve Medias") : t("You're ready")}
           </h1>
           <p className="text-sm leading-relaxed text-ink-2">
             {step === "improvement"

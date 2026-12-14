@@ -57,7 +57,7 @@ export interface ControlledMediaBytes {
 const controlledProviderRoutePrefix = "/controlled-provider/v1";
 
 function controlledProviderOrigin(): string {
-  return process.env.MELTIPLY_E2E_API_BASE_URL?.trim() || "http://127.0.0.1:8787";
+  return process.env.MEDIAS_E2E_API_BASE_URL?.trim() || "http://127.0.0.1:8787";
 }
 
 function fixtureUrl(path: string): string {

@@ -1,4 +1,4 @@
-import { parseProviderWireOptions } from "@meltiply/providers";
+import { parseProviderWireOptions } from "@medias/providers";
 import { Effect } from "effect";
 import type { Hono } from "hono";
 

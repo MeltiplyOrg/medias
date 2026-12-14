@@ -2,7 +2,7 @@ import type {
   OAuthSelectionAccount,
   OAuthSelectionCandidate,
   OAuthStateRecord,
-} from "@meltiply/contracts";
+} from "@medias/contracts";
 import { Effect } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 

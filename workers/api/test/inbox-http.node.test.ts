@@ -1,4 +1,4 @@
-import type { components } from "@meltiply/contracts/schema";
+import type { components } from "@medias/contracts/schema";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

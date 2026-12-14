@@ -1,5 +1,5 @@
 {
-  "name": "@meltiply/selfhost-runtime",
+  "name": "@medias/selfhost-runtime",
   "private": true,
   "type": "module",
   "dependencies": {

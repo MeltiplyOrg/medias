@@ -1,4 +1,4 @@
-import { createRequestId, createTraceId, log } from "@meltiply/observability";
+import { createRequestId, createTraceId, log } from "@medias/observability";
 
 import {
   apiUpstreamRequest,
@@ -321,7 +321,7 @@ export default {
       const body =
         env.ENVIRONMENT === "selfhost"
           ? { status: "ok" }
-          : { service: "meltiply-frontend", status: "ok" };
+          : { service: "medias-frontend", status: "ok" };
       return Response.json(body, { headers });
     }
     if (url.pathname === telemetryPath) {

@@ -33,7 +33,7 @@ const mailEnvironment = fakeEnv({
   APP_URL: "http://localhost:3000",
   ENVIRONMENT: "test",
   MAIL: { send: () => Promise.resolve({ messageId: "sent" }) },
-  MAIL_FROM_ADDRESS: "notifications@meltiply.test",
+  MAIL_FROM_ADDRESS: "notifications@medias.test",
 });
 
 const quiet = {

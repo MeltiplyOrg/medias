@@ -1,4 +1,4 @@
-import { configureLogSampling } from "@meltiply/observability";
+import { configureLogSampling } from "@medias/observability";
 
 import { createApiApp, type ApiDependencies } from "./app";
 import type { ApiRuntimeEnv } from "./bindings";

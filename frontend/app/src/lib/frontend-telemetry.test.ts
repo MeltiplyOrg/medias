@@ -133,7 +133,7 @@ describe("reportFrontendError", () => {
   it("an error whose message names a person and whose stack has frames", () => {
     const error = new Error("boom");
     error.stack = [
-      "Error: Post 'Acme launch' failed for alpha@meltiply.local",
+      "Error: Post 'Acme launch' failed for alpha@medias.local",
       "    at Composer (src/components/composer/composer.tsx:42:7)",
       "    at node:internal/process/task_queues:95:5",
     ].join("\n");

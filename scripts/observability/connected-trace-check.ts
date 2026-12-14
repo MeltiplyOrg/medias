@@ -166,7 +166,7 @@ try {
     });
   }).pipe(
     Effect.withSpan("verify.child", {
-      attributes: { authorization: secret, "meltiply.verification": "native" },
+      attributes: { authorization: secret, "medias.verification": "native" },
     }),
     Effect.withSpan("verify.parent"),
   );

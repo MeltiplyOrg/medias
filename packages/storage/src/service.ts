@@ -3,7 +3,7 @@ import {
   type InvalidRequestError,
   type NotFoundError,
   StorageUnavailableError,
-} from "@meltiply/domain";
+} from "@medias/domain";
 
 import {
   toStorageError,

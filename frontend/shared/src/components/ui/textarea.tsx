@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { useForwardedRef } from "../primitives/use-forwarded-ref";
 
 export interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {

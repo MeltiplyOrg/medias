@@ -1,6 +1,6 @@
-import type { SessionClaims } from "@meltiply/auth";
-import type { DatabaseError } from "@meltiply/domain";
-import { ProviderService, type ProviderBroadcastInfo } from "@meltiply/providers";
+import type { SessionClaims } from "@medias/auth";
+import type { DatabaseError } from "@medias/domain";
+import { ProviderService, type ProviderBroadcastInfo } from "@medias/providers";
 import { Effect } from "effect";
 
 import { CoreApiError } from "./api-errors";

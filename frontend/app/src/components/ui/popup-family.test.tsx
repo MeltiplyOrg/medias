@@ -5,23 +5,23 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 import {
   CenterDialog,
   CenterDialogContent,
   CenterDialogHeader,
   CenterDialogTitle,
-} from "@meltiply/ui/center-dialog";
+} from "@medias/ui/center-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
   FilterChecklist,
-} from "@meltiply/ui/dropdown-menu";
-import { Popover, PopoverContent, PopoverTrigger } from "@meltiply/ui/popover";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@meltiply/ui/select";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
+} from "@medias/ui/dropdown-menu";
+import { Popover, PopoverContent, PopoverTrigger } from "@medias/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@medias/ui/select";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
 
 afterEach(cleanup);
 

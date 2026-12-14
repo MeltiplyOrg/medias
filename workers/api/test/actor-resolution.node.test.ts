@@ -2,8 +2,8 @@ import { databaseOf } from "../test-support/bindings";
 import { Effect } from "effect";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import type { JwtIdentity } from "@meltiply/auth";
-import { DatabaseError } from "@meltiply/domain";
+import type { JwtIdentity } from "@medias/auth";
+import { DatabaseError } from "@medias/domain";
 
 const { systemPoolFor, systemQueryState, withSystemTransactionEffect } = vi.hoisted(() => {
   const queryState = { calls: 0 };
@@ -257,7 +257,7 @@ describe("resolveActor", () => {
   it("resolves an existing membership in one system query", async () => {
     const systemEnv = {
       ...env,
-      DB_SYSTEM: { connectionString: "postgres://system.example/meltiply" } as Hyperdrive,
+      DB_SYSTEM: { connectionString: "postgres://system.example/medias" } as Hyperdrive,
     };
 
     const actor = await resolveActor(systemEnv, identity, request());

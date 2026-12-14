@@ -1,6 +1,6 @@
 import type { ReactElement } from "react";
-import { PLATFORM_IDS } from "@meltiply/domain";
-import { FilterChecklist } from "@meltiply/ui/dropdown-menu";
+import { PLATFORM_IDS } from "@medias/domain";
+import { FilterChecklist } from "@medias/ui/dropdown-menu";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { platformDisplayName } from "@/lib/platforms";
 import { useI18n } from "@/lib/i18n";

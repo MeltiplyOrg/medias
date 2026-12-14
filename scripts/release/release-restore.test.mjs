@@ -27,10 +27,10 @@ const spec = {
   restore_point_expires_at: expiresAt,
 };
 const environment = {
-  MELTIPLY_NEON_BRANCH_ID: branchId,
-  MELTIPLY_NEON_PROJECT_ID: projectId,
-  MELTIPLY_SYSTEM_DATABASE_URL:
-    "postgresql://system:secret@ep-staging-pooler.us-east-2.aws.neon.tech/meltiply?sslmode=require",
+  MEDIAS_NEON_BRANCH_ID: branchId,
+  MEDIAS_NEON_PROJECT_ID: projectId,
+  MEDIAS_SYSTEM_DATABASE_URL:
+    "postgresql://system:secret@ep-staging-pooler.us-east-2.aws.neon.tech/medias?sslmode=require",
   NEON_API_KEY: "fixture-token-0000000000",
 };
 
@@ -57,7 +57,7 @@ function snapshot() {
     created_at: createdAt,
     expires_at: expiresAt.replace(".000Z", "Z"),
     id: snapshotId,
-    name: `meltiply-${spec.release_id}`,
+    name: `medias-${spec.release_id}`,
     source_branch_id: branchId,
   };
 }

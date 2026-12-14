@@ -4,9 +4,9 @@ import {
   log,
   parseTraceparent,
   withNativeSpan,
-} from "@meltiply/observability";
-import type { ProviderService } from "@meltiply/providers";
-import type { ReportingService } from "@meltiply/reporting";
+} from "@medias/observability";
+import type { ProviderService } from "@medias/providers";
+import type { ReportingService } from "@medias/reporting";
 import { Effect, Exit, Predicate } from "effect";
 
 import type { AssetJobProcessor } from "./assets";

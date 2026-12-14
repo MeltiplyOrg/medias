@@ -1,5 +1,5 @@
 import { databaseOf } from "../test-support/bindings";
-import type { BetterAuthInstance, JwtIdentity } from "@meltiply/auth";
+import type { BetterAuthInstance, JwtIdentity } from "@medias/auth";
 import { Effect } from "effect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -29,7 +29,7 @@ const env = {
 } satisfies ApiRuntimeEnv;
 const databaseEnv = {
   ...env,
-  DB_SYSTEM: { connectionString: "postgres://system.example.test/meltiply" } as Hyperdrive,
+  DB_SYSTEM: { connectionString: "postgres://system.example.test/medias" } as Hyperdrive,
 } satisfies ApiRuntimeEnv;
 const identity: JwtIdentity = { email: "owner@example.test", subject: "auth-owner" };
 const actor: ResolvedActor = {

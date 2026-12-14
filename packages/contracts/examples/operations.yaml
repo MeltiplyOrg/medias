@@ -190,7 +190,7 @@ fixtures:
     id: 00000000-0000-4000-8000-000000000801
     actor:
       subject: operator-subject-1
-      email: operator@meltiply.test
+      email: operator@medias.test
     action: ban_user
     target_type: user
     target_id: 00000000-0000-4000-8000-000000000101
@@ -468,7 +468,7 @@ fixtures:
     content_type: video/mp4
     file_size: 1048576
     single_upload:
-      url: https://account.r2.cloudflarestorage.com/meltiply-assets-staging/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000102/launch.mp4
+      url: https://account.r2.cloudflarestorage.com/medias-assets-staging/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000102/launch.mp4
       method: PUT
       headers:
         Content-Type: video/mp4
@@ -552,7 +552,8 @@ operations:
       - status: 429
         body: *rate_limited_error
   resendVerification:
-    request: { email: owner@example.test, callbackURL: "https://staging.meltiply.com/sign-in" }
+    request:
+      { email: owner@example.test, callbackURL: "https://staging.medias.meltiply.com/sign-in" }
     success:
       status: 200
       body: { status: true }
@@ -636,7 +637,7 @@ operations:
   signInWithEmail:
     request:
       email: alpha-admin@example.test
-      password: meltiply-dummy-secret-not-real
+      password: medias-dummy-secret-not-real
     success:
       status: 200
       headers:
@@ -657,7 +658,7 @@ operations:
     request:
       name: Alpha Admin
       email: alpha-admin@example.test
-      password: meltiply-dummy-secret-not-real
+      password: medias-dummy-secret-not-real
     success:
       status: 200
       headers:
@@ -701,7 +702,7 @@ operations:
   requestPasswordReset:
     request:
       email: alpha-admin@example.test
-      redirectTo: https://staging.meltiply.com/reset-password
+      redirectTo: https://staging.medias.meltiply.com/reset-password
     success:
       status: 200
       body:
@@ -738,7 +739,7 @@ operations:
   changePassword:
     headers: *session_cookie
     request:
-      currentPassword: meltiply-dummy-secret-not-real
+      currentPassword: medias-dummy-secret-not-real
       newPassword: new-horse-battery-staple
       revokeOtherSessions: true
     success:
@@ -1635,8 +1636,8 @@ operations:
             email:
               enabled: true
               recipients:
-                - alpha@meltiply.local
-                - ops@meltiply.local
+                - alpha@medias.local
+                - ops@medias.local
         email_available: true
         updated_at: 2026-01-01T00:00:00Z
     errors:
@@ -1660,8 +1661,8 @@ operations:
           email:
             enabled: true
             recipients:
-              - alpha@meltiply.local
-              - ops@meltiply.local
+              - alpha@medias.local
+              - ops@medias.local
     success:
       status: 200
       body: *publishing_preferences
@@ -1798,7 +1799,7 @@ operations:
       status: 200
       body:
         parts:
-          - url: https://account.r2.cloudflarestorage.com/meltiply-assets-staging/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000102/launch.mp4?partNumber=1&uploadId=upload-example-000000000501
+          - url: https://account.r2.cloudflarestorage.com/medias-assets-staging/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000102/launch.mp4?partNumber=1&uploadId=upload-example-000000000501
             method: PUT
             headers:
               Content-Type: video/mp4
@@ -1840,7 +1841,7 @@ operations:
     success:
       status: 200
       body:
-        url: https://account.r2.cloudflarestorage.com/meltiply-assets-staging/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000102/launch.mp4
+        url: https://account.r2.cloudflarestorage.com/medias-assets-staging/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000102/launch.mp4
         expires_at: 2026-01-01T00:15:00Z
     errors:
       - status: 409
@@ -1850,7 +1851,7 @@ operations:
     success:
       status: 200
       body:
-        url: https://account.r2.cloudflarestorage.com/meltiply-assets-staging/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000102/launch.mp4
+        url: https://account.r2.cloudflarestorage.com/medias-assets-staging/00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000102/launch.mp4
         expires_at: 2026-01-01T00:15:00Z
     errors:
       - status: 409
@@ -1877,7 +1878,7 @@ operations:
         scheduled_at: 2026-01-01T00:00:00Z
         published_at: 2026-01-01T00:00:00Z
         platform_post_id: tt-9100000000000000001
-        platform_url: https://www.tiktok.com/@meltiply/video/9100000000000000001
+        platform_url: https://www.tiktok.com/@medias/video/9100000000000000001
         attempt_count: 1
         last_attempt_at: 2026-01-01T00:00:00Z
         publication:

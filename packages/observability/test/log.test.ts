@@ -116,7 +116,7 @@ describe("log", () => {
         "http://127.0.0.1:3100/loki/api/v1/push",
         {
           body: expect.stringContaining(
-            '"stream":{"environment":"local","job":"meltiply-worker","level":"info","service":"automation"}',
+            '"stream":{"environment":"local","job":"medias-worker","level":"info","service":"automation"}',
           ),
           headers: { "Content-Type": "application/json" },
           method: "POST",

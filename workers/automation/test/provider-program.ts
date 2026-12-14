@@ -3,7 +3,7 @@ import {
   createProviderServiceLive,
   type ProviderRegistry,
   type ProviderService,
-} from "@meltiply/providers";
+} from "@medias/providers";
 
 export function runProviderProgram<A, E, Args extends [ProviderRegistry, ...unknown[]]>(
   program: (...args: Args) => Effect.Effect<A, E, ProviderService>,

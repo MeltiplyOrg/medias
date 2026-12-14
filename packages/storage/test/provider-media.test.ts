@@ -9,8 +9,8 @@ import {
 const secret = "0123456789abcdef0123456789abcdef";
 const key = "org-1/asset-1/original";
 const expiresAtSeconds = 1_800_000_000;
-const SIGNATURE = "9K1QGriZ14O5DY9bmWSQlIUOw7lOAykT39xndJtLWgQ";
-const input = { appUrl: "https://app.meltiply.test", expiresAtSeconds, key, secret };
+const SIGNATURE = "mHhnTG2nfznRWEZuTycwjHcAMsTzUlbLqIffAdmnWt8";
+const input = { appUrl: "https://app.medias.test", expiresAtSeconds, key, secret };
 
 beforeAll(async () => {
   await signProviderMediaSignature(secret, expiresAtSeconds, key);
@@ -46,21 +46,21 @@ describe("verifyProviderMediaSignature", () => {
 
 describe("signProviderMediaUrl", () => {
   it("an https application origin", async () => {
-    expect(await signProviderMediaUrl({ ...input, appUrl: " https://app.meltiply.test " })).toEqual(
-      `https://app.meltiply.test/api/v1/provider-media/${key}?expires=1800000000&signature=${SIGNATURE}`,
+    expect(await signProviderMediaUrl({ ...input, appUrl: " https://app.medias.test " })).toEqual(
+      `https://app.medias.test/api/v1/provider-media/${key}?expires=1800000000&signature=${SIGNATURE}`,
     );
   });
 
   it("a key with a space outside ASCII", async () => {
     expect(await signProviderMediaUrl({ ...input, key: "org 1/asset-1/post é.png" })).toEqual(
-      `https://app.meltiply.test/api/v1/provider-media/org%201/asset-1/post%20%C3%A9.png?expires=1800000000&signature=uQQaN_fjYPhi_0TdMZGZ2UJqISk0Y5KUr6GdMWg6j2w`,
+      `https://app.medias.test/api/v1/provider-media/org%201/asset-1/post%20%C3%A9.png?expires=1800000000&signature=rZYA98ddP504SpebLFqufnimJixabZUDQkW0A3aTBEo`,
     );
   });
 
   it.each([
     ["a plain-http origin", { appUrl: "http://127.0.0.1:3000" }],
-    ["a username", { appUrl: "https://user@app.meltiply.test" }],
-    ["a password", { appUrl: "https://:pass@app.meltiply.test" }],
+    ["a username", { appUrl: "https://user@app.medias.test" }],
+    ["a password", { appUrl: "https://:pass@app.medias.test" }],
     ["an origin that is not a URL", { appUrl: "not-a-url" }],
     ["a blank origin", { appUrl: " " }],
     ["no origin", { appUrl: undefined }],

@@ -1,4 +1,4 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import { z } from "zod";
 
 import type { ApiWorkerEnv } from "./env";
@@ -162,7 +162,7 @@ export async function createPolarCheckout(
       customer_email: input.customerEmail,
       external_customer_id: input.workspaceId,
       metadata: {
-        meltiply_plan_tier: input.planTier,
+        medias_plan_tier: input.planTier,
         workspace_id: input.workspaceId,
       },
       products: [input.productId],

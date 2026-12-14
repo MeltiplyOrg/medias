@@ -18,6 +18,7 @@ import { useSearchContext } from "fumadocs-ui/contexts/search";
 import { navigate } from "astro:transitions/client";
 import { Search } from "lucide-react";
 import { useRef } from "react";
+import { withBase } from "../lib/base";
 
 export function DocumentationSearchTrigger() {
   const { setOpenSearch } = useSearchContext();
@@ -52,7 +53,7 @@ export default function DefaultSearchDialog(props: SharedProps) {
   const { locale } = useI18n();
   const opener = useRef<HTMLElement | null>(null);
   const { search, onSearchChange, isLoading, data, error } = useStaticSearch({
-    from: "/search.json",
+    from: withBase("/search.json"),
     locale,
   });
 

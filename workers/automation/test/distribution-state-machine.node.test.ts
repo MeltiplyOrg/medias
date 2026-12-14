@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vite-plus/test";
 
-import type { DistributionStatus } from "@meltiply/domain";
+import type { DistributionStatus } from "@medias/domain";
 
 // Exhaustive model check of the distribution lifecycle and publish
 // idempotency, transcribed from the production SQL/Effect code.

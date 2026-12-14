@@ -41,8 +41,8 @@ function thrownBy(call: () => void): Error | undefined {
 
 describe("emailDeliveryAvailable", () => {
   it.each([
-    ["a mail binding and a sender", { MAIL: mail, MAIL_FROM_ADDRESS: "a@meltiply.test" }, true],
-    ["no mail binding", { MAIL_FROM_ADDRESS: "a@meltiply.test" }, false],
+    ["a mail binding and a sender", { MAIL: mail, MAIL_FROM_ADDRESS: "a@medias.test" }, true],
+    ["no mail binding", { MAIL_FROM_ADDRESS: "a@medias.test" }, false],
     ["no sender address", { MAIL: mail }, false],
   ])("%s", (_example, settings, available) => {
     const env = fakeEnv(settings);
@@ -165,8 +165,8 @@ describe("normalizeNotificationRecipients", () => {
     ["no recipient", [], []],
     [
       "padding, capitals and a duplicate",
-      [" Ops@Example.com ", "a@meltiply.local", "ops@example.com"],
-      ["ops@example.com", "a@meltiply.local"],
+      [" Ops@Example.com ", "a@medias.local", "ops@example.com"],
+      ["ops@example.com", "a@medias.local"],
     ],
   ])("%s", (_example, input, recipients) => {
     expect(normalizeNotificationRecipients(input)).toEqual(recipients);

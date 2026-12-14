@@ -1,4 +1,4 @@
-import type { SessionClaims } from "@meltiply/auth";
+import type { SessionClaims } from "@medias/auth";
 import { Predicate } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

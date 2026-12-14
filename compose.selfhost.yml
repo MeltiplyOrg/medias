@@ -1,23 +1,23 @@
-name: meltiply-selfhost
+name: medias-selfhost
 
 services:
   postgres:
     image: postgres:18.7-alpine
     restart: unless-stopped
     environment:
-      POSTGRES_DB: meltiply
+      POSTGRES_DB: medias
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${SELFHOST_DB_PASSWORD:?Configure .env.selfhost first}
     volumes:
       - postgres:/var/lib/postgresql
     healthcheck:
-      test: [CMD-SHELL, pg_isready -U postgres -d meltiply]
+      test: [CMD-SHELL, pg_isready -U postgres -d medias]
       interval: 5s
       timeout: 5s
       retries: 30
 
   migrate:
-    image: ${SELFHOST_IMAGE_PREFIX:-ghcr.io/meltiplyorg/meltiply}-database:${SELFHOST_IMAGE_TAG:-latest}
+    image: ${SELFHOST_IMAGE_PREFIX:-ghcr.io/meltiplyorg/medias}-database:${SELFHOST_IMAGE_TAG:-latest}
     platform: ${SELFHOST_PLATFORM:?Generate .env.selfhost or set SELFHOST_PLATFORM}
     build:
       context: .
@@ -29,14 +29,14 @@ services:
     environment:
       PGHOST: postgres
       PGPASSWORD: ${SELFHOST_DB_PASSWORD:?Configure .env.selfhost first}
-      POSTGRES_DB: meltiply
+      POSTGRES_DB: medias
       POSTGRES_USER: postgres
       SELFHOST_DB_SYSTEM_PASSWORD: ${SELFHOST_DB_SYSTEM_PASSWORD:?Configure .env.selfhost first}
       SELFHOST_DB_AUTHENTICATED_PASSWORD: ${SELFHOST_DB_AUTHENTICATED_PASSWORD:?Configure .env.selfhost first}
     restart: "no"
 
   runtime:
-    image: ${SELFHOST_IMAGE_PREFIX:-ghcr.io/meltiplyorg/meltiply}-runtime:${SELFHOST_IMAGE_TAG:-latest}
+    image: ${SELFHOST_IMAGE_PREFIX:-ghcr.io/meltiplyorg/medias}-runtime:${SELFHOST_IMAGE_TAG:-latest}
     platform: ${SELFHOST_PLATFORM:?Generate .env.selfhost or set SELFHOST_PLATFORM}
     build:
       context: .
@@ -75,7 +75,7 @@ services:
       retries: 12
 
   processor:
-    image: ${SELFHOST_IMAGE_PREFIX:-ghcr.io/meltiplyorg/meltiply}-processor:${SELFHOST_IMAGE_TAG:-latest}
+    image: ${SELFHOST_IMAGE_PREFIX:-ghcr.io/meltiplyorg/medias}-processor:${SELFHOST_IMAGE_TAG:-latest}
     build:
       context: workers/automation/processor
       args:

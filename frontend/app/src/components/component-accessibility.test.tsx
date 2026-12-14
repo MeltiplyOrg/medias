@@ -12,7 +12,7 @@ import { RuntimeStatus } from "@/components/layout/runtime-status";
 import { runtimeStatusEvent, type RuntimeStatusDetail } from "@/lib/runtime-events";
 
 vi.mock("@/components/auth/auth-provider", () => ({
-  useMeltiplyAuth: () => ({
+  useMediasAuth: () => ({
     isSignedIn: true,
     setWorkspaceId: () => {},
     workspaceId: null,

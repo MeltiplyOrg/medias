@@ -1,6 +1,6 @@
-import type { AccessClaims } from "@meltiply/auth";
+import type { AccessClaims } from "@medias/auth";
 import type { Effect } from "effect";
-import type { DatabaseError } from "@meltiply/domain";
+import type { DatabaseError } from "@medias/domain";
 
 import type { CoreApiError } from "./api-errors";
 import type { ApiWorkerEnv } from "./env";

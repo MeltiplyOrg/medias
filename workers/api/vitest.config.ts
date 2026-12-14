@@ -6,18 +6,18 @@ export default defineConfig({
     cloudflareTest({
       main: "src/index.ts",
       miniflare: {
-        name: "meltiply-api-test",
+        name: "medias-api-test",
         compatibilityDate: "2026-11-29",
         compatibilityFlags: ["nodejs_compat"],
         bindings: {
           ENVIRONMENT: "local",
           APP_URL: "http://localhost:3000",
-          MAIL_FROM_ADDRESS: "no-reply@meltiply.test",
-          MAIL_FROM_NAME: "Meltiply Test",
+          MAIL_FROM_ADDRESS: "no-reply@medias.test",
+          MAIL_FROM_NAME: "Medias Test",
           VERSION: "1.0.0-target.0",
         },
         sendEmail: {
-          MAIL: { allowedSenderAddresses: ["no-reply@meltiply.test"] },
+          MAIL: { allowedSenderAddresses: ["no-reply@medias.test"] },
         },
       },
     }),

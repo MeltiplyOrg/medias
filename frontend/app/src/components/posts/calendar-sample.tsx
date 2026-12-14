@@ -1,5 +1,5 @@
 import type * as React from "react";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 import { calendarCellClass, calendarEntriesClass, calendarRowsClass } from "./calendar-day-layout";
 import type { CalendarPeriod } from "./calendar-dates";

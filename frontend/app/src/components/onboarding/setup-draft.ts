@@ -1,6 +1,6 @@
-import { readFunctionalStorage, writeFunctionalStorage } from "@meltiply/ui/cookie-consent";
+import { readFunctionalStorage, writeFunctionalStorage } from "@medias/ui/cookie-consent";
 
-const draftKey = "meltiply.onboarding.setup";
+const draftKey = "medias.onboarding.setup";
 
 export interface SetupDraft {
   email: string;

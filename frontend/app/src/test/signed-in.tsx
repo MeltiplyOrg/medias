@@ -2,13 +2,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { createAppQueryClient } from "@/app/query-client";
 
-import { AppAuthProvider, useMeltiplyAuth } from "@/components/auth/auth-provider";
+import { AppAuthProvider, useMediasAuth } from "@/components/auth/auth-provider";
 import { authSessionQueryKey } from "@/lib/auth-session";
 
 export const signedInTestId = "signed-in";
 
 function SignedIn({ children }: { children: React.ReactNode }) {
-  const { isSignedIn } = useMeltiplyAuth();
+  const { isSignedIn } = useMediasAuth();
   if (!isSignedIn) return null;
   return (
     <>

@@ -9,7 +9,7 @@ import {
   DialogTrigger as DialogTriggerPrimitive,
 } from "@ui-sdk/react/dialog";
 import { X } from "lucide-react";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { renderOpenDiv } from "../primitives/state-render";
 import { useForwardedRef } from "../primitives/use-forwarded-ref";
 import { useCenterDialogMorph } from "./center-dialog-motion";
