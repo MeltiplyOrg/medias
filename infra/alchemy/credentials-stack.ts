@@ -13,7 +13,7 @@ export const makeReleaseCredentialsStack = <Requirements extends Alchemy.StackSe
   config: ReleaseCredentialsConfig,
 ) =>
   Alchemy.Stack(
-    "meltiply-release-credentials",
+    "medias-release-credentials",
     {
       providers: releaseCredentialsProviders,
       state,

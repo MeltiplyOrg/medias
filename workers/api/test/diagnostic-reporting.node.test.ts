@@ -1,5 +1,5 @@
-import { classifyProviderFailure, ProviderAdapterError } from "@meltiply/providers";
-import { diagnosticProperties, payloadViolation } from "@meltiply/reporting";
+import { classifyProviderFailure, ProviderAdapterError } from "@medias/providers";
+import { diagnosticProperties, payloadViolation } from "@medias/reporting";
 import { Effect } from "effect";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -12,7 +12,7 @@ function boundaryContext(path: string) {
   return fakeHonoContext({
     actor: {
       claims: {},
-      email: "owner@meltiply.local",
+      email: "owner@medias.local",
       isInstallationOwner: true,
       role: "owner",
       userId: "user-boundary-1",
@@ -76,7 +76,7 @@ describe("apiBoundaryReport", () => {
 
   it("never carries the runtime message, path, email, URL, or resource UUID", () => {
     const report = apiBoundaryReport(
-      new Error("Post 'Acme launch' failed for alpha@meltiply.local at https://x.test/a?b=c"),
+      new Error("Post 'Acme launch' failed for alpha@medias.local at https://x.test/a?b=c"),
       "/api/v1/posts/00000000-0000-4000-8000-000000000001",
     );
 
@@ -86,7 +86,7 @@ describe("apiBoundaryReport", () => {
     });
     const sent = JSON.stringify(properties);
     expect(sent).not.toContain("Acme launch");
-    expect(sent).not.toContain("alpha@meltiply.local");
+    expect(sent).not.toContain("alpha@medias.local");
     expect(sent).not.toContain("x.test");
     expect(sent).not.toContain("00000000-0000-4000-8000-000000000001");
     expect(payloadViolation(properties)).toEqual(undefined);

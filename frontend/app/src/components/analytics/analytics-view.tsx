@@ -1,11 +1,11 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { TriangleAlert } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
-import { Alert } from "@meltiply/ui/alert";
-import { Button } from "@meltiply/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@meltiply/ui/card";
+import { Alert } from "@medias/ui/alert";
+import { Button } from "@medias/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@medias/ui/card";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";

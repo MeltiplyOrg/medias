@@ -12,7 +12,7 @@ import {
   themeStorageKey,
 } from "./theme-preference";
 
-export const themeBootstrapMarker = "<!-- meltiply-theme-bootstrap -->";
+export const themeBootstrapMarker = "<!-- medias-theme-bootstrap -->";
 
 export interface ThemeBootstrapSettings {
   siteUrls?: readonly string[];
@@ -34,5 +34,5 @@ export function renderThemeBootstrap(
     themeQueryParam,
     themeStorageKey,
   }).replaceAll("<", "\\u003c");
-  return `window.__meltiplyThemeBootstrapOptions = ${options};\n${runtime}`;
+  return `window.__mediasThemeBootstrapOptions = ${options};\n${runtime}`;
 }

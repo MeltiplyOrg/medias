@@ -7,7 +7,7 @@ scrape_configs:
     static_configs:
       - targets: ["127.0.0.1:9090"]
 
-  - job_name: meltiply-frontend-e2e
+  - job_name: medias-frontend-e2e
     scrape_interval: 5s
     static_configs:
       - targets: ["pushgateway:9091"]

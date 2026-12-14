@@ -5,12 +5,12 @@ import "@testing-library/jest-dom/vitest";
 import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { CookieNotice } from "@meltiply/ui/cookie-notice";
+import { CookieNotice } from "@medias/ui/cookie-notice";
 import {
   consentCookieName,
   readCookieConsent,
   writeCookieConsent,
-} from "@meltiply/ui/cookie-consent";
+} from "@medias/ui/cookie-consent";
 
 import { LocalizedCookieNotice } from "@/components/layout/localized-cookie-notice";
 import { I18nProvider, loadLanguage, useI18n } from "./i18n";
@@ -85,7 +85,7 @@ describe("cookie notification", () => {
     render(
       <I18nProvider>
         <LanguageProbe />
-        <LocalizedCookieNotice policyUrl="https://meltiply.com/docs/cookies" />
+        <LocalizedCookieNotice policyUrl="https://meltiply.com/medias/docs/cookies" />
       </I18nProvider>,
     );
     expect(screen.getByRole("button", { name: "Allow functional" })).toBeInTheDocument();
@@ -118,7 +118,7 @@ describe("cookie notification", () => {
     const view = render(
       <I18nProvider>
         <LanguageProbe />
-        <LocalizedCookieNotice policyUrl="https://meltiply.com/docs/cookies" />
+        <LocalizedCookieNotice policyUrl="https://meltiply.com/medias/docs/cookies" />
       </I18nProvider>,
     );
     fireEvent.click(screen.getByRole("button", { name: "switch" }));

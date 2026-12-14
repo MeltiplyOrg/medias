@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { can, errorMessage, isWorkspaceRole } from "@meltiply/domain";
+import { can, errorMessage, isWorkspaceRole } from "@medias/domain";
 import React, {
   createContext,
   useCallback,
@@ -10,7 +10,7 @@ import React, {
   type ReactNode,
 } from "react";
 import type { UserProfile } from "@/api/types";
-import { useMeltiplyAuth } from "@/components/auth/auth-provider";
+import { useMediasAuth } from "@/components/auth/auth-provider";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useBrandProfiles, useCurrentUser, useMyWorkspaces, usePlatforms } from "@/lib/queries";
 import type { SessionScope } from "@/lib/effect";
@@ -79,7 +79,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setBrandProfileId,
     setWorkspaceId,
     signOut,
-  } = useMeltiplyAuth();
+  } = useMediasAuth();
   const scope = useSessionScope();
   const { workspaceId } = scope;
   const queryClient = useQueryClient();

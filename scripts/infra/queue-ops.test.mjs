@@ -14,10 +14,10 @@ const environment = {
   CLOUDFLARE_API_TOKEN: "secret-token",
 };
 const queues = [
-  { queue_id: "target-id", queue_name: "meltiply-publish-tiktok-staging" },
+  { queue_id: "target-id", queue_name: "medias-publish-tiktok-staging" },
   {
     queue_id: "source-id",
-    queue_name: "meltiply-publish-tiktok-staging-dlq",
+    queue_name: "medias-publish-tiktok-staging-dlq",
   },
 ];
 
@@ -250,8 +250,8 @@ test("apply pushes decoded JSON before acknowledging the DLQ lease", async () =>
   assert.equal(result.acknowledged_count, 1);
   assert.equal(result.retried_count, 0);
   assert.equal(result.unsettled_count, 0);
-  assert.equal(result.source_queue, "meltiply-publish-tiktok-staging-dlq");
-  assert.equal(result.target_queue, "meltiply-publish-tiktok-staging");
+  assert.equal(result.source_queue, "medias-publish-tiktok-staging-dlq");
+  assert.equal(result.target_queue, "medias-publish-tiktok-staging");
   assert.ok(calls[2].url.endsWith("/target-id/messages"));
   assert.deepEqual(JSON.parse(calls[2].init.body), {
     body,

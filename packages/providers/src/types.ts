@@ -1,5 +1,5 @@
-import type { components } from "@meltiply/contracts/schema";
-import type { EngagementMetric, PlatformCapability, ProviderFailureClass } from "@meltiply/domain";
+import type { components } from "@medias/contracts/schema";
+import type { EngagementMetric, PlatformCapability, ProviderFailureClass } from "@medias/domain";
 
 export interface RateLimitBudget {
   percentUsed: number | null;

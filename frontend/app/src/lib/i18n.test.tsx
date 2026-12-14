@@ -7,7 +7,7 @@ import { useContext } from "react";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
 
 import { authClient } from "./auth-client";
 import {
@@ -22,7 +22,7 @@ import {
 import { setPseudoLocalization } from "./pseudo-locale";
 import { TranslationContext } from "./translation-context";
 
-const storageKey = "meltiply.language";
+const storageKey = "medias.language";
 const server = setupServer();
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -33,8 +33,8 @@ beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 afterAll(() => server.close());
 
 beforeEach(() => {
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
-  document.cookie = "meltiply-theme=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-theme=; Path=/; Max-Age=0";
   window.localStorage.clear();
   writeCookieConsent({ functional: true });
 });
@@ -42,8 +42,8 @@ beforeEach(() => {
 afterEach(() => {
   server.resetHandlers();
   window.localStorage.clear();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
-  document.cookie = "meltiply-theme=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-theme=; Path=/; Max-Age=0";
   document.documentElement.lang = "en";
 });
 
@@ -200,7 +200,7 @@ describe("I18nProvider", () => {
     let languageHeader: string | null = null;
     server.use(
       http.post("*/api/auth/request-password-reset", ({ request }) => {
-        languageHeader = request.headers.get("X-Meltiply-Language");
+        languageHeader = request.headers.get("X-Medias-Language");
         return HttpResponse.json({});
       }),
     );

@@ -1,7 +1,7 @@
 import type React from "react";
 import { useId } from "react";
-import { Input } from "@meltiply/ui/input";
-import { Button } from "@meltiply/ui/button";
+import { Input } from "@medias/ui/input";
+import { Button } from "@medias/ui/button";
 import type { PostTargetInput } from "@/types";
 import {
   defineProviderDescriptor,

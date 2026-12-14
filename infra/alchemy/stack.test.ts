@@ -11,24 +11,24 @@ import { dnsStageSuffix } from "./dns-stage";
 import { defaultFrontendsConfig } from "./frontends";
 import { parseStageName } from "./stages";
 import {
-  defaultMeltiplyStackConfig,
-  makeMeltiplyStack,
-  meltiplyProviders,
-  meltiplyResources,
-  type MeltiplyStackConfig,
+  defaultMediasStackConfig,
+  makeMediasStack,
+  mediasProviders,
+  mediasResources,
+  type MediasStackConfig,
 } from "./stack";
 import { planForTest, propsOf, resourceFqn } from "./test-support/plan-test";
 
-process.env.MELTIPLY_AUTHENTICATED_DATABASE_URL =
-  "postgres://meltiply_rls:test-secret-password@db.example.com:5432/meltiply";
-process.env.MELTIPLY_SYSTEM_DATABASE_URL =
-  "postgres://meltiply_system:test-secret-password@db.example.com:5432/meltiply";
+process.env.MEDIAS_AUTHENTICATED_DATABASE_URL =
+  "postgres://medias_rls:test-secret-password@db.example.com:5432/medias";
+process.env.MEDIAS_SYSTEM_DATABASE_URL =
+  "postgres://medias_system:test-secret-password@db.example.com:5432/medias";
 process.env.CLOUDFLARE_API_TOKEN ??= "stack-test-token";
 process.env.CLOUDFLARE_ACCOUNT_ID ??= "00000000000000000000000000000000";
 
 const makeHarness = (stage: string) =>
   Test.make({
-    providers: meltiplyProviders,
+    providers: mediasProviders,
     state: inMemoryState(),
     dev: true,
     sidecar: false,
@@ -36,7 +36,7 @@ const makeHarness = (stage: string) =>
   });
 
 const testStackConfig = {
-  ...defaultMeltiplyStackConfig,
+  ...defaultMediasStackConfig,
   automation: { ...defaultAutomationWorkerConfig, localDevMode: "external" as const },
   api: { ...defaultApiWorkerConfig, localDevMode: "external" as const },
   frontends: { ...defaultFrontendsConfig, localDevMode: "external" as const },
@@ -49,20 +49,20 @@ const attachHarness = makeHarness("dev_openbot");
 devHarness.test(
   "deploys assets, Hyperdrive, queues, and StateWorker on a dev stage and destroys cleanly",
   Effect.gen(function* () {
-    const stack = makeMeltiplyStack(inMemoryState(), testStackConfig, () => Effect.void);
+    const stack = makeMediasStack(inMemoryState(), testStackConfig, () => Effect.void);
     const output = yield* devHarness.deploy(stack, { stage: "dev_openbot" });
     try {
       expect(output.stage).toBe("dev_openbot");
       expect(output.stateWorker.workerName).toBe(
-        `meltiply-state-${dnsStageSuffix(parseStageName("dev_openbot"))}`,
+        `medias-state-${dnsStageSuffix(parseStageName("dev_openbot"))}`,
       );
       expect(output.automationWorker.workerName).toBe(
         automationWorkerName(parseStageName("dev_openbot")),
       );
       expect(output.automationWorker.crons).toEqual(["0 * * * *", "0 0 * * *"]);
       expect(output.apiWorker.workerName).toBe(apiWorkerName(parseStageName("dev_openbot")));
-      expect(output.frontendApp.workerName).toBe("meltiply-frontend-dev-openbot-e52f9746");
-      expect(output.publicSite.workerName).toBe("meltiply-public-dev-openbot-e52f9746");
+      expect(output.frontendApp.workerName).toBe("medias-frontend-dev-openbot-e52f9746");
+      expect(output.publicSite.workerName).toBe("medias-public-dev-openbot-e52f9746");
       expect(output.hyperdrive.authenticated.caching.disabled).toBe(true);
       expect(output.hyperdrive.system.caching.disabled).toBe(true);
       expect(output.hyperdrive.authenticated.originConnectionLimit).toBe(20);
@@ -73,11 +73,11 @@ devHarness.test(
       expect(JSON.stringify(output)).not.toContain("test-secret-password");
       expect(output.queues).toHaveLength(12);
       for (const workload of output.queues) {
-        expect(workload.queue.queueName).toBe(`meltiply-${workload.workload}-dev_openbot`);
+        expect(workload.queue.queueName).toBe(`medias-${workload.workload}-dev_openbot`);
         expect(workload.queue.deliveryDelay).toBe(0);
         expect(workload.queue.deliveryPaused).toBe(true);
         expect(workload.queue.messageRetentionPeriod).toBe(1209600);
-        expect(workload.dlq.queueName).toBe(`meltiply-${workload.workload}-dev_openbot-dlq`);
+        expect(workload.dlq.queueName).toBe(`medias-${workload.workload}-dev_openbot-dlq`);
         expect(workload.dlq.deliveryPaused).toBe(false);
         expect(workload.dlqPullConsumer.type).toBe("http_pull");
         expect(workload.dlqPullConsumer.settings).toEqual({
@@ -97,15 +97,15 @@ devHarness.test(
 stagingHarness.test(
   "staging deploy uses managed names and staging destroy exercises retained assets and queues",
   Effect.gen(function* () {
-    const stack = makeMeltiplyStack(inMemoryState(), testStackConfig, () => Effect.void);
+    const stack = makeMediasStack(inMemoryState(), testStackConfig, () => Effect.void);
     const output = yield* stagingHarness.deploy(stack, { stage: "staging" });
     try {
       expect(output.stage).toBe("staging");
-      expect(output.stateWorker.workerName).toBe("meltiply-state");
-      expect(output.automationWorker.workerName).toBe("meltiply-automation");
-      expect(output.apiWorker.workerName).toBe("meltiply-api");
-      expect(output.frontendApp.workerName).toBe("meltiply-frontend-staging");
-      expect(output.publicSite.workerName).toBe("meltiply-public-staging");
+      expect(output.stateWorker.workerName).toBe("medias-state");
+      expect(output.automationWorker.workerName).toBe("medias-automation");
+      expect(output.apiWorker.workerName).toBe("medias-api");
+      expect(output.frontendApp.workerName).toBe("medias-frontend-staging");
+      expect(output.publicSite.workerName).toBe("medias-public-staging");
     } finally {
       yield* stagingHarness.destroy(stack, { stage: "staging" });
     }
@@ -116,7 +116,7 @@ stagingHarness.test(
 attachHarness.test(
   "attachConsumers true attaches every workload worker consumer with exact settings",
   Effect.gen(function* () {
-    const stack = makeMeltiplyStack(
+    const stack = makeMediasStack(
       inMemoryState(),
       {
         ...testStackConfig,
@@ -167,10 +167,10 @@ const loopbackConfig = {
   frontends: { ...testStackConfig.frontends, appUrl: loopbackUrl },
 };
 
-const resourcesFor = (config: MeltiplyStackConfig, dev: boolean) =>
+const resourcesFor = (config: MediasStackConfig, dev: boolean) =>
   Effect.gen(function* () {
     const context = yield* Alchemy.AlchemyContext;
-    return yield* meltiplyResources(config, () => Effect.void).pipe(
+    return yield* mediasResources(config, () => Effect.void).pipe(
       Effect.provideService(Alchemy.AlchemyContext, { ...context, dev }),
     );
   }).pipe(Effect.orDie);
@@ -203,26 +203,28 @@ planHarness.test.provider(
         ...testStackConfig,
         api: {
           ...testStackConfig.api,
-          accessTeamDomain: "https://meltiply.cloudflareaccess.com",
+          accessTeamDomain: "https://medias.cloudflareaccess.com",
         },
         edge: {
           attachCustomDomains: true,
           operatorAccess: {
             enabled: true,
-            hostname: "ops.staging.meltiply.com",
-            emailDomains: ["meltiply.com"],
+            hostname: "ops.staging.medias.meltiply.com",
+            emailDomains: ["medias.meltiply.com"],
           },
         },
       };
       const deployed = yield* planForTest(stack, resourcesFor(config, false));
-      expect(propsOf(deployed.resources["FrontendApp"]).domain).toBe("staging.meltiply.com");
+      expect(propsOf(deployed.resources["FrontendApp"]).domain).toBe("staging.medias.meltiply.com");
       expect(propsOf(deployed.resources["PublicSite"]).domain).toBeUndefined();
-      expect(propsOf(deployed.resources["ApiWorker"]).domain).toBe("ops.staging.meltiply.com");
+      expect(propsOf(deployed.resources["ApiWorker"]).domain).toBe(
+        "ops.staging.medias.meltiply.com",
+      );
       expect(deployed.resources["OperatorAccessPolicy"]).toBeDefined();
       expect(deployed.resources["OperatorAccessApplication"]).toBeDefined();
       const apiEnv = propsOf(deployed.resources["ApiWorker"]).env;
       expect(apiEnv?.ACCESS_POLICY_AUD).toBeDefined();
-      expect(apiEnv?.OPERATOR_HOSTNAME).toBe("ops.staging.meltiply.com");
+      expect(apiEnv?.OPERATOR_HOSTNAME).toBe("ops.staging.medias.meltiply.com");
     }),
   { timeout: 30_000 },
 );

@@ -8,6 +8,7 @@ import { getMarkdownPath } from "@/lib/markdown";
 import Layout from "@/components/layout.astro";
 import type { TOCItemType } from "fumadocs-core/toc";
 import { docsHeadingComponents } from "@/components/docs-heading";
+import { withBase } from "@/lib/base";
 
 interface Props {
   page: CollectionEntry<"docs">;
@@ -36,7 +37,7 @@ const toc: TOCItemType[] = headings.map((heading) => ({
 ---
 
 <Layout
-  title={`${page.data.title} — Meltiply docs`}
+  title={`${page.data.title} — Medias docs`}
   description={page.data.description}
   markdownPath={markdownPath}
 >
@@ -58,7 +59,7 @@ const toc: TOCItemType[] = headings.map((heading) => ({
     <footer class="docs-agent-metadata">
       AI agents: use{" "}
       <a
-        href="/llms.txt"
+        href={withBase("/llms.txt")}
         class="underline underline-offset-4"
         data-astro-reload
       >

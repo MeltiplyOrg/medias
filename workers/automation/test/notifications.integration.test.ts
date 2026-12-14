@@ -12,10 +12,10 @@ import { fakeSendEmail } from "./integration-doubles";
 
 const describeIntegration = describe;
 const organizationId = "20000000-0000-4000-8000-000000000005";
-const sender = "notifications@meltiply.test";
+const sender = "notifications@medias.test";
 
-if (!process.env.MELTIPLY_DATABASE_TEST_URL) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+if (!process.env.MEDIAS_DATABASE_TEST_URL) {
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 
 interface SentMail {
@@ -28,14 +28,14 @@ interface SentMail {
 
 const sendMail = vi.fn(async (_mail: SentMail) => ({ messageId: "mail_accepted_1" }));
 const env = {
-  APP_URL: "https://meltiply.test",
+  APP_URL: "https://medias.test",
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   MAIL: fakeSendEmail((mail) => sendMail(mail as SentMail)),
   MAIL_FROM_ADDRESS: sender,
-  MAIL_FROM_NAME: "Meltiply",
+  MAIL_FROM_NAME: "Medias",
   VERSION: "1.0.0-target.0",
 } satisfies AutomationEnv;
 
@@ -68,7 +68,7 @@ function message(
 async function setPreferences(
   events: { channel_disconnected: boolean; publication_failed: boolean },
   email: boolean,
-  recipients: readonly string[] = ["alpha@meltiply.local"],
+  recipients: readonly string[] = ["alpha@medias.local"],
 ) {
   await runSystemTransaction(env, (client) =>
     client.query(
@@ -154,7 +154,7 @@ describeIntegration("notification delivery", () => {
     expect(first).toBe("processed");
     expect(sendMail).toHaveBeenCalledTimes(1);
     const sent = sendMail.mock.calls[0]?.[0];
-    expect(sent?.to).toBe("alpha@meltiply.local");
+    expect(sent?.to).toBe("alpha@medias.local");
     expect(sent?.bcc).toBeUndefined();
     expect(sent?.subject).toContain("Publication failed");
     expect(sent?.subject).not.toMatch(/[\r\n]/);
@@ -178,9 +178,9 @@ describeIntegration("notification delivery", () => {
   it("delivers to every configured recipient without exposing the list", async () => {
     sendMail.mockClear();
     await setPreferences({ channel_disconnected: false, publication_failed: true }, true, [
-      "alpha@meltiply.local",
-      "ops@meltiply.local",
-      "team@meltiply.local",
+      "alpha@medias.local",
+      "ops@medias.local",
+      "team@medias.local",
     ]);
     const distribution = await runSystemTransaction(env, (client) =>
       client.query<{ id: string }>(
@@ -198,8 +198,8 @@ describeIntegration("notification delivery", () => {
       ),
     ).toBe("processed");
     const sent = sendMail.mock.calls[0]?.[0];
-    expect(sent?.to).toBe("alpha@meltiply.local");
-    expect(sent?.bcc).toEqual(["ops@meltiply.local", "team@meltiply.local"]);
+    expect(sent?.to).toBe("alpha@medias.local");
+    expect(sent?.bcc).toEqual(["ops@medias.local", "team@medias.local"]);
   });
 
   it("defers a duplicate sender without consuming an attempt", async () => {

@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from "react";
 import { lazyRouteComponent } from "@tanstack/react-router";
 
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 
 import { reportFrontendError } from "@/lib/frontend-telemetry";
 import { useI18n } from "@/lib/i18n";

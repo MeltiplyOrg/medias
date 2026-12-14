@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-unset COMPOSE_PROJECT_NAME MELTIPLY_API_PORT MELTIPLY_FRONTEND_PORT \
-  MELTIPLY_CLOUDFLARE_POSTGRES_PORT
+unset COMPOSE_PROJECT_NAME MEDIAS_API_PORT MEDIAS_FRONTEND_PORT \
+  MEDIAS_CLOUDFLARE_POSTGRES_PORT
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 fixture="$(mktemp -d)"
@@ -84,7 +84,7 @@ case "$*" in
     ;;
   compose\ --project-directory\ *ps\ --status\ running*)
     if [[ "$state" == *"pg-running"* ]]; then
-      printf 'meltiply-cloudflare-postgres-1\n'
+      printf 'medias-cloudflare-postgres-1\n'
     fi
     exit 0
     ;;
@@ -207,11 +207,11 @@ chmod +x "$fixture/bin/uname"
 
 export HOME="$fixture/home"
 export TUNNEL_ORIGIN_CERT="$HOME/.cloudflared/cert.pem"
-export MELTIPLY_CLOUDFLARED_BIN="$fixture/bin/cloudflared"
+export MEDIAS_CLOUDFLARED_BIN="$fixture/bin/cloudflared"
 mkdir -p "$HOME" "$fixture/cgroup/docker"
-export MELTIPLY_CGROUP_ROOT="$fixture/cgroup"
-printf 'domain\n' >"$MELTIPLY_CGROUP_ROOT/cgroup.type"
-printf 'domain\n' >"$MELTIPLY_CGROUP_ROOT/docker/cgroup.type"
+export MEDIAS_CGROUP_ROOT="$fixture/cgroup"
+printf 'domain\n' >"$MEDIAS_CGROUP_ROOT/cgroup.type"
+printf 'domain\n' >"$MEDIAS_CGROUP_ROOT/docker/cgroup.type"
 
 run_doctor() {
   (cd "$fixture" && ./scripts/cloudflare-local/doctor.sh)
@@ -276,14 +276,14 @@ expect_status 2 r1c
 expect_output "$fixture/r1c.stdout" 'did not bake APP_URL=https://app.example.test' unbaked-public
 export CURL_STATE="api-up api-ready frontend-up"
 
-printf 'threaded\n' >"$MELTIPLY_CGROUP_ROOT/docker/cgroup.type"
+printf 'threaded\n' >"$MEDIAS_CGROUP_ROOT/docker/cgroup.type"
 code=0
 run_doctor >"$fixture/r1b.stdout" 2>"$fixture/r1b.stderr" || code=$?
 expect_status 0 r1b
 expect_output "$fixture/r1b.stdout" "[note] $fixture/cgroup/docker/cgroup.type is threaded" cgroup-threaded
 expect_output "$fixture/r1b.stdout" 'fully healthy' summary
 expect_absent "$fixture/r1b.stderr" '[error]' clean-stderr
-printf 'domain\n' >"$MELTIPLY_CGROUP_ROOT/docker/cgroup.type"
+printf 'domain\n' >"$MEDIAS_CGROUP_ROOT/docker/cgroup.type"
 
 export DOCKER_STATE="pg-running pg-queries"
 export CURL_STATE="frontend-up baked-origin-up"
@@ -367,7 +367,7 @@ export SS_STATE=""
 code=0
 run_doctor >"$fixture/r4.stdout" 2>"$fixture/r4.stderr" || code=$?
 expect_status 2 r4
-expect_output "$fixture/r4.stdout" 'WRANGLER_DEV_PORT is no longer read; use MELTIPLY_API_PORT' renamed-env
+expect_output "$fixture/r4.stdout" 'WRANGLER_DEV_PORT is no longer read; use MEDIAS_API_PORT' renamed-env
 expect_output "$fixture/r4.stdout" ':8787' default-port-kept
 
 printf 'cloudflare local doctor tests passed\n'

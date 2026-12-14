@@ -1,5 +1,5 @@
 import { Loader2 } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 import { useI18n } from "@/lib/i18n";
 import { publishModeAction, type PublishMode } from "./composer-content";
 import { PUBLISH_MODE_ICONS } from "./publishing-section";

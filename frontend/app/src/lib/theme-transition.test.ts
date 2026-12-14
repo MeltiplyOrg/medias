@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { afterEach, beforeEach, expect, it, vi } from "vite-plus/test";
-import { applyThemeImmediately } from "@meltiply/ui/theme-transition";
+import { applyThemeImmediately } from "@medias/ui/theme-transition";
 
 let frames: FrameRequestCallback[] = [];
 

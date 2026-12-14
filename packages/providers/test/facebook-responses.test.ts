@@ -229,8 +229,8 @@ describe("facebookPageConnection", () => {
         {
           access_token: "page-token",
           id: "page-1",
-          link: "https://www.facebook.com/meltiply.page",
-          name: "Meltiply Page",
+          link: "https://www.facebook.com/medias.page",
+          name: "Medias Page",
           picture: { data: { url: "https://cdn.example/page.jpg" } },
           tasks: ["CREATE_CONTENT"],
         },
@@ -241,9 +241,9 @@ describe("facebookPageConnection", () => {
       accessToken: "page-token",
       account: {
         avatarUrl: "https://cdn.example/page.jpg",
-        displayName: "Meltiply Page",
+        displayName: "Medias Page",
         id: "page-1",
-        username: "meltiply.page",
+        username: "medias.page",
       },
       expiresAt: "2026-09-17T00:00:00.000Z",
       refreshToken: '{"pageId":"page-1","userAccessToken":"long-user"}',

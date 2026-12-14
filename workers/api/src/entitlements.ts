@@ -1,11 +1,11 @@
-import { loadWorkspaceEntitlementOrDefault } from "@meltiply/database/entitlements";
-import type { EffectTransactionClient } from "@meltiply/database";
+import { loadWorkspaceEntitlementOrDefault } from "@medias/database/entitlements";
+import type { EffectTransactionClient } from "@medias/database";
 import {
   effectiveEntitlementLimits,
   entitlementPublishBlock,
   type DatabaseError,
   type WorkspaceEntitlementRecord,
-} from "@meltiply/domain";
+} from "@medias/domain";
 import { Effect } from "effect";
 
 import { CoreApiError } from "./api-errors";

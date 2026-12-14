@@ -1,4 +1,4 @@
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
 import { useI18n } from "@/lib/i18n";
 
@@ -34,7 +34,7 @@ export function WorkspaceShellSample() {
         <div className="flex h-topbar shrink-0 items-center gap-2 px-3">
           <span className="size-5.5 bg-muted" />
           <span className="text-(length:--font-size-ui) font-semibold">
-            {t("Meltiply Workspace")}
+            {t("Medias Workspace")}
           </span>
         </div>
         <div className="min-h-0 flex-1 px-2">

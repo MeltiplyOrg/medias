@@ -8,16 +8,16 @@ import {
 } from "@/components/workspace/brand-profile-select";
 import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";
 
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 import { ChannelAvatar } from "@/components/channels/channel-avatar";
 import { ChannelIdentityLines } from "@/components/channels/channel-identity-lines";
 import { formatUsername } from "@/lib/format";
 import { platformAccountName, platformAccountUnavailableReason } from "@/lib/platform-accounts";
-import { MorphingText } from "@meltiply/ui/morphing-text";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
+import { MorphingText } from "@medias/ui/morphing-text";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
 import { Check, Share2, Plus } from "lucide-react";
 import { platformDisplayName } from "@/lib/platforms";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { Trans, useI18n } from "@/lib/i18n";
 
 export interface DestinationSelectorProps {

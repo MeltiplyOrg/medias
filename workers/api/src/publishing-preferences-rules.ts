@@ -1,7 +1,7 @@
-import type { components } from "@meltiply/contracts/schema";
-import { isMailSenderAddress, mailSenderConfiguration } from "@meltiply/domain/mail-content";
+import type { components } from "@medias/contracts/schema";
+import { isMailSenderAddress, mailSenderConfiguration } from "@medias/domain/mail-content";
 
-import { RFC4122_UUID_PATTERN } from "@meltiply/domain";
+import { RFC4122_UUID_PATTERN } from "@medias/domain";
 import { CoreApiError } from "./api-errors";
 import type { OutboundMailBinding } from "./bindings";
 import type { ApiWorkerEnv } from "./env";

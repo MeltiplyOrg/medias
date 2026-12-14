@@ -1,5 +1,5 @@
-import { isoDateTimeOrNull, PLATFORM_IDS, isPlatform } from "@meltiply/domain";
-import type { Platform } from "@meltiply/domain";
+import { isoDateTimeOrNull, PLATFORM_IDS, isPlatform } from "@medias/domain";
+import type { Platform } from "@medias/domain";
 
 import {
   isDiagnosticCategory,
@@ -17,8 +17,8 @@ import {
 
 export const REPORTING_EVENTS = {
   diagnostics: "$exception",
-  feedback: "meltiply_feedback_discovery_source",
-  usage: "meltiply_usage_daily",
+  feedback: "medias_feedback_discovery_source",
+  usage: "medias_usage_daily",
 } as const;
 
 const maximumFrames = 12;

@@ -11,9 +11,9 @@ import { recordDiagnostic } from "../src/diagnostic-reporting";
 import { automationReportingLayer } from "../src/effect/scope";
 import { runSystemTransaction } from "./system-transaction";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 
 const projectToken = "phc_automationReportingToken";
@@ -50,7 +50,7 @@ let receiverOrigin = "";
 
 const env: AutomationEnv = {
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   DEPLOYMENT_CATEGORY: "selfhosted",
   ENVIRONMENT: "test",
@@ -152,7 +152,7 @@ describe("scheduled improvement reporting with PostgreSQL", () => {
   it("delivers a consented report and marks it sent", async () => {
     await seedPendingReport({
       category: "usage",
-      eventName: "meltiply_usage_daily",
+      eventName: "medias_usage_daily",
       payload: { channels: { threads: 1 }, schema_version: 1 },
     });
 
@@ -162,7 +162,7 @@ describe("scheduled improvement reporting with PostgreSQL", () => {
     expect(receiver.requests[0]!.body).toMatchObject({
       api_key: projectToken,
       distinct_id: installationReportingId,
-      event: "meltiply_usage_daily",
+      event: "medias_usage_daily",
     });
     expect(await reportState()).toEqual([{ last_error_code: null, state: "sent" }]);
   });
@@ -238,7 +238,7 @@ describe("scheduled improvement reporting with PostgreSQL", () => {
   it("reschedules a transient failure without failing the scheduled invocation", async () => {
     await seedPendingReport({
       category: "usage",
-      eventName: "meltiply_usage_daily",
+      eventName: "medias_usage_daily",
       payload: { schema_version: 1 },
     });
     receiver.mode = { kind: "status", status: 503 };
@@ -253,7 +253,7 @@ describe("scheduled improvement reporting with PostgreSQL", () => {
   it("discards a rejected token instead of retrying it forever", async () => {
     await seedPendingReport({
       category: "usage",
-      eventName: "meltiply_usage_daily",
+      eventName: "medias_usage_daily",
       payload: { schema_version: 1 },
     });
     receiver.mode = { kind: "status", status: 401 };
@@ -268,7 +268,7 @@ describe("scheduled improvement reporting with PostgreSQL", () => {
   it("discards an expired report so nothing is delivered beyond the horizon", async () => {
     await seedPendingReport({
       category: "usage",
-      eventName: "meltiply_usage_daily",
+      eventName: "medias_usage_daily",
       payload: { schema_version: 1 },
     });
     await runSystemTransaction(env, (client) =>
@@ -288,7 +288,7 @@ describe("scheduled improvement reporting with PostgreSQL", () => {
   it("keeps a duplicate scheduled pass from sending the same frozen report twice", async () => {
     await seedPendingReport({
       category: "usage",
-      eventName: "meltiply_usage_daily",
+      eventName: "medias_usage_daily",
       payload: { schema_version: 1 },
     });
 
@@ -302,7 +302,7 @@ describe("scheduled improvement reporting with PostgreSQL", () => {
   it("does not transmit when the destination is unconfigured", async () => {
     await seedPendingReport({
       category: "usage",
-      eventName: "meltiply_usage_daily",
+      eventName: "medias_usage_daily",
       payload: { schema_version: 1 },
     });
     env.REPORTING_POSTHOG_HOST = "";

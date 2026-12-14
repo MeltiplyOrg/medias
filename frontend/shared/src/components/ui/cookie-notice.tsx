@@ -48,7 +48,7 @@ function serverConsentSnapshot(): string {
 
 export function CookieNotice({
   copy = englishCookieNoticeCopy,
-  policyUrl = "https://meltiply.com/docs/cookies",
+  policyUrl = "https://meltiply.com/medias/docs/cookies",
 }: {
   copy?: CookieNoticeCopy;
   policyUrl?: string;

@@ -1,9 +1,9 @@
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
-import { StorageUnavailableError } from "@meltiply/domain";
-import type { JwtIdentity } from "@meltiply/auth";
-import type { Queryable } from "@meltiply/database";
-import { ProviderRegistry } from "@meltiply/providers";
-import { createStorageServiceTest } from "@meltiply/storage";
+import { StorageUnavailableError } from "@medias/domain";
+import type { JwtIdentity } from "@medias/auth";
+import type { Queryable } from "@medias/database";
+import { ProviderRegistry } from "@medias/providers";
+import { createStorageServiceTest } from "@medias/storage";
 import { Effect } from "effect";
 import type { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
@@ -20,9 +20,9 @@ import { tokenCipherFor } from "../src/token-credentials";
 import { runnerFor } from "../test-support/bindings";
 import { storageShapeFromLayer } from "../test-support/fakes";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 
 const baseEnv = {
@@ -30,7 +30,7 @@ const baseEnv = {
   APP_URL: "http://localhost:3000",
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   POLAR_ACCESS_TOKEN: "polar_oat_test",
@@ -129,7 +129,7 @@ const postService = createPostApiService(capabilities);
 
 let currentActor: ResolvedActor | undefined;
 const identity: JwtIdentity = {
-  email: "owner@meltiply.local",
+  email: "owner@medias.local",
   emailVerified: true,
   name: "Owner",
   subject: "auth-owner",
@@ -182,7 +182,7 @@ async function seedUser(installationOwner = false): Promise<SeededUser> {
   seedCounter += 1;
   const id = crypto.randomUUID();
   const authId = `auth-user-${id}`;
-  const email = `user-${id}@meltiply.local`;
+  const email = `user-${id}@medias.local`;
   await systemTransaction(async (client) => {
     await client.query(
       `INSERT INTO "user" (id, name, email, "emailVerified") VALUES ($1, $2, $3, TRUE)`,

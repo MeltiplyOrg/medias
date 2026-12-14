@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { components } from "@meltiply/contracts/schema";
+import type { components } from "@medias/contracts/schema";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
   activeBrandProfileName,

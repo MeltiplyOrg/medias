@@ -1,8 +1,8 @@
-import { createRequestId } from "@meltiply/observability";
+import { createRequestId } from "@medias/observability";
 
 const sessionCookiePattern = /^(?:__Secure-|__Host-)?better-auth\.session_token$/;
-const forwardedOriginHeader = "x-meltiply-forwarded-origin";
-const forwardedFetchModeHeader = "x-meltiply-fetch-mode";
+const forwardedOriginHeader = "x-medias-forwarded-origin";
+const forwardedFetchModeHeader = "x-medias-fetch-mode";
 const operationalProbePathPattern = /^\/(?:healthz|metrics|ready|version)(?:\/|$)/;
 
 interface WorkerUpstreamEnv {

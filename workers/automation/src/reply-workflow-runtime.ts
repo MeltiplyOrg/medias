@@ -5,8 +5,8 @@ import {
   errorDiagnostic,
   parseTraceparent,
   withNativeSpan,
-} from "@meltiply/observability";
-import type { ProviderService } from "@meltiply/providers";
+} from "@medias/observability";
+import type { ProviderService } from "@medias/providers";
 import { Cause, Effect, Exit, Predicate } from "effect";
 
 import { queueDiagnosticReport, registerDiagnostic } from "./diagnostic-reporting";
@@ -56,9 +56,9 @@ async function runNativeReplyWorkflowProgram(
   return withNativeSpan(
     "reply.workflow",
     {
-      "meltiply.outbox.event_id": event.payload.event_id,
-      "meltiply.workflow": "reply",
-      "meltiply.workflow.instance_id": event.instanceId,
+      "medias.outbox.event_id": event.payload.event_id,
+      "medias.workflow": "reply",
+      "medias.workflow.instance_id": event.instanceId,
     },
     (span) => {
       addNativeFollowsFromLink(span, event.payload.traceparent);

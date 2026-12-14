@@ -12,7 +12,7 @@ import {
   it,
   vi,
 } from "vite-plus/test";
-import { createJwtVerifier, jwtClaims, type JwtIdentity } from "@meltiply/auth";
+import { createJwtVerifier, jwtClaims, type JwtIdentity } from "@medias/auth";
 
 import { activeIdentity } from "../src/auth-policy";
 import { createApiApp } from "../src/app";
@@ -31,42 +31,42 @@ function identityFor(env: ApiRuntimeEnv, identity: Parameters<typeof activeIdent
   return activeIdentity(env, databaseOf(env), identity);
 }
 
-const authenticatedConnectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const authenticatedConnectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!authenticatedConnectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 
 const systemConnectionString = integrationDatabaseUrl(
-  process.env.MELTIPLY_DATABASE_TEST_URL,
+  process.env.MEDIAS_DATABASE_TEST_URL,
   "system",
 );
 
 const authOrigin = "https://auth.test";
 const appOrigin = "https://app.test";
-const seedPassword = "MeltiplyLocal1!";
+const seedPassword = "MediasLocal1!";
 const seedPasswordHash =
-  "0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:51ebb76380734dbeaa0619246752b97221ef1ebff0304296c848df2b68974f91a7c07a7d5f2abd36638784a22f8161967d2b7d089c2b5e1b4fe65d72f9977914";
-const authSecret = "meltiply-local-auth-secret-32-chars-long";
+  "0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d:7f2d1585d3f33e085ce8ec2274f46355b500fa65dee3a0577d696a4077ad2f1bd73e97052d04d85d2730471a05400c0b7549d8d62c7f400952f01b7b7cf0a806";
+const authSecret = "medias-local-auth-secret-32-chars-long";
 const seededProfileId = "c0000000-0000-4000-8000-000000000001";
 const gammaAuthUserId = "auth_user_local_gamma";
-const gammaEmail = "gamma@meltiply.local";
+const gammaEmail = "gamma@medias.local";
 const deltaAuthUserId = "auth_user_local_delta";
-const deltaEmail = "delta@meltiply.local";
+const deltaEmail = "delta@medias.local";
 
 const suspendedAuthUserId = "auth_user_device_suspended";
-const suspendedEmail = "device-suspended@meltiply.local";
+const suspendedEmail = "device-suspended@medias.local";
 const suspendedInternalUserId = "10000000-0000-4000-8000-00000000d001";
 const rateLimitAuthUserId = "auth_user_device_rate_limit";
-const rateLimitEmail = "device-rate-limit@meltiply.local";
+const rateLimitEmail = "device-rate-limit@medias.local";
 const rateLimitInternalUserId = "10000000-0000-4000-8000-00000000d002";
 const twoFactorAuthUserId = "auth_user_device_two_factor";
-const twoFactorEmail = "device-two-factor@meltiply.local";
+const twoFactorEmail = "device-two-factor@medias.local";
 const twoFactorInternalUserId = "10000000-0000-4000-8000-00000000d003";
 const unverifiedAuthUserId = "auth_user_device_unverified";
-const unverifiedEmail = "device-unverified@meltiply.local";
+const unverifiedEmail = "device-unverified@medias.local";
 const unverifiedInternalUserId = "10000000-0000-4000-8000-00000000d004";
 const securityAuthUserId = "auth_user_device_security";
-const securityEmail = "device-security@meltiply.local";
+const securityEmail = "device-security@medias.local";
 const securityInternalUserId = "10000000-0000-4000-8000-00000000d005";
 
 const sharedOrganizationId = "20000000-0000-4000-8000-000000000005";
@@ -120,8 +120,8 @@ const verificationEnv = {
   APP_URL: verificationOrigin,
   ENVIRONMENT: "staging",
   MAIL: verifiedMailBinding,
-  MAIL_FROM_ADDRESS: "no-reply@meltiply.test",
-  MAIL_FROM_NAME: "Meltiply Test",
+  MAIL_FROM_ADDRESS: "no-reply@medias.test",
+  MAIL_FROM_NAME: "Medias Test",
 } satisfies ApiRuntimeEnv;
 const verificationApp = createApiApp();
 
@@ -286,7 +286,7 @@ async function issueDeviceCode(
   const response = await authPostJson(
     "/api/auth/device/code",
     {
-      client_id: options.clientId ?? "melti-cli",
+      client_id: options.clientId ?? "medias-cli",
       ...options.body,
     },
     {
@@ -325,7 +325,7 @@ function redeemDeviceCode(
   return authPostJson(
     "/api/auth/device/token",
     {
-      client_id: options.clientId ?? "melti-cli",
+      client_id: options.clientId ?? "medias-cli",
       device_code: deviceCode,
       grant_type: "urn:ietf:params:oauth:grant-type:device_code",
     },
@@ -463,7 +463,7 @@ async function advanceTokenPollingWindow(): Promise<void> {
 
 beforeAll(async () => {
   const url = new URL(systemConnectionString);
-  if (url.hostname !== "127.0.0.1" || url.pathname !== "/meltiply")
+  if (url.hostname !== "127.0.0.1" || url.pathname !== "/medias")
     throw new Error("Device auth tests require the isolated local database.");
   for (const account of dedicatedAccounts) {
     await createDedicatedAccount(account);
@@ -540,7 +540,7 @@ afterAll(async () => {
 });
 
 describe("device code issuance contract", () => {
-  it("issues an unpredictable code bound to melti-cli with absolute same-origin verification links", async () => {
+  it("issues an unpredictable code bound to medias-cli with absolute same-origin verification links", async () => {
     const { body, response } = await issueDeviceCode({ host: "http://api.internal.test" });
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toContain("no-store");
@@ -565,7 +565,7 @@ describe("device code issuance contract", () => {
     const wrongClient = await issueDeviceCode({ clientId: "some-other-cli" });
     expect(wrongClient.response.status).toBe(400);
     expect(await deviceError(wrongClient.response)).toMatchObject({ error: "invalid_client" });
-    const paddedClient = await issueDeviceCode({ clientId: " melti-cli " });
+    const paddedClient = await issueDeviceCode({ clientId: " medias-cli " });
     expect(paddedClient.response.status).toBe(400);
     expect(await deviceError(paddedClient.response)).toMatchObject({ error: "invalid_client" });
 
@@ -576,7 +576,7 @@ describe("device code issuance contract", () => {
     expect(await deviceError(prebound.response)).toMatchObject({ error: "invalid_request" });
 
     const form = await authRequest("/api/auth/device/code", {
-      body: "client_id=melti-cli",
+      body: "client_id=medias-cli",
       headers: {
         "CF-Connecting-IP": randomIp(),
         "Content-Type": "application/x-www-form-urlencoded",
@@ -606,7 +606,7 @@ describe("browser verification and consent ownership", () => {
     expect(verified.status).toBe(200);
     const review = recordOf(await verified.json());
     expect(review).toMatchObject({
-      client_id: "melti-cli",
+      client_id: "medias-cli",
       status: "pending",
       user_code: userCode,
     });
@@ -872,7 +872,7 @@ describe("native session transport and revocation", () => {
     expect((await verifyDeviceCode(cookie, userCode)).status).toBe(200);
     expect((await decideDeviceCode(cookie, "approve", userCode)).status).toBe(200);
     const redeemed = await authPostJson("/api/auth/device/token", {
-      client_id: "melti-cli",
+      client_id: "medias-cli",
       device_code: deviceCode,
       grant_type: "urn:ietf:params:oauth:grant-type:device_code",
       clientChannel: "web",
@@ -894,7 +894,7 @@ describe("native session transport and revocation", () => {
         headers: {
           "X-Request-ID": requestId,
           "X-Client-Channel": channel === "web" ? "cli" : "web",
-          "User-Agent": channel === "web" ? "melti-cli/spoof" : "Mozilla/5.0",
+          "User-Agent": channel === "web" ? "medias-cli/spoof" : "Mozilla/5.0",
         },
       });
       expect(response.status).toBe(200);
@@ -1360,7 +1360,7 @@ describe("existing credential policy", () => {
       [unverifiedAuthUserId],
     );
     const denied = await verificationPostJson("/api/auth/device/token", {
-      client_id: "melti-cli",
+      client_id: "medias-cli",
       device_code: stringField(body, "device_code"),
       grant_type: "urn:ietf:params:oauth:grant-type:device_code",
     });

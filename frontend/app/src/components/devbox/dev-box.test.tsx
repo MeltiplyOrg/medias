@@ -4,10 +4,10 @@ import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { FrontendErrorBoundary } from "@/components/layout/frontend-error-boundary";
 import { RuntimeStatus } from "@/components/layout/runtime-status";
 import { I18nProvider, translate } from "@/lib/i18n";
@@ -115,7 +115,7 @@ afterEach(() => {
   document.documentElement.removeAttribute("data-devbox-outlines");
   window.localStorage.clear();
   window.sessionStorage.clear();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
 });
 
 describe("DevBox shell", () => {
@@ -137,7 +137,7 @@ describe("DevBox shell", () => {
     fireEvent.pointerUp(pill, { pointerId: 1, clientX: 160, clientY: 140 });
     fireEvent.click(pill);
 
-    const panel = screen.getByRole("region", { name: "Meltiply DevBox" });
+    const panel = screen.getByRole("region", { name: "Medias DevBox" });
     expect(panel).toHaveStyle({ left: "60px", top: "40px" });
     expect(screen.queryByRole("tab", { name: "Skeletons" })).not.toBeInTheDocument();
 
@@ -164,9 +164,9 @@ describe("DevBox shell", () => {
   it("hides and reveals via the keyboard shortcut", () => {
     renderDevBox();
     fireEvent.keyDown(window, { key: "d", ctrlKey: true, shiftKey: true });
-    expect(screen.queryByRole("region", { name: "Meltiply DevBox" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Medias DevBox" })).not.toBeInTheDocument();
     fireEvent.keyDown(window, { key: "d", ctrlKey: true, shiftKey: true });
-    expect(screen.getByRole("region", { name: "Meltiply DevBox" })).toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Medias DevBox" })).toBeInTheDocument();
   });
 
   for (const viewport of [
@@ -181,7 +181,7 @@ describe("DevBox shell", () => {
         .mockReturnValue(rect(380, 300));
       try {
         renderDevBox();
-        expect(screen.getByRole("region", { name: "Meltiply DevBox" })).toHaveStyle({
+        expect(screen.getByRole("region", { name: "Medias DevBox" })).toHaveStyle({
           left: `${viewport.width - 380}px`,
           top: `${viewport.height - 300}px`,
         });
@@ -195,7 +195,7 @@ describe("DevBox shell", () => {
     setViewport(1200, 800);
     seedDockState({ collapsed: false, position: { x: 700, y: 900 } });
     renderDevBox();
-    const panel = screen.getByRole("region", { name: "Meltiply DevBox" });
+    const panel = screen.getByRole("region", { name: "Medias DevBox" });
     mockDockRect(panel, rect(380, 300));
 
     setViewport(390, 844);
@@ -210,7 +210,7 @@ describe("DevBox shell", () => {
     setViewport(390, 844);
     seedDockState({ collapsed: true, position: { x: 350, y: 700 } });
     renderDevBox();
-    const panel = screen.getByRole("region", { name: "Meltiply DevBox" });
+    const panel = screen.getByRole("region", { name: "Medias DevBox" });
     mockDockRect(panel, rect(380, 300));
 
     fireEvent.click(screen.getByRole("button", { name: "Expand DevBox" }));
@@ -223,7 +223,7 @@ describe("DevBox shell", () => {
     setViewport(390, 844);
     seedDockState({ collapsed: false });
     renderDevBox();
-    const panel = screen.getByRole("region", { name: "Meltiply DevBox" });
+    const panel = screen.getByRole("region", { name: "Medias DevBox" });
     mockDockRect(panel, rect(380, 300));
     const header = screen.getByRole("button", { name: "Collapse DevBox" }).parentElement
       ?.parentElement;
@@ -280,7 +280,7 @@ describe("DevBox shell", () => {
 
     fireEvent.keyDown(window, { key: "d", ctrlKey: true, shiftKey: true });
 
-    expect(screen.queryByRole("region", { name: "Meltiply DevBox" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Medias DevBox" })).not.toBeInTheDocument();
     expect(document.documentElement.hasAttribute("data-devbox-grid")).toBe(false);
     expect(document.documentElement.hasAttribute("data-devbox-outlines")).toBe(false);
     expect(document.getElementById("devbox-grid-overlay")).toBeNull();

@@ -5,7 +5,7 @@ compose_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 compose=("$compose_dir/compose.sh")
 
 postgres_ready() {
-  "${compose[@]}" exec -T postgres pg_isready -U postgres -d meltiply >/dev/null 2>&1
+  "${compose[@]}" exec -T postgres pg_isready -U postgres -d medias >/dev/null 2>&1
 }
 wait_for_postgres() {
   for _ in $(seq 1 45); do
@@ -39,7 +39,7 @@ wait_for_stable_postgres() {
 wait_for_initialization() {
   for _ in $(seq 1 90); do
     if "${compose[@]}" exec -T postgres sh -c \
-      'test -f "$PGDATA/.meltiply-init-complete"' >/dev/null 2>&1; then
+      'test -f "$PGDATA/.medias-init-complete"' >/dev/null 2>&1; then
       return
     fi
     sleep 1

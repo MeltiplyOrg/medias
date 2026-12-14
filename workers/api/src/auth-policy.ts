@@ -1,4 +1,4 @@
-import type { BetterAuthInstance, JwtIdentity } from "@meltiply/auth";
+import type { BetterAuthInstance, JwtIdentity } from "@medias/auth";
 import { Effect } from "effect";
 import { CoreApiError } from "./api-errors";
 import { sha256Hex } from "./crypto";

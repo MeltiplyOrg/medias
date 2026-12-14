@@ -1,5 +1,5 @@
-import { classifyProviderFailure, ProviderAdapterError } from "@meltiply/providers";
-import { diagnosticProperties, payloadViolation } from "@meltiply/reporting";
+import { classifyProviderFailure, ProviderAdapterError } from "@medias/providers";
+import { diagnosticProperties, payloadViolation } from "@medias/reporting";
 import { describe, expect, it } from "vite-plus/test";
 
 import {

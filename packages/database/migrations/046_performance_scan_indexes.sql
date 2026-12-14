@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 
 CREATE INDEX IF NOT EXISTS idx_asset_objects_org_resident_bytes
     ON asset_objects(org_id) INCLUDE (bytes, reserved_bytes)

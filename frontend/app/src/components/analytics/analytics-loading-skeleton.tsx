@@ -1,5 +1,5 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@meltiply/ui/card";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
+import { Card, CardContent, CardHeader, CardTitle } from "@medias/ui/card";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { useI18n } from "@/lib/i18n";
 import { MetricCards } from "./metric-cards";
 

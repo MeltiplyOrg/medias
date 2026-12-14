@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Platform operator management (#309): Better Auth global admin fields on
 -- the auth user, and the operator audit log extended from distribution
 -- reconciliation to user/workspace administration. Audit rows are
@@ -59,8 +59,8 @@ CREATE TRIGGER operator_actions_append_only
 ALTER TABLE operator_actions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE operator_actions FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY operator_actions_system_all ON operator_actions FOR ALL TO meltiply_system
+CREATE POLICY operator_actions_system_all ON operator_actions FOR ALL TO medias_system
     USING (true) WITH CHECK (true);
-GRANT ALL ON operator_actions TO meltiply_system;
+GRANT ALL ON operator_actions TO medias_system;
 REVOKE ALL ON operator_actions FROM PUBLIC;
-REVOKE ALL ON operator_actions FROM meltiply_rls;
+REVOKE ALL ON operator_actions FROM medias_rls;

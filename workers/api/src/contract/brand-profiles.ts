@@ -1,4 +1,4 @@
-import { isUuid } from "@meltiply/domain";
+import { isUuid } from "@medias/domain";
 import { Predicate } from "effect";
 import { z } from "zod";
 

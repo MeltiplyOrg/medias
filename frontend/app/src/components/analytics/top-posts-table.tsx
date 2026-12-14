@@ -1,7 +1,7 @@
-import { Badge } from "@meltiply/ui/badge";
-import { Button } from "@meltiply/ui/button";
-import { Empty, EmptyDescription } from "@meltiply/ui/empty";
-import { SegmentedControl } from "@meltiply/ui/segmented-control";
+import { Badge } from "@medias/ui/badge";
+import { Button } from "@medias/ui/button";
+import { Empty, EmptyDescription } from "@medias/ui/empty";
+import { SegmentedControl } from "@medias/ui/segmented-control";
 import {
   SortableTableHead,
   Table,
@@ -10,7 +10,7 @@ import {
   TableHead,
   TableHeader,
   TableRow,
-} from "@meltiply/ui/table";
+} from "@medias/ui/table";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { platformDisplayName } from "@/lib/platforms";
 import { useI18n } from "@/lib/i18n";

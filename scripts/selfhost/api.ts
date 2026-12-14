@@ -6,8 +6,8 @@ const base64UrlPattern = /^[A-Za-z0-9_-]+$/;
 
 type SelfhostEnv = ApiRuntimeEnv & { SELFHOST_OPERATOR_SECRET: string };
 const claimsSchema = z.object({
-  iss: z.literal("meltiply-selfhost"),
-  aud: z.literal("meltiply-operator"),
+  iss: z.literal("medias-selfhost"),
+  aud: z.literal("medias-operator"),
   sub: z.string().min(1),
   email: z.email(),
   exp: z.number().int(),

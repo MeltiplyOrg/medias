@@ -6,6 +6,7 @@ import { z } from "astro/zod";
 import * as path from "node:path";
 import { structure, type StructuredData } from "fumadocs-core/mdx-plugins";
 import catalog from "./docs-catalog.json";
+import { withBase } from "./base";
 
 const docsEntrySchema = z.looseObject({
   id: z.string(),
@@ -23,7 +24,7 @@ export type DocsEntry = z.infer<typeof docsEntrySchema>;
 
 export const source = loader({
   source: await createMySource(),
-  baseUrl: "/docs",
+  baseUrl: withBase("/docs"),
 });
 
 export function getStructuredData(entry: DocsEntry): StructuredData {
@@ -91,7 +92,7 @@ export function getPageTree(): Root {
 
   return {
     $id: "root",
-    name: "Meltiply docs",
+    name: "Medias docs",
     children,
   };
 }

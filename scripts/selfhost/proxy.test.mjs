@@ -104,11 +104,8 @@ test("proxy forwards canonical client metadata and streams gzip compressed text"
   assert.equal(upstream.headers.get("cf-connecting-ip"), "203.0.113.20");
   assert.equal(upstream.headers.get("x-forwarded-for"), null);
   assert.equal(upstream.headers.get("origin"), null);
-  assert.equal(
-    upstream.headers.get("x-meltiply-forwarded-origin"),
-    `http://127.0.0.1:${proxy.port}`,
-  );
-  assert.equal(upstream.headers.get("x-meltiply-fetch-mode"), "navigate");
+  assert.equal(upstream.headers.get("x-medias-forwarded-origin"), `http://127.0.0.1:${proxy.port}`);
+  assert.equal(upstream.headers.get("x-medias-fetch-mode"), "navigate");
 });
 
 test("proxy includes external S3 upload and playback origins in its CSP", async (t) => {
@@ -123,7 +120,7 @@ test("proxy includes external S3 upload and playback origins in its CSP", async 
   const proxy = await startProxy(runtime, {
     objectStorage: {
       objectStorageProvider: "s3",
-      s3Bucket: "meltiply-media",
+      s3Bucket: "medias-media",
       s3Endpoint: "https://objects.example.com",
       s3ForcePathStyle: "false",
     },
@@ -133,9 +130,9 @@ test("proxy includes external S3 upload and playback origins in its CSP", async 
   const response = await rawRequest(proxy.port);
   const policy = response.headers["content-security-policy"];
   assert.match(policy, /connect-src [^;]*https:\/\/objects\.example\.com/);
-  assert.match(policy, /connect-src [^;]*https:\/\/meltiply-media\.objects\.example\.com/);
+  assert.match(policy, /connect-src [^;]*https:\/\/medias-media\.objects\.example\.com/);
   assert.match(policy, /media-src [^;]*https:\/\/objects\.example\.com/);
-  assert.match(policy, /media-src [^;]*https:\/\/meltiply-media\.objects\.example\.com/);
+  assert.match(policy, /media-src [^;]*https:\/\/medias-media\.objects\.example\.com/);
 });
 
 test("proxy passes encoded upstream representations through without compressing them again", async (t) => {
@@ -221,7 +218,7 @@ test("proxy verifies signed media against the original host and forwards range r
     },
   };
   const proxy = await startProxy(runtime, {
-    appUrl: "https://dev.meltiply.com",
+    appUrl: "https://dev.medias.meltiply.com",
     r2Credentials: {
       R2_ACCESS_KEY_ID: accessKeyId,
       R2_SECRET_ACCESS_KEY: secretAccessKey,
@@ -229,16 +226,16 @@ test("proxy verifies signed media against the original host and forwards range r
   });
   t.after(proxy.close);
   const signed = signPresigned({
-    host: "dev.meltiply.com",
+    host: "dev.medias.meltiply.com",
     method: "GET",
     nowMs: Date.now(),
-    origin: "https://dev.meltiply.com",
-    pathname: "/selfhost/r2/s3/meltiply-assets/media/video.mp4",
+    origin: "https://dev.medias.meltiply.com",
+    pathname: "/selfhost/r2/s3/medias-assets/media/video.mp4",
   });
   const signedTarget = `${signed.pathname}${signed.search}`;
 
   const correct = await rawRequest(proxy.port, {
-    headers: { host: "dev.meltiply.com", range: "bytes=0-99" },
+    headers: { host: "dev.medias.meltiply.com", range: "bytes=0-99" },
     path: signedTarget,
   });
   assert.equal(correct.status, 206);
@@ -246,9 +243,9 @@ test("proxy verifies signed media against the original host and forwards range r
   assert.equal(storageRequests.length, 1);
   assert.equal(
     storageRequests[0].url.pathname,
-    "/cdn-cgi/local/r2/s3/meltiply-assets/media/video.mp4",
+    "/cdn-cgi/local/r2/s3/medias-assets/media/video.mp4",
   );
-  assert.equal(storageRequests[0].headers.get("host"), "dev.meltiply.com");
+  assert.equal(storageRequests[0].headers.get("host"), "dev.medias.meltiply.com");
   assert.equal(storageRequests[0].headers.get("range"), "bytes=0-99");
   assert.match(storageRequests[0].headers.get("authorization") ?? "", /^AWS4-HMAC-SHA256 /);
 

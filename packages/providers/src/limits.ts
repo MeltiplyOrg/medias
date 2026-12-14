@@ -1,4 +1,4 @@
-import { ASSET_VIDEO_MAX_BYTES, type Platform } from "@meltiply/domain";
+import { ASSET_VIDEO_MAX_BYTES, type Platform } from "@medias/domain";
 
 const assetVideoMaxBytes = ASSET_VIDEO_MAX_BYTES;
 const metaTokenLifetimeMaxSeconds = 90 * 24 * 60 * 60;

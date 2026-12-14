@@ -7,12 +7,12 @@ import * as Exit from "effect/Exit";
 import * as Redacted from "effect/Redacted";
 
 import { localStackConfig } from "./local-stack";
-import { makeMeltiplyStack, meltiplyProviders } from "./stack";
+import { makeMediasStack, mediasProviders } from "./stack";
 
-process.env.MELTIPLY_AUTHENTICATED_DATABASE_URL =
-  "postgres://meltiply_rls:test-secret-password@db.example.com:5432/meltiply";
-process.env.MELTIPLY_SYSTEM_DATABASE_URL =
-  "postgres://meltiply_system:test-secret-password@db.example.com:5432/meltiply";
+process.env.MEDIAS_AUTHENTICATED_DATABASE_URL =
+  "postgres://medias_rls:test-secret-password@db.example.com:5432/medias";
+process.env.MEDIAS_SYSTEM_DATABASE_URL =
+  "postgres://medias_system:test-secret-password@db.example.com:5432/medias";
 process.env.CLOUDFLARE_API_TOKEN ??= "local-stack-test-token";
 process.env.CLOUDFLARE_ACCOUNT_ID ??= "00000000000000000000000000000000";
 
@@ -33,10 +33,10 @@ unitTest("runs every queue consumer against the local Workers on the default por
 });
 
 unitTest("keeps the automation Worker on loopback when the API host is network-wide", () => {
-  // A non-loopback MELTIPLY_DEV_HOST makes local-env.sh set MELTIPLY_API_HOST
+  // A non-loopback MEDIAS_DEV_HOST makes local-env.sh set MEDIAS_API_HOST
   // to 0.0.0.0 so the browser-facing API is reachable; the queue-only
   // automation Worker must not follow it onto the network.
-  const config = localStackConfig({ MELTIPLY_API_HOST: "0.0.0.0" }, "x64");
+  const config = localStackConfig({ MEDIAS_API_HOST: "0.0.0.0" }, "x64");
 
   expect(config.api.local?.host).toBe("0.0.0.0");
   expect(config.automation.local?.host).toBe("127.0.0.1");
@@ -45,7 +45,7 @@ unitTest("keeps the automation Worker on loopback when the API host is network-w
 unitTest("takes ports, origins, and Provider settings from the environment", () => {
   const config = localStackConfig(
     {
-      MELTIPLY_API_PORT: "9911",
+      MEDIAS_API_PORT: "9911",
       APP_URL: "https://app.example.test",
       ALLOWED_ORIGINS: "http://127.0.0.1:3000, https://app.example.test,",
       TIKTOK_CLIENT_SECRET: "tiktok-test-secret",
@@ -70,7 +70,7 @@ unitTest("builds the processor natively only when the host platform is requested
   const emulated = localStackConfig({}, "arm64").automation.localMediaProcessor;
   const native = localStackConfig({ ALCHEMY_LOCAL_CONTAINER_PLATFORM: "host" }, "arm64").automation
     .localMediaProcessor;
-  const disabled = localStackConfig({ MELTIPLY_DEV_CONTAINERS: "false" }, "arm64").automation
+  const disabled = localStackConfig({ MEDIAS_DEV_CONTAINERS: "false" }, "arm64").automation
     .localMediaProcessor;
 
   expect(emulated).toMatchObject({ enabled: true, buildArgs: {} });
@@ -82,7 +82,7 @@ unitTest("builds the processor natively only when the host platform is requested
 });
 
 unitTest("uses the controlled Provider entrypoints only for acceptance runs", () => {
-  const config = localStackConfig({ MELTIPLY_DEV_ACCEPTANCE: "true" }, "x64");
+  const config = localStackConfig({ MEDIAS_DEV_ACCEPTANCE: "true" }, "x64");
 
   expect(config.api.local?.main).toEndWith("workers/api/test-support/alchemy.ts");
   expect(config.automation.local?.main).toEndWith("workers/automation/test-support/alchemy.ts");
@@ -90,18 +90,16 @@ unitTest("uses the controlled Provider entrypoints only for acceptance runs", ()
 });
 
 unitTest("rejects settings that would start a half-configured stack", () => {
-  expect(() => localStackConfig({ MELTIPLY_API_PORT: "http" })).toThrow("MELTIPLY_API_PORT");
-  expect(() => localStackConfig({ MELTIPLY_DEV_CONTAINERS: "yes" })).toThrow(
-    "MELTIPLY_DEV_CONTAINERS",
-  );
+  expect(() => localStackConfig({ MEDIAS_API_PORT: "http" })).toThrow("MEDIAS_API_PORT");
+  expect(() => localStackConfig({ MEDIAS_DEV_CONTAINERS: "yes" })).toThrow("MEDIAS_DEV_CONTAINERS");
   expect(() => localStackConfig({ OBJECT_STORAGE_PROVIDER: "s3" })).toThrow("S3_BUCKET");
   expect(() =>
-    localStackConfig({ MELTIPLY_DEV_ACCEPTANCE: "true", MELTIPLY_DEV_CONTAINERS: "false" }),
-  ).toThrow("MELTIPLY_DEV_CONTAINERS=true");
+    localStackConfig({ MEDIAS_DEV_ACCEPTANCE: "true", MEDIAS_DEV_CONTAINERS: "false" }),
+  ).toThrow("MEDIAS_DEV_CONTAINERS=true");
 });
 
 const deployHarness = Test.make({
-  providers: meltiplyProviders,
+  providers: mediasProviders,
   state: inMemoryState(),
   dev: false,
   sidecar: false,
@@ -111,7 +109,7 @@ const deployHarness = Test.make({
 deployHarness.test(
   "refuses to deploy the local development overrides",
   Effect.gen(function* () {
-    const stack = makeMeltiplyStack(inMemoryState(), localStackConfig({}), () => Effect.void);
+    const stack = makeMediasStack(inMemoryState(), localStackConfig({}), () => Effect.void);
     const exit = yield* Effect.exit(deployHarness.deploy(stack, { stage: "dev_openbot" }));
 
     expect(Exit.isFailure(exit)).toBe(true);

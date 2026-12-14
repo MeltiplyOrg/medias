@@ -20,8 +20,8 @@ export async function managedOwnerCookie(origin) {
     const context = await browser.newContext();
     const page = await context.newPage();
     await page.goto(`${origin}/sign-in`);
-    await page.getByLabel("Email address", { exact: true }).fill("alpha@meltiply.local");
-    await page.getByLabel("Password", { exact: true }).fill("MeltiplyLocal1!");
+    await page.getByLabel("Email address", { exact: true }).fill("alpha@medias.local");
+    await page.getByLabel("Password", { exact: true }).fill("MediasLocal1!");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await page.waitForURL(/\/posts/, { timeout: 30_000 });
     return (await context.cookies()).map((entry) => `${entry.name}=${entry.value}`).join("; ");

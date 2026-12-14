@@ -1,8 +1,8 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Authenticated write access to the staging asset-object inventory.
 --
 -- Migration 003 made asset_objects the single source of truth for every
--- inventoried object but granted meltiply_rls SELECT only, so the API's
+-- inventoried object but granted medias_rls SELECT only, so the API's
 -- tenant transaction could not insert the staging row, record the write-hold
 -- deadline, transfer the quota reservation, or settle verified bytes. This
 -- migration grants those writes exclusively over the member's own staging
@@ -22,9 +22,9 @@ BEGIN;
 DO $$
 BEGIN
     IF NOT EXISTS (
-        SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_rls'
+        SELECT 1 FROM pg_roles WHERE rolname = 'medias_rls'
     ) THEN
-        RAISE NOTICE 'meltiply_rls role unavailable; skipping staging object grants';
+        RAISE NOTICE 'medias_rls role unavailable; skipping staging object grants';
         RETURN;
     END IF;
 
@@ -32,8 +32,8 @@ BEGIN
     -- shape. UPDATE is column-scoped to the fields the upload lifecycle
     -- actually settles: a member can never rewrite identity, ownership, kind,
     -- key, or decoded media dimensions.
-    EXECUTE 'GRANT INSERT ON TABLE asset_objects TO meltiply_rls';
-    EXECUTE 'GRANT UPDATE (status, write_hold_until, reserved_bytes, bytes, etag, version, sha256, content_type, updated_at) ON TABLE asset_objects TO meltiply_rls';
+    EXECUTE 'GRANT INSERT ON TABLE asset_objects TO medias_rls';
+    EXECUTE 'GRANT UPDATE (status, write_hold_until, reserved_bytes, bytes, etag, version, sha256, content_type, updated_at) ON TABLE asset_objects TO medias_rls';
 
     -- An authenticated staging row is always an unfinished upload: it lives in
     -- the active workspace, carries no verified size or reservation yet, holds
@@ -43,7 +43,7 @@ BEGIN
     EXECUTE $policy$
         CREATE POLICY "Members can insert staging asset objects in their active org"
         ON asset_objects
-        FOR INSERT TO meltiply_rls
+        FOR INSERT TO medias_rls
         WITH CHECK (
             org_id = (SELECT public.auth_active_org_id())
             AND kind = 'staging'
@@ -68,7 +68,7 @@ BEGIN
     EXECUTE $policy$
         CREATE POLICY "Members can update staging asset objects in their active org"
         ON asset_objects
-        FOR UPDATE TO meltiply_rls
+        FOR UPDATE TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
         WITH CHECK (
             org_id = (SELECT public.auth_active_org_id())

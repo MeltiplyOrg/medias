@@ -11,7 +11,7 @@ import {
   MenuTrigger,
 } from "@ui-sdk/react/menu";
 import { Check } from "lucide-react";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { SlidingHighlight } from "../primitives/sliding-highlight";
 import { renderCheckedDiv, renderPopupDiv } from "../primitives/state-render";
 import { useForwardedRef } from "../primitives/use-forwarded-ref";

@@ -1,4 +1,4 @@
-import type { ProviderOriginSetting } from "@meltiply/providers";
+import type { ProviderOriginSetting } from "@medias/providers";
 import type { MediaProcessorRpcOutcome, NativeProcessorJob } from "./native-processor-types";
 import type { AssetWorkflowPayload, ReplyWorkflowPayload } from "./messages";
 

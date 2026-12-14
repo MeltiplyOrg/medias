@@ -98,7 +98,7 @@ export function releaseCredentialsResources(config: ReleaseCredentialsConfig) {
       const token = yield* Cloudflare.ApiToken.AccountApiToken(
         `ReleaseToken${environment === "production" ? "Production" : "Staging"}`,
         {
-          name: `meltiply-${environment}-alchemy-deploy`,
+          name: `medias-${environment}-alchemy-deploy`,
           accountId: config.accountId,
           policies: releaseTokenPolicies(config.accountId, config.zoneId),
           ...(config.expiresOn === undefined ? {} : { expiresOn: config.expiresOn }),

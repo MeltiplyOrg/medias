@@ -1,7 +1,7 @@
-import type { OAuthSelectionCandidate } from "@meltiply/contracts";
-import type { components } from "@meltiply/contracts/schema";
-import { DatabaseError, isPlatform, oauthCallbackPath, type Platform } from "@meltiply/domain";
-import { errorDiagnostic, log } from "@meltiply/observability";
+import type { OAuthSelectionCandidate } from "@medias/contracts";
+import type { components } from "@medias/contracts/schema";
+import { DatabaseError, isPlatform, oauthCallbackPath, type Platform } from "@medias/domain";
+import { errorDiagnostic, log } from "@medias/observability";
 import {
   createProviderServiceLive,
   failureDiagnostic,
@@ -10,7 +10,7 @@ import {
   type OAuthConnection,
   type OAuthExchangeResult,
   type ProviderPublicationRequirements,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { Cause, Effect, Predicate, Context as Services } from "effect";
 import type { Context, Hono } from "hono";
 

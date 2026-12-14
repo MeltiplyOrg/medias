@@ -1,4 +1,4 @@
-import { ASSET_UPLOAD_POLICY, isUuid } from "@meltiply/domain";
+import { ASSET_UPLOAD_POLICY, isUuid } from "@medias/domain";
 import { z } from "zod";
 
 import { defineMutation, defineQuery, noInput, type RouteFamily } from "./operation";

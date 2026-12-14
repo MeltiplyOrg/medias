@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Durable state for the installed Better Auth device-authorization plugin.
 --
 -- The plugin owns issuance, claim, approval/denial, polling, expiry, and atomic
@@ -8,10 +8,10 @@
 --   * "claimSessionId" binds approval/denial to the browser session that
 --     verified the user code. Better Auth itself binds a request to the member
 --     (userId); the API Worker adds the stricter same-session guard required by
---     the melti-cli protocol. A null value after session revocation fails
+--     the medias-cli protocol. A null value after session revocation fails
 --     closed, so a replacement browser session must restart authorization.
 --   * The client check keeps the supported client identifier at exactly
---     melti-cli even if application composition regresses.
+--     medias-cli even if application composition regresses.
 --
 -- Only the privileged auth/database role may read or write this table. Device
 -- and user codes are credentials: no RLS role, PUBLIC grant, or log surface may
@@ -32,11 +32,11 @@ CREATE TABLE IF NOT EXISTS "deviceCode" (
     CONSTRAINT device_code_unique_device_code UNIQUE ("deviceCode"),
     CONSTRAINT device_code_unique_user_code UNIQUE ("userCode"),
     CONSTRAINT device_code_status_check CHECK (status IN ('pending', 'approved', 'denied')),
-    CONSTRAINT device_code_client_check CHECK ("clientId" = 'melti-cli')
+    CONSTRAINT device_code_client_check CHECK ("clientId" = 'medias-cli')
 );
 
 CREATE INDEX IF NOT EXISTS idx_device_code_expiry ON "deviceCode"("expiresAt");
 CREATE INDEX IF NOT EXISTS idx_device_code_claim_session ON "deviceCode"("claimSessionId");
 
-REVOKE ALL ON "deviceCode" FROM PUBLIC, meltiply_rls;
-GRANT SELECT, INSERT, UPDATE, DELETE ON "deviceCode" TO meltiply_system;
+REVOKE ALL ON "deviceCode" FROM PUBLIC, medias_rls;
+GRANT SELECT, INSERT, UPDATE, DELETE ON "deviceCode" TO medias_system;

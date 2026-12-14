@@ -1,10 +1,10 @@
-import type { JwtIdentity } from "@meltiply/auth";
-import { CONTRACT_VERSION } from "@meltiply/contracts";
-import type { components } from "@meltiply/contracts/schema";
+import type { JwtIdentity } from "@medias/auth";
+import { CONTRACT_VERSION } from "@medias/contracts";
+import type { components } from "@medias/contracts/schema";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { ResolvedActor } from "../src/actor-resolution";
-import { registerNativeTracing, resetNativeTracingForTests } from "@meltiply/observability";
+import { registerNativeTracing, resetNativeTracingForTests } from "@medias/observability";
 import { createApiApp, responseErrorCode } from "../src/app";
 import { CoreApiError } from "../src/api-errors";
 import { apiBindings, type ApiRuntimeEnv, type AutomationRelayStub } from "../src/bindings";
@@ -49,7 +49,7 @@ const stagingEnv = {
   ENVIRONMENT: "staging",
   MAIL: { send: vi.fn(async () => ({ messageId: "test-message" })) },
   MAIL_FROM_ADDRESS: "no-reply@staging.example.com",
-  MAIL_FROM_NAME: "Meltiply Staging",
+  MAIL_FROM_NAME: "Medias Staging",
   OAUTH_STATE: {} as DurableObjectNamespace<OAuthStatePromiseStub>,
   R2_ACCESS_KEY_ID: "r2-access-key",
   R2_ACCOUNT_ID: "r2-account",
@@ -249,10 +249,8 @@ describe("API Worker foundation", () => {
           traceId: "4bf92f3577b34da6a3ce929d0e0e4736",
         },
       });
-      expect(span?.attributes["meltiply.upstream_trace_id"]).toBe(
-        "4bf92f3577b34da6a3ce929d0e0e4736",
-      );
-      expect(span?.attributes["meltiply.upstream_span_id"]).toBe("00f067aa0ba902b7");
+      expect(span?.attributes["medias.upstream_trace_id"]).toBe("4bf92f3577b34da6a3ce929d0e0e4736");
+      expect(span?.attributes["medias.upstream_span_id"]).toBe("00f067aa0ba902b7");
       expect(response.headers.get("X-Trace-ID")).not.toBe("4bf92f3577b34da6a3ce929d0e0e4736");
     } finally {
       resetNativeTracingForTests();
@@ -279,9 +277,9 @@ describe("API Worker foundation", () => {
   it("reports an unusable mail binding or sender as unavailable in staging", () => {
     expect(unavailable({ ...stagingEnv, MAIL: {} as SendEmail })).toEqual(["MAIL"]);
     for (const sender of [
-      { MAIL_FROM_ADDRESS: "Meltiply <no-reply@staging.example.com>" },
+      { MAIL_FROM_ADDRESS: "Medias <no-reply@staging.example.com>" },
       { MAIL_FROM_ADDRESS: "no-reply@staging.example.com\r\nBcc: evil@x.test" },
-      { MAIL_FROM_NAME: "Meltiply\nBcc: evil@x.test" },
+      { MAIL_FROM_NAME: "Medias\nBcc: evil@x.test" },
     ]) {
       expect(unavailable({ ...stagingEnv, ...sender })).toEqual(["MAIL_FROM_ADDRESS"]);
     }
@@ -463,7 +461,7 @@ describe("API Worker foundation", () => {
 
     const operatorResponse = await app.fetch(
       new Request("http://127.0.0.1:8080/api/v1/ready", {
-        headers: { "x-meltiply-operator-readiness": "true" },
+        headers: { "x-medias-operator-readiness": "true" },
       }),
       env,
     );
@@ -920,7 +918,7 @@ describe("API Worker foundation", () => {
   it("restores forwarded origins in self-host so rejection uses the API error envelope", async () => {
     const response = await createApiApp().fetch(
       new Request("http://example.test/api/v1/health", {
-        headers: { "x-meltiply-forwarded-origin": "https://attacker.example" },
+        headers: { "x-medias-forwarded-origin": "https://attacker.example" },
       }),
       { ...stagingEnv, ENVIRONMENT: "selfhost" },
     );
@@ -935,7 +933,7 @@ describe("API Worker foundation", () => {
   it("allows a restored same-site self-host origin", async () => {
     const response = await createApiApp().fetch(
       new Request("http://example.test/api/v1/health", {
-        headers: { "x-meltiply-forwarded-origin": stagingEnv.APP_URL },
+        headers: { "x-medias-forwarded-origin": stagingEnv.APP_URL },
       }),
       { ...stagingEnv, ENVIRONMENT: "selfhost" },
     );

@@ -35,13 +35,13 @@ describe("getPublicEnv", () => {
   });
 
   it("normalizes the operator hostname and matches hosts", () => {
-    expect(getPublicEnv({ OPERATOR_HOSTNAME: " Desk.Meltiply.com. " }).OPERATOR_HOSTNAME).toBe(
-      "desk.meltiply.com",
-    );
+    expect(
+      getPublicEnv({ OPERATOR_HOSTNAME: " Desk.medias.meltiply.com. " }).OPERATOR_HOSTNAME,
+    ).toBe("desk.medias.meltiply.com");
     expect(getPublicEnv({ OPERATOR_HOSTNAME: "  " }).OPERATOR_HOSTNAME).toBeNull();
-    expect(isOperatorHostName("desk.meltiply.com", "desk.meltiply.com")).toBe(true);
-    expect(isOperatorHostName("app.meltiply.com", "desk.meltiply.com")).toBe(false);
-    expect(isOperatorHostName("desk.meltiply.com", null)).toBe(false);
+    expect(isOperatorHostName("desk.medias.meltiply.com", "desk.medias.meltiply.com")).toBe(true);
+    expect(isOperatorHostName("medias.meltiply.com", "desk.medias.meltiply.com")).toBe(false);
+    expect(isOperatorHostName("desk.medias.meltiply.com", null)).toBe(false);
   });
 
   it.each([

@@ -844,7 +844,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await accountMenu.getByRole("menuitem", { name: "Sign out", exact: true }).click();
   await expect(page).toHaveURL(/\/sign-in/);
 
-  const publicUrl = process.env.MELTIPLY_E2E_PUBLIC_URL;
+  const publicUrl = process.env.MEDIAS_E2E_PUBLIC_URL;
   if (publicUrl) await checkPublicSite(page, publicUrl, testInfo);
 });
 
@@ -1148,7 +1148,7 @@ async function checkPublicSite(page: Page, publicUrl: string, testInfo: TestInfo
   ]) {
     await page.setViewportSize(size);
     for (const route of ["/", "/docs/settings"]) {
-      await page.goto(new URL(route, publicUrl).href);
+      await page.goto(`${publicUrl.replace(/\/$/, "")}${route}`);
       await expect(page.locator("main").first()).toBeVisible();
       await page.screenshot({
         animations: "disabled",

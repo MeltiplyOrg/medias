@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 set -eu
 
-database="${POSTGRES_DB:-meltiply}"
+database="${POSTGRES_DB:-medias}"
 admin="${POSTGRES_USER:-postgres}"
 
 psql --username "$admin" --dbname "$database" --set ON_ERROR_STOP=1 \

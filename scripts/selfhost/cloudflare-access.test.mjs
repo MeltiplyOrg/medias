@@ -25,32 +25,43 @@ test("decodes account ID from base64 tunnel token or cloudflared command", () =>
 });
 
 test("matches exact, wildcard, and subpath Access app domains against hostname", () => {
-  assert.equal(matchesHost("dev.meltiply.com", "dev.meltiply.com"), true);
-  assert.equal(matchesHost("dev.meltiply.com/api/v1/provider-media/*", "dev.meltiply.com"), true);
-  assert.equal(matchesHost("*.meltiply.com", "dev.meltiply.com"), true);
-  assert.equal(matchesHost("other.meltiply.com", "dev.meltiply.com"), false);
+  assert.equal(matchesHost("dev.medias.meltiply.com", "dev.medias.meltiply.com"), true);
+  assert.equal(
+    matchesHost("dev.medias.meltiply.com/api/v1/provider-media/*", "dev.medias.meltiply.com"),
+    true,
+  );
+  assert.equal(matchesHost("*.medias.meltiply.com", "dev.medias.meltiply.com"), true);
+  assert.equal(matchesHost("other.medias.meltiply.com", "dev.medias.meltiply.com"), false);
 
   const apps = [
-    { id: "1", type: "self_hosted", domain: "*.meltiply.com" },
-    { id: "2", type: "self_hosted", domain: "docs.meltiply.com" },
+    { id: "1", type: "self_hosted", domain: "*.medias.meltiply.com" },
+    { id: "2", type: "self_hosted", domain: "docs.medias.meltiply.com" },
     {
       id: "3",
       type: "self_hosted",
-      self_hosted_domains: ["dev.meltiply.com/api/v1/provider-media/*"],
+      self_hosted_domains: ["dev.medias.meltiply.com/api/v1/provider-media/*"],
     },
   ];
   assert.deepEqual(
-    findMatchingApps(apps, "dev.meltiply.com").map((app) => app.id),
+    findMatchingApps(apps, "dev.medias.meltiply.com").map((app) => app.id),
     ["1", "3"],
   );
-  assert.equal(appCoversBypassPath(apps[2], "dev.meltiply.com/api/v1/provider-media/*"), true);
-  assert.equal(appCoversBypassPath(apps[0], "dev.meltiply.com/api/v1/provider-media/*"), false);
+  assert.equal(
+    appCoversBypassPath(apps[2], "dev.medias.meltiply.com/api/v1/provider-media/*"),
+    true,
+  );
+  assert.equal(
+    appCoversBypassPath(apps[0], "dev.medias.meltiply.com/api/v1/provider-media/*"),
+    false,
+  );
 });
 
 test("parses dotenv values cleanly", () => {
   assert.deepEqual(
-    parseDotEnv('# comment\nAPP_URL="https://dev.meltiply.com"\nCLOUDFLARE_API_TOKEN=tok-123\n'),
-    { APP_URL: "https://dev.meltiply.com", CLOUDFLARE_API_TOKEN: "tok-123" },
+    parseDotEnv(
+      '# comment\nAPP_URL="https://dev.medias.meltiply.com"\nCLOUDFLARE_API_TOKEN=tok-123\n',
+    ),
+    { APP_URL: "https://dev.medias.meltiply.com", CLOUDFLARE_API_TOKEN: "tok-123" },
   );
 });
 
@@ -63,7 +74,7 @@ test("creates reusable bypass policy and self-hosted /api/v1/provider-media/* ap
       return { id: "pol-1", ...payload };
     },
     listAccessApps: async () => [
-      { id: "app-root", name: "Dev Site", type: "self_hosted", domain: "dev.meltiply.com" },
+      { id: "app-root", name: "Dev Site", type: "self_hosted", domain: "dev.medias.meltiply.com" },
     ],
     createAccessApp: async (_accountId, payload) => {
       calls.push(["createApp", payload]);
@@ -76,19 +87,19 @@ test("creates reusable bypass policy and self-hosted /api/v1/provider-media/* ap
 
   const result = await ensureMediaBypassApp(fakeClient, {
     accountId: "6553d58b06a5f8d493c6860c59e66fe5",
-    hostname: "dev.meltiply.com",
+    hostname: "dev.medias.meltiply.com",
   });
   assert.equal(result.action, "created");
   assert.equal(result.policyCreated, true);
-  assert.equal(result.bypassDomain, "dev.meltiply.com/api/v1/provider-media/*");
+  assert.equal(result.bypassDomain, "dev.medias.meltiply.com/api/v1/provider-media/*");
   assert.equal(result.matchingApps.length, 1);
   assert.deepEqual(calls[0][1], {
     decision: "bypass",
     include: [{ everyone: {} }],
-    name: "Meltiply Bypass Everyone",
+    name: "Medias Bypass Everyone",
   });
   assert.deepEqual(calls[1][1].policies, [{ id: "pol-1", precedence: 1 }]);
-  assert.equal(calls[1][1].domain, "dev.meltiply.com/api/v1/provider-media/*");
+  assert.equal(calls[1][1].domain, "dev.medias.meltiply.com/api/v1/provider-media/*");
 });
 
 test("reuses existing bypass policy and skips update when /api/v1/provider-media/* app already matches", async () => {
@@ -104,7 +115,7 @@ test("reuses existing bypass policy and skips update when /api/v1/provider-media
         id: "app-media",
         name: "Media Bypass",
         type: "self_hosted",
-        domain: "dev.meltiply.com/api/v1/provider-media/*",
+        domain: "dev.medias.meltiply.com/api/v1/provider-media/*",
         policies: [{ id: "pol-existing", precedence: 1 }],
       },
     ],
@@ -118,37 +129,37 @@ test("reuses existing bypass policy and skips update when /api/v1/provider-media
 
   const result = await ensureMediaBypassApp(fakeClient, {
     accountId: "6553d58b06a5f8d493c6860c59e66fe5",
-    hostname: "dev.meltiply.com",
+    hostname: "dev.medias.meltiply.com",
   });
   assert.equal(result.action, "unchanged");
   assert.equal(result.policyCreated, false);
 });
 
-test("probes /api/v1/provider-media/test to distinguish Access login redirect from Meltiply 403", async () => {
-  const redirected = await probeMediaBypass("https://dev.meltiply.com", async () => ({
+test("probes /api/v1/provider-media/test to distinguish Access login redirect from Medias 403", async () => {
+  const redirected = await probeMediaBypass("https://dev.medias.meltiply.com", async () => ({
     status: 302,
     headers: new Headers({
       location:
-        "https://meltiply-docs-pages.cloudflareaccess.com/cdn-cgi/access/login/dev.meltiply.com",
+        "https://medias-docs-pages.cloudflareaccess.com/cdn-cgi/access/login/dev.medias.meltiply.com",
     }),
   }));
   assert.equal(redirected.blockedByAccess, true);
   assert.equal(redirected.ok, false);
 
   for (const location of [
-    "https://dev.meltiply.com/cdn-cgi/access/login?next=cloudflareaccess.com",
+    "https://dev.medias.meltiply.com/cdn-cgi/access/login?next=cloudflareaccess.com",
     "https://notcloudflareaccess.com/cdn-cgi/access/login",
     "https://cloudflareaccess.com.evil.example/cdn-cgi/access/login",
     "/cdn-cgi/access/login/cloudflareaccess.com",
   ]) {
-    const spoofed = await probeMediaBypass("https://dev.meltiply.com", async () => ({
+    const spoofed = await probeMediaBypass("https://dev.medias.meltiply.com", async () => ({
       status: 302,
       headers: new Headers({ location }),
     }));
     assert.equal(spoofed.blockedByAccess, false, location);
   }
 
-  const bypassed = await probeMediaBypass("https://dev.meltiply.com", async () => ({
+  const bypassed = await probeMediaBypass("https://dev.medias.meltiply.com", async () => ({
     status: 403,
     headers: new Headers(),
   }));

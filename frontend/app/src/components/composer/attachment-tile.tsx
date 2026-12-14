@@ -10,8 +10,8 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { cn } from "@meltiply/ui/utils";
+import { Button } from "@medias/ui/button";
+import { cn } from "@medias/ui/utils";
 import { MediaPreview } from "@/components/media/media-preview";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";

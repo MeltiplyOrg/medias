@@ -187,8 +187,8 @@ test("promotion verification fetches and authenticates every required artifact",
 
   await verifyPromotionEvidence(openApi, candidate, {
     environment: {
-      MELTIPLY_READINESS_EVIDENCE_AUTHORIZATION: "Bearer test-token",
-      MELTIPLY_READINESS_EVIDENCE_AUTH_ORIGIN: "https://ci.example.test",
+      MEDIAS_READINESS_EVIDENCE_AUTHORIZATION: "Bearer test-token",
+      MEDIAS_READINESS_EVIDENCE_AUTH_ORIGIN: "https://ci.example.test",
     },
     fetchImplementation: async (url, init) => {
       requests.push({ init, url });
@@ -217,8 +217,8 @@ test("promotion verification only sends the authorization header to the configur
 
   await verifyPromotionEvidence(openApi, candidate, {
     environment: {
-      MELTIPLY_READINESS_EVIDENCE_AUTHORIZATION: "Bearer test-token",
-      MELTIPLY_READINESS_EVIDENCE_AUTH_ORIGIN: "https://other.example.test",
+      MEDIAS_READINESS_EVIDENCE_AUTHORIZATION: "Bearer test-token",
+      MEDIAS_READINESS_EVIDENCE_AUTH_ORIGIN: "https://other.example.test",
     },
     fetchImplementation: async (url, init) => {
       sent.push(init.headers);
@@ -334,7 +334,7 @@ test("check mode fails when a promoted artifact cannot be fetched", async () => 
     state: "worker-preview",
   };
 
-  const directory = await mkdtemp(join(tmpdir(), "meltiply-readiness-check-"));
+  const directory = await mkdtemp(join(tmpdir(), "medias-readiness-check-"));
   const metadata = join(directory, "operation-readiness.json");
   const output = join(directory, "endpoint-readiness.md");
   try {
@@ -363,7 +363,7 @@ test("generator output is deterministic and check mode rejects drift", async () 
     renderEndpointReadiness(openApi, structuredClone(catalog)),
   );
 
-  const directory = await mkdtemp(join(tmpdir(), "meltiply-readiness-"));
+  const directory = await mkdtemp(join(tmpdir(), "medias-readiness-"));
   const output = join(directory, "endpoint-readiness.md");
   const specified = structuredClone(catalog);
   for (const readiness of Object.values(specified.operations)) {

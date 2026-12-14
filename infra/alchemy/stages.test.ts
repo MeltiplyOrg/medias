@@ -13,10 +13,10 @@ test("accepts development stages for lowercase users", () => {
     kind: "development",
     owner: "openbot",
   });
-  expect(parseStageName("dev_meltiply-dev_01")).toEqual({
-    stage: "dev_meltiply-dev_01",
+  expect(parseStageName("dev_medias-dev_01")).toEqual({
+    stage: "dev_medias-dev_01",
     kind: "development",
-    owner: "meltiply-dev_01",
+    owner: "medias-dev_01",
   });
   expect(parseStageName(`dev_${"a".repeat(32)}`)).toEqual({
     stage: `dev_${"a".repeat(32)}`,

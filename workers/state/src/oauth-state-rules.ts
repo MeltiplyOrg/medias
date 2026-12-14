@@ -7,8 +7,8 @@ import type {
   OAuthSelectionInit,
   OAuthSelectionPublic,
   OAuthStateRecord,
-} from "@meltiply/contracts";
-import { isPlatform } from "@meltiply/domain";
+} from "@medias/contracts";
+import { isPlatform } from "@medias/domain";
 
 import type { OAuthSelectionRecord, OAuthStateStorageEntry } from "./oauth-state-storage-entry";
 

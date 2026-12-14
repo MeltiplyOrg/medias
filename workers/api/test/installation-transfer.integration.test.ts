@@ -2,7 +2,7 @@ import { databaseOf } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
 import { Schema } from "effect";
 import { afterAll, describe, expect, it, vi } from "vite-plus/test";
-import type { JwtIdentity } from "@meltiply/auth";
+import type { JwtIdentity } from "@medias/auth";
 
 import type { ApiRuntimeEnv } from "../src/bindings";
 import type * as BetterAuthModule from "../src/better-auth";
@@ -39,7 +39,7 @@ vi.mock("../src/better-auth", async (importOriginal) => {
           reauthGate.started?.();
           await gate;
         }
-        return password === "MeltiplyLocal1!"
+        return password === "MediasLocal1!"
           ? Response.json({ token: `reauth-${crypto.randomUUID()}` })
           : new Response(JSON.stringify({ message: "invalid credentials" }), {
               headers: { "Content-Type": "application/json" },
@@ -53,16 +53,16 @@ vi.mock("../src/better-auth", async (importOriginal) => {
 import { createApiApp } from "../src/app";
 import { systemPoolFor } from "../src/database";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 
 const env = {
   ALLOWED_ORIGINS: "http://localhost:3000",
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   APP_URL: "http://localhost:3000",
@@ -78,13 +78,13 @@ const idempotencyPrefix = "ownership-transfer-test-";
 
 const identities = {
   admin: {
-    email: "beta@meltiply.local",
+    email: "beta@medias.local",
     emailVerified: true,
     name: "Beta Admin",
     subject: "auth_user_local_beta",
   },
   owner: {
-    email: "alpha@meltiply.local",
+    email: "alpha@medias.local",
     emailVerified: true,
     name: "Alpha Creator",
     subject: "auth_user_local_alpha",
@@ -200,13 +200,13 @@ describe("installation ownership transfer", () => {
       const wrongPassword = await transfer("owner", adminId, "not-the-password");
       expect(wrongPassword.status).toBe(401);
 
-      const invalidTarget = await transfer("owner", editorId, "MeltiplyLocal1!");
+      const invalidTarget = await transfer("owner", editorId, "MediasLocal1!");
       expect(invalidTarget.status).toBe(409);
       await expect(invalidTarget.json()).resolves.toMatchObject({
         error: { code: "owner_transfer_invalid" },
       });
 
-      const toAdmin = await transfer("owner", adminId, "MeltiplyLocal1!");
+      const toAdmin = await transfer("owner", adminId, "MediasLocal1!");
       expect(toAdmin.status).toBe(200);
       expect(await ownerIdFrom(toAdmin.clone())).toBe(adminId);
 
@@ -231,7 +231,7 @@ describe("installation ownership transfer", () => {
         before: { owner_user_id: ownerId },
       });
 
-      const toOwner = await transfer("admin", ownerId, "MeltiplyLocal1!");
+      const toOwner = await transfer("admin", ownerId, "MediasLocal1!");
       expect(toOwner.status).toBe(200);
       expect(await ownerIdFrom(toOwner.clone())).toBe(ownerId);
 
@@ -274,7 +274,7 @@ describe("installation ownership transfer", () => {
       const stale = request(
         "/api/v1/installation/ownership-transfer",
         {
-          body: JSON.stringify({ password: "MeltiplyLocal1!", target_user_id: gammaId }),
+          body: JSON.stringify({ password: "MediasLocal1!", target_user_id: gammaId }),
           headers: { "Idempotency-Key": `${keyPrefix}stale` },
           method: "POST",
         },
@@ -286,7 +286,7 @@ describe("installation ownership transfer", () => {
       const first = await request(
         "/api/v1/installation/ownership-transfer",
         {
-          body: JSON.stringify({ password: "MeltiplyLocal1!", target_user_id: adminId }),
+          body: JSON.stringify({ password: "MediasLocal1!", target_user_id: adminId }),
           headers: { "Idempotency-Key": `${keyPrefix}first` },
           method: "POST",
         },

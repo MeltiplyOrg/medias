@@ -9,7 +9,7 @@ import {
   TriangleAlert,
   type LucideIcon,
 } from "lucide-react";
-import type { StatusPillTone } from "@meltiply/ui/status-pill";
+import type { StatusPillTone } from "@medias/ui/status-pill";
 import { resolvePublicationStatus } from "@/lib/publication-status";
 
 export interface PublicationStatusPresentation {

@@ -4,8 +4,8 @@ import {
   withTransactionEffect,
   type EffectTransactionClient,
   type Pool,
-} from "@meltiply/database";
-import type { DatabaseError } from "@meltiply/domain";
+} from "@medias/database";
+import type { DatabaseError } from "@medias/domain";
 
 import type { AutomationEnv } from "./env";
 

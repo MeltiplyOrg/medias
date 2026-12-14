@@ -435,8 +435,8 @@ test("keeps centered dialog dismissal and destructive focus distinct", async ({
   await expect(editTrigger).toBeFocused();
 
   await page.evaluate(() => {
-    localStorage.setItem("meltiply.theme", "dark");
-    document.cookie = "meltiply-theme=dark; Path=/; Max-Age=31536000; SameSite=Lax";
+    localStorage.setItem("medias.theme", "dark");
+    document.cookie = "medias-theme=dark; Path=/; Max-Age=31536000; SameSite=Lax";
   });
   await page.reload();
   await expect(page.getByRole("heading", { name: "Channels", exact: true })).toBeVisible({

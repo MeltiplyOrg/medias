@@ -20,7 +20,7 @@ const { inviteMutation, mutation, workspace } = vi.hoisted(() => {
     isAdmin: true,
     isInstallationOwner: true,
     user: {
-      email: "alpha@meltiply.local",
+      email: "alpha@medias.local",
       id: "10000000-0000-4000-8000-000000000001",
       name: "Alpha Creator",
       orgId: "20000000-0000-4000-8000-000000000005",
@@ -71,7 +71,7 @@ vi.mock("@/lib/queries", () => ({
           avatar_url: null,
           created_at: "2026-01-01T00:00:00.000Z",
           display_name: "Alpha Creator",
-          email: "alpha@meltiply.local",
+          email: "alpha@medias.local",
           is_installation_owner: true,
           role: "admin",
           status: "active",
@@ -83,7 +83,7 @@ vi.mock("@/lib/queries", () => ({
           avatar_url: null,
           created_at: "2026-01-02T00:00:00.000Z",
           display_name: "Gamma Editor",
-          email: "gamma@meltiply.local",
+          email: "gamma@medias.local",
           is_installation_owner: false,
           role: "editor",
           status: "active",
@@ -95,7 +95,7 @@ vi.mock("@/lib/queries", () => ({
           avatar_url: null,
           created_at: "2026-01-03T00:00:00.000Z",
           display_name: "Epsilon Suspended",
-          email: "epsilon@meltiply.local",
+          email: "epsilon@medias.local",
           is_installation_owner: false,
           role: "viewer",
           status: "suspended",
@@ -107,7 +107,7 @@ vi.mock("@/lib/queries", () => ({
           avatar_url: null,
           created_at: "2026-01-04T00:00:00.000Z",
           display_name: "Beta Admin",
-          email: "beta@meltiply.local",
+          email: "beta@medias.local",
           is_installation_owner: false,
           role: "admin",
           status: "active",
@@ -125,7 +125,7 @@ vi.mock("@/lib/queries", () => ({
       invitations: [
         {
           created_at: "2026-01-01T00:00:00.000Z",
-          email: "pending.invitee@meltiply.local",
+          email: "pending.invitee@medias.local",
           expires_at: "2026-01-08T00:00:00.000Z",
           id: "f0000000-0000-4000-8000-000000000001",
           org_id: workspace.user.orgId,
@@ -143,7 +143,7 @@ vi.mock("@/lib/queries", () => ({
       entries: [
         {
           action: "member.role_changed",
-          actor: { display_name: "Alpha Creator", email: "alpha@meltiply.local" },
+          actor: { display_name: "Alpha Creator", email: "alpha@medias.local" },
           after: { role: "editor" },
           before: { role: "viewer" },
           created_at: "2026-01-01T00:05:00.000Z",
@@ -220,8 +220,8 @@ describe("settings administration surface", () => {
     expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Workspace members" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Pending invitations" })).toBeInTheDocument();
-    expect(screen.getByText("gamma@meltiply.local")).toBeInTheDocument();
-    expect(screen.getByText("epsilon@meltiply.local")).toBeInTheDocument();
+    expect(screen.getByText("gamma@medias.local")).toBeInTheDocument();
+    expect(screen.getByText("epsilon@medias.local")).toBeInTheDocument();
     expect(screen.getByLabelText("Installation Owner")).toBeInTheDocument();
     expect(screen.getByText("Suspended")).toBeInTheDocument();
     expect(
@@ -231,7 +231,7 @@ describe("settings administration surface", () => {
       screen.getByRole("switch", { name: "Toggle active state for Gamma Editor" }),
     ).toBeChecked();
     expect(screen.getByRole("button", { name: "Actions for Gamma Editor" })).toBeInTheDocument();
-    expect(screen.getByText("pending.invitee@meltiply.local")).toBeInTheDocument();
+    expect(screen.getByText("pending.invitee@medias.local")).toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: "Invite" }).length).toBeGreaterThan(0);
 
     const workspaceTab = screen.getByRole("tab", { name: "Workspace" });
@@ -245,12 +245,12 @@ describe("settings administration surface", () => {
     fireEvent.click(auditTab);
     expect(screen.getByRole("table", { name: "Audit log" })).toBeInTheDocument();
     expect(screen.getByText("member.role_changed")).toBeInTheDocument();
-    expect(screen.getByText(/alpha@meltiply.local/)).toBeInTheDocument();
+    expect(screen.getByText(/alpha@medias.local/)).toBeInTheDocument();
   });
 
   it.each([
     ["not-an-address", "Enter a valid email address."],
-    ["pending.invitee@meltiply.local", "A pending invitation already exists for this address."],
+    ["pending.invitee@medias.local", "A pending invitation already exists for this address."],
   ])("keeps invite error %s inside the dialog", async (email, message) => {
     inviteMutation.mutateAsync.mockReset();
     await renderSettings();

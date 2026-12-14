@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Re-verification of migrated Asset originals (issue #284):
 -- Migration 003 backfilled `profile='original'` rendition references pointing
 -- at each Asset's legacy public-writable object. Those references carry the

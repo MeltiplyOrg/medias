@@ -1,16 +1,16 @@
-# Meltiply product application
+# Medias product application
 
 React/Vite SPA with React Router, served by a Cloudflare Worker. It consumes
-[@meltiply/contracts](../../packages/contracts/README.md) for API contracts and
-`@meltiply/ui` in `frontend/shared/` for the canonical controls, palette, fonts,
+[@medias/contracts](../../packages/contracts/README.md) for API contracts and
+`@medias/ui` in `frontend/shared/` for the canonical controls, palette, fonts,
 icons, dialogs, feedback, loading states, and animation recipes. The public site/docs use Astro.
 
 ## UI implementation
 
-Extend the canonical `@meltiply/ui` components in `frontend/shared/` and existing feature
+Extend the canonical `@medias/ui` components in `frontend/shared/` and existing feature
 compositions rather than cloning controls.
 
-`MeasuredSkeleton` from `@meltiply/ui/measured-skeleton` draws every loading state. Pass
+`MeasuredSkeleton` from `@medias/ui/measured-skeleton` draws every loading state. Pass
 it a static sample of the real layout and render it only while loading, never around
 loaded data. The one exception is the boot frame in `index.html` with its `.ws-boot*`
 styles, which paints before any script runs. The [publishing guide](../public/content/docs/publishing.mdx#weekly-queues) owns
@@ -49,7 +49,7 @@ There is no separate public registration route. **Settings → Security** on des
 and mobile provides password changes and complete authenticator enrollment,
 backup-code replacement, and disabling with password reauthentication.
 
-The [cookie policy](https://meltiply.com/docs/cookies) governs optional
+The [cookie policy](https://meltiply.com/medias/docs/cookies) governs optional
 functional preferences and browser-local draft/upload recovery. Until functional
 consent is accepted, these convenience values are neither read nor persisted;
 authentication and server-backed Posts and uploads remain available. Declining
@@ -104,7 +104,7 @@ reinstall the browser after upgrading Playwright.
 Local journeys sign in as the seeded owner rather than registering more users.
 The isolated-workspace helper resets that owner's domain fixtures only on the
 guarded loopback test database; never point it at shared or production data.
-Set `MELTIPLY_DATABASE_TEST_ADMIN_URL` explicitly to that disposable database's
+Set `MEDIAS_DATABASE_TEST_ADMIN_URL` explicitly to that disposable database's
 admin connection URL before running local journeys; there is no reset fallback.
 The [production-image owner journey](e2e/selfhost-auth-smoke.mjs) instead exercises
 an empty installation, real SMTP capture, verification, recovery, and 2FA.
@@ -116,12 +116,12 @@ Publication and channel-scoped composer journeys require the controlled-Provider
 acceptance backend and are excluded from the default run:
 
 ```bash
-MELTIPLY_E2E_ACCEPTANCE=1 make frontend-test-e2e
+MEDIAS_E2E_ACCEPTANCE=1 make frontend-test-e2e
 ```
 
 Acceptance entries expose fixture routes that production entries do not.
-`MELTIPLY_E2E_PUBLICATION=1` selects the same mode. Set
-`MELTIPLY_E2E_REUSE_SERVERS=1` only when the corresponding backend and production
+`MEDIAS_E2E_PUBLICATION=1` selects the same mode. Set
+`MEDIAS_E2E_REUSE_SERVERS=1` only when the corresponding backend and production
 frontend preview already run; a development server is not equivalent.
 See [playwright.config.ts](playwright.config.ts) for project selection and server
 startup, and [e2e/](e2e/) for journey requirements.
@@ -130,7 +130,7 @@ For a deployed staging smoke, provide both an origin and an externally created
 Playwright storage-state file containing its Better Auth session cookie:
 
 ```bash
-STAGING_E2E_BASE_URL=https://frontend.staging.meltiply.com \
+STAGING_E2E_BASE_URL=https://frontend.staging.medias.meltiply.com \
 STAGING_E2E_STORAGE_STATE=./.secrets/better-auth-staging-storage.json \
 make frontend-test-e2e
 ```
@@ -140,7 +140,7 @@ search/reset without creating business data. Page-heading copy is not a readines
 contract.
 
 Keep session state outside version control. Optional metrics delivery requires
-an explicit `MELTIPLY_E2E_PUSHGATEWAY_URL`; without it, nothing is pushed.
+an explicit `MEDIAS_E2E_PUSHGATEWAY_URL`; without it, nothing is pushed.
 
 ## Deployment
 

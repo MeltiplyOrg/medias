@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { TestMemoryRouter } from "@/test/router";
 import { useLocation } from "@tanstack/react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { readCookieConsent, writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { readCookieConsent, writeCookieConsent } from "@medias/ui/cookie-consent";
 
 import { AppAuthProvider } from "@/components/auth/auth-provider";
 import { I18nProvider } from "@/lib/i18n";
@@ -21,7 +21,7 @@ const workspace = vi.hoisted(() => ({
 vi.mock("@/context/workspace.context", () => ({
   useWorkspace: () => ({
     user: { id: "u1", name: "Owner", email: "owner@example.test" },
-    workspaceName: "Meltiply Workspace",
+    workspaceName: "Medias Workspace",
     canManageSettings: workspace.canManageSettings,
     isLoading: workspace.isLoading,
     sessionScope: { brandProfileId: null, isSignedIn: true, workspaceId: null },
@@ -45,7 +45,7 @@ vi.mock("@/app/(dashboard)/settings/page", () => ({
   default: () => <div>Administration</div>,
 }));
 
-vi.mock("@meltiply/ui/sidebar-glide-highlight", () => ({
+vi.mock("@medias/ui/sidebar-glide-highlight", () => ({
   SidebarGlideHighlight: () => null,
 }));
 
@@ -165,7 +165,7 @@ function renderSettings(initialEntry?: string) {
 }
 
 beforeEach(() => {
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
   window.localStorage.clear();
   workspace.canManageSettings = false;
   workspace.isLoading = false;
@@ -178,7 +178,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
   window.localStorage.clear();
   vi.clearAllMocks();
   restoreLayoutMetrics();

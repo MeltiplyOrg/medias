@@ -139,7 +139,7 @@ export function operatorAccessResources(
     const settings = operatorAccessSettings(config);
     if (settings === undefined) return undefined;
     const applicationName =
-      config?.applicationName ?? `Meltiply ${titleEnvironment(stage.stage)} Operations`;
+      config?.applicationName ?? `Medias ${titleEnvironment(stage.stage)} Operations`;
     const policy = yield* Cloudflare.Access.Policy("OperatorAccessPolicy", {
       name: `${applicationName} operators`,
       decision: "allow",
@@ -175,7 +175,7 @@ export function zoneSecurityResources(stage: ParsedStage, config: EdgeConfig, ap
     const rateLimit = yield* Cloudflare.Ruleset.Ruleset("ZoneRateLimitRuleset", {
       zone,
       phase: "http_ratelimit",
-      name: "Meltiply API rate controls",
+      name: "Medias API rate controls",
       description: "Bound per-IP limit for the protected API surfaces.",
       rules: [
         {
@@ -183,7 +183,7 @@ export function zoneSecurityResources(stage: ParsedStage, config: EdgeConfig, ap
           description: "Block sustained API request bursts.",
           enabled: true,
           expression: `(${hostExpression} and starts_with(http.request.uri.path, "/api/"))`,
-          ref: "meltiply-api-per-ip",
+          ref: "medias-api-per-ip",
           ratelimit: {
             characteristics: ["cf.colo.id", "ip.src"],
             mitigationTimeout: 60,
@@ -198,7 +198,7 @@ export function zoneSecurityResources(stage: ParsedStage, config: EdgeConfig, ap
       ? yield* Cloudflare.Ruleset.Ruleset("ZoneManagedWafRuleset", {
           zone,
           phase: "http_request_firewall_managed",
-          name: "Meltiply managed WAF",
+          name: "Medias managed WAF",
           description: "Cloudflare managed protections for the protected apps.",
           rules: [
             {
@@ -206,7 +206,7 @@ export function zoneSecurityResources(stage: ParsedStage, config: EdgeConfig, ap
               description: "Execute the approved Cloudflare managed ruleset.",
               enabled: true,
               expression: hostExpression,
-              ref: "meltiply-managed-waf",
+              ref: "medias-managed-waf",
               actionParameters: { id: config.managedWafRulesetId },
             },
           ],

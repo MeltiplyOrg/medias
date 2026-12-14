@@ -3,7 +3,7 @@ import {
   disclosureEffect,
   morphHeightEffect,
   revealEffect,
-} from "@meltiply/ui/effects";
+} from "@medias/ui/effects";
 
 export function animateDisclosure(element: HTMLElement): void {
   disclosureEffect(element);

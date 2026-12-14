@@ -52,13 +52,13 @@ load_stack_environment() {
   load_local_env "$repo_root/.env"
   configure_local_network "$repo_root"
 
-  api_dev_port="$MELTIPLY_API_PORT"
-  frontend_dev_port="$MELTIPLY_FRONTEND_PORT"
+  api_dev_port="$MEDIAS_API_PORT"
+  frontend_dev_port="$MEDIAS_FRONTEND_PORT"
   public_dev_port="$PUBLIC_SITE_DEV_PORT"
   local_frontend_origin="$APP_URL"
   local_api_origin="http://$local_dev_host:$api_dev_port"
   local_public_origin="$PUBLIC_SITE_URL"
-  DEV_TUNNEL_DOMAIN="${MELTIPLY_TUNNEL_DOMAIN:-}"
+  DEV_TUNNEL_DOMAIN="${MEDIAS_TUNNEL_DOMAIN:-}"
 }
 
 # Starts one Quick Tunnel in its own session and waits for the hostname
@@ -158,13 +158,13 @@ probe_tunnel() {
 # Cloudflare reaps a Quick Tunnel and its DNS record about five minutes after the
 # connector disconnects; a named tunnel persists.
 start_tunnel() {
-  if [[ "${MELTIPLY_DEV_TUNNEL:-0}" == "0" ]]; then
-    printf 'Dev tunnel disabled (set MELTIPLY_DEV_TUNNEL=1 to publish public origins).\n'
+  if [[ "${MEDIAS_DEV_TUNNEL:-0}" == "0" ]]; then
+    printf 'Dev tunnel disabled (set MEDIAS_DEV_TUNNEL=1 to publish public origins).\n'
     tunnel_mode="disabled"
     return 0
   fi
 
-  if [[ "${MELTIPLY_DEV_TUNNEL_MODE:-quick}" == "named" ]]; then
+  if [[ "${MEDIAS_DEV_TUNNEL_MODE:-quick}" == "named" ]]; then
     warn_named_tunnel_leaks
     if "$repo_root/scripts/cloudflare-local/dev-tunnel.sh" named-possible; then
       printf "Using this branch's named Cloudflare Tunnel.\n"
@@ -205,7 +205,7 @@ start_tunnel() {
 
 warn_named_tunnel_leaks() {
   cat >&2 <<'LEAK'
-MELTIPLY_DEV_TUNNEL_MODE=named opts out of Cloudflare's automatic cleanup.
+MEDIAS_DEV_TUNNEL_MODE=named opts out of Cloudflare's automatic cleanup.
 A named tunnel and its DNS records persist until deleted by hand, so cutting
 this container off leaves one tunnel and two CNAMEs behind per branch.
 LEAK
@@ -265,7 +265,7 @@ trap 'exit_after_signal 143' TERM
 claim_stack
 
 if ! start_tunnel; then
-  printf 'Run `MELTIPLY_DEV_TUNNEL=0 make dev` to start without a public tunnel.\n' >&2
+  printf 'Run `MEDIAS_DEV_TUNNEL=0 make dev` to start without a public tunnel.\n' >&2
   exit 1
 fi
 if [[ -n "${tunnel_urls[app]+published}" ]]; then

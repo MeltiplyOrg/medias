@@ -5,7 +5,7 @@ import fc from "fast-check";
 
 import { probeMediaBypass } from "./cloudflare-access.mjs";
 
-const APP_URL = "https://dev.meltiply.com";
+const APP_URL = "https://dev.medias.meltiply.com";
 const PROBE_URL = new URL("/api/v1/provider-media/test", APP_URL).href;
 
 function oracleBlocked(location, status) {
@@ -34,7 +34,7 @@ const lookalikeHost = fc.oneof(
   fc.constant("cloudflareaccess.comm"),
   fc.constant("cloudflareaccess.com.evil.example"),
 );
-const loginPath = "/cdn-cgi/access/login/dev.meltiply.com";
+const loginPath = "/cdn-cgi/access/login/dev.medias.meltiply.com";
 const locationArbitrary = fc.oneof(
   accessHost.map((host) => `https://${host}${loginPath}`),
   accessHost.map((host) => `https://user@${host}${loginPath}`),
@@ -42,8 +42,8 @@ const locationArbitrary = fc.oneof(
   lookalikeHost.map((host) => `https://${host}${loginPath}`),
   lookalikeHost.map((host) => `//${host}${loginPath}`),
   lookalikeHost.map((host) => `https://cloudflareaccess.com@${host}${loginPath}`),
-  accessHost.map((host) => `https://dev.meltiply.com${loginPath}?next=${host}`),
-  accessHost.map((host) => `https://dev.meltiply.com/${host}`),
+  accessHost.map((host) => `https://dev.medias.meltiply.com${loginPath}?next=${host}`),
+  accessHost.map((host) => `https://dev.medias.meltiply.com/${host}`),
   fc.constantFrom(
     "",
     "not a url",

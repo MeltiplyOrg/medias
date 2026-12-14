@@ -1,7 +1,7 @@
 import { BarChart3 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
-import { Button } from "@meltiply/ui/button";
-import { Empty, EmptyDescription, EmptyIcon, EmptyTitle } from "@meltiply/ui/empty";
+import { Button } from "@medias/ui/button";
+import { Empty, EmptyDescription, EmptyIcon, EmptyTitle } from "@medias/ui/empty";
 import { useI18n } from "@/lib/i18n";
 
 export function AnalyticsEmpty({

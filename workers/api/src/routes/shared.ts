@@ -1,13 +1,13 @@
-import type { SessionClaims } from "@meltiply/auth";
-import type { DatabaseError, Platform } from "@meltiply/domain";
+import type { SessionClaims } from "@medias/auth";
+import type { DatabaseError, Platform } from "@medias/domain";
 import type {
   OAuthConnection,
   ProviderAdapterError,
   ProviderPublicationRequirements,
   ProviderRegistry,
   ProviderService,
-} from "@meltiply/providers";
-import type { StorageService } from "@meltiply/storage";
+} from "@medias/providers";
+import type { StorageService } from "@medias/storage";
 import type { Effect, Layer } from "effect";
 
 import type { CoreApiError } from "../api-errors";

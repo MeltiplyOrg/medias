@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { isUuid } from "@meltiply/domain";
+import { isUuid } from "@medias/domain";
 import { withSystemTransactionEffect } from "./database";
 import type { AutomationEnv } from "./env";
 import { isOutboxMessage } from "./messages";

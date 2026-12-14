@@ -1,6 +1,6 @@
 import { useContext, useEffect } from "react";
 import { Link } from "@tanstack/react-router";
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 import { TranslationContext } from "@/lib/translation-context";
 
 export function NotFoundPage(): React.ReactElement {
@@ -8,12 +8,12 @@ export function NotFoundPage(): React.ReactElement {
   const title = t("Page not found");
 
   useEffect(() => {
-    document.title = `${title} — Meltiply`;
+    document.title = `${title} — Medias`;
   }, [title]);
 
   useEffect(
     () => () => {
-      document.title = "Meltiply";
+      document.title = "Medias";
     },
     [],
   );

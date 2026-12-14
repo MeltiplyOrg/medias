@@ -1,7 +1,7 @@
 import type { ApiBindingServices } from "../src/bindings";
 import { runnerFor } from "../test-support/bindings";
-import type { SessionClaims } from "@meltiply/auth";
-import { ActiveOrganizationRequiredError, DatabaseError } from "@meltiply/domain";
+import type { SessionClaims } from "@medias/auth";
+import { ActiveOrganizationRequiredError, DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

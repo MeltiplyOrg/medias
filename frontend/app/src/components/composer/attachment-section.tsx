@@ -1,9 +1,9 @@
 import type React from "react";
 import { useRef, useState } from "react";
 import { Image as ImageIcon, Plus } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
-import { toast } from "@meltiply/ui/toast";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
+import { toast } from "@medias/ui/toast";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
 import { AttachmentTile } from "./attachment-tile";

@@ -1,7 +1,7 @@
 import { Effect } from "effect";
-import type { components } from "@meltiply/contracts/schema";
-import type { SessionClaims } from "@meltiply/auth";
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { components } from "@medias/contracts/schema";
+import type { SessionClaims } from "@medias/auth";
+import type { EffectTransactionClient } from "@medias/database";
 import {
   accountStatus,
   type DatabaseError,
@@ -9,7 +9,7 @@ import {
   isoDateTimeOrNull,
   PLATFORM_IDS,
   rateLimitBudgetFreshSeconds,
-} from "@meltiply/domain";
+} from "@medias/domain";
 
 import { CoreApiError } from "./api-errors";
 import {

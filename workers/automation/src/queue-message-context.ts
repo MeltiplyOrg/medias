@@ -1,5 +1,5 @@
-import { PLATFORM_IDS } from "@meltiply/domain";
-import { createTraceId, parseTraceparent } from "@meltiply/observability";
+import { PLATFORM_IDS } from "@medias/domain";
+import { createTraceId, parseTraceparent } from "@medias/observability";
 import { Predicate } from "effect";
 
 import type { AutomationEnv } from "./env";

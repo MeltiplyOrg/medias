@@ -1,6 +1,6 @@
-import type { EffectTransactionClient, Pool, TransactionClient } from "@meltiply/database";
-import type { DatabaseError } from "@meltiply/domain";
-import { StorageService, type StorageServiceShape } from "@meltiply/storage";
+import type { EffectTransactionClient, Pool, TransactionClient } from "@medias/database";
+import type { DatabaseError } from "@medias/domain";
+import { StorageService, type StorageServiceShape } from "@medias/storage";
 import { Context, Effect, Layer } from "effect";
 
 import type { BrandProfileApiService } from "../src/brand-profile-service";

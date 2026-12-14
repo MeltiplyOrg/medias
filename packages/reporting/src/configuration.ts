@@ -1,4 +1,4 @@
-import { isLoopbackHostname } from "@meltiply/domain";
+import { isLoopbackHostname } from "@medias/domain";
 
 import type { DeploymentCategory } from "./contracts";
 

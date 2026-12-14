@@ -39,7 +39,7 @@ async function compileSeedSnapshot(): Promise<SeedSnapshot> {
   const db = new PGlite();
   try {
     await db.exec(
-      "CREATE ROLE meltiply_system BYPASSRLS; CREATE ROLE meltiply_rls; SET timezone = 'UTC';",
+      "CREATE ROLE medias_system BYPASSRLS; CREATE ROLE medias_rls; SET timezone = 'UTC';",
     );
     const migrations = (await readdir(migrationDirectory))
       .filter((name) => name.endsWith(".sql"))
@@ -82,7 +82,7 @@ async function compileSeedSnapshot(): Promise<SeedSnapshot> {
     await db.query("SELECT set_config('request.jwt.claims', $1, true)", [
       JSON.stringify({ sub: claims.subject, org_id: orgId, org_role: claims.organizationRole }),
     ]);
-    await db.exec("SET LOCAL ROLE meltiply_rls");
+    await db.exec("SET LOCAL ROLE medias_rls");
     const client: EffectTransactionClient = {
       query: <Row extends Record<string, unknown>>(text: string, values?: readonly unknown[]) =>
         Effect.tryPromise({

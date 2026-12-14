@@ -1,7 +1,7 @@
 import type { Effect } from "effect";
-import type { SessionClaims } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
-import type { ParsedPostProviderOptions } from "@meltiply/providers";
+import type { SessionClaims } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
+import type { ParsedPostProviderOptions } from "@medias/providers";
 
 import type { TenantServiceError } from "./api-errors";
 import type { IdempotentResult } from "./core-types";

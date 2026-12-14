@@ -12,7 +12,7 @@ import { WorkerBundle } from "@alchemy.run/cloudflare/Workers/Sources/Rolldown";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
-import { meltiplyWorkerCompatibility } from "../infra/alchemy/worker-defaults.ts";
+import { mediasWorkerCompatibility } from "../infra/alchemy/worker-defaults.ts";
 
 const [entryArg, outdirArg] = process.argv.slice(2);
 if (!entryArg || !outdirArg || process.argv.length !== 4) {
@@ -33,11 +33,11 @@ const program = Effect.gen(function* () {
     id: `${pascalCased || "Worker"}Build`,
     main: entry,
     compatibility: {
-      date: meltiplyWorkerCompatibility.date,
-      flags: [...meltiplyWorkerCompatibility.flags],
+      date: mediasWorkerCompatibility.date,
+      flags: [...mediasWorkerCompatibility.flags],
     },
     entry: { kind: "external" },
-    stack: { name: "meltiply-build", stage: "staging" },
+    stack: { name: "medias-build", stage: "staging" },
     extraOptions: undefined,
   });
 });

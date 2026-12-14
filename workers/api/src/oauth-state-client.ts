@@ -3,7 +3,7 @@ import type {
   OAuthSelectionInit,
   OAuthStateCoordinatorStub,
   OAuthStateRecord,
-} from "@meltiply/contracts";
+} from "@medias/contracts";
 
 import { CoreApiError } from "./api-errors";
 

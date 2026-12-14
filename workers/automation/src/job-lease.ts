@@ -1,8 +1,8 @@
 import { Effect } from "effect";
-import type { EffectTransactionClient } from "@meltiply/database";
-import { executeTypedQuery, typedSql } from "@meltiply/database/typed-sql";
+import type { EffectTransactionClient } from "@medias/database";
+import { executeTypedQuery, typedSql } from "@medias/database/typed-sql";
 import { sql } from "kysely";
-import type { DatabaseError } from "@meltiply/domain";
+import type { DatabaseError } from "@medias/domain";
 
 export interface JobLeaseInput {
   aggregateId: string | null;

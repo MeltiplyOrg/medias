@@ -2,12 +2,12 @@ import { integrationDatabaseUrl } from "../../../scripts/lib/integration-databas
 import { Effect } from "effect";
 import { afterAll, describe, expect, it, vi } from "vite-plus/test";
 
-import type { Queryable } from "@meltiply/database";
+import type { Queryable } from "@medias/database";
 import {
   createProviderServiceLive,
   ProviderRegistry,
   type ProviderAdapter,
-} from "@meltiply/providers";
+} from "@medias/providers";
 
 import { RetryableJobError } from "../src/effect/index";
 import type { AutomationEnv } from "../src/env";
@@ -17,9 +17,9 @@ import { enqueueDueReplyReconciliations } from "../src/reply-reconciliation";
 import { processReplyMessage } from "../src/replies";
 import { runSystemTransaction } from "./system-transaction";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 const describeIntegration = describe;
 const organizationId = "20000000-0000-4000-8000-000000000001";
@@ -27,7 +27,7 @@ const seededAlphaProfileId = "a0000000-0000-4000-8000-000000000001";
 
 const env = {
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   VERSION: "test",

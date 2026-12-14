@@ -4,9 +4,9 @@ import { Client } from "pg";
 import { afterAll, expect, it } from "vite-plus/test";
 
 const connectionString = integrationDatabaseUrl(
-  process.env.MELTIPLY_DATABASE_TEST_URL,
+  process.env.MEDIAS_DATABASE_TEST_URL,
   "admin",
-  process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL,
+  process.env.MEDIAS_DATABASE_TEST_ADMIN_URL,
 );
 const client = new Client({ connectionString });
 

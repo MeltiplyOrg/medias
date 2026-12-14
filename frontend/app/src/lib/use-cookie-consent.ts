@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { readCookieConsent, subscribeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { readCookieConsent, subscribeCookieConsent } from "@medias/ui/cookie-consent";
 
 function functionalChoice(): boolean | null {
   return readCookieConsent()?.functional ?? null;

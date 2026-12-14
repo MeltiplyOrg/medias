@@ -17,7 +17,7 @@ datasources:
         filterByTraceID: true
         filterBySpanID: false
         customQuery: true
-        query: '{job="meltiply-worker"} | json | trace_id=`$${__span.traceId}`'
+        query: '{job="medias-worker"} | json | trace_id=`$${__span.traceId}`'
       serviceMap:
         datasourceUid: tempo
       nodeGraph:

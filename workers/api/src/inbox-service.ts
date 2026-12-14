@@ -1,7 +1,7 @@
 import { Effect, Context as Services } from "effect";
-import type { components } from "@meltiply/contracts/schema";
-import type { SessionClaims } from "@meltiply/auth";
-import { isAccountUsable, isoDateTime } from "@meltiply/domain";
+import type { components } from "@medias/contracts/schema";
+import type { SessionClaims } from "@medias/auth";
+import { isAccountUsable, isoDateTime } from "@medias/domain";
 import type { Context } from "hono";
 
 import { CoreApiError } from "./api-errors";

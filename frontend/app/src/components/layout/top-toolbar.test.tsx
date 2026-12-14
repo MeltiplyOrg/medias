@@ -3,7 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   TopToolbarFilterChip,
@@ -16,19 +16,19 @@ import { I18nProvider, loadLanguage } from "@/lib/i18n";
 afterEach(() => {
   cleanup();
   window.localStorage.clear();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
   document.documentElement.lang = "en";
 });
 
 describe("collection toolbar interactions", () => {
   it("clears a localized search, restores filter disclosure focus, and animates the close", async () => {
     writeCookieConsent({ functional: true });
-    window.localStorage.setItem("meltiply.language", "es");
+    window.localStorage.setItem("medias.language", "es");
     await loadLanguage("es");
     const onChange = vi.fn();
     render(
       <I18nProvider>
-        <TopToolbarSearch value="meltiply" onChange={onChange} placeholder="Search posts" />
+        <TopToolbarSearch value="medias" onChange={onChange} placeholder="Search posts" />
         <TopToolbarFilters
           activeCount={1}
           onClearAll={vi.fn()}

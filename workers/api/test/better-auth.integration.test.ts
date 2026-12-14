@@ -3,10 +3,10 @@ import { integrationDatabaseUrl } from "../../../scripts/lib/integration-databas
 import { createHmac } from "node:crypto";
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
-import { createHyperdrivePool } from "@meltiply/database";
+import { createHyperdrivePool } from "@medias/database";
 import { activeIdentity } from "../src/auth-policy";
 import { resolveActor } from "../src/actor-resolution";
-import { createJwtVerifier, jwtClaims } from "@meltiply/auth";
+import { createJwtVerifier, jwtClaims } from "@medias/auth";
 import { createApiApp } from "../src/app";
 
 import { betterAuthFor, checkAuthRateLimit } from "../src/better-auth";
@@ -22,13 +22,13 @@ function identityFor(env: ApiRuntimeEnv, identity: Parameters<typeof activeIdent
   return activeIdentity(env, databaseOf(env), identity);
 }
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 
 const baseSystemConnectionString = integrationDatabaseUrl(
-  process.env.MELTIPLY_DATABASE_TEST_URL,
+  process.env.MEDIAS_DATABASE_TEST_URL,
   "system",
 );
 const isolatedDatabase = new URL(baseSystemConnectionString);
@@ -38,18 +38,18 @@ const setupSecret = crypto.randomUUID() + crypto.randomUUID();
 const adminConnectionString = integrationDatabaseUrl(
   connectionString,
   "admin",
-  process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL,
+  process.env.MEDIAS_DATABASE_TEST_ADMIN_URL,
 );
 const adminPool = createHyperdrivePool({ connectionString: adminConnectionString });
 
 beforeAll(async () => {
   for (const connection of [systemConnectionString, adminConnectionString]) {
     const url = new URL(connection);
-    if (url.hostname !== "127.0.0.1" || url.pathname !== "/meltiply")
+    if (url.hostname !== "127.0.0.1" || url.pathname !== "/medias")
       throw new Error("Auth tests require the isolated local database.");
   }
   await adminPool.query(`DROP SCHEMA IF EXISTS auth_lifecycle CASCADE`);
-  await adminPool.query(`CREATE SCHEMA auth_lifecycle AUTHORIZATION meltiply_system`);
+  await adminPool.query(`CREATE SCHEMA auth_lifecycle AUTHORIZATION medias_system`);
   for (const table of [
     "user",
     "session",
@@ -70,7 +70,7 @@ beforeAll(async () => {
     await adminPool.query(
       `CREATE TABLE auth_lifecycle."${table}" (LIKE public."${table}" INCLUDING ALL)`,
     );
-    await adminPool.query(`GRANT ALL ON auth_lifecycle."${table}" TO meltiply_system`);
+    await adminPool.query(`GRANT ALL ON auth_lifecycle."${table}" TO medias_system`);
   }
   await adminPool.query(`
     CREATE TRIGGER revoke_password_sessions AFTER UPDATE OF password ON auth_lifecycle."account"
@@ -86,7 +86,7 @@ beforeEach(async () => {
   );
 });
 
-const authSecret = "meltiply-local-auth-secret-32-chars-long";
+const authSecret = "medias-local-auth-secret-32-chars-long";
 
 interface RecordingMail {
   binding: SendEmail;
@@ -116,8 +116,8 @@ function localTestEnv(mail: RecordingMail) {
     DB_SYSTEM: { connectionString: systemConnectionString } as Hyperdrive,
     ENVIRONMENT: "test",
     MAIL: mail.binding,
-    MAIL_FROM_ADDRESS: "no-reply@meltiply.test",
-    MAIL_FROM_NAME: "Meltiply Test",
+    MAIL_FROM_ADDRESS: "no-reply@medias.test",
+    MAIL_FROM_NAME: "Medias Test",
     VERSION: "1.0.0-target.0",
   } satisfies ApiRuntimeEnv;
 }
@@ -131,8 +131,8 @@ function stagingEnv(mail: RecordingMail) {
     DB_SYSTEM: { connectionString: systemConnectionString } as Hyperdrive,
     ENVIRONMENT: "staging",
     MAIL: mail.binding,
-    MAIL_FROM_ADDRESS: "no-reply@meltiply.test",
-    MAIL_FROM_NAME: "Meltiply Test",
+    MAIL_FROM_ADDRESS: "no-reply@medias.test",
+    MAIL_FROM_NAME: "Medias Test",
     VERSION: "1.0.0-target.0",
   } satisfies ApiRuntimeEnv;
 }
@@ -299,13 +299,13 @@ describe("betterAuthFor local/test policy", () => {
     expect(signUp.status).toBe(200);
 
     const verificationMail = mail.sent.find(
-      (message) => message.subject === "Verify your Meltiply email",
+      (message) => message.subject === "Verify your Medias email",
     );
     expect(verificationMail).toBeTruthy();
     expect(verificationMail!.to).toBe(emails.localUnverified);
     expect(verificationMail!.from).toEqual({
-      email: "no-reply@meltiply.test",
-      name: "Meltiply Test",
+      email: "no-reply@medias.test",
+      name: "Medias Test",
     });
 
     const signIn = await authPost(auth, "/api/auth/sign-in/email", {
@@ -381,7 +381,7 @@ describe.each(["staging", "production"] as const)("betterAuthFor %s policy", (EN
 
     const verificationMail = mail.sent.find(
       (message) =>
-        message.to === emails.stagingVerified && message.subject === "Verify your Meltiply email",
+        message.to === emails.stagingVerified && message.subject === "Verify your Medias email",
     );
     expect(verificationMail).toBeTruthy();
     const verifyLink = actionLink(verificationMail!);
@@ -441,9 +441,7 @@ describe("password recovery through the shared sender", () => {
     });
     expect(request.status).toBe(200);
 
-    const resetMail = mail.sent.find(
-      (message) => message.subject === "Reset your Meltiply password",
-    );
+    const resetMail = mail.sent.find((message) => message.subject === "Reset your Medias password");
     expect(resetMail).toBeTruthy();
     expect(resetMail!.to).toBe(emails.reset);
     const resetLink = actionLink(resetMail!);
@@ -501,9 +499,7 @@ describe("password recovery through the shared sender", () => {
       email: emails.resetExpired,
       redirectTo: "https://app.test/reset",
     });
-    const resetMail = mail.sent.find(
-      (message) => message.subject === "Reset your Meltiply password",
-    );
+    const resetMail = mail.sent.find((message) => message.subject === "Reset your Medias password");
     expect(resetMail).toBeTruthy();
     const token = new URL(actionLink(resetMail!)).pathname.split("/").pop()!;
 
@@ -524,16 +520,14 @@ describe("password recovery through the shared sender", () => {
     const auth = await authFor(localTestEnv(mail));
     const unknown = "nobody-here@example.test";
     const resetSubmissions = () =>
-      mail.sent.filter((message) => message.subject === "Reset your Meltiply password");
+      mail.sent.filter((message) => message.subject === "Reset your Medias password");
 
     await authPost(auth, "/api/auth/sign-up/email", {
       email: emails.enumeration,
       name: "Enumeration Tester",
       password: "registered account password",
     });
-    expect(mail.sent.some((message) => message.subject === "Verify your Meltiply email")).toBe(
-      true,
-    );
+    expect(mail.sent.some((message) => message.subject === "Verify your Medias email")).toBe(true);
     const beforeReset = resetSubmissions().length;
 
     const missing = await authPost(auth, "/api/auth/request-password-reset", {
@@ -583,8 +577,7 @@ describe("session cookie, bearer JWT, and sign-out", () => {
       password: "correct horse battery staple",
     });
     const verifyMail = mail.sent.find(
-      (message) =>
-        message.to === emails.session && message.subject === "Verify your Meltiply email",
+      (message) => message.to === emails.session && message.subject === "Verify your Medias email",
     );
     expect(verifyMail).toBeTruthy();
     await auth.handler(new Request(actionLink(verifyMail!)));
@@ -897,7 +890,7 @@ describe("bootstrap and invite-only sign-up", () => {
       email: emails.reset,
       redirectTo: "https://app.test/sign-in",
     });
-    const message = mail.sent.find((entry) => entry.subject === "Reset your Meltiply password");
+    const message = mail.sent.find((entry) => entry.subject === "Reset your Medias password");
     if (!message) throw new Error("Expected reset delivery");
     const token = new URL(actionLink(message)).pathname.split("/").pop();
     expect(
@@ -959,7 +952,7 @@ describe("optional authenticator lifecycle", () => {
       (await (await authGetWithCookie(auth, "/api/auth/get-session", cookie)).json()) === null,
     ).toBe(true);
     await post("request-password-reset", { email, redirectTo: "https://app.test/sign-in" });
-    const resetMail = mail.sent.find((entry) => entry.subject === "Reset your Meltiply password");
+    const resetMail = mail.sent.find((entry) => entry.subject === "Reset your Medias password");
     if (!resetMail) throw new Error("Expected reset delivery");
     password = crypto.randomUUID();
     const resetToken = new URL(actionLink(resetMail)).pathname.split("/").pop();

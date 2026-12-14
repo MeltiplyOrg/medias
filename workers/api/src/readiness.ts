@@ -1,6 +1,6 @@
-import { isDevelopmentEnvironment } from "@meltiply/domain";
-import { mailSenderConfiguration } from "@meltiply/domain/mail-content";
-import { objectStorageBindings } from "@meltiply/storage";
+import { isDevelopmentEnvironment } from "@medias/domain";
+import { mailSenderConfiguration } from "@medias/domain/mail-content";
+import { objectStorageBindings } from "@medias/storage";
 import { Context } from "effect";
 
 import {

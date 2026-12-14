@@ -1,6 +1,6 @@
 import { createHmac } from "node:crypto";
 
-import { entitlementLimitsForPlanTier } from "@meltiply/domain";
+import { entitlementLimitsForPlanTier } from "@medias/domain";
 import { describe, expect, it } from "vite-plus/test";
 
 import { polarSettings } from "../src/polar";
@@ -38,10 +38,10 @@ const settings = polarSettings({
 interface SubscriptionOverrides {
   cancel_at_period_end?: boolean;
   customer_external_id?: string | null;
-  metadata?: { meltiply_plan_tier?: string; workspace_id?: string };
+  metadata?: { medias_plan_tier?: string; workspace_id?: string };
   modified_at?: string;
   product_id?: string;
-  product_metadata?: { meltiply_plan_tier?: string };
+  product_metadata?: { medias_plan_tier?: string };
   status?: string;
 }
 
@@ -222,7 +222,7 @@ describe("Polar subscription entitlement mapping", () => {
 
   it("falls back to subscription metadata when the product is not configured", () => {
     const { snapshot } = snapshotOf({
-      metadata: { meltiply_plan_tier: "team", workspace_id: workspaceId },
+      metadata: { medias_plan_tier: "team", workspace_id: workspaceId },
       product_id: "prod_unconfigured",
     });
     expect(snapshot).toMatchObject({ planTier: "team" });
@@ -230,7 +230,7 @@ describe("Polar subscription entitlement mapping", () => {
 
   it("prefers the charged product id over stale subscription metadata after a plan switch", () => {
     const { snapshot } = snapshotOf({
-      metadata: { meltiply_plan_tier: "team", workspace_id: workspaceId },
+      metadata: { medias_plan_tier: "team", workspace_id: workspaceId },
       product_id: "prod_pro_1",
     });
     expect(snapshot).toMatchObject({ planTier: "pro" });

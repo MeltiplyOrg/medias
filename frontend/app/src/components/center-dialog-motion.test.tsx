@@ -3,13 +3,13 @@ import * as React from "react";
 import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { CenterDialog, CenterDialogContent, CenterDialogTitle } from "@meltiply/ui/center-dialog";
+import { CenterDialog, CenterDialogContent, CenterDialogTitle } from "@medias/ui/center-dialog";
 import {
   CenterAlertDialog,
   CenterAlertDialogCancel,
   CenterAlertDialogContent,
   CenterAlertDialogTitle,
-} from "@meltiply/ui/center-alert-dialog";
+} from "@medias/ui/center-alert-dialog";
 
 function ProfileFlow(): React.ReactElement {
   const [confirm, setConfirm] = React.useState(false);

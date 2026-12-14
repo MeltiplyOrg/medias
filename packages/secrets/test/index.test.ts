@@ -10,7 +10,7 @@ import {
 const currentKey = "0123456789abcdef0123456789abcdef";
 const oldKey = "abcdef0123456789abcdef0123456789";
 const currentCiphertext =
-  "meltiply:v2:primary:AAECAwQFBgcICQoLXZfUCrB8t96FqB7VFKGNMefcRDGv564aUK8jGEE6";
+  "medias:v2:primary:AAECAwQFBgcICQoLXZfUCrB8t96FqB7VFKGNMefcRDGv564aUK8jGEE6";
 
 const currentCipher = () => new TokenCipher(currentKey);
 
@@ -18,7 +18,7 @@ describe("TokenCipher", () => {
   it.each(["provider-token", "tök🚀", ""])("round-trips a token: %j", async (plaintext) => {
     const cipher = currentCipher();
     const sealed = await cipher.encrypt(plaintext);
-    expect(sealed).toMatch(/^meltiply:v2:primary:[A-Za-z0-9_-]+$/);
+    expect(sealed).toMatch(/^medias:v2:primary:[A-Za-z0-9_-]+$/);
     await expect(cipher.decrypt(sealed)).resolves.toBe(plaintext);
   });
 
@@ -41,15 +41,15 @@ describe("TokenCipher", () => {
   it.each([
     "plaintext-token",
     "",
-    "meltiply:v1:old-ciphertext",
-    "meltiply:v3:unknown-ciphertext",
+    "medias:v1:old-ciphertext",
+    "medias:v3:unknown-ciphertext",
     currentCiphertext.replace(":primary:", ":secondary:"),
-    "meltiply:v2::AAAA",
-    "meltiply:v2:primary",
-    "meltiply:v2:primary:",
+    "medias:v2::AAAA",
+    "medias:v2:primary",
+    "medias:v2:primary:",
     `${currentCiphertext}:extra`,
-    "meltiply:v2:primary:invalid-payload-base64!",
-    "meltiply:v2:primary:AAECAwQFBgcICQoL",
+    "medias:v2:primary:invalid-payload-base64!",
+    "medias:v2:primary:AAECAwQFBgcICQoL",
     `${currentCiphertext.slice(0, -1)}7`,
   ])("rejects an unsupported or invalid ciphertext: %s", async (value) => {
     await expect(currentCipher().decrypt(value)).rejects.toBeInstanceOf(TokenCiphertextError);

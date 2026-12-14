@@ -25,9 +25,9 @@ describe("abbreviateRecordId", () => {
 
 describe("formatUsername", () => {
   it.each([
-    ["a bare name", "melti", "@melti"],
-    ["a name that has its at sign", "@melti", "@melti"],
-    ["a padded name", "  melti  ", "@melti"],
+    ["a bare name", "medias", "@medias"],
+    ["a name that has its at sign", "@medias", "@medias"],
+    ["a padded name", "  medias  ", "@medias"],
     ["a name outside ASCII", "bánh", "@bánh"],
     ["a blank name", "   ", null],
     ["no name", undefined, null],

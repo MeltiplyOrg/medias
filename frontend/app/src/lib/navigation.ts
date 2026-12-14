@@ -65,7 +65,7 @@ export function useWorkspaceNavigate(): (
 
 export function sameOriginPath(requested: string | null): string | null {
   if (!requested?.startsWith("/")) return null;
-  const base = "https://meltiply.invalid";
+  const base = "https://medias.invalid";
   if (!URL.canParse(requested, base)) return null;
   const url = new URL(requested, base);
   if (url.origin !== base || url.pathname.startsWith("//")) return null;

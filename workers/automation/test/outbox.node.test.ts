@@ -1,5 +1,5 @@
-import { DatabaseError } from "@meltiply/domain";
-import { registerNativeTracing, resetNativeTracingForTests } from "@meltiply/observability";
+import { DatabaseError } from "@medias/domain";
+import { registerNativeTracing, resetNativeTracingForTests } from "@medias/observability";
 import { Effect, Layer } from "effect";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 

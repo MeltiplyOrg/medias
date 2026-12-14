@@ -7,12 +7,12 @@ import { Client } from "pg";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 
 const adminUrl = integrationDatabaseUrl(
-  process.env.MELTIPLY_DATABASE_TEST_URL,
+  process.env.MEDIAS_DATABASE_TEST_URL,
   "admin",
-  process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL,
+  process.env.MEDIAS_DATABASE_TEST_ADMIN_URL,
 );
 const migrationsDirectory = resolve(dirname(fileURLToPath(import.meta.url)), "../migrations");
-const databaseName = `meltiply_migration_${Date.now()}_${Math.floor(Math.random() * 1_000_000)}`;
+const databaseName = `medias_migration_${Date.now()}_${Math.floor(Math.random() * 1_000_000)}`;
 
 function databaseUrl(url: string, database: string): string {
   const parsed = new URL(url);
@@ -62,12 +62,12 @@ describe("multi-user role migration", () => {
     const brandProfileId = "30000000-0000-4000-8000-000000000101";
     await migrationClient.query(
       `INSERT INTO "user" (id, name, email, "emailVerified", "installationOwner")
-         VALUES ($1, 'Legacy Owner', 'legacy-owner@meltiply.local', TRUE, TRUE)`,
+         VALUES ($1, 'Legacy Owner', 'legacy-owner@medias.local', TRUE, TRUE)`,
       [authUserId],
     );
     await migrationClient.query(
       `INSERT INTO users (id, auth_user_id, email, display_name)
-         VALUES ($1, $2, 'legacy-owner@meltiply.local', 'Legacy Owner')`,
+         VALUES ($1, $2, 'legacy-owner@medias.local', 'Legacy Owner')`,
       [userId, authUserId],
     );
     await migrationClient.query(

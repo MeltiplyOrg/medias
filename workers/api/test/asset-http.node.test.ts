@@ -1,6 +1,6 @@
-import type { SessionClaims } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
-import { ASSET_UPLOAD_POLICY } from "@meltiply/domain";
+import type { SessionClaims } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
+import { ASSET_UPLOAD_POLICY } from "@medias/domain";
 import { Effect, Predicate } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

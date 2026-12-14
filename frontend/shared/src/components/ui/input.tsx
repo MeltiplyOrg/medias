@@ -1,5 +1,5 @@
 import * as React from "react";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 export type InputProps = React.InputHTMLAttributes<HTMLInputElement>;
 

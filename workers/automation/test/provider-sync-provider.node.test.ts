@@ -7,7 +7,7 @@ import {
   type ProviderAdapter,
   ProviderAdapterError,
   ProviderRegistry,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { createQueuePublisherTest } from "../src/effect/services";

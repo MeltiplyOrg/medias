@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Credential provenance belongs to the session, not to spoofable request
 -- headers or JWT hints. Existing and directly inserted sessions remain unknown;
 -- only the issuing auth endpoint establishes web or CLI provenance.

@@ -1,5 +1,5 @@
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
-import type { ObjectStore } from "@meltiply/storage";
+import type { ObjectStore } from "@medias/storage";
 import { Effect, Exit, Layer } from "effect";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
@@ -24,7 +24,7 @@ const brandProfileId = "9c000000-0000-4000-8000-000000000002";
 const postId = "9c000000-0000-4000-8000-000000000003";
 const env = {
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   VERSION: "queue-recovery-test",

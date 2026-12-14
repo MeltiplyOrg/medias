@@ -1,4 +1,4 @@
-import { isPlatform, type Platform } from "@meltiply/domain";
+import { isPlatform, type Platform } from "@medias/domain";
 import { reportUnknownContractValue } from "./frontend-telemetry";
 import { translate, type Language } from "./i18n";
 import type { ConnectionStatus } from "@/types";

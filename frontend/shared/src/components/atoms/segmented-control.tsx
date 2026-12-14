@@ -6,7 +6,7 @@ import {
   SEGMENTED_SELECTED,
   SEGMENTED_TRACK,
 } from "../primitives/segmented-chrome";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 export function SegmentedControl<T extends string>({
   options,

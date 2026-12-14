@@ -3,20 +3,20 @@ import { basename, dirname, resolve } from "node:path";
 
 import { z } from "zod";
 
-import { meltiplyWorkerCompatibility } from "../../infra/alchemy/worker-defaults.ts";
+import { mediasWorkerCompatibility } from "../../infra/alchemy/worker-defaults.ts";
 
 const isoDate = z.iso.date();
 
 export function workerCompatibilityDate(): string {
-  const override = process.env.MELTIPLY_WORKER_COMPATIBILITY_DATE;
+  const override = process.env.MEDIAS_WORKER_COMPATIBILITY_DATE;
   if (override !== undefined) {
     const parsed = isoDate.safeParse(override);
     if (!parsed.success) {
-      throw new TypeError("MELTIPLY_WORKER_COMPATIBILITY_DATE must be an ISO calendar date");
+      throw new TypeError("MEDIAS_WORKER_COMPATIBILITY_DATE must be an ISO calendar date");
     }
     return parsed.data;
   }
-  return meltiplyWorkerCompatibility.date;
+  return mediasWorkerCompatibility.date;
 }
 
 // Miniflare only loads the modules it is told about: a Rolldown bundle's

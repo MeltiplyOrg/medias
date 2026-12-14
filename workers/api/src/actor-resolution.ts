@@ -1,7 +1,7 @@
 import { Effect } from "effect";
-import type { JwtIdentity } from "@meltiply/auth";
-import type { EffectTransactionClient } from "@meltiply/database";
-import { DatabaseError, RFC4122_UUID_PATTERN } from "@meltiply/domain";
+import type { JwtIdentity } from "@medias/auth";
+import type { EffectTransactionClient } from "@medias/database";
+import { DatabaseError, RFC4122_UUID_PATTERN } from "@medias/domain";
 
 import type { ResolvedActor } from "./actor-types";
 import { Database, type DatabaseBinding } from "./bindings";

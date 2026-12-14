@@ -1,4 +1,4 @@
-import { codePointLength } from "@meltiply/domain";
+import { codePointLength } from "@medias/domain";
 import { z } from "zod";
 
 import { bodyUuid } from "./fields";

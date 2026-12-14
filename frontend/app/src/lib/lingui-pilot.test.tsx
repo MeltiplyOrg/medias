@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { setupI18n } from "@lingui/core";
 import { compileMessage } from "@lingui/message-utils/compileMessage";
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
 
 import { I18nProvider, supportedLanguages, useI18n, type Language } from "./i18n";
 import {

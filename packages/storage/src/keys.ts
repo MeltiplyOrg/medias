@@ -1,4 +1,4 @@
-import { UNSAFE_PATH_SEGMENT_PATTERN } from "@meltiply/domain";
+import { UNSAFE_PATH_SEGMENT_PATTERN } from "@medias/domain";
 
 export function normalizeSegment(name: string, value: string): string {
   const normalized = value.trim();

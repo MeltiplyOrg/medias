@@ -4,47 +4,47 @@ set -euo pipefail
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 compose_file="$repo_root/scripts/cloudflare-local/compose.yml"
-project_name="${COMPOSE_PROJECT_NAME:-meltiply-cloudflare}"
+project_name="${COMPOSE_PROJECT_NAME:-medias-cloudflare}"
 
-frontend_port="${MELTIPLY_FRONTEND_PORT:-3000}"
-api_port="${MELTIPLY_API_PORT:-8787}"
+frontend_port="${MEDIAS_FRONTEND_PORT:-3000}"
+api_port="${MEDIAS_API_PORT:-8787}"
 public_port="${PUBLIC_SITE_DEV_PORT:-4321}"
 
 log() {
   printf 'teardown: %s\n' "$*"
 }
 
-if [[ "${MELTIPLY_CI_KEEP_LOCK:-0}" != "1" ]]; then
-  if [[ -n "${MELTIPLY_CI_CLEANUP_MARKER:-}" ]]; then
-    rm -f -- "$MELTIPLY_CI_CLEANUP_MARKER" 2>/dev/null || true
+if [[ "${MEDIAS_CI_KEEP_LOCK:-0}" != "1" ]]; then
+  if [[ -n "${MEDIAS_CI_CLEANUP_MARKER:-}" ]]; then
+    rm -f -- "$MEDIAS_CI_CLEANUP_MARKER" 2>/dev/null || true
   fi
   release_ci_lock() {
-    if [[ -n "${MELTIPLY_CI_LOCK_RELEASE:-}" ]]; then
-      touch -- "$MELTIPLY_CI_LOCK_RELEASE" 2>/dev/null || true
+    if [[ -n "${MEDIAS_CI_LOCK_RELEASE:-}" ]]; then
+      touch -- "$MEDIAS_CI_LOCK_RELEASE" 2>/dev/null || true
     fi
-    if [[ -n "${MELTIPLY_CI_LOCK_HOLDER:-}" && -f "$MELTIPLY_CI_LOCK_HOLDER" ]]; then
+    if [[ -n "${MEDIAS_CI_LOCK_HOLDER:-}" && -f "$MEDIAS_CI_LOCK_HOLDER" ]]; then
       local holder_pid
-      holder_pid="$(cat "$MELTIPLY_CI_LOCK_HOLDER" 2>/dev/null || true)"
+      holder_pid="$(cat "$MEDIAS_CI_LOCK_HOLDER" 2>/dev/null || true)"
       [[ -n "$holder_pid" ]] && kill "$holder_pid" 2>/dev/null || true
-      rm -f -- "$MELTIPLY_CI_LOCK_HOLDER" "$MELTIPLY_CI_LOCK_RELEASE" 2>/dev/null || true
+      rm -f -- "$MEDIAS_CI_LOCK_HOLDER" "$MEDIAS_CI_LOCK_RELEASE" 2>/dev/null || true
     fi
   }
   trap release_ci_lock EXIT
 fi
 
-if [[ "${MELTIPLY_TEARDOWN_DOCKER_READY:-0}" != "1" ]]; then
+if [[ "${MEDIAS_TEARDOWN_DOCKER_READY:-0}" != "1" ]]; then
   if command docker info >/dev/null 2>&1; then
-    export MELTIPLY_TEARDOWN_DOCKER_READY=1
+    export MEDIAS_TEARDOWN_DOCKER_READY=1
   elif command -v sg >/dev/null 2>&1 && sg docker -c "docker info" >/dev/null 2>&1; then
     log "re-exec under sg docker (one shot)"
-    export MELTIPLY_TEARDOWN_DOCKER_READY=1
-    exec sg docker -c "MELTIPLY_TEARDOWN_DOCKER_READY=1 $(printf '%q' "$0") $(printf '%q ' "$@")"
+    export MEDIAS_TEARDOWN_DOCKER_READY=1
+    exec sg docker -c "MEDIAS_TEARDOWN_DOCKER_READY=1 $(printf '%q' "$0") $(printf '%q ' "$@")"
   else
     log "WARNING: docker not accessible; Compose cleanup skipped"
   fi
 fi
 
-if [[ "${MELTIPLY_TEARDOWN_DOCKER_READY:-0}" == "1" && -f "$compose_file" ]]; then
+if [[ "${MEDIAS_TEARDOWN_DOCKER_READY:-0}" == "1" && -f "$compose_file" ]]; then
   log "docker compose down (project=$project_name)"
   if ! command "$repo_root/scripts/cloudflare-local/compose.sh" \
     -p "$project_name" down --volumes --remove-orphans --timeout 30; then
@@ -106,7 +106,7 @@ if command -v pgrep >/dev/null 2>&1; then
   kill_repo_processes "$kill_anchor/.*node_modules/.*alchemy"
   kill_repo_processes "$kill_anchor/.*workerd"
   kill_repo_processes "$kill_anchor/.*/dev-stack.sh"
-  kill_repo_processes "/tmp/meltiply-k6-backend"
+  kill_repo_processes "/tmp/medias-k6-backend"
   kill_repo_processes "cloudflared .*--url http://127\.0\.0\.1:(${frontend_port}|${api_port}|${public_port})([^0-9]|$)"
 fi
 

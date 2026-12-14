@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
     isSignedIn: true,
     signOut: vi.fn(async () => undefined),
     user: {
-      email: "owner@meltiply.local",
+      email: "owner@medias.local",
       id: "user-1",
       name: "Owner",
     },
@@ -41,7 +41,7 @@ vi.mock("@/app/providers", () => ({
   AppProviders: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("@/components/auth/auth-provider", () => ({
-  useMeltiplyAuth: () => ({
+  useMediasAuth: () => ({
     isSignedIn: state.auth.isSignedIn,
     signOut: state.auth.signOut,
     user: state.auth.user,
@@ -73,7 +73,7 @@ function jsonResponse(body: unknown, status = 200, headers: Record<string, strin
 
 function pendingReview(overrides: Record<string, unknown> = {}): Response {
   return jsonResponse({
-    client_id: "melti-cli",
+    client_id: "medias-cli",
     scope: "",
     status: "pending",
     user_code: "ABC234",
@@ -150,7 +150,7 @@ afterEach(() => {
   vi.clearAllMocks();
   state.approve = null;
   state.auth.isSignedIn = true;
-  state.auth.user = { email: "owner@meltiply.local", id: "user-1", name: "Owner" };
+  state.auth.user = { email: "owner@medias.local", id: "user-1", name: "Owner" };
   state.currentUser.data = {
     active_organization: { id: "org-1", name: "Shared Studio", role: "admin", slug: "shared" },
     is_installation_owner: false,
@@ -177,27 +177,27 @@ describe("device consent route", () => {
 
     await renderRoute("/device?user_code=ABC234");
 
-    const heading = await screen.findByRole("heading", { name: "Approve melti-cli?" });
+    const heading = await screen.findByRole("heading", { name: "Approve medias-cli?" });
     await waitFor(() => expect(heading).toHaveFocus());
     expect(screen.getByText("ABC234", { selector: "code" })).toBeInTheDocument();
-    expect(screen.getByText("melti-cli", { selector: "dd" })).toBeInTheDocument();
-    expect(screen.getByText("owner@meltiply.local", { selector: "dd" })).toBeInTheDocument();
+    expect(screen.getByText("medias-cli", { selector: "dd" })).toBeInTheDocument();
+    expect(screen.getByText("owner@medias.local", { selector: "dd" })).toBeInTheDocument();
     expect(screen.getByText("Shared Studio", { selector: "dd" })).toBeInTheDocument();
     expect(screen.getByText("Admin", { selector: "dd" })).toBeInTheDocument();
     expect(screen.getByText("Create and edit Posts.")).toBeInTheDocument();
     expect(screen.getByText("Manage Workspace members and invitations.")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Approve only if you started melti-cli auth login on a device you control. Never approve a code someone sent you: approval gives that terminal access to your Workspace.",
+        "Approve only if you started medias-cli auth login on a device you control. Never approve a code someone sent you: approval gives that terminal access to your Workspace.",
       ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "If this is not the account you meant to authorize, deny the request and run melti-cli auth login again.",
+        "If this is not the account you meant to authorize, deny the request and run medias-cli auth login again.",
       ),
     ).toBeInTheDocument();
 
-    const approve = screen.getByRole("button", { name: "Approve melti-cli" });
+    const approve = screen.getByRole("button", { name: "Approve medias-cli" });
     expect(approve).toBeDisabled();
     expect(methods.filter((method) => method === "POST")).toEqual([]);
 
@@ -205,7 +205,7 @@ describe("device consent route", () => {
     expect(approve).toBeEnabled();
     fireEvent.click(approve);
 
-    await screen.findByRole("heading", { name: "melti-cli is approved" });
+    await screen.findByRole("heading", { name: "medias-cli is approved" });
     expect(methods.filter((method) => method === "POST")).toHaveLength(1);
   });
 
@@ -213,7 +213,7 @@ describe("device consent route", () => {
     const methods = installDeviceFetch();
 
     await renderRoute("/device");
-    expect(screen.queryByRole("button", { name: "Approve melti-cli" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve medias-cli" })).not.toBeInTheDocument();
     const slots = screen.getAllByRole("textbox");
     expect(slots).toHaveLength(6);
     fireEvent.change(slots[0], {
@@ -240,7 +240,7 @@ describe("device consent route", () => {
     const methods = installDeviceFetch();
 
     await renderRoute("/device?user_code=ABC234");
-    await screen.findByRole("heading", { name: "Approve melti-cli?" });
+    await screen.findByRole("heading", { name: "Approve medias-cli?" });
     fireEvent.click(screen.getByRole("button", { name: "Deny request" }));
 
     await screen.findByRole("heading", { name: "Access denied" });
@@ -265,7 +265,7 @@ describe("device consent route", () => {
     installDeviceFetch();
 
     await renderRoute("/device?user_code=ABC234");
-    await screen.findByRole("heading", { name: "Approve melti-cli?" });
+    await screen.findByRole("heading", { name: "Approve medias-cli?" });
 
     expect(screen.getByText("Viewer", { selector: "dd" })).toBeInTheDocument();
     expect(screen.getByText("Read Posts, Channels, and Analytics.")).toBeInTheDocument();
@@ -292,7 +292,7 @@ describe("device consent route", () => {
       "4",
     ]);
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Approve melti-cli" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve medias-cli" })).not.toBeInTheDocument();
   });
 
   it("explains expiry and tells the member to restart the CLI login", async () => {
@@ -303,7 +303,7 @@ describe("device consent route", () => {
     await renderRoute("/device?user_code=ABC234");
 
     await screen.findByText(
-      "This code has expired. Run melti-cli auth login again to get a new code.",
+      "This code has expired. Run medias-cli auth login again to get a new code.",
     );
   });
 
@@ -314,7 +314,7 @@ describe("device consent route", () => {
     await renderRoute("/device?user_code=ABC234");
 
     await screen.findByRole("heading", { name: "This request was already approved" });
-    expect(screen.queryByRole("button", { name: "Approve melti-cli" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve medias-cli" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Deny request" })).not.toBeInTheDocument();
   });
 
@@ -325,10 +325,10 @@ describe("device consent route", () => {
     await renderRoute("/device?user_code=ABC234");
 
     await screen.findByText(
-      "This request is bound to another account or browser session. Return to the browser session that verified it; if that session is unavailable, run melti-cli auth login again for a new code.",
+      "This request is bound to another account or browser session. Return to the browser session that verified it; if that session is unavailable, run medias-cli auth login again for a new code.",
     );
     expect(screen.queryByRole("button", { name: "Sign out" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Approve melti-cli" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve medias-cli" })).not.toBeInTheDocument();
   });
 
   it("reports a concurrent approval as already processed instead of claiming success", async () => {
@@ -344,9 +344,9 @@ describe("device consent route", () => {
     installDeviceFetch();
 
     await renderRoute("/device?user_code=ABC234");
-    await screen.findByRole("heading", { name: "Approve melti-cli?" });
+    await screen.findByRole("heading", { name: "Approve medias-cli?" });
     confirmMatchingCode();
-    fireEvent.click(screen.getByRole("button", { name: "Approve melti-cli" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve medias-cli" }));
 
     await screen.findByRole("heading", { name: "This request was already approved" });
   });
@@ -363,15 +363,15 @@ describe("device consent route", () => {
     installDeviceFetch();
 
     await renderRoute("/device?user_code=ABC234");
-    await screen.findByRole("heading", { name: "Approve melti-cli?" });
+    await screen.findByRole("heading", { name: "Approve medias-cli?" });
     confirmMatchingCode();
-    fireEvent.click(screen.getByRole("button", { name: "Approve melti-cli" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve medias-cli" }));
 
     await screen.findByRole("heading", { name: "This request cannot be approved here" });
     await screen.findByText(
-      "This request is bound to another account or browser session. Return to the browser session that verified it; if that session is unavailable, run melti-cli auth login again for a new code.",
+      "This request is bound to another account or browser session. Return to the browser session that verified it; if that session is unavailable, run medias-cli auth login again for a new code.",
     );
-    expect(screen.queryByRole("button", { name: "Approve melti-cli" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Approve medias-cli" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Deny request" })).not.toBeInTheDocument();
     expect(state.reviewCalls).toBe(1);
   });
@@ -395,13 +395,13 @@ describe("device consent route", () => {
     installDeviceFetch();
 
     await renderRoute("/device?user_code=ABC234");
-    await screen.findByRole("heading", { name: "Approve melti-cli?" });
+    await screen.findByRole("heading", { name: "Approve medias-cli?" });
     confirmMatchingCode();
-    fireEvent.click(screen.getByRole("button", { name: "Approve melti-cli" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve medias-cli" }));
 
     await screen.findByText("Too many attempts. Wait 12 seconds and try again.");
-    expect(screen.getByRole("heading", { name: "Approve melti-cli?" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Approve melti-cli" })).toBeEnabled();
+    expect(screen.getByRole("heading", { name: "Approve medias-cli?" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve medias-cli" })).toBeEnabled();
   });
 
   it("asks for sign-in again when the approving session has ended", async () => {
@@ -410,9 +410,9 @@ describe("device consent route", () => {
     installDeviceFetch();
 
     await renderRoute("/device?user_code=ABC234");
-    await screen.findByRole("heading", { name: "Approve melti-cli?" });
+    await screen.findByRole("heading", { name: "Approve medias-cli?" });
     confirmMatchingCode();
-    fireEvent.click(screen.getByRole("button", { name: "Approve melti-cli" }));
+    fireEvent.click(screen.getByRole("button", { name: "Approve medias-cli" }));
 
     await screen.findByText("Your session ended. Sign in again to continue.");
     expect(screen.getByRole("button", { name: "Sign in again" })).toBeInTheDocument();

@@ -1,6 +1,6 @@
 import { useRef } from "react";
 
-import { Input } from "@meltiply/ui/input";
+import { Input } from "@medias/ui/input";
 
 import { normalizeDeviceUserCode } from "@/lib/device-authorization";
 

@@ -1,11 +1,11 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Installation-wide improvement-reporting policy: the requested/effective consent
 -- per category, the one-time attribution response, and the bounded queue of
 -- already-sanitized reports awaiting best-effort PostHog delivery.
 --
 -- System role only. Nothing here is reachable from a tenant transaction: the
 -- reporting HTTP surface reads and writes through the system connection and
--- `meltiply_rls` is revoked so a member session cannot inspect or forge the
+-- `medias_rls` is revoked so a member session cannot inspect or forge the
 -- installation's reporting state.
 
 CREATE TABLE reporting_preferences (
@@ -118,14 +118,14 @@ CREATE INDEX idx_reporting_pending_reports_category_state
 
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_system') THEN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_system') THEN
         EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON reporting_preferences,
                  reporting_attribution_responses, reporting_pending_reports
-                 TO meltiply_system';
+                 TO medias_system';
     END IF;
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_rls') THEN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_rls') THEN
         EXECUTE 'REVOKE ALL ON reporting_preferences, reporting_attribution_responses,
-                 reporting_pending_reports FROM meltiply_rls';
+                 reporting_pending_reports FROM medias_rls';
     END IF;
 END;
 $$;

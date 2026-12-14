@@ -19,18 +19,18 @@ import { hyperdriveConnectionResources, type HyperdriveUrls } from "./hyperdrive
 import { planForTest, propsOf, resourceFqn, wireBindingType } from "./test-support/plan-test";
 import { attachWorkerConsumers, queueResources, workloadNames, workloadSettings } from "./queues";
 import { workloadLogicalId } from "../../workers/automation/src/queue-workloads";
-import { defaultMeltiplyStackConfig, makeMeltiplyStack, meltiplyProviders } from "./stack";
+import { defaultMediasStackConfig, makeMediasStack, mediasProviders } from "./stack";
 import { parseStageName } from "./stages";
 import { assetsBucketResource, defaultStorageConfig } from "./storage";
 
-process.env.MELTIPLY_AUTHENTICATED_DATABASE_URL =
-  "postgres://meltiply_rls:test-secret-password@db.example.com:5432/meltiply";
-process.env.MELTIPLY_SYSTEM_DATABASE_URL =
-  "postgres://meltiply_system:test-secret-password@db.example.com:5432/meltiply";
+process.env.MEDIAS_AUTHENTICATED_DATABASE_URL =
+  "postgres://medias_rls:test-secret-password@db.example.com:5432/medias";
+process.env.MEDIAS_SYSTEM_DATABASE_URL =
+  "postgres://medias_system:test-secret-password@db.example.com:5432/medias";
 
 const stageName = "dev_openbot";
 const harness = Test.make({
-  providers: meltiplyProviders,
+  providers: mediasProviders,
   state: inMemoryState(),
   dev: true,
   sidecar: false,
@@ -39,13 +39,13 @@ const harness = Test.make({
 
 const hyperdriveUrls = {
   authenticatedUrl: Redacted.make(
-    "postgres://meltiply_rls:test-secret-password@db.example.com:5432/meltiply",
+    "postgres://medias_rls:test-secret-password@db.example.com:5432/medias",
   ),
   systemUrl: Redacted.make(
-    "postgres://meltiply_system:test-secret-password@db.example.com:5432/meltiply",
+    "postgres://medias_system:test-secret-password@db.example.com:5432/medias",
   ),
-  devAuthenticatedUrl: Redacted.make("postgres://meltiply_rls:local@127.0.0.1:5432/meltiply"),
-  devSystemUrl: Redacted.make("postgres://meltiply_system:local@127.0.0.1:5432/meltiply"),
+  devAuthenticatedUrl: Redacted.make("postgres://medias_rls:local@127.0.0.1:5432/medias"),
+  devSystemUrl: Redacted.make("postgres://medias_system:local@127.0.0.1:5432/medias"),
 } satisfies HyperdriveUrls;
 
 const cronBindingExpressions = (node: unknown) => {
@@ -93,30 +93,30 @@ const externalTestConfig = {
 };
 
 test("automation worker, media processor, and workflow names are DNS-safe and collision-free", () => {
-  expect(automationWorkerName(parseStageName("staging"))).toBe("meltiply-automation");
-  expect(automationWorkerName(parseStageName("production"))).toBe("meltiply-automation-production");
-  expect(automationWorkerName(parseStageName("pr-123"))).toBe("meltiply-automation-pr-123");
-  expect(mediaProcessorName(parseStageName("staging"))).toBe("meltiply-media-processor");
+  expect(automationWorkerName(parseStageName("staging"))).toBe("medias-automation");
+  expect(automationWorkerName(parseStageName("production"))).toBe("medias-automation-production");
+  expect(automationWorkerName(parseStageName("pr-123"))).toBe("medias-automation-pr-123");
+  expect(mediaProcessorName(parseStageName("staging"))).toBe("medias-media-processor");
   expect(mediaProcessorName(parseStageName("production"))).toBe(
-    "meltiply-media-processor-production",
+    "medias-media-processor-production",
   );
-  expect(mediaProcessorName(parseStageName("pr-123"))).toBe("meltiply-media-processor-pr-123");
-  expect(replyWorkflowName(parseStageName("staging"))).toBe("meltiply-reply-staging");
-  expect(replyWorkflowName(parseStageName("production"))).toBe("meltiply-reply-production");
-  expect(replyWorkflowName(parseStageName("pr-123"))).toBe("meltiply-reply-pr-123");
-  expect(assetWorkflowName(parseStageName("staging"))).toBe("meltiply-asset-staging");
-  expect(assetWorkflowName(parseStageName("production"))).toBe("meltiply-asset-production");
-  expect(assetWorkflowName(parseStageName("pr-123"))).toBe("meltiply-asset-pr-123");
+  expect(mediaProcessorName(parseStageName("pr-123"))).toBe("medias-media-processor-pr-123");
+  expect(replyWorkflowName(parseStageName("staging"))).toBe("medias-reply-staging");
+  expect(replyWorkflowName(parseStageName("production"))).toBe("medias-reply-production");
+  expect(replyWorkflowName(parseStageName("pr-123"))).toBe("medias-reply-pr-123");
+  expect(assetWorkflowName(parseStageName("staging"))).toBe("medias-asset-staging");
+  expect(assetWorkflowName(parseStageName("production"))).toBe("medias-asset-production");
+  expect(assetWorkflowName(parseStageName("pr-123"))).toBe("medias-asset-pr-123");
 
   const devOpenbot = parseStageName("dev_openbot");
   const devWorker = automationWorkerName(devOpenbot);
   const devContainer = mediaProcessorName(devOpenbot);
   const devWorkflow = replyWorkflowName(devOpenbot);
   const devAssetWorkflow = assetWorkflowName(devOpenbot);
-  expect(devWorker).toMatch(/^meltiply-automation-dev-openbot-[0-9a-f]{8}$/);
-  expect(devContainer).toMatch(/^meltiply-media-processor-dev-openbot-[0-9a-f]{8}$/);
-  expect(devWorkflow).toMatch(/^meltiply-reply-dev-openbot-[0-9a-f]{8}$/);
-  expect(devAssetWorkflow).toMatch(/^meltiply-asset-dev-openbot-[0-9a-f]{8}$/);
+  expect(devWorker).toMatch(/^medias-automation-dev-openbot-[0-9a-f]{8}$/);
+  expect(devContainer).toMatch(/^medias-media-processor-dev-openbot-[0-9a-f]{8}$/);
+  expect(devWorkflow).toMatch(/^medias-reply-dev-openbot-[0-9a-f]{8}$/);
+  expect(devAssetWorkflow).toMatch(/^medias-asset-dev-openbot-[0-9a-f]{8}$/);
 
   const devUnderscore = parseStageName("dev_a_b");
   const devHyphen = parseStageName("dev_a-b");
@@ -169,7 +169,7 @@ harness.test.provider(
       expect(env.MAIL).toMatchObject({
         kind: "Cloudflare.Email.SendEmail",
         name: "MAIL",
-        allowedSenderAddresses: ["noreply@staging.meltiply.com"],
+        allowedSenderAddresses: ["noreply@staging.medias.meltiply.com"],
       });
       expect(env.REPLY_WORKFLOW).toMatchObject({
         kind: "Cloudflare.Workflow",
@@ -206,8 +206,8 @@ harness.test.provider(
       expect(env.ENVIRONMENT).toBe("dev_openbot");
       expect(env.DEPLOYMENT_CATEGORY).toBe("managed");
       expect(env.LOG_SAMPLE_RATE).toBe("0.1");
-      expect(env.MAIL_FROM_ADDRESS).toBe("noreply@staging.meltiply.com");
-      expect(env.MAIL_FROM_NAME).toBe("Meltiply");
+      expect(env.MAIL_FROM_ADDRESS).toBe("noreply@staging.medias.meltiply.com");
+      expect(env.MAIL_FROM_NAME).toBe("Medias");
       expect(env.R2_BUCKET_NAME).toBeDefined();
       expect(env.OBJECT_STORAGE_PROVIDER).toBeUndefined();
       for (const key of [
@@ -317,7 +317,7 @@ harness.test.provider(
         ...externalTestConfig,
         objectStorageProvider: "s3" as const,
         s3: {
-          bucket: "meltiply-assets-s3",
+          bucket: "medias-assets-s3",
           endpoint: "https://s3.example.com",
           forcePathStyle: true,
           region: "auto",
@@ -328,7 +328,7 @@ harness.test.provider(
       if (env === undefined) throw new TypeError("automation worker env is missing");
       expect(env.ASSETS).toBeUndefined();
       expect(env.OBJECT_STORAGE_PROVIDER).toBe("s3");
-      expect(env.S3_BUCKET).toBe("meltiply-assets-s3");
+      expect(env.S3_BUCKET).toBe("medias-assets-s3");
       expect(env.S3_ENDPOINT).toBe("https://s3.example.com");
       expect(env.S3_FORCE_PATH_STYLE).toBe("true");
       expect(env.S3_REGION).toBe("auto");
@@ -499,10 +499,10 @@ harness.test.provider(
 harness.test(
   "deploys and destroys automation worker in memory without starting the container build",
   Effect.gen(function* () {
-    const stack = makeMeltiplyStack(
+    const stack = makeMediasStack(
       inMemoryState(),
       {
-        ...defaultMeltiplyStackConfig,
+        ...defaultMediasStackConfig,
         automation: externalTestConfig,
       },
       () => Effect.void,

@@ -51,7 +51,7 @@ const COPIED_INTERFACE_NOTICES = [
   {
     name: "Gr8r Studio",
     license: "Used with written permission",
-    note: "The workspace layout and component styling adapt Gr8r Studio revision 904205c626918ee96054eb35495c394a60c0c601. The upstream repository publishes no general license. Meltiply's repository owner obtained Gr8r Studio's written permission to reuse that source and to sublicense the adapted material under the GNU Affero General Public License. The repository owner confirms that Gr8r Studio has also allowed it under the Elastic License 2.0 and the PolyForm Noncommercial License 1.0.0, including paid commercial licenses sold by the repository owner, so redistributors receive it under the same terms as the rest of Meltiply.",
+    note: "The workspace layout and component styling adapt Gr8r Studio revision 904205c626918ee96054eb35495c394a60c0c601. The upstream repository publishes no general license. Medias's repository owner obtained Gr8r Studio's written permission to reuse that source and to sublicense the adapted material under the GNU Affero General Public License. The repository owner confirms that Gr8r Studio has also allowed it under the Elastic License 2.0 and the PolyForm Noncommercial License 1.0.0, including paid commercial licenses sold by the repository owner, so redistributors receive it under the same terms as the rest of Medias.",
     licenseFile: null,
   },
 ];
@@ -138,13 +138,13 @@ function packageSection(entry, seenTexts) {
 function projectLicenseSection() {
   return [
     "=".repeat(80),
-    "Meltiply",
+    "Medias",
     "License: PolyForm Noncommercial License 1.0.0",
     "-".repeat(80),
-    "Original Meltiply code and branding are licensed under the PolyForm",
+    "Original Medias code and branding are licensed under the PolyForm",
     "Noncommercial License 1.0.0. Personal and other noncommercial use is free.",
     "Businesses and any other commercial use need a paid commercial license.",
-    "The third-party notices below do not relicense Meltiply material.",
+    "The third-party notices below do not relicense Medias material.",
     "",
     normalizeText(readFileSync(projectLicensePath, "utf8")),
     "",
@@ -231,7 +231,7 @@ export function buildNoticeBundle(
     .map((entry) => packageSection(entry, seenTexts))
     .toArray();
   const header = [
-    "Meltiply — Third-party notices",
+    "Medias — Third-party notices",
     "",
     `Project: ${relative(repositoryRoot, projectPath) || "."}`,
     "Generated from the installed production dependency graph. Do not edit by hand.",

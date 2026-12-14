@@ -1,4 +1,4 @@
-import type { Post } from "@meltiply/domain";
+import type { Post } from "@medias/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { setupServer } from "msw/node";
 import type { InstallationRuntimeStatus } from "@/lib/api";
@@ -216,7 +216,7 @@ describe("contract-driven UI preview HTTP boundary", () => {
     const issued = await fetch(`${origin}/api/auth/device/code`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ client_id: "melti-cli" }),
+      body: JSON.stringify({ client_id: "medias-cli" }),
     }).then((response) => response.json());
     expect(issued).toMatchObject({
       expires_in: 600,
@@ -227,7 +227,7 @@ describe("contract-driven UI preview HTTP boundary", () => {
     });
     expect(
       await fetch(`${origin}/api/auth/device?user_code=PRV234`).then((response) => response.json()),
-    ).toMatchObject({ client_id: "melti-cli", status: "pending", user_code: "PRV234" });
+    ).toMatchObject({ client_id: "medias-cli", status: "pending", user_code: "PRV234" });
     expect((await fetch(`${origin}/api/auth/device/approve`, { method: "POST" })).status).toBe(200);
     expect((await fetch(`${origin}/api/auth/device/deny`, { method: "POST" })).status).toBe(200);
   });

@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import { Toaster, toast, type ToastVariant } from "@meltiply/ui/toast";
+import { Toaster, toast, type ToastVariant } from "@medias/ui/toast";
 
 function showToast(...args: Parameters<typeof toast>): string {
   let id = "";

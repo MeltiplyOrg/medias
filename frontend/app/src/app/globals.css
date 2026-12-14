@@ -4,8 +4,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "lenis/dist/lenis.css";
-@import "@meltiply/ui/tokens.css";
-@import "@meltiply/ui/motion.css";
+@import "@medias/ui/tokens.css";
+@import "@medias/ui/motion.css";
 
 @source "../../../shared";
 

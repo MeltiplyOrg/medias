@@ -1,4 +1,4 @@
-import { isDevelopmentEnvironment } from "@meltiply/domain";
+import { isDevelopmentEnvironment } from "@medias/domain";
 
 import { assertValidByteRange, bytesToHex } from "./encoding";
 import { normalizeSegment } from "./keys";

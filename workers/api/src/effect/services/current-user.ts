@@ -1,7 +1,7 @@
 import { Context, Effect, Layer } from "effect";
-import { ActiveOrganizationRequiredError, DatabaseError, errorMessage } from "@meltiply/domain";
-import type { SessionClaims } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
+import { ActiveOrganizationRequiredError, DatabaseError, errorMessage } from "@medias/domain";
+import type { SessionClaims } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
 
 import type { Database } from "../../bindings";
 import type { ApiWorkerEnv } from "../../env";

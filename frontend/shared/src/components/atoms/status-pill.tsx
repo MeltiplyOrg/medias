@@ -1,5 +1,5 @@
 import React from "react";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 export type StatusPillTone = "green" | "orange" | "red" | "accent" | "neutral";
 

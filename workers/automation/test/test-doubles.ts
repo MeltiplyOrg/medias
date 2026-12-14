@@ -1,7 +1,7 @@
-import type { EffectTransactionClient } from "@meltiply/database";
-import type { DatabaseError, Platform, PlatformCapability } from "@meltiply/domain";
-import { ProviderRegistry, type ProviderAdapter } from "@meltiply/providers";
-import type { ObjectStore, ObjectUrlSigner } from "@meltiply/storage";
+import type { EffectTransactionClient } from "@medias/database";
+import type { DatabaseError, Platform, PlatformCapability } from "@medias/domain";
+import { ProviderRegistry, type ProviderAdapter } from "@medias/providers";
+import type { ObjectStore, ObjectUrlSigner } from "@medias/storage";
 import { Effect } from "effect";
 
 import type { withSystemTransactionEffect } from "../src/database";

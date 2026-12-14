@@ -1,4 +1,4 @@
-import type { OAuthSelectionAccount, OAuthStateRecord } from "@meltiply/contracts";
+import type { OAuthSelectionAccount, OAuthStateRecord } from "@medias/contracts";
 
 export interface OAuthSelectionRecord {
   readonly account_ids: ReadonlyArray<string>;

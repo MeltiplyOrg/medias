@@ -1,10 +1,10 @@
-import type { EffectTransactionClient } from "@meltiply/database";
-import type { SessionClaims } from "@meltiply/auth";
+import type { EffectTransactionClient } from "@medias/database";
+import type { SessionClaims } from "@medias/auth";
 import {
   ProviderRegistry,
   type ProviderAdapter,
   type ProviderPublicationRequirements,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { Effect } from "effect";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -63,7 +63,7 @@ import { fakeEnv, fakeTransactionClient } from "../test-support/fakes";
 
 const env = fakeEnv({
   ALLOWED_ORIGINS: "http://localhost:3000",
-  APP_URL: "https://api.meltiply.test",
+  APP_URL: "https://api.medias.test",
   TOKEN_ENCRYPTION_KEY: "0".repeat(32),
   VERSION: "runtime-test",
 });
@@ -77,7 +77,7 @@ const actor: ResolvedActor = {
     userId: "10000000-0000-4000-8000-000000000001",
   },
   displayName: "Runtime Alpha",
-  email: "alpha@meltiply.test",
+  email: "alpha@medias.test",
   isInstallationOwner: true,
   role: "admin",
   userId: "10000000-0000-4000-8000-000000000001",
@@ -177,7 +177,7 @@ function runtimeApp(read: RequirementRead) {
 
 function requirementsRequest(requestId: string, signal?: AbortSignal) {
   return new Request(
-    `https://api.meltiply.test/api/v1/platforms/${accountId}/publishing-requirements`,
+    `https://api.medias.test/api/v1/platforms/${accountId}/publishing-requirements`,
     {
       headers: {
         Authorization: "Bearer runtime-test",

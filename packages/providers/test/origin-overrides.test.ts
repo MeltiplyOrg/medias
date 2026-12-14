@@ -96,7 +96,7 @@ describe("redirectingFetch", () => {
 
 describe("createProviderRegistryFromEnvironment origin settings", () => {
   const environment = {
-    APP_URL: "https://app.meltiply.com",
+    APP_URL: "https://medias.meltiply.com",
     TIKTOK_CLIENT_KEY: "key",
     TIKTOK_CLIENT_SECRET: "secret",
     TIKTOK_LIVE_ACCEPTED: "true",
@@ -130,7 +130,7 @@ describe("createProviderRegistryFromEnvironment origin settings", () => {
 
 describe("cachedProviderRegistryFromEnvironment origin settings", () => {
   it("a setting changed on the same environment", () => {
-    const environment: ProviderRegistryEnvironment = { APP_URL: "https://app.meltiply.com" };
+    const environment: ProviderRegistryEnvironment = { APP_URL: "https://medias.meltiply.com" };
     const first = cachedProviderRegistryFromEnvironment(environment);
 
     environment.PROVIDER_ORIGIN_TIKTOK_API = FAKE;

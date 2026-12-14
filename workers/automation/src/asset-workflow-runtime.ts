@@ -1,4 +1,4 @@
-import type { ObjectStore } from "@meltiply/storage";
+import type { ObjectStore } from "@medias/storage";
 import { Cause, Effect, Exit } from "effect";
 
 import {

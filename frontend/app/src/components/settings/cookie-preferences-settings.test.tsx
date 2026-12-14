@@ -8,20 +8,20 @@ import {
   consentCookieName,
   readCookieConsent,
   writeFunctionalStorage,
-} from "@meltiply/ui/cookie-consent";
+} from "@medias/ui/cookie-consent";
 
 import { CookiePreferencesSettings } from "./cookie-preferences-settings";
 
 beforeEach(() => {
   document.cookie = `${consentCookieName}=; Path=/; Max-Age=0`;
-  document.cookie = "meltiply-theme=; Path=/; Max-Age=0";
+  document.cookie = "medias-theme=; Path=/; Max-Age=0";
   window.localStorage.clear();
 });
 
 afterEach(() => {
   cleanup();
   document.cookie = `${consentCookieName}=; Path=/; Max-Age=0`;
-  document.cookie = "meltiply-theme=; Path=/; Max-Age=0";
+  document.cookie = "medias-theme=; Path=/; Max-Age=0";
   window.localStorage.clear();
 });
 
@@ -39,20 +39,20 @@ describe("cookie preferences settings", () => {
     expect(screen.getByText("Allowed")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Allow functional" })).not.toBeInTheDocument();
 
-    writeFunctionalStorage("meltiply.theme", "dark");
-    writeFunctionalStorage("meltiply.language", "de");
-    writeFunctionalStorage("meltiply.composer.v2.brand", "draft");
-    writeFunctionalStorage("meltiply.upload.v1.post", "upload-state");
-    document.cookie = "meltiply-theme=dark; Path=/";
+    writeFunctionalStorage("medias.theme", "dark");
+    writeFunctionalStorage("medias.language", "de");
+    writeFunctionalStorage("medias.composer.v2.brand", "draft");
+    writeFunctionalStorage("medias.upload.v1.post", "upload-state");
+    document.cookie = "medias-theme=dark; Path=/";
 
     fireEvent.click(screen.getByRole("button", { name: "Reject optional" }));
     expect(readCookieConsent()).toEqual({ functional: false });
     expect(screen.getByText("Rejected")).toBeInTheDocument();
-    expect(window.localStorage.getItem("meltiply.theme")).toBeNull();
-    expect(window.localStorage.getItem("meltiply.language")).toBeNull();
-    expect(window.localStorage.getItem("meltiply.composer.v2.brand")).toBeNull();
-    expect(window.localStorage.getItem("meltiply.upload.v1.post")).toBeNull();
-    expect(document.cookie).not.toContain("meltiply-theme=dark");
+    expect(window.localStorage.getItem("medias.theme")).toBeNull();
+    expect(window.localStorage.getItem("medias.language")).toBeNull();
+    expect(window.localStorage.getItem("medias.composer.v2.brand")).toBeNull();
+    expect(window.localStorage.getItem("medias.upload.v1.post")).toBeNull();
+    expect(document.cookie).not.toContain("medias-theme=dark");
 
     first.unmount();
     const reopened = render(<CookiePreferencesSettings />);

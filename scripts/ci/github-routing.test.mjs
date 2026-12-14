@@ -10,7 +10,7 @@ const script = resolve(root, "scripts/ci/github-routing.mjs");
 const mapping = readFileSync(resolve(root, "scripts/ci/github-paths.json"));
 
 function fixture(t) {
-  const dir = mkdtempSync(resolve(tmpdir(), "meltiply-routing-"));
+  const dir = mkdtempSync(resolve(tmpdir(), "medias-routing-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8" }).trim();
   git("init", "-q", "-b", "master");

@@ -1,5 +1,5 @@
 apis:
-  meltiply@v1:
+  medias@v1:
     root: ./openapi.yaml
     x-openapi-ts:
       output: ./src/generated/schema.ts

@@ -29,43 +29,43 @@ const staging = parseStageName("staging");
 const production = parseStageName("production");
 
 test("staging physical names match the fresh-install identities", () => {
-  expect(assetsBucketName(staging)).toBe("meltiply-assets-staging");
-  expect(hyperdriveName("authenticated", staging)).toBe("meltiply-authenticated-staging");
-  expect(hyperdriveName("system", staging)).toBe("meltiply-system-staging");
-  expect(apiWorkerName(staging)).toBe("meltiply-api");
-  expect(automationWorkerName(staging)).toBe("meltiply-automation");
-  expect(stateWorkerName(staging)).toBe("meltiply-state");
-  expect(mediaProcessorName(staging)).toBe("meltiply-media-processor");
-  expect(replyWorkflowName(staging)).toBe("meltiply-reply-staging");
-  expect(assetWorkflowName(staging)).toBe("meltiply-asset-staging");
-  expect(frontendAppProps(staging, {}, { version: "test" }).name).toBe("meltiply-frontend-staging");
+  expect(assetsBucketName(staging)).toBe("medias-assets-staging");
+  expect(hyperdriveName("authenticated", staging)).toBe("medias-authenticated-staging");
+  expect(hyperdriveName("system", staging)).toBe("medias-system-staging");
+  expect(apiWorkerName(staging)).toBe("medias-api");
+  expect(automationWorkerName(staging)).toBe("medias-automation");
+  expect(stateWorkerName(staging)).toBe("medias-state");
+  expect(mediaProcessorName(staging)).toBe("medias-media-processor");
+  expect(replyWorkflowName(staging)).toBe("medias-reply-staging");
+  expect(assetWorkflowName(staging)).toBe("medias-asset-staging");
+  expect(frontendAppProps(staging, {}, { version: "test" }).name).toBe("medias-frontend-staging");
   // The public site is created fresh by the same first install.
-  expect(publicSiteProps(staging, {}).name).toBe("meltiply-public-staging");
+  expect(publicSiteProps(staging, {}).name).toBe("medias-public-staging");
 });
 
 test("production physical names match the fresh-install identities", () => {
-  expect(assetsBucketName(production)).toBe("meltiply-assets-production");
-  expect(hyperdriveName("authenticated", production)).toBe("meltiply-authenticated-production");
-  expect(hyperdriveName("system", production)).toBe("meltiply-system-production");
-  expect(apiWorkerName(production)).toBe("meltiply-api-production");
-  expect(automationWorkerName(production)).toBe("meltiply-automation-production");
-  expect(stateWorkerName(production)).toBe("meltiply-state-production");
-  expect(mediaProcessorName(production)).toBe("meltiply-media-processor-production");
-  expect(replyWorkflowName(production)).toBe("meltiply-reply-production");
-  expect(assetWorkflowName(production)).toBe("meltiply-asset-production");
+  expect(assetsBucketName(production)).toBe("medias-assets-production");
+  expect(hyperdriveName("authenticated", production)).toBe("medias-authenticated-production");
+  expect(hyperdriveName("system", production)).toBe("medias-system-production");
+  expect(apiWorkerName(production)).toBe("medias-api-production");
+  expect(automationWorkerName(production)).toBe("medias-automation-production");
+  expect(stateWorkerName(production)).toBe("medias-state-production");
+  expect(mediaProcessorName(production)).toBe("medias-media-processor-production");
+  expect(replyWorkflowName(production)).toBe("medias-reply-production");
+  expect(assetWorkflowName(production)).toBe("medias-asset-production");
   expect(frontendAppProps(production, {}, { version: "test" }).name).toBe(
-    "meltiply-frontend-production",
+    "medias-frontend-production",
   );
-  expect(publicSiteProps(production, {}).name).toBe("meltiply-public");
+  expect(publicSiteProps(production, {}).name).toBe("medias-public");
 });
 
 test("queue and DLQ names cover the twelve workloads in both stages", () => {
   expect(workloadNames).toHaveLength(12);
   for (const workload of workloadNames) {
-    expect(queueName(workload, staging)).toBe(`meltiply-${workload}-staging`);
-    expect(dlqName(workload, staging)).toBe(`meltiply-${workload}-staging-dlq`);
-    expect(queueName(workload, production)).toBe(`meltiply-${workload}-production`);
-    expect(dlqName(workload, production)).toBe(`meltiply-${workload}-production-dlq`);
+    expect(queueName(workload, staging)).toBe(`medias-${workload}-staging`);
+    expect(dlqName(workload, staging)).toBe(`medias-${workload}-staging-dlq`);
+    expect(queueName(workload, production)).toBe(`medias-${workload}-production`);
+    expect(dlqName(workload, production)).toBe(`medias-${workload}-production-dlq`);
   }
 });
 
@@ -117,7 +117,7 @@ test("Durable Object classes match the live migration history", () => {
   // with the Terraform/Wrangler stack (#233); the Alchemy stack itself and
   // the literals below are now the only record of the live identities.
   expect(oauthStateClassName).toBe("OAuthStateCoordinator");
-  expect(replyWorkflowName(staging)).toBe("meltiply-reply-staging");
+  expect(replyWorkflowName(staging)).toBe("medias-reply-staging");
 
   const automationWorker = readFileSync(new URL("./automation-worker.ts", import.meta.url), "utf8");
   expect(automationWorker).toContain('className: "MediaProcessorContainer"');

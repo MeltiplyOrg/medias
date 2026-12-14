@@ -11,13 +11,13 @@ import { workerBundleModules, workerCompatibilityDate } from "../lib/worker-comp
 
 const selfhost = process.env.SELFHOST_DB_PASSWORD !== undefined;
 const adminUrl = selfhost
-  ? `postgres://postgres:${encodeURIComponent(process.env.SELFHOST_DB_PASSWORD ?? "")}@postgres:5432/meltiply`
+  ? `postgres://postgres:${encodeURIComponent(process.env.SELFHOST_DB_PASSWORD ?? "")}@postgres:5432/medias`
   : LOCAL_ADMIN_URL;
 const authenticatedUrl = selfhost
-  ? `postgres://meltiply_rls:${encodeURIComponent(process.env.SELFHOST_DB_AUTHENTICATED_PASSWORD ?? "")}@postgres:5432/meltiply`
+  ? `postgres://medias_rls:${encodeURIComponent(process.env.SELFHOST_DB_AUTHENTICATED_PASSWORD ?? "")}@postgres:5432/medias`
   : LOCAL_TEST_URL;
 const systemUrl = selfhost
-  ? `postgres://meltiply_system:${encodeURIComponent(process.env.SELFHOST_DB_SYSTEM_PASSWORD ?? "")}@postgres:5432/meltiply`
+  ? `postgres://medias_system:${encodeURIComponent(process.env.SELFHOST_DB_SYSTEM_PASSWORD ?? "")}@postgres:5432/medias`
   : LOCAL_SYSTEM_URL;
 const scriptPath = process.env.REQUIREMENTS_SMOKE_BUNDLE;
 if (!scriptPath) throw new Error("REQUIREMENTS_SMOKE_BUNDLE must name the built disposable Worker");

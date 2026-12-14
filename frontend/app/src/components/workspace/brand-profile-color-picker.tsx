@@ -1,6 +1,6 @@
 import * as React from "react";
-import { Button } from "@meltiply/ui/button";
-import { cn } from "@meltiply/ui/utils";
+import { Button } from "@medias/ui/button";
+import { cn } from "@medias/ui/utils";
 import { brandProfileColorClass, BRAND_PROFILE_COLORS, type BrandProfileColor } from "@/types";
 import {
   paletteColumnStep,

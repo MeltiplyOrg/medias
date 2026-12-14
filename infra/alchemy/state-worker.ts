@@ -7,15 +7,15 @@ import { dnsStageSuffix } from "./dns-stage";
 import type { ParsedStage } from "./stages";
 import {
   ephemeralWorkersDev,
-  meltiplyWorkerCompatibility,
-  meltiplyWorkerObservability,
+  mediasWorkerCompatibility,
+  mediasWorkerObservability,
 } from "./worker-defaults";
 
 export const oauthStateClassName = "OAuthStateCoordinator";
 export function stateWorkerName(stage: ParsedStage) {
-  if (stage.kind === "staging") return "meltiply-state";
-  if (stage.kind === "production") return "meltiply-state-production";
-  return `meltiply-state-${dnsStageSuffix(stage)}`;
+  if (stage.kind === "staging") return "medias-state";
+  if (stage.kind === "production") return "medias-state-production";
+  return `medias-state-${dnsStageSuffix(stage)}`;
 }
 
 export function oauthStateDurableObject(scriptName?: Input<string>) {
@@ -31,8 +31,8 @@ export function stateWorkerResource(stage: ParsedStage) {
     worker.Props = {
       ...worker.Props,
       name: stateWorkerName(stage),
-      compatibility: meltiplyWorkerCompatibility,
-      observability: meltiplyWorkerObservability,
+      compatibility: mediasWorkerCompatibility,
+      observability: mediasWorkerObservability,
       workersDev: ephemeralWorkersDev(stage),
       env: {
         OAUTH_STATE: oauthStateDurableObject(),

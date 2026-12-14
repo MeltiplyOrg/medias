@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { fromDate } from "@internationalized/date";
-import { Button } from "@meltiply/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@meltiply/ui/tooltip";
-import { cn } from "@meltiply/ui/utils";
+import { Button } from "@medias/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
+import { cn } from "@medias/ui/utils";
 import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
 import { useI18n } from "@/lib/i18n";
 import { normalizePostStatus, resolveRowCaption, toLocalDateKey } from "./posts-helpers";

@@ -1,9 +1,9 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import React, { useEffect, useRef, useState } from "react";
 import { deepEqual, useBlocker } from "@tanstack/react-router";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
-import { Alert } from "@meltiply/ui/alert";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
+import { Alert } from "@medias/ui/alert";
 import {
   CenterAlertDialog,
   CenterAlertDialogAction,
@@ -13,15 +13,15 @@ import {
   CenterAlertDialogFooter,
   CenterAlertDialogHeader,
   CenterAlertDialogTitle,
-} from "@meltiply/ui/center-alert-dialog";
-import { useMeltiplyAuth } from "./auth-provider";
+} from "@medias/ui/center-alert-dialog";
+import { useMediasAuth } from "./auth-provider";
 import { BackupCodesPanel } from "./backup-codes-panel";
 import { PasswordField } from "./password-field";
 import { authClient } from "@/lib/auth-client";
 import { useI18n } from "@/lib/i18n";
 
 export function AccountSecurity(): React.ReactElement {
-  const { refreshSession, user, signOut } = useMeltiplyAuth();
+  const { refreshSession, user, signOut } = useMediasAuth();
   const { t } = useI18n();
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -155,7 +155,7 @@ export function AccountSecurity(): React.ReactElement {
                 />
                 <p className="text-xs text-ink-2">
                   {t(
-                    "Add a time-based account named Meltiply in your authenticator using this key. Keep it secret.",
+                    "Add a time-based account named Medias in your authenticator using this key. Keep it secret.",
                   )}
                 </p>
               </div>

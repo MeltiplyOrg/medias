@@ -4,7 +4,7 @@ import {
   PopoverContent as PopoverContentPrimitive,
   PopoverTrigger as PopoverTriggerPrimitive,
 } from "@ui-sdk/react/popover";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { renderPopupDiv } from "../primitives/state-render";
 
 type PopoverRootProps = React.ComponentPropsWithoutRef<typeof PopoverRoot>;

@@ -8,7 +8,7 @@ import { reportQueryError, transportStatus } from "./providers";
 
 const UNREACHABLE = {
   kind: "recoverable",
-  message: "Meltiply could not reach the API. Check your connection and try again.",
+  message: "Medias could not reach the API. Check your connection and try again.",
 };
 const OFFLINE = { kind: "offline", message: "Changes are paused until your connection returns." };
 const UNREFRESHED = {

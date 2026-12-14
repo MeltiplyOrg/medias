@@ -57,12 +57,12 @@ const posts: readonly { distributions: readonly CohortDistribution[]; title: str
 ];
 
 export async function seedAnalyticsCohort(profileName: string): Promise<{ profileId: string }> {
-  const connectionString = process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL;
+  const connectionString = process.env.MEDIAS_DATABASE_TEST_ADMIN_URL;
   if (!connectionString?.trim()) {
-    throw new Error("MELTIPLY_DATABASE_TEST_ADMIN_URL is required for analytics fixtures");
+    throw new Error("MEDIAS_DATABASE_TEST_ADMIN_URL is required for analytics fixtures");
   }
   const url = new URL(connectionString);
-  if (!["127.0.0.1", "localhost"].includes(url.hostname) || url.pathname !== "/meltiply") {
+  if (!["127.0.0.1", "localhost"].includes(url.hostname) || url.pathname !== "/medias") {
     throw new Error("Analytics fixtures require the dedicated loopback test database");
   }
   const pool = new Pool({ connectionString });

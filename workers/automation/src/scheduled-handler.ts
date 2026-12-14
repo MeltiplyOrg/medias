@@ -1,6 +1,6 @@
-import { elapsedMilliseconds, errorDiagnostic, log } from "@meltiply/observability";
-import type { ProviderService } from "@meltiply/providers";
-import type { ReportingService } from "@meltiply/reporting";
+import { elapsedMilliseconds, errorDiagnostic, log } from "@medias/observability";
+import type { ProviderService } from "@medias/providers";
+import type { ReportingService } from "@medias/reporting";
 import { Effect } from "effect";
 
 import type { AssetJobProcessor } from "./assets";

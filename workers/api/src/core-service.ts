@@ -1,5 +1,5 @@
-import type { components } from "@meltiply/contracts/schema";
-import { ProviderRegistry } from "@meltiply/providers";
+import type { components } from "@medias/contracts/schema";
+import { ProviderRegistry } from "@medias/providers";
 
 import { createAnalyticsMethods, mapSnapshot } from "./analytics-service";
 export { mapSnapshot };

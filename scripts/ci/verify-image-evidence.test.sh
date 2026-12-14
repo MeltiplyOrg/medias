@@ -7,7 +7,7 @@ trap 'rm -rf -- "$temporary"' EXIT
 mkdir -p "$temporary/bin"
 
 cat > "$temporary/metadata.json" <<'JSON'
-{"image":"ghcr.io/meltiplyorg/meltiply-runtime","digest":"sha256:0123456789abcdef"}
+{"image":"ghcr.io/meltiplyorg/medias-runtime","digest":"sha256:0123456789abcdef"}
 JSON
 printf '{"bomFormat":"CycloneDX"}\n' > "$temporary/sbom.cdx.json"
 printf '{"mediaType":"application/vnd.dev.sigstore.bundle+json"}\n' > "$temporary/provenance.sigstore.json"
@@ -25,7 +25,7 @@ chmod +x "$temporary/bin/cosign" "$temporary/bin/gh"
 
 export EVIDENCE_LOG_DIR="$temporary"
 export PATH="$temporary/bin:$PATH"
-export GITHUB_REPOSITORY=MeltiplyOrg/meltiply
+export GITHUB_REPOSITORY=MeltiplyOrg/medias
 export GITHUB_SHA=0123456789abcdef0123456789abcdef01234567
 
 "$repo_root/scripts/ci/verify-image-evidence.sh" \
@@ -36,8 +36,8 @@ export GITHUB_SHA=0123456789abcdef0123456789abcdef01234567
 
 test -s "$temporary/out/provenance-attestation.json"
 test -s "$temporary/out/sbom-attestation.json"
-grep -F 'verify ghcr.io/meltiplyorg/meltiply-runtime@sha256:0123456789abcdef' "$temporary/cosign.log" >/dev/null
-grep -F -- "--certificate-github-workflow-repository=MeltiplyOrg/meltiply" "$temporary/cosign.log" >/dev/null
+grep -F 'verify ghcr.io/meltiplyorg/medias-runtime@sha256:0123456789abcdef' "$temporary/cosign.log" >/dev/null
+grep -F -- "--certificate-github-workflow-repository=MeltiplyOrg/medias" "$temporary/cosign.log" >/dev/null
 grep -F -- "--certificate-github-workflow-sha=$GITHUB_SHA" "$temporary/cosign.log" >/dev/null
 test "$(wc -l < "$temporary/gh.log")" -eq 2
 test "$(grep -Fc -- "--source-digest $GITHUB_SHA" "$temporary/gh.log")" -eq 2

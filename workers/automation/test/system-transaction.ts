@@ -1,6 +1,6 @@
 import { Effect } from "effect";
 
-import type { Queryable } from "@meltiply/database";
+import type { Queryable } from "@medias/database";
 
 import { withSystemTransactionEffect } from "../src/database";
 import type { AutomationEnv } from "../src/env";

@@ -1,10 +1,10 @@
-# Meltiply
+# Medias
 
 Compose social posts, organize connected accounts, schedule publishing, and track delivery outcomes in one workspace.
 
-[Website](https://meltiply.com/) · [User documentation](https://meltiply.com/docs/) · [Contributing](CONTRIBUTING.md) · [License](LICENSE.md)
+[Website](https://meltiply.com/medias/) · [User documentation](https://meltiply.com/medias/docs/) · [Contributing](CONTRIBUTING.md) · [License](LICENSE.md)
 
-## What Meltiply does
+## What Medias does
 
 - Compose posts with media attachments and schedule them for connected social accounts.
 - Organize accounts into Brand Profiles.
@@ -24,19 +24,19 @@ make dev
 
 `make setup` installs dependencies, creates the ignored root `.env` from [`.env.example`](.env.example), fills blank secrets with private random values, starts PostgreSQL, applies migrations, and seeds local fixtures. Existing secrets are preserved. Open the URLs printed by `make dev`.
 
-Development stays on loopback. Set `MELTIPLY_DEV_TUNNEL=1 make dev` only when OAuth or webhook callbacks need a public URL; tunnel settings are in [`.env.example`](.env.example).
+Development stays on loopback. Set `MEDIAS_DEV_TUNNEL=1 make dev` only when OAuth or webhook callbacks need a public URL; tunnel settings are in [`.env.example`](.env.example).
 
 One `APP_URL` serves the dashboard and `/api/*`. Local host/port and tunnel values derive automatically; `PUBLIC_SITE_URL` covers the separate landing/docs site. CORS trusts the app origin, and provider callback/media URLs derive from it. Credentials, provider approvals, and activation flags stay explicit.
 
-Seeded local accounts all use `MeltiplyLocal1!` and share the single Workspace:
+Seeded local accounts all use `MediasLocal1!` and share the single Workspace:
 
-| Email                    | Workspace role | Notes                                 |
-| ------------------------ | -------------- | ------------------------------------- |
-| `alpha@meltiply.local`   | Admin          | Installation Owner                    |
-| `beta@meltiply.local`    | Admin          | Can invite/manage Editors and Viewers |
-| `gamma@meltiply.local`   | Editor         | Can create and publish content        |
-| `delta@meltiply.local`   | Viewer         | Read-only                             |
-| `epsilon@meltiply.local` | Viewer         | Suspended until the Owner reactivates |
+| Email                  | Workspace role | Notes                                 |
+| ---------------------- | -------------- | ------------------------------------- |
+| `alpha@medias.local`   | Admin          | Installation Owner                    |
+| `beta@medias.local`    | Admin          | Can invite/manage Editors and Viewers |
+| `gamma@medias.local`   | Editor         | Can create and publish content        |
+| `delta@medias.local`   | Viewer         | Read-only                             |
+| `epsilon@medias.local` | Viewer         | Suspended until the Owner reactivates |
 
 The seed also includes a pending invitation and sample Audit entries, so Members, Workspace, and Audit are populated on first sign-in. These credentials are for local development only. Under Vite development mode the sign-in form prefills the Owner; production and preview builds never do. Production installations create their own owner through the protected first-run setup in [self-hosting](docs/self-hosting.md#authentication-invitations-and-owner-recovery).
 
@@ -95,6 +95,6 @@ Bun monorepo. Cloudflare Workers provide the API and asynchronous publishing pip
 
 ## License
 
-Meltiply is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Personal and noncommercial use is free, including by charities, schools, and government bodies. Businesses and any other commercial use need a paid license: [ask in Discussions](https://github.com/MeltiplyOrg/meltiply/discussions). This is not OSI-approved open source. Versions published before this license change remain under the license that shipped with them.
+Medias is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Personal and noncommercial use is free, including by charities, schools, and government bodies. Businesses and any other commercial use need a paid license: [ask in Discussions](https://github.com/MeltiplyOrg/medias/discussions). This is not OSI-approved open source. Versions published before this license change remain under the license that shipped with them.
 
 Third-party material keeps its own terms; see [third-party notices](THIRD_PARTY_NOTICES.md) and the [licensing and publication guide](docs/licensing.md). The dependency license gate does not establish contributor ownership or certify binary redistribution.

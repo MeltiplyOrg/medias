@@ -1,9 +1,9 @@
 import { Effect, Predicate, Context as Services } from "effect";
 import { requireActor } from "./authorization";
-import type { EffectTransactionClient } from "@meltiply/database";
-import { isoDateTime, isoDateTimeOrNull } from "@meltiply/domain";
+import type { EffectTransactionClient } from "@medias/database";
+import { isoDateTime, isoDateTimeOrNull } from "@medias/domain";
 import type { Context, Hono } from "hono";
-import { createFlowLedgerRecorder, flowExplorerEnabled } from "@meltiply/observability";
+import { createFlowLedgerRecorder, flowExplorerEnabled } from "@medias/observability";
 
 export { flowExplorerEnabled };
 

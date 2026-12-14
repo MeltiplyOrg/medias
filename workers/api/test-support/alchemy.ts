@@ -12,7 +12,7 @@ import { createApiApp } from "../src/app";
 import { withSystemTransactionEffect } from "../src/database";
 import type { ApiRuntimeEnv } from "../src/bindings";
 import { tokenCipherFor } from "../src/token-credentials";
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import { Effect } from "effect";
 import { Hono } from "hono";
 

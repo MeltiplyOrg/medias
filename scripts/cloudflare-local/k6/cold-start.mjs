@@ -11,22 +11,22 @@
 //
 // Usage:
 //   node scripts/cloudflare-local/k6/cold-start.mjs
-//   MELTIPLY_COLD_ROUNDS=1 node scripts/cloudflare-local/k6/cold-start.mjs  # one sample per stack restart
+//   MEDIAS_COLD_ROUNDS=1 node scripts/cloudflare-local/k6/cold-start.mjs  # one sample per stack restart
 //
 // Environment:
 //   BASE_URL                    API origin (default http://127.0.0.1:8787)
-//   MELTIPLY_COLD_PATH          Path to hit (default /api/v1/health)
-//   MELTIPLY_COLD_EXPECT_STATUS Expected status (default 200)
-//   MELTIPLY_COLD_ROUNDS        Cold samples to take (default 5)
-//   MELTIPLY_COLD_IDLE_SECONDS  Idle wait before each cold hit (default 0)
-//   MELTIPLY_COLD_WARM_HITS     Warm hits after each cold hit (default 3)
+//   MEDIAS_COLD_PATH          Path to hit (default /api/v1/health)
+//   MEDIAS_COLD_EXPECT_STATUS Expected status (default 200)
+//   MEDIAS_COLD_ROUNDS        Cold samples to take (default 5)
+//   MEDIAS_COLD_IDLE_SECONDS  Idle wait before each cold hit (default 0)
+//   MEDIAS_COLD_WARM_HITS     Warm hits after each cold hit (default 3)
 
 const baseUrl = (process.env.BASE_URL || "http://127.0.0.1:8787").replace(/\/$/, "");
-const pathName = process.env.MELTIPLY_COLD_PATH || "/api/v1/health";
-const expectedStatus = Number(process.env.MELTIPLY_COLD_EXPECT_STATUS || "200");
-const rounds = positiveInt(process.env.MELTIPLY_COLD_ROUNDS, 5);
-const idleSeconds = nonNegativeInt(process.env.MELTIPLY_COLD_IDLE_SECONDS, 0);
-const warmHits = positiveInt(process.env.MELTIPLY_COLD_WARM_HITS, 3);
+const pathName = process.env.MEDIAS_COLD_PATH || "/api/v1/health";
+const expectedStatus = Number(process.env.MEDIAS_COLD_EXPECT_STATUS || "200");
+const rounds = positiveInt(process.env.MEDIAS_COLD_ROUNDS, 5);
+const idleSeconds = nonNegativeInt(process.env.MEDIAS_COLD_IDLE_SECONDS, 0);
+const warmHits = positiveInt(process.env.MEDIAS_COLD_WARM_HITS, 3);
 const url = `${baseUrl}${pathName.startsWith("/") ? pathName : `/${pathName}`}`;
 
 function positiveInt(value, fallback) {
@@ -98,7 +98,7 @@ const summary = {
   warm: summarize(warmSamples),
 };
 
-console.log(JSON.stringify({ meltiply_cold_start_summary: summary }, null, 2));
+console.log(JSON.stringify({ medias_cold_start_summary: summary }, null, 2));
 
 const failed = [...coldSamples, ...warmSamples].some((sample) => !sample.ok);
 if (failed) {

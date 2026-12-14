@@ -1,5 +1,5 @@
-import type { EffectTransactionClient } from "@meltiply/database";
-import { ProviderRegistry, type ProviderAdapter } from "@meltiply/providers";
+import type { EffectTransactionClient } from "@medias/database";
+import { ProviderRegistry, type ProviderAdapter } from "@medias/providers";
 import {
   createExecutionContext,
   createMessageBatch,
@@ -117,7 +117,7 @@ describe("Automation Worker foundation", () => {
   });
 
   it("acks unsupported queue messages without retrying them", async () => {
-    const batch = createMessageBatch("meltiply-unsupported-test", [
+    const batch = createMessageBatch("medias-unsupported-test", [
       {
         attempts: 1,
         body: { type: "distribution.publish" },
@@ -154,7 +154,7 @@ describe("Automation Worker foundation", () => {
       type: "outbox.event",
       version: 1,
     } as const;
-    const batch = createMessageBatch("meltiply-asset-processing-test", [
+    const batch = createMessageBatch("medias-asset-processing-test", [
       {
         attempts: 1,
         body,
@@ -207,7 +207,7 @@ describe("Automation Worker foundation", () => {
       type: "outbox.event" as const,
       version: 1 as const,
     };
-    const batch = createMessageBatch("meltiply-replies-test", [
+    const batch = createMessageBatch("medias-replies-test", [
       {
         attempts: 1,
         body,
@@ -266,7 +266,7 @@ describe("Automation Worker foundation", () => {
       type: "outbox.event" as const,
       version: 1 as const,
     };
-    const batch = createMessageBatch("meltiply-asset-processing-test", [
+    const batch = createMessageBatch("medias-asset-processing-test", [
       {
         attempts: 1,
         body,
@@ -320,7 +320,7 @@ describe("Automation Worker foundation", () => {
     const body = {
       account: "cloudflare-account",
       action: "PutObject" as const,
-      bucket: "meltiply-assets-local",
+      bucket: "medias-assets-local",
       eventTime: "2026-01-01T00:00:00Z",
       object: {
         eTag: "etag-1",
@@ -328,7 +328,7 @@ describe("Automation Worker foundation", () => {
         size: 42,
       },
     };
-    const batch = createMessageBatch("meltiply-asset-processing-test", [
+    const batch = createMessageBatch("medias-asset-processing-test", [
       {
         attempts: 1,
         body,
@@ -369,7 +369,7 @@ describe("Automation Worker foundation", () => {
       version: 1 as const,
       workload: "analytics" as const,
     };
-    const batch = createMessageBatch("meltiply-analytics-test", [
+    const batch = createMessageBatch("medias-analytics-test", [
       {
         attempts: 1,
         body,
@@ -900,7 +900,7 @@ describe("eager outbox relay through the Automation entrypoint", () => {
       relay,
     });
 
-    const assetBatch = createMessageBatch("meltiply-asset-processing-test", [
+    const assetBatch = createMessageBatch("medias-asset-processing-test", [
       {
         attempts: 1,
         body: {
@@ -917,7 +917,7 @@ describe("eager outbox relay through the Automation entrypoint", () => {
     await getQueueResult(assetBatch, assetCtx);
     expect(relay).not.toHaveBeenCalled();
 
-    const firstBatch = createMessageBatch("meltiply-publish-instagram-test", [
+    const firstBatch = createMessageBatch("medias-publish-instagram-test", [
       {
         attempts: 1,
         body: distributionBody,
@@ -942,7 +942,7 @@ describe("eager outbox relay through the Automation entrypoint", () => {
     expect(relay).toHaveBeenCalledTimes(1);
 
     const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-    const secondBatch = createMessageBatch("meltiply-publish-instagram-test", [
+    const secondBatch = createMessageBatch("medias-publish-instagram-test", [
       {
         attempts: 1,
         body: { ...distributionBody, topic: "distribution.reconcile.requested" },
@@ -964,7 +964,7 @@ describe("eager outbox relay through the Automation entrypoint", () => {
       }),
     );
 
-    const failedBatch = createMessageBatch("meltiply-publish-instagram-test", [
+    const failedBatch = createMessageBatch("medias-publish-instagram-test", [
       {
         attempts: 1,
         body: distributionBody,
@@ -1010,7 +1010,7 @@ describe("channel revocation queue dispatch", () => {
       type: "outbox.event",
       version: 1,
     };
-    const batch = createMessageBatch("meltiply-channel-revocation-test", [
+    const batch = createMessageBatch("medias-channel-revocation-test", [
       {
         attempts: 1,
         body,
@@ -1050,7 +1050,7 @@ describe("automation queue duplicate delivery", () => {
   } as const;
 
   function batch(messageId: string) {
-    return createMessageBatch("meltiply-asset-processing-test", [
+    return createMessageBatch("medias-asset-processing-test", [
       {
         attempts: 1,
         body,

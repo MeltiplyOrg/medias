@@ -16,7 +16,7 @@ const r2Env = {
   ENVIRONMENT: "staging",
   R2_ACCESS_KEY_ID: "r2-access-key",
   R2_ACCOUNT_ID: "r2-account",
-  R2_BUCKET_NAME: "meltiply-assets",
+  R2_BUCKET_NAME: "medias-assets",
   R2_SECRET_ACCESS_KEY: "r2-secret",
 };
 
@@ -24,7 +24,7 @@ const s3Env = {
   ENVIRONMENT: "staging",
   OBJECT_STORAGE_PROVIDER: "s3",
   S3_ACCESS_KEY_ID: "s3-access-key",
-  S3_BUCKET: "meltiply-assets",
+  S3_BUCKET: "medias-assets",
   S3_ENDPOINT: "https://objects.example.com",
   S3_SECRET_ACCESS_KEY: "s3-secret",
 };
@@ -123,20 +123,20 @@ describe("createObjectUrlSignerFromEnv", () => {
   });
 
   it.each([
-    ["no region", undefined, "us-east-1", "true", "https://objects.example.com/meltiply-assets/k"],
+    ["no region", undefined, "us-east-1", "true", "https://objects.example.com/medias-assets/k"],
     [
       "a padded region",
       " eu-west-1 ",
       "eu-west-1",
       " TRUE ",
-      "https://objects.example.com/meltiply-assets/k",
+      "https://objects.example.com/medias-assets/k",
     ],
     [
       "a blank region and path style off",
       "  ",
       "us-east-1",
       "False",
-      "https://meltiply-assets.objects.example.com/k",
+      "https://medias-assets.objects.example.com/k",
     ],
   ])("%s", async (_example, S3_REGION, region, S3_FORCE_PATH_STYLE, object) => {
     const signer = createObjectUrlSignerFromEnv(

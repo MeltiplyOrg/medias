@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Live upload/renderer capabilities may recreate a staging object after DELETE.
 -- Keep its inventory and quota ownership until the last writer window closes;
 -- updated_at remains an audit timestamp rather than a future cleanup deadline.

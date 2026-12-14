@@ -1,4 +1,4 @@
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { EffectTransactionClient } from "@medias/database";
 import { Cause, Effect, Exit } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 

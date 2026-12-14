@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 interface WorkspaceSurfaceProps {
   title: ReactNode;

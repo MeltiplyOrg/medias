@@ -1,9 +1,9 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from "react";
 import { LayoutGrid, Plus } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
-import { Empty, EmptyIcon, EmptyTitle, EmptyDescription } from "@meltiply/ui/empty";
-import { cn } from "@meltiply/ui/utils";
+import { Button } from "@medias/ui/button";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { Empty, EmptyIcon, EmptyTitle, EmptyDescription } from "@medias/ui/empty";
+import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 import { brandProfileColorClass } from "@/types";
 import { PostCard } from "./post-card";

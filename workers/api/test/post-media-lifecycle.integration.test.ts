@@ -1,18 +1,18 @@
 import { databaseOf, runnerFor } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
-import type { JwtIdentity } from "@meltiply/auth";
+import type { JwtIdentity } from "@medias/auth";
 import { fakeDurableObjectNamespace, storageShapeFromLayer } from "../test-support/fakes";
-import type { components } from "@meltiply/contracts/schema";
-import type { Queryable } from "@meltiply/database";
-import { NotFoundError } from "@meltiply/domain";
-import { createThreadsAdapter, ProviderRegistry } from "@meltiply/providers";
+import type { components } from "@medias/contracts/schema";
+import type { Queryable } from "@medias/database";
+import { NotFoundError } from "@medias/domain";
+import { createThreadsAdapter, ProviderRegistry } from "@medias/providers";
 import {
   createStorageServiceTest,
   type EffectMultipartUpload,
   type MultipartUpload,
   type ObjectMetadata,
   type ObjectStore,
-} from "@meltiply/storage";
+} from "@medias/storage";
 import { Effect, Schema } from "effect";
 import { createHash } from "node:crypto";
 import { afterAll, beforeEach, describe, expect, it } from "vite-plus/test";
@@ -44,13 +44,13 @@ type Post = Schemas["Post"];
 type UploadSessionResponse = Schemas["UploadSessionResponse"];
 type AssetTopic = "asset.deletion.requested" | "asset.processing.requested";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 const describeIntegration = describe;
 const systemConnectionString = integrationDatabaseUrl(
-  process.env.MELTIPLY_DATABASE_TEST_URL,
+  process.env.MEDIAS_DATABASE_TEST_URL,
   "system",
 );
 
@@ -387,7 +387,7 @@ const processor: AssetJobProcessor = {
 };
 
 const alphaIdentity: JwtIdentity = {
-  email: "alpha@meltiply.local",
+  email: "alpha@medias.local",
   name: "Alpha Creator",
   subject,
 };

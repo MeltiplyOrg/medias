@@ -4,7 +4,7 @@ import {
   createProviderServiceLive,
   ProviderRegistry,
   type ProviderService,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { afterAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { systemPoolFor } from "../src/database";
 import { createQueuePublisherLive, type QueuePublisher } from "../src/effect/index";
@@ -52,7 +52,7 @@ const queue: Queue<unknown> = {
 };
 const env: AutomationEnv = {
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   VERSION: "comment-policy",

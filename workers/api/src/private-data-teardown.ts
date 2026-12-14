@@ -1,6 +1,6 @@
-import { DatabaseError, type Platform } from "@meltiply/domain";
-import { ProviderService, type ProviderRegistry } from "@meltiply/providers";
-import { StorageService } from "@meltiply/storage";
+import { DatabaseError, type Platform } from "@medias/domain";
+import { ProviderService, type ProviderRegistry } from "@medias/providers";
+import { StorageService } from "@medias/storage";
 import { Effect } from "effect";
 
 import type { Database } from "./bindings";

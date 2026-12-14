@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { SUPPORTED_TIMEZONES } from "@meltiply/domain";
+import { SUPPORTED_TIMEZONES } from "@medias/domain";
 import { Effect } from "effect";
 import { afterAll, describe, expect, it } from "vite-plus/test";
 

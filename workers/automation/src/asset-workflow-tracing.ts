@@ -6,8 +6,8 @@ import {
   parseTraceparent,
   withNativeSpan,
   type LogContext,
-} from "@meltiply/observability";
-import type { ObjectStore } from "@meltiply/storage";
+} from "@medias/observability";
+import type { ObjectStore } from "@medias/storage";
 import { Cause, Effect, Exit, Layer } from "effect";
 
 import { runJobProgram } from "./effect/index";
@@ -97,10 +97,10 @@ export function tracedStep<R, W extends Rpc.Serializable<W>>(
         withNativeSpan(
           `asset.workflow ${name}`,
           {
-            "meltiply.asset_id": payload.asset_id,
-            "meltiply.outbox.event_id": payload.event_id,
-            "meltiply.workflow": "asset",
-            "meltiply.workflow.instance_id": instanceId,
+            "medias.asset_id": payload.asset_id,
+            "medias.outbox.event_id": payload.event_id,
+            "medias.workflow": "asset",
+            "medias.workflow.instance_id": instanceId,
           },
           async (span) => {
             if (followLink) addNativeFollowsFromLink(span, payload.traceparent);

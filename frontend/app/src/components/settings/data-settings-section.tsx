@@ -1,10 +1,10 @@
-import { errorMessage } from "@meltiply/domain";
-import { Alert } from "@meltiply/ui/alert";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
+import { errorMessage } from "@medias/domain";
+import { Alert } from "@medias/ui/alert";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
 import { useEffect, useId, useState } from "react";
 
-import { useMeltiplyAuth } from "@/components/auth/auth-provider";
+import { useMediasAuth } from "@/components/auth/auth-provider";
 import { useWorkspace } from "@/context/workspace.context";
 import { useI18n } from "@/lib/i18n";
 import { useDeletion, useExportWorkspaceData } from "@/lib/queries";
@@ -187,7 +187,7 @@ function AccountDeletionBlock() {
 
 export function DataSettingsSection() {
   const { t } = useI18n();
-  const { impersonating } = useMeltiplyAuth();
+  const { impersonating } = useMediasAuth();
   const { isAdmin, user, workspaces } = useWorkspace();
   if (impersonating) {
     return (

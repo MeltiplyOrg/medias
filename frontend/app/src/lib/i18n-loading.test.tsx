@@ -6,29 +6,29 @@ import { act, render, renderHook, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vite-plus/test";
 
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
 
 import { WorkspaceBootSkeleton } from "@/components/layout/workspace-boot-skeleton";
 
 import { I18nProvider, loadLanguage, useI18n } from "./i18n";
 
-const storageKey = "meltiply.language";
+const storageKey = "medias.language";
 
 function wrapper({ children }: { children: ReactNode }) {
   return <I18nProvider>{children}</I18nProvider>;
 }
 
 beforeEach(() => {
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
-  document.cookie = "meltiply-theme=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-theme=; Path=/; Max-Age=0";
   window.localStorage.clear();
   writeCookieConsent({ functional: true });
 });
 
 afterEach(() => {
   window.localStorage.clear();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
-  document.cookie = "meltiply-theme=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-theme=; Path=/; Max-Age=0";
   document.documentElement.lang = "en";
 });
 
@@ -60,7 +60,7 @@ describe("I18nProvider language switching", () => {
       </I18nProvider>,
     );
 
-    expect(screen.getByRole("status")).toHaveTextContent("Loading Meltiply…");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading Medias…");
     expect(screen.queryByText("contenido")).toBeNull();
 
     await act(async () => {

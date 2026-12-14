@@ -1,4 +1,4 @@
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { brandProfileColorClass } from "@/types";
 import { PostCard, type PostCardProps } from "./post-card";
 import { SAMPLE_BRAND_PROFILES, SAMPLE_POST_ROWS } from "./post-sample";

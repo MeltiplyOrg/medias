@@ -4,7 +4,7 @@ import { ApiError } from "@/lib/api";
 import { userFacingErrorMessage } from "@/lib/frontend-errors";
 import { useI18n } from "@/lib/i18n";
 import { wallClockToInstant } from "@/lib/publishing-preferences";
-import { toast } from "@meltiply/ui/toast";
+import { toast } from "@medias/ui/toast";
 import { useCreatePost, useDeleteAsset, useSchedulePost, useUpdatePost } from "@/lib/queries";
 import type { Post } from "@/types";
 import type { PublishMode } from "./composer-content";

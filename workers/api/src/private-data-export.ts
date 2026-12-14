@@ -1,5 +1,5 @@
-import type { EffectTransactionClient } from "@meltiply/database";
-import { isoDateTime, isoDateTimeOrNull, type DatabaseError } from "@meltiply/domain";
+import type { EffectTransactionClient } from "@medias/database";
+import { isoDateTime, isoDateTimeOrNull, type DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 
 import { CoreApiError } from "./api-errors";

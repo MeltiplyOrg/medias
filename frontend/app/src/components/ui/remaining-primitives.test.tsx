@@ -5,15 +5,15 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Avatar, AvatarFallback, AvatarImage } from "@meltiply/ui/avatar";
-import { Button } from "@meltiply/ui/button";
+import { Avatar, AvatarFallback, AvatarImage } from "@medias/ui/avatar";
+import { Button } from "@medias/ui/button";
 import {
   CenterDialog,
   CenterDialogContent,
   CenterDialogHeader,
   CenterDialogTitle,
-} from "@meltiply/ui/center-dialog";
-import { Switch } from "@meltiply/ui/switch";
+} from "@medias/ui/center-dialog";
+import { Switch } from "@medias/ui/switch";
 import { QueueTimezonePicker } from "@/components/posts/queue-timezone-picker";
 import { TimeOfDayField } from "@/components/posts/time-of-day-field";
 import { I18nProvider } from "@/lib/i18n";

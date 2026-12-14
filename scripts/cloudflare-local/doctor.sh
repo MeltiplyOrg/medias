@@ -44,9 +44,9 @@ load_local_env "$repo_root/.env"
 # shellcheck source=container-runtime.sh
 source "$repo_root/scripts/cloudflare-local/container-runtime.sh"
 
-api_port="${MELTIPLY_API_PORT:-8787}"
-frontend_port="${MELTIPLY_FRONTEND_PORT:-3000}"
-postgres_port="${MELTIPLY_CLOUDFLARE_POSTGRES_PORT:-5433}"
+api_port="${MEDIAS_API_PORT:-8787}"
+frontend_port="${MEDIAS_FRONTEND_PORT:-3000}"
+postgres_port="${MEDIAS_CLOUDFLARE_POSTGRES_PORT:-5433}"
 compose=("$repo_root/scripts/cloudflare-local/compose.sh")
 dev_host="$(node "$repo_root/scripts/cloudflare-local/development-host.mjs")"
 api_origin="http://${dev_host}:${api_port}"
@@ -108,7 +108,7 @@ if command -v cloudflared >/dev/null 2>&1; then
   if "$repo_root/scripts/cloudflare-local/dev-tunnel.sh" named-possible; then
     ok "cloudflared available; a named tunnel on your domain is also possible"
     note "\`make dev\` uses a Quick Tunnel that Cloudflare deletes automatically"
-    hint "MELTIPLY_DEV_TUNNEL_MODE=named gives a stable hostname but needs manual cleanup"
+    hint "MEDIAS_DEV_TUNNEL_MODE=named gives a stable hostname but needs manual cleanup"
   else
     ok "cloudflared available for \`make dev\` quick tunnels"
     note "\`make dev\` will publish a Quick Tunnel that Cloudflare deletes automatically"
@@ -116,7 +116,7 @@ if command -v cloudflared >/dev/null 2>&1; then
   fi
 else
   note "cloudflared not installed; \`make dev\` will serve local origins only"
-  hint "run scripts/cloudflare-local/dev-tunnel.sh binary for install options, or set MELTIPLY_DEV_TUNNEL=0"
+  hint "run scripts/cloudflare-local/dev-tunnel.sh binary for install options, or set MEDIAS_DEV_TUNNEL=0"
 fi
 
 if command -v curl >/dev/null 2>&1 && command -v ss >/dev/null 2>&1; then
@@ -145,13 +145,13 @@ warn_renamed_env() {
   local old=$1 replacement=$2
   [[ -z "${!old:-}" ]] || warn "$old is no longer read; use $replacement and delete $old from .env"
 }
-warn_renamed_env WRANGLER_DEV_PORT MELTIPLY_API_PORT
-warn_renamed_env WRANGLER_DEV_IP MELTIPLY_API_HOST
-warn_renamed_env WRANGLER_DEV_ENABLE_CONTAINERS MELTIPLY_DEV_CONTAINERS
+warn_renamed_env WRANGLER_DEV_PORT MEDIAS_API_PORT
+warn_renamed_env WRANGLER_DEV_IP MEDIAS_API_HOST
+warn_renamed_env WRANGLER_DEV_ENABLE_CONTAINERS MEDIAS_DEV_CONTAINERS
 warn_renamed_env WRANGLER_DEV_APP_URL APP_URL
 warn_renamed_env WRANGLER_DEV_ALLOWED_ORIGINS ALLOWED_ORIGINS
-warn_renamed_env CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_DB_AUTHENTICATED MELTIPLY_DEV_AUTHENTICATED_DATABASE_URL
-warn_renamed_env CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_DB_SYSTEM MELTIPLY_DEV_SYSTEM_DATABASE_URL
+warn_renamed_env CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_DB_AUTHENTICATED MEDIAS_DEV_AUTHENTICATED_DATABASE_URL
+warn_renamed_env CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_DB_SYSTEM MEDIAS_DEV_SYSTEM_DATABASE_URL
 
 check_compose_services() {
   local services expected i
@@ -175,7 +175,7 @@ section 'Live stack'
 pg_running=0
 if "${compose[@]}" ps --status running postgres 2>/dev/null | grep -q postgres; then
   pg_running=1
-  if "${compose[@]}" exec -T postgres psql -U meltiply_rls -d meltiply -c 'SELECT 1' >/dev/null 2>&1; then
+  if "${compose[@]}" exec -T postgres psql -U medias_rls -d medias -c 'SELECT 1' >/dev/null 2>&1; then
     ok "PostgreSQL target accepting queries on :${postgres_port}"
   else
     warn "PostgreSQL container running but not accepting queries"
@@ -244,7 +244,7 @@ fi
 
 if [[ "$frontend_status" == '200' && "$api_ok" == '0' ]]; then
   warn "frontend is serving but no API Worker is reachable: views will show"
-  warn "'Meltiply could not refresh this view / could not reach the API'"
+  warn "'Medias could not refresh this view / could not reach the API'"
   hint "start it with \`bun run dev:backend\` (backend only) or restart \`make dev\`"
 fi
 

@@ -4,8 +4,8 @@ import {
   defaultWorkspaceEntitlementRecord,
   type Platform,
   type WorkspaceEntitlementRecord,
-} from "@meltiply/domain";
-import type { OAuthConnection } from "@meltiply/providers";
+} from "@medias/domain";
+import type { OAuthConnection } from "@medias/providers";
 import { Effect } from "effect";
 
 import { CoreApiError } from "./api-errors";

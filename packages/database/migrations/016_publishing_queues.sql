@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Publishing plans and their reservations are domain state, not transport queues.
 CREATE TABLE publishing_queues (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -38,18 +38,18 @@ ALTER TABLE publishing_queues FORCE ROW LEVEL SECURITY;
 ALTER TABLE publishing_queue_memberships ENABLE ROW LEVEL SECURITY;
 ALTER TABLE publishing_queue_memberships FORCE ROW LEVEL SECURITY;
 
-CREATE POLICY queue_read ON publishing_queues FOR SELECT TO meltiply_rls
+CREATE POLICY queue_read ON publishing_queues FOR SELECT TO medias_rls
     USING (org_id = (SELECT public.auth_active_org_id()));
-CREATE POLICY queue_create ON publishing_queues FOR INSERT TO meltiply_rls
+CREATE POLICY queue_create ON publishing_queues FOR INSERT TO medias_rls
     WITH CHECK (org_id = (SELECT public.auth_active_org_id()) AND public.auth_active_org_role() = 'admin');
-CREATE POLICY queue_edit ON publishing_queues FOR UPDATE TO meltiply_rls
+CREATE POLICY queue_edit ON publishing_queues FOR UPDATE TO medias_rls
     USING (org_id = (SELECT public.auth_active_org_id()) AND public.auth_active_org_role() = 'admin')
     WITH CHECK (org_id = (SELECT public.auth_active_org_id()) AND public.auth_active_org_role() = 'admin');
-CREATE POLICY queue_membership_read ON publishing_queue_memberships FOR SELECT TO meltiply_rls
+CREATE POLICY queue_membership_read ON publishing_queue_memberships FOR SELECT TO medias_rls
     USING (org_id = (SELECT public.auth_active_org_id()));
-CREATE POLICY queue_membership_write ON publishing_queue_memberships FOR ALL TO meltiply_rls
+CREATE POLICY queue_membership_write ON publishing_queue_memberships FOR ALL TO medias_rls
     USING (org_id = (SELECT public.auth_active_org_id()) AND public.auth_active_org_role() IN ('admin', 'editor'))
     WITH CHECK (org_id = (SELECT public.auth_active_org_id()) AND public.auth_active_org_role() IN ('admin', 'editor'));
-GRANT SELECT, INSERT, UPDATE ON publishing_queues TO meltiply_rls;
-GRANT SELECT, INSERT, UPDATE ON publishing_queue_memberships TO meltiply_rls;
-GRANT ALL ON publishing_queues, publishing_queue_memberships TO meltiply_system;
+GRANT SELECT, INSERT, UPDATE ON publishing_queues TO medias_rls;
+GRANT SELECT, INSERT, UPDATE ON publishing_queue_memberships TO medias_rls;
+GRANT ALL ON publishing_queues, publishing_queue_memberships TO medias_system;

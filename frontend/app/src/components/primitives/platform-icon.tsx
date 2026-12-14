@@ -1,7 +1,7 @@
 import React from "react";
 import { Share2 } from "lucide-react";
-import { resolvePlatformIconSpec } from "@meltiply/ui/platform-icons";
-import { cn } from "@meltiply/ui/utils";
+import { resolvePlatformIconSpec } from "@medias/ui/platform-icons";
+import { cn } from "@medias/ui/utils";
 
 export interface PlatformIconProps {
   provider: string;

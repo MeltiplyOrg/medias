@@ -25,7 +25,7 @@ const retiredRoutes = [
 ] as const;
 
 function localApiOrigin(): string {
-  return process.env.MELTIPLY_E2E_API_BASE_URL?.trim() || "http://127.0.0.1:8787";
+  return process.env.MEDIAS_E2E_API_BASE_URL?.trim() || "http://127.0.0.1:8787";
 }
 
 test("reaches the real API health endpoint", async ({ request }) => {
@@ -63,7 +63,7 @@ for (const route of retiredRoutes) {
 }
 
 test("publishes browser-run health metrics for Grafana", async ({ request }) => {
-  const port = process.env.MELTIPLY_E2E_METRICS_PORT?.trim() || "9464";
+  const port = process.env.MEDIAS_E2E_METRICS_PORT?.trim() || "9464";
   await expect
     .poll(async () => {
       const response = await request.get(`http://127.0.0.1:${port}/metrics`);
@@ -72,6 +72,6 @@ test("publishes browser-run health metrics for Grafana", async ({ request }) => 
     .toBe(200);
   const response = await request.get(`http://127.0.0.1:${port}/metrics`);
   const body = await response.text();
-  expect(body).toContain("meltiply_frontend_e2e_tests_total");
-  expect(body).toContain("meltiply_frontend_e2e_last_run_success");
+  expect(body).toContain("medias_frontend_e2e_tests_total");
+  expect(body).toContain("medias_frontend_e2e_last_run_success");
 });

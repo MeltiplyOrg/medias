@@ -1,4 +1,4 @@
-import { PLATFORM_IDS } from "@meltiply/domain";
+import { PLATFORM_IDS } from "@medias/domain";
 import {
   createFacebookAdapter,
   createInstagramAdapter,
@@ -20,8 +20,8 @@ import {
   type ProviderRetryPolicy,
   type ProviderTransferMode,
   type PublishInput,
-} from "@meltiply/providers";
-import type { Platform, PlatformCapability } from "@meltiply/domain";
+} from "@medias/providers";
+import type { Platform, PlatformCapability } from "@medias/domain";
 
 export interface ControlledProviderBucket {
   delete(keys: string | string[]): Promise<void>;

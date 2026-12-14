@@ -1,9 +1,9 @@
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { EffectTransactionClient } from "@medias/database";
 import {
   loadWorkspaceEntitlementOrDefault,
   loadWorkspaceEntitlementsOrDefault,
-} from "@meltiply/database/entitlements";
-import { isoDateTime, type WorkspaceEntitlementRecord } from "@meltiply/domain";
+} from "@medias/database/entitlements";
+import { isoDateTime, type WorkspaceEntitlementRecord } from "@medias/domain";
 import { Effect } from "effect";
 
 import {

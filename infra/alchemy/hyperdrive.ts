@@ -7,10 +7,10 @@ import * as Redacted from "effect/Redacted";
 import type { ParsedStage } from "./stages";
 
 const localAuthenticatedDefault = Redacted.make(
-  "postgres://meltiply_rls:meltiply_rls@127.0.0.1:5432/meltiply",
+  "postgres://medias_rls:medias_rls@127.0.0.1:5432/medias",
 );
 const localSystemDefault = Redacted.make(
-  "postgres://meltiply_system:meltiply_system@127.0.0.1:5432/meltiply",
+  "postgres://medias_system:medias_system@127.0.0.1:5432/medias",
 );
 
 export function parsePostgresOrigin(value: Redacted.Redacted<string>, name: string) {
@@ -40,16 +40,13 @@ export function assertRoleUrlsDistinct(
   authenticatedUrl: Redacted.Redacted<string>,
   systemUrl: Redacted.Redacted<string>,
 ) {
-  const authenticated = parsePostgresOrigin(
-    authenticatedUrl,
-    "MELTIPLY_AUTHENTICATED_DATABASE_URL",
-  );
-  const system = parsePostgresOrigin(systemUrl, "MELTIPLY_SYSTEM_DATABASE_URL");
+  const authenticated = parsePostgresOrigin(authenticatedUrl, "MEDIAS_AUTHENTICATED_DATABASE_URL");
+  const system = parsePostgresOrigin(systemUrl, "MEDIAS_SYSTEM_DATABASE_URL");
   if (authenticated.user === system.user) {
     throw new TypeError("authenticated and system database roles must be distinct");
   }
-  if (authenticated.user !== "meltiply_rls" || system.user !== "meltiply_system") {
-    throw new TypeError("database URLs must connect as meltiply_rls and meltiply_system");
+  if (authenticated.user !== "medias_rls" || system.user !== "medias_system") {
+    throw new TypeError("database URLs must connect as medias_rls and medias_system");
   }
   return { status: "verified" as const };
 }
@@ -83,10 +80,10 @@ const withoutSecrets = (cause: unknown, urls: HyperdriveUrls) => {
 };
 
 export const roleVerificationEnvironment = (urls: HyperdriveUrls, dev: boolean) => ({
-  MELTIPLY_AUTHENTICATED_DATABASE_URL: Redacted.value(
+  MEDIAS_AUTHENTICATED_DATABASE_URL: Redacted.value(
     dev ? urls.devAuthenticatedUrl : urls.authenticatedUrl,
   ),
-  MELTIPLY_SYSTEM_DATABASE_URL: Redacted.value(dev ? urls.devSystemUrl : urls.systemUrl),
+  MEDIAS_SYSTEM_DATABASE_URL: Redacted.value(dev ? urls.devSystemUrl : urls.systemUrl),
 });
 
 export const verifyDatabaseRoles = (urls: HyperdriveUrls, dev = false) =>
@@ -104,16 +101,16 @@ export const verifyDatabaseRoles = (urls: HyperdriveUrls, dev = false) =>
   });
 
 export function hyperdriveName(kind: "authenticated" | "system", stage: ParsedStage) {
-  return `meltiply-${kind}-${stage.stage}`;
+  return `medias-${kind}-${stage.stage}`;
 }
 
 export const readHyperdriveUrls = Effect.gen(function* () {
-  const authenticatedUrl = yield* Config.Redacted("MELTIPLY_AUTHENTICATED_DATABASE_URL");
-  const systemUrl = yield* Config.Redacted("MELTIPLY_SYSTEM_DATABASE_URL");
-  const devAuthenticatedUrl = yield* Config.Redacted(
-    "MELTIPLY_DEV_AUTHENTICATED_DATABASE_URL",
-  ).pipe(Config.withDefault(localAuthenticatedDefault));
-  const devSystemUrl = yield* Config.Redacted("MELTIPLY_DEV_SYSTEM_DATABASE_URL").pipe(
+  const authenticatedUrl = yield* Config.Redacted("MEDIAS_AUTHENTICATED_DATABASE_URL");
+  const systemUrl = yield* Config.Redacted("MEDIAS_SYSTEM_DATABASE_URL");
+  const devAuthenticatedUrl = yield* Config.Redacted("MEDIAS_DEV_AUTHENTICATED_DATABASE_URL").pipe(
+    Config.withDefault(localAuthenticatedDefault),
+  );
+  const devSystemUrl = yield* Config.Redacted("MEDIAS_DEV_SYSTEM_DATABASE_URL").pipe(
     Config.withDefault(localSystemDefault),
   );
   assertRoleUrlsDistinct(authenticatedUrl, systemUrl);
@@ -129,21 +126,21 @@ export const readHyperdriveUrls = Effect.gen(function* () {
 export function hyperdriveConnectionResources(stage: ParsedStage, urls: HyperdriveUrls) {
   const authenticated = Cloudflare.Hyperdrive.Connection("DB_AUTHENTICATED", {
     name: hyperdriveName("authenticated", stage),
-    origin: parsePostgresOrigin(urls.authenticatedUrl, "MELTIPLY_AUTHENTICATED_DATABASE_URL"),
+    origin: parsePostgresOrigin(urls.authenticatedUrl, "MEDIAS_AUTHENTICATED_DATABASE_URL"),
     caching: { disabled: true },
     originConnectionLimit: 20,
     dev: {
-      ...parsePostgresOrigin(urls.devAuthenticatedUrl, "MELTIPLY_DEV_AUTHENTICATED_DATABASE_URL"),
+      ...parsePostgresOrigin(urls.devAuthenticatedUrl, "MEDIAS_DEV_AUTHENTICATED_DATABASE_URL"),
       sslmode: "disable" as const,
     },
   });
   const system = Cloudflare.Hyperdrive.Connection("DB_SYSTEM", {
     name: hyperdriveName("system", stage),
-    origin: parsePostgresOrigin(urls.systemUrl, "MELTIPLY_SYSTEM_DATABASE_URL"),
+    origin: parsePostgresOrigin(urls.systemUrl, "MEDIAS_SYSTEM_DATABASE_URL"),
     caching: { disabled: true },
     originConnectionLimit: 20,
     dev: {
-      ...parsePostgresOrigin(urls.devSystemUrl, "MELTIPLY_DEV_SYSTEM_DATABASE_URL"),
+      ...parsePostgresOrigin(urls.devSystemUrl, "MEDIAS_DEV_SYSTEM_DATABASE_URL"),
       sslmode: "disable" as const,
     },
   });

@@ -1,7 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef } from "react";
 
-import { useMeltiplyAuth } from "@/components/auth/auth-provider";
+import { useMediasAuth } from "@/components/auth/auth-provider";
 import { reportFrontendError } from "@/lib/frontend-telemetry";
 import { authRefreshRequestEvent, dispatchRuntimeStatus } from "@/lib/runtime-events";
 
@@ -12,7 +12,7 @@ type AppProvidersProps = {
 };
 
 function AuthRefreshBridge(): null {
-  const { refreshSession } = useMeltiplyAuth();
+  const { refreshSession } = useMediasAuth();
   const queryClient = useQueryClient();
   const inFlight = useRef<Promise<void> | null>(null);
   const lastAttemptAt = useRef(0);

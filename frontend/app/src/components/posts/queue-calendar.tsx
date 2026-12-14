@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { CalendarDate, fromDate, toCalendarDate } from "@internationalized/date";
 import { useNavigate } from "@tanstack/react-router";
-import { prefersReducedMotion } from "@meltiply/ui/effects";
+import { prefersReducedMotion } from "@medias/ui/effects";
 import { Clock, Globe2 } from "lucide-react";
-import { Alert } from "@meltiply/ui/alert";
-import { Button } from "@meltiply/ui/button";
+import { Alert } from "@medias/ui/alert";
+import { Button } from "@medias/ui/button";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useQueueCalendarPosts } from "@/lib/queries";

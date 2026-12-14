@@ -29,11 +29,11 @@ test("the self-host runtime resolves through the main Bun workspace with one loc
 });
 
 test("the pinned workerd supports the self-hosted compatibility date", async () => {
-  const { meltiplyWorkerCompatibility } = await import("../../infra/alchemy/worker-defaults.ts");
+  const { mediasWorkerCompatibility } = await import("../../infra/alchemy/worker-defaults.ts");
   const rootManifest = JSON.parse(await read("package.json"));
   const version = rootManifest.overrides["@alchemy.run/cloudflare-runtime"].workerd;
   const [, year, month, day] = version.match(/^\d+\.(\d{4})(\d{2})(\d{2})\./);
-  const date = meltiplyWorkerCompatibility.date;
+  const date = mediasWorkerCompatibility.date;
   assert.ok(
     date <= `${year}-${month}-${day}`,
     `self-hosted workers need ${date}; upgrade the miniflare catalog entry in package.json`,
@@ -113,7 +113,7 @@ test("the self-host runtime binds installation operations to the host control pl
 
 test("the self-host runtime binds the asset Workflow beside the reply Workflow", async () => {
   const runtime = await read("scripts/selfhost/runtime.mjs");
-  assert.match(runtime, /meltiply-asset-selfhost/);
+  assert.match(runtime, /medias-asset-selfhost/);
   assert.match(runtime, /className: "AssetWorkflow"/);
   assert.match(runtime, /ASSET_WORKFLOW: \{ \.\.\.assetWorkflow, scriptName: "automation" \}/);
   const automation = await read("scripts/selfhost/automation.ts");
@@ -164,8 +164,8 @@ test("the runtime image carries the ingress module and a release version default
   const dockerfile = await read("scripts/selfhost/Dockerfile");
   assert.match(dockerfile, /scripts\/selfhost\/ingress\.mjs/);
   assert.match(dockerfile, /scripts\/selfhost\/proxy\.mjs/);
-  assert.match(dockerfile, /ARG MELTIPLY_VERSION=selfhost-local/);
-  assert.match(dockerfile, /ENV VERSION=\$MELTIPLY_VERSION/);
+  assert.match(dockerfile, /ARG MEDIAS_VERSION=selfhost-local/);
+  assert.match(dockerfile, /ENV VERSION=\$MEDIAS_VERSION/);
   const workflow = await read(".github/workflows/selfhost-ci.yml");
-  assert.match(workflow, /MELTIPLY_VERSION=\$\{\{ github\.sha \}\}/);
+  assert.match(workflow, /MEDIAS_VERSION=\$\{\{ github\.sha \}\}/);
 });

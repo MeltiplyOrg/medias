@@ -1,5 +1,5 @@
-import { Tooltip, TooltipContent, TooltipTrigger } from "@meltiply/ui/tooltip";
-import { cn } from "@meltiply/ui/utils";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
+import { cn } from "@medias/ui/utils";
 
 export function RecoverableText({
   text,

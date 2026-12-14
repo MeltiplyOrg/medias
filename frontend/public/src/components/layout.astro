@@ -1,7 +1,8 @@
 ---
 import { ClientRouter } from "astro:transitions";
-import ThemeBootstrap from "@meltiply/ui/theme-bootstrap";
-import favicon from "@meltiply/ui/favicon.svg?url";
+import ThemeBootstrap from "@medias/ui/theme-bootstrap";
+import favicon from "@medias/ui/favicon.svg?url";
+import { withBase } from "../lib/base";
 interface Props {
   title: string;
   description?: string;
@@ -10,7 +11,7 @@ interface Props {
 
 const { title, description, markdownPath } = Astro.props;
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site);
-const appUrl = process.env.APP_URL?.trim() || "https://app.meltiply.com";
+const appUrl = process.env.APP_URL?.trim() || "https://medias.meltiply.com";
 ---
 
 <html lang="en" transition:animate="none">
@@ -19,7 +20,7 @@ const appUrl = process.env.APP_URL?.trim() || "https://app.meltiply.com";
     <ClientRouter fallback="swap" />
     <script>
       import "../scripts/public-scroll";
-      import { themePreferenceAttribute } from "@meltiply/ui/theme-preference";
+      import { themePreferenceAttribute } from "@medias/ui/theme-preference";
 
       document.addEventListener("astro:before-swap", (event) => {
         const currentRoot = document.documentElement;
@@ -64,7 +65,7 @@ const appUrl = process.env.APP_URL?.trim() || "https://app.meltiply.com";
         <link
           rel="describedby"
           type="text/plain"
-          href={new URL("/llms.txt", Astro.site)}
+          href={new URL(withBase("/llms.txt"), Astro.site)}
         />
       </>
     )}

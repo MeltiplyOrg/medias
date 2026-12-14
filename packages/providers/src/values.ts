@@ -1,4 +1,4 @@
-import { codePointLength, isLoopbackHostname } from "@meltiply/domain";
+import { codePointLength, isLoopbackHostname } from "@medias/domain";
 
 export { codePointLength };
 

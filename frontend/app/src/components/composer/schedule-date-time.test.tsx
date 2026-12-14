@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { useLayoutEffect } from "react";
 import { I18nProvider, useI18n } from "@/lib/i18n";
-import { SideDialog } from "@meltiply/ui/side-dialog";
+import { SideDialog } from "@medias/ui/side-dialog";
 import { ScheduleDateTime } from "./schedule-date-time";
 
 afterEach(() => {

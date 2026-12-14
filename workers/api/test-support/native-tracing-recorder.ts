@@ -1,4 +1,4 @@
-import type { NativeSpan, NativeTraceAttributeValue, NativeTracing } from "@meltiply/observability";
+import type { NativeSpan, NativeTraceAttributeValue, NativeTracing } from "@medias/observability";
 
 type RecordedNativeException = Parameters<NativeSpan["recordException"]>[0];
 

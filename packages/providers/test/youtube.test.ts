@@ -190,9 +190,9 @@ const channelAnswer = () =>
       {
         id: "channel-1",
         snippet: {
-          customUrl: "@meltiply",
+          customUrl: "@medias",
           thumbnails: { default: { url: "https://cdn.example/channel.jpg" } },
-          title: "Meltiply Channel",
+          title: "Medias Channel",
         },
       },
     ],
@@ -340,9 +340,9 @@ describe("createYouTubeAdapter", () => {
         accessToken: "access-secret",
         account: {
           avatarUrl: "https://cdn.example/channel.jpg",
-          displayName: "Meltiply Channel",
+          displayName: "Medias Channel",
           id: "channel-1",
-          username: "meltiply",
+          username: "medias",
         },
         expiresAt: "2026-07-19T01:00:00.000Z",
         refreshToken: "refresh-secret",
@@ -381,9 +381,9 @@ describe("createYouTubeAdapter", () => {
         accessToken: "access-secret",
         account: {
           avatarUrl: "https://cdn.example/channel.jpg",
-          displayName: "Meltiply Channel",
+          displayName: "Medias Channel",
           id: "channel-1",
-          username: "meltiply",
+          username: "medias",
         },
         expiresAt: "2026-07-19T01:00:00.000Z",
         refreshToken: "refresh-secret",

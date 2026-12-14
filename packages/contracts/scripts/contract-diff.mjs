@@ -123,7 +123,7 @@ function main() {
     return 0;
   }
   const cumulativeDistinct = releasedDigest !== undefined && releasedDigest !== beforeDigest;
-  const directory = mkdtempSync(join(tmpdir(), "meltiply-contract-diff-"));
+  const directory = mkdtempSync(join(tmpdir(), "medias-contract-diff-"));
   try {
     const baseFile = join(directory, "base.yaml");
     writeFileSync(baseFile, baseText);

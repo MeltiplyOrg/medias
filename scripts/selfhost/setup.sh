@@ -6,7 +6,7 @@ repo_root="$(cd "$script_dir/../.." && pwd)"
 env_file="${SELFHOST_ENV_FILE:-.env.selfhost}"
 token_file="${SELFHOST_CF_TOKEN_FILE:-.env.cf}"
 compose_file="${SELFHOST_COMPOSE_FILE:-compose.selfhost.yml}"
-default_compose_url="https://raw.githubusercontent.com/meltiplyorg/meltiply/master/compose.selfhost.yml"
+default_compose_url="https://raw.githubusercontent.com/meltiplyorg/medias/master/compose.selfhost.yml"
 build_mode="auto"
 skip_docker=false
 skip_providers=false
@@ -126,7 +126,7 @@ require_tool() {
   fi
 }
 
-print_section "Meltiply Self-Host Guided Setup"
+print_section "Medias Self-Host Guided Setup"
 printf 'Configures Docker Compose, random secrets, Cloudflare Tunnel/DNS/Access,\n'
 printf 'brute-force & Zero Trust lockdown, SMTP, and social OAuth providers.\n'
 

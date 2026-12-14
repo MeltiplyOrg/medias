@@ -62,9 +62,9 @@ the baseline migration runs, it silently skips RLS setup and the release
 then fails migration verification:
 
 ```sql
-CREATE ROLE meltiply_system LOGIN PASSWORD '<system-password>' BYPASSRLS;
-CREATE ROLE meltiply_rls LOGIN PASSWORD '<authenticated-password>' NOBYPASSRLS;
-GRANT CONNECT ON DATABASE <database> TO meltiply_system, meltiply_rls;
+CREATE ROLE medias_system LOGIN PASSWORD '<system-password>' BYPASSRLS;
+CREATE ROLE medias_rls LOGIN PASSWORD '<authenticated-password>' NOBYPASSRLS;
+GRANT CONNECT ON DATABASE <database> TO medias_system, medias_rls;
 ```
 
 Collect every value below into one local file (mode `0600`, never
@@ -87,15 +87,15 @@ contains it.
 | Name | Kind | Required first install | How to get it |
 | --- | --- | --- | --- |
 | `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID` | variable | yes | Cloudflare dashboard account/zone ids |
-| `MELTIPLY_APP_URL` | variable | yes | `https://staging.meltiply.com` |
-| `MELTIPLY_NEON_PROJECT_ID`, `MELTIPLY_NEON_BRANCH_ID` | variable | yes | Neon console project/branch ids |
-| `MELTIPLY_AUTHENTICATED_DATABASE_URL`, `MELTIPLY_SYSTEM_DATABASE_URL` | secret | yes | Neon connection strings rebuilt with the `meltiply_rls` / `meltiply_system` role passwords above |
+| `MEDIAS_APP_URL` | variable | yes | `https://staging.medias.meltiply.com` |
+| `MEDIAS_NEON_PROJECT_ID`, `MEDIAS_NEON_BRANCH_ID` | variable | yes | Neon console project/branch ids |
+| `MEDIAS_AUTHENTICATED_DATABASE_URL`, `MEDIAS_SYSTEM_DATABASE_URL` | secret | yes | Neon connection strings rebuilt with the `medias_rls` / `medias_system` role passwords above |
 | `NEON_API_KEY` | secret | yes | Neon console, user API key |
 | `BETTER_AUTH_SECRET`, `AUTH_SETUP_SECRET` | secret | yes | `openssl rand -base64 48` each (at least 32 chars enforced) |
 | `TOKEN_ENCRYPTION_KEY` | secret | yes | `openssl rand -base64 32` |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secret | yes | Cloudflare dashboard, R2 API token (S3 credentials) |
-| `MELTIPLY_MANAGE_ZONE_SECURITY=false` | variable | recommended first install | On the Free zone plan the managed-WAF ruleset may be unavailable; leave `MELTIPLY_MANAGED_WAF_RULESET_ID` unset until the plan is confirmed, then revisit |
-| All other `MELTIPLY_*`, provider `*_LIVE_ACCEPTED`/`*_CLIENT_ID`, `S3_*`, PostHog names | variable/secret | optional | See `optionalVariables`/`optionalSecrets` in `scripts/release/load-environment.mjs`; provider client secrets are required only when the matching `*_LIVE_ACCEPTED` flag is `true` |
+| `MEDIAS_MANAGE_ZONE_SECURITY=false` | variable | recommended first install | On the Free zone plan the managed-WAF ruleset may be unavailable; leave `MEDIAS_MANAGED_WAF_RULESET_ID` unset until the plan is confirmed, then revisit |
+| All other `MEDIAS_*`, provider `*_LIVE_ACCEPTED`/`*_CLIENT_ID`, `S3_*`, PostHog names | variable/secret | optional | See `optionalVariables`/`optionalSecrets` in `scripts/release/load-environment.mjs`; provider client secrets are required only when the matching `*_LIVE_ACCEPTED` flag is `true` |
 
 A solo maintainer approves their own run: the person who dispatches the
 workflow can also approve its environment jobs. Anyone on the reviewer list
@@ -106,7 +106,7 @@ with a single collaborator, that is just that one person.
 
 Use 5, 25, 50, then 100 percent. Every step is a separate manual workflow run
 with its own reviewed plan and protected approval. The deploy command sets
-`MELTIPLY_API_ROLLOUT_PERCENTAGE`; the API Worker uses Cloudflare gradual
+`MEDIAS_API_ROLLOUT_PERCENTAGE`; the API Worker uses Cloudflare gradual
 deployments. Queue consumers are attached while delivery remains paused below
 100 percent; the 100 percent step unpauses delivery. Custom domains are part of
 the same declarative Alchemy stack.
@@ -122,7 +122,7 @@ Rollback is routing first, never database contraction:
 
 1. Redeploy the last known-good commit at the current percentage, or at 100
    when the bad version already reached 100.
-2. Pause Queue delivery with `MELTIPLY_QUEUE_DELIVERY_PAUSED=true` when async
+2. Pause Queue delivery with `MEDIAS_QUEUE_DELIVERY_PAUSED=true` when async
    work is unsafe.
 3. Repair PostgreSQL forward. Do not drop columns or rows as part of traffic
    rollback.

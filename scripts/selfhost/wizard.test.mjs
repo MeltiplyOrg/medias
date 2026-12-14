@@ -38,20 +38,20 @@ test("wizard prints usage on --help and rejects unknown flags", () => {
 });
 
 test("wizard bootstraps, masks secrets to last 4 chars, prints links, and saves 0600 env", () => {
-  const workDir = mkdtempSync(join(tmpdir(), "meltiply-wizard-new-"));
+  const workDir = mkdtempSync(join(tmpdir(), "medias-wizard-new-"));
   try {
     const envPath = join(workDir, ".env.selfhost");
-    const tunnelToken = "meltiply-dummy-secret-not-real-cf77";
-    const smtpUrl = "smtps://mailer:meltiply-dummy-secret-not-real-$&/91a2@mail.example.com:465";
-    const fbId = "meltiply-dummy-secret-not-real-fbid";
-    const fbSecret = "meltiply-dummy-secret-not-real-fb99";
+    const tunnelToken = "medias-dummy-secret-not-real-cf77";
+    const smtpUrl = "smtps://mailer:medias-dummy-secret-not-real-$&/91a2@mail.example.com:465";
+    const fbId = "medias-dummy-secret-not-real-fbid";
+    const fbSecret = "medias-dummy-secret-not-real-fb99";
     const shortSecret = "abcd";
-    const ttKey = "meltiply-dummy-secret-not-real-tt01";
-    const ttSecret = "meltiply-dummy-secret-not-real-tt02";
-    const ytId = "meltiply-dummy-secret-not-real-yt03";
-    const ytSecret = "meltiply-dummy-secret-not-real-yt04";
-    const s3Key = "meltiply-dummy-secret-not-real-s3k1";
-    const s3Secret = "meltiply-dummy-secret-not-real-s3s2";
+    const ttKey = "medias-dummy-secret-not-real-tt01";
+    const ttSecret = "medias-dummy-secret-not-real-tt02";
+    const ytId = "medias-dummy-secret-not-real-yt03";
+    const ytSecret = "medias-dummy-secret-not-real-yt04";
+    const s3Key = "medias-dummy-secret-not-real-s3k1";
+    const s3Secret = "medias-dummy-secret-not-real-s3s2";
 
     const answers =
       [
@@ -70,7 +70,7 @@ test("wizard bootstraps, masks secrets to last 4 chars, prints links, and saves 
         fbSecret,
         "y",
         "y",
-        "meltiply-dummy-secret-not-real-ig01",
+        "medias-dummy-secret-not-real-ig01",
         shortSecret,
         "y",
         "n",
@@ -86,7 +86,7 @@ test("wizard bootstraps, masks secrets to last 4 chars, prints links, and saves 
         "y",
         "y",
         "https://s3.example.com",
-        "meltiply-media",
+        "medias-media",
         "us-east-1",
         "y",
         s3Key,
@@ -160,7 +160,7 @@ test("wizard bootstraps, masks secrets to last 4 chars, prints links, and saves 
     assert.equal(parsed.YOUTUBE_SHORTS_CLIENT_SECRET, ytSecret);
     assert.equal(parsed.OBJECT_STORAGE_PROVIDER, "s3");
     assert.equal(parsed.S3_ENDPOINT, "https://s3.example.com");
-    assert.equal(parsed.S3_BUCKET, "meltiply-media");
+    assert.equal(parsed.S3_BUCKET, "medias-media");
     assert.equal(parsed.S3_FORCE_PATH_STYLE, "true");
     assert.equal(parsed.S3_ACCESS_KEY_ID, s3Key);
     assert.equal(parsed.S3_SECRET_ACCESS_KEY, s3Secret);
@@ -174,17 +174,17 @@ test("wizard bootstraps, masks secrets to last 4 chars, prints links, and saves 
 });
 
 test("wizard keeps existing values on Enter, clears on '-', preserves comments, and respects cancel", () => {
-  const workDir = mkdtempSync(join(tmpdir(), "meltiply-wizard-edit-"));
+  const workDir = mkdtempSync(join(tmpdir(), "medias-wizard-edit-"));
   try {
     const envPath = join(workDir, ".env.selfhost");
     const initial = [
       "# custom header comment",
       "APP_URL=https://initial.example.com",
-      "CLOUDFLARED_TUNNEL_TOKEN=meltiply-dummy-secret-not-real-tun8",
-      "BETTER_AUTH_SECRET=meltiply-dummy-secret-not-real-auth1",
-      "AUTH_SETUP_SECRET=meltiply-dummy-secret-not-real-setu2",
-      "FACEBOOK_CLIENT_ID=meltiply-dummy-secret-not-real-keep1",
-      "FACEBOOK_CLIENT_SECRET=meltiply-dummy-secret-not-real-drop9",
+      "CLOUDFLARED_TUNNEL_TOKEN=medias-dummy-secret-not-real-tun8",
+      "BETTER_AUTH_SECRET=medias-dummy-secret-not-real-auth1",
+      "AUTH_SETUP_SECRET=medias-dummy-secret-not-real-setu2",
+      "FACEBOOK_CLIENT_ID=medias-dummy-secret-not-real-keep1",
+      "FACEBOOK_CLIENT_SECRET=medias-dummy-secret-not-real-drop9",
       "FACEBOOK_LIVE_ACCEPTED=true",
       "UNRELATED_FLAG=preserve-me",
       "",
@@ -201,9 +201,9 @@ test("wizard keeps existing values on Enter, clears on '-', preserves comments, 
       ["", "", "n", "y", "", "-", "n", "n", "n", "n", "n", "n", "y"].join("\n") + "\n";
     const editResult = runWizard(["--env-file", envPath], editAnswers, workDir);
     assert.equal(editResult.status, 0, editResult.stderr);
-    assert.equal(editResult.stdout.includes("meltiply-dummy-secret-not-real-tun8"), false);
-    assert.equal(editResult.stdout.includes("meltiply-dummy-secret-not-real-keep1"), false);
-    assert.equal(editResult.stdout.includes("meltiply-dummy-secret-not-real-drop9"), false);
+    assert.equal(editResult.stdout.includes("medias-dummy-secret-not-real-tun8"), false);
+    assert.equal(editResult.stdout.includes("medias-dummy-secret-not-real-keep1"), false);
+    assert.equal(editResult.stdout.includes("medias-dummy-secret-not-real-drop9"), false);
     assert.match(editResult.stdout, /\*\*\*\*tun8/);
     assert.match(editResult.stdout, /\*\*\*\*eep1/);
 
@@ -211,11 +211,11 @@ test("wizard keeps existing values on Enter, clears on '-', preserves comments, 
     assert.match(updated, /^# custom header comment$/m);
     assert.match(updated, /^UNRELATED_FLAG=preserve-me$/m);
     const parsed = parseEnv(updated);
-    assert.equal(parsed.CLOUDFLARED_TUNNEL_TOKEN, "meltiply-dummy-secret-not-real-tun8");
-    assert.equal(parsed.FACEBOOK_CLIENT_ID, "meltiply-dummy-secret-not-real-keep1");
+    assert.equal(parsed.CLOUDFLARED_TUNNEL_TOKEN, "medias-dummy-secret-not-real-tun8");
+    assert.equal(parsed.FACEBOOK_CLIENT_ID, "medias-dummy-secret-not-real-keep1");
     assert.equal(parsed.FACEBOOK_CLIENT_SECRET, "");
     assert.equal(parsed.FACEBOOK_LIVE_ACCEPTED, "false");
-    assert.equal(parsed.AUTH_SETUP_SECRET, "meltiply-dummy-secret-not-real-setu2");
+    assert.equal(parsed.AUTH_SETUP_SECRET, "medias-dummy-secret-not-real-setu2");
   } finally {
     rmSync(workDir, { force: true, recursive: true });
   }

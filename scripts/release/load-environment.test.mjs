@@ -16,7 +16,7 @@ const completeFile = [
   "# staging values (names only in test output)",
   ...requiredVariables.map((name) => `${name}=variable-${name}`),
   ...requiredSecrets.map((name) => `${name}=secret-${name}`),
-  "MELTIPLY_MANAGE_ZONE_SECURITY=false",
+  "MEDIAS_MANAGE_ZONE_SECURITY=false",
   "export EXTRA_TOKEN='quoted-value'",
 ].join("\n");
 
@@ -50,7 +50,7 @@ test("parseEnvFile handles comments, export prefixes, and quoted values without 
 test("classifyEnvironment reports missing required and unknown names only", () => {
   const values = parseEnvFile("CLOUDFLARE_ACCOUNT_ID=acc\nSOMETHING_ELSE=x\n");
   const classified = classifyEnvironment(values);
-  assert.ok(classified.missingRequired.includes("MELTIPLY_APP_URL"));
+  assert.ok(classified.missingRequired.includes("MEDIAS_APP_URL"));
   assert.ok(!classified.missingRequired.includes("CLOUDFLARE_ACCOUNT_ID"));
   assert.deepEqual(classified.unknown, ["SOMETHING_ELSE"]);
   assert.deepEqual(classified.variables, ["CLOUDFLARE_ACCOUNT_ID"]);
@@ -68,7 +68,7 @@ test("dry run validates without calling gh and prints no values", async () => {
     });
     assert.deepEqual(calls, []);
     assert.equal(result.dryRun, true);
-    assert.ok(result.variableNames.includes("MELTIPLY_MANAGE_ZONE_SECURITY"));
+    assert.ok(result.variableNames.includes("MEDIAS_MANAGE_ZONE_SECURITY"));
     assert.ok(result.secretNames.includes("BETTER_AUTH_SECRET"));
     assert.ok(!JSON.stringify(result).includes("secret-BETTER_AUTH_SECRET"));
   });
@@ -149,7 +149,7 @@ test("load refuses CLOUDFLARE_API_TOKEN and missing required values by name only
   await withEnvFile("CLOUDFLARE_ACCOUNT_ID=acc\n", async (file) => {
     await assert.rejects(
       loadEnvironment({ environment: "staging", file, runGh: () => {}, warn: () => {} }),
-      /missing required values: .*MELTIPLY_APP_URL/,
+      /missing required values: .*MEDIAS_APP_URL/,
     );
   });
 });

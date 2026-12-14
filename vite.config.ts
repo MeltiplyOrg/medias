@@ -2,7 +2,7 @@ import { defineConfig } from "vite-plus";
 
 const frontendRestrictedImports = [
   {
-    name: "@meltiply/database",
+    name: "@medias/database",
     message: "Database client imports are blocked from UI and frontend application layers.",
   },
   {
@@ -12,7 +12,7 @@ const frontendRestrictedImports = [
   },
   ...["sonner", "react-hot-toast", "react-toastify"].map((name) => ({
     name,
-    message: "Use the shared Meltiply toast API from @meltiply/ui/toast.",
+    message: "Use the shared Medias toast API from @medias/ui/toast.",
   })),
 ];
 
@@ -28,12 +28,12 @@ const skeletonImports = [
   ].map((name) => ({
     name,
     message:
-      "Render loading states with MeasuredSkeleton from @meltiply/ui/measured-skeleton; only that owner imports skullet.",
+      "Render loading states with MeasuredSkeleton from @medias/ui/measured-skeleton; only that owner imports skullet.",
   })),
   {
-    name: "@meltiply/ui/skeleton",
+    name: "@medias/ui/skeleton",
     message:
-      "The hand-built Skeleton is retired; render loading states with MeasuredSkeleton from @meltiply/ui/measured-skeleton.",
+      "The hand-built Skeleton is retired; render loading states with MeasuredSkeleton from @medias/ui/measured-skeleton.",
   },
 ];
 
@@ -314,7 +314,7 @@ export default defineConfig({
               object: "navigator",
               property: "clipboard",
               message:
-                "Use @meltiply/ui/copy-text so clipboard access and denied-access handling stay consistent.",
+                "Use @medias/ui/copy-text so clipboard access and denied-access handling stay consistent.",
             },
           ],
           "no-restricted-imports": [
@@ -333,7 +333,7 @@ export default defineConfig({
                     "react-aria-components/**",
                   ],
                   message:
-                    "Reuse the canonical @meltiply/ui wrapper so motion, focus, and styling stay consistent.",
+                    "Reuse the canonical @medias/ui wrapper so motion, focus, and styling stay consistent.",
                 },
                 {
                   group: [
@@ -344,20 +344,20 @@ export default defineConfig({
                     "@/components/primitives/sliding-highlight",
                   ],
                   message:
-                    "Shared UI lives in @meltiply/ui/<basename>; extend it instead of adding app-local copies.",
+                    "Shared UI lives in @medias/ui/<basename>; extend it instead of adding app-local copies.",
                 },
                 {
-                  group: ["@meltiply/ui/src/**", "@meltiply/ui/components/**"],
-                  message: "Use the flat @meltiply/ui/<basename> export.",
+                  group: ["@medias/ui/src/**", "@medias/ui/components/**"],
+                  message: "Use the flat @medias/ui/<basename> export.",
                 },
                 {
                   group: [
-                    "@meltiply/ui/dialog",
-                    "@meltiply/ui/alert-dialog",
-                    "@meltiply/ui/right-side-dialog",
+                    "@medias/ui/dialog",
+                    "@medias/ui/alert-dialog",
+                    "@medias/ui/right-side-dialog",
                   ],
                   message:
-                    "Meltiply has two dialog types: @meltiply/ui/center-dialog (+ center-alert-dialog for confirmations) and @meltiply/ui/side-dialog.",
+                    "Medias has two dialog types: @medias/ui/center-dialog (+ center-alert-dialog for confirmations) and @medias/ui/side-dialog.",
                 },
               ],
             },
@@ -372,7 +372,7 @@ export default defineConfig({
             {
               paths: [
                 {
-                  name: "@meltiply/database",
+                  name: "@medias/database",
                   message:
                     "Database client imports are blocked from UI and frontend application layers.",
                 },
@@ -455,7 +455,7 @@ export default defineConfig({
           "boundaries/no-raw-palette-utility": "error",
           "boundaries/no-hand-built-skeleton": "error",
           "boundaries/no-canonical-ui-clones": "error",
-          "meltiply/no-motion-mode-branch": "error",
+          "medias/no-motion-mode-branch": "error",
         },
       },
       {
@@ -468,28 +468,28 @@ export default defineConfig({
           "vite.config.ts",
         ],
         rules: {
-          "meltiply/no-chained-type-assertions": "error",
-          "meltiply/no-error-type-assertion": "error",
-          "meltiply/no-error-message-classification": "error",
-          "meltiply/no-platform-roster-literal": "error",
-          "meltiply/no-sql-conditional-fragment": "error",
-          "meltiply/no-codepoint-spread-length": "error",
-          "meltiply/no-json-parse-cast": "error",
-          "meltiply/no-time-derived-key": "error",
-          "meltiply/no-export-star": "error",
-          "meltiply/no-sql-date-column": "error",
-          "meltiply/no-workerd-fs-module-cache": "error",
-          "meltiply/no-throw-in-effect-gen": "error",
-          "meltiply/no-worker-effect-run": "error",
-          "meltiply/require-effect-try-catch": "error",
-          "meltiply/no-instanceof-promise": "error",
-          "meltiply/no-bare-host-substring": "error",
-          "meltiply/no-naive-redirect-prefix": "error",
-          "meltiply/no-history-comments": "error",
-          "meltiply/no-jsdoc-type-tags": "error",
-          "meltiply/no-doc-comment-outside-package-contract": "error",
-          "meltiply/no-banner-comments": "error",
-          "meltiply/no-commented-out-code": "error",
+          "medias/no-chained-type-assertions": "error",
+          "medias/no-error-type-assertion": "error",
+          "medias/no-error-message-classification": "error",
+          "medias/no-platform-roster-literal": "error",
+          "medias/no-sql-conditional-fragment": "error",
+          "medias/no-codepoint-spread-length": "error",
+          "medias/no-json-parse-cast": "error",
+          "medias/no-time-derived-key": "error",
+          "medias/no-export-star": "error",
+          "medias/no-sql-date-column": "error",
+          "medias/no-workerd-fs-module-cache": "error",
+          "medias/no-throw-in-effect-gen": "error",
+          "medias/no-worker-effect-run": "error",
+          "medias/require-effect-try-catch": "error",
+          "medias/no-instanceof-promise": "error",
+          "medias/no-bare-host-substring": "error",
+          "medias/no-naive-redirect-prefix": "error",
+          "medias/no-history-comments": "error",
+          "medias/no-jsdoc-type-tags": "error",
+          "medias/no-doc-comment-outside-package-contract": "error",
+          "medias/no-banner-comments": "error",
+          "medias/no-commented-out-code": "error",
         },
       },
       {
@@ -502,20 +502,20 @@ export default defineConfig({
           "scripts/selfhost/*.ts",
         ],
         rules: {
-          "meltiply/prefer-error-message-helper": "error",
+          "medias/prefer-error-message-helper": "error",
         },
       },
       {
         files: ["packages/*/src/**/*.ts", "workers/*/src/**/*.ts"],
         rules: {
-          "meltiply/no-session-advisory-lock": "error",
+          "medias/no-session-advisory-lock": "error",
         },
       },
       {
         files: ["workers/api/src/**/*.ts"],
         rules: {
-          "meltiply/no-raw-api-binding": "error",
-          "meltiply/require-schema-routes": "error",
+          "medias/no-raw-api-binding": "error",
+          "medias/require-schema-routes": "error",
         },
       },
       {
@@ -527,7 +527,7 @@ export default defineConfig({
       {
         files: ["frontend/app/src/lib/**/browser-cache.test.tsx"],
         rules: {
-          "meltiply/no-promise-sleep": "error",
+          "medias/no-promise-sleep": "error",
         },
       },
       {
@@ -548,14 +548,14 @@ export default defineConfig({
       {
         files: ["lint/codebase-plugin.test.mjs"],
         rules: {
-          "meltiply/no-sql-date-column": "off",
+          "medias/no-sql-date-column": "off",
         },
       },
     ],
     settings: {
       shadcn: {
-        ui: ["@/components/ui", "@/components/atoms", "@/components/primitives", "@meltiply/ui"],
-        note: "Use the existing Meltiply tokens, component variants, and primitives; do not introduce a route-specific visual treatment.",
+        ui: ["@/components/ui", "@/components/atoms", "@/components/primitives", "@medias/ui"],
+        note: "Use the existing Medias tokens, component variants, and primitives; do not introduce a route-specific visual treatment.",
       },
     },
     jsPlugins: [
@@ -564,7 +564,7 @@ export default defineConfig({
         specifier: "./lint/boundaries-plugin.mjs",
       },
       {
-        name: "meltiply",
+        name: "medias",
         specifier: "./lint/codebase-plugin.mjs",
       },
       {

@@ -4,11 +4,11 @@ import { ChevronRight, Menu, Search } from "lucide-react";
 import { useWorkspace } from "@/context/workspace.context";
 import { SidebarNav } from "@/components/primitives/sidebar-nav";
 import { workspaceNavItem, type WorkspaceView } from "@/lib/navigation";
-import { Button } from "@meltiply/ui/button";
-import { BrandMark } from "@meltiply/ui/brand-mark";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
+import { Button } from "@medias/ui/button";
+import { BrandMark } from "@medias/ui/brand-mark";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { MobileNavigationSidebar } from "./mobile-navigation-sidebar";
-import { Toaster } from "@meltiply/ui/toast";
+import { Toaster } from "@medias/ui/toast";
 import { formatHotkey, hotkeys, useHotkey } from "@/lib/hotkeys";
 import { useI18n } from "@/lib/i18n";
 import { WorkspaceSearch } from "./workspace-search";
@@ -36,7 +36,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
   const pageTitle = t(workspaceNavItem(currentView).label);
 
   useEffect(() => {
-    document.title = `${pageTitle} — Meltiply`;
+    document.title = `${pageTitle} — Medias`;
     if (previousViewRef.current === currentView) return;
     previousViewRef.current = currentView;
     mainRef.current?.focus({ preventScroll: true });
@@ -44,7 +44,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
 
   useEffect(
     () => () => {
-      document.title = "Meltiply";
+      document.title = "Medias";
     },
     [],
   );

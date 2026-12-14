@@ -1,4 +1,4 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 
 import { applyAuthJwt } from "./auth-token";
 
@@ -6,7 +6,7 @@ const unsafeFieldCharactersPattern = /[^a-zA-Z0-9_.-]/g;
 const configurationKeyPattern = /^[A-Z][A-Z0-9_]{0,63}$/;
 const hashPattern = /^[0-9a-f]{8,64}$/i;
 
-export const frontendTelemetryEvent = "meltiply:frontend-telemetry";
+export const frontendTelemetryEvent = "medias:frontend-telemetry";
 
 type FrontendTelemetryKind = "api-error" | "frontend-error" | "unknown-contract-value";
 

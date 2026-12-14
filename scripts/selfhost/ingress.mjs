@@ -1,9 +1,9 @@
 import { isIP } from "node:net";
 import { createBrotliCompress, createGzip, constants as zlibConstants } from "node:zlib";
 
-export const forwardedOriginHeader = "x-meltiply-forwarded-origin";
-export const forwardedFetchModeHeader = "x-meltiply-fetch-mode";
-export const operatorReadinessHeader = "x-meltiply-operator-readiness";
+export const forwardedOriginHeader = "x-medias-forwarded-origin";
+export const forwardedFetchModeHeader = "x-medias-fetch-mode";
+export const operatorReadinessHeader = "x-medias-operator-readiness";
 
 const blockedForwardedHeaders = new Set([
   "host",

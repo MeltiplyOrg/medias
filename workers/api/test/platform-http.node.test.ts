@@ -1,7 +1,7 @@
-import type { SessionClaims } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
-import { PLATFORM_IDS } from "@meltiply/domain";
-import { ProviderRegistry } from "@meltiply/providers";
+import type { SessionClaims } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
+import { PLATFORM_IDS } from "@medias/domain";
+import { ProviderRegistry } from "@medias/providers";
 import { Effect, Predicate } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

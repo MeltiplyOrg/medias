@@ -1,12 +1,12 @@
 const requiredRoles = [
-  { name: "meltiply_system", variable: "MELTIPLY_SYSTEM_DATABASE_URL", bypass: true },
-  { name: "meltiply_rls", variable: "MELTIPLY_AUTHENTICATED_DATABASE_URL", bypass: false },
+  { name: "medias_system", variable: "MEDIAS_SYSTEM_DATABASE_URL", bypass: true },
+  { name: "medias_rls", variable: "MEDIAS_AUTHENTICATED_DATABASE_URL", bypass: false },
 ];
 
 export async function createDatabaseClient(connectionString) {
   const { Client } = await import("pg");
   return new Client({
-    application_name: "meltiply-release-database",
+    application_name: "medias-release-database",
     connectionString,
     connectionTimeoutMillis: 15_000,
   });
@@ -23,7 +23,7 @@ export async function assertDatabaseRoles({
     }
   }
   for (const connection of requiredRoles) {
-    const owned = connection.name !== "meltiply_system" || !systemClient;
+    const owned = connection.name !== "medias_system" || !systemClient;
     let client;
     try {
       let result;

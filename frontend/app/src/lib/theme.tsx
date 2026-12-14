@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo } from "react";
-import { useThemeController } from "@meltiply/ui/theme-controller-react";
-import type { ThemePreference } from "@meltiply/ui/theme-preference";
-import type { Theme } from "@meltiply/ui/theme-transition";
+import { useThemeController } from "@medias/ui/theme-controller-react";
+import type { ThemePreference } from "@medias/ui/theme-preference";
+import type { Theme } from "@medias/ui/theme-transition";
 
 interface ThemeContextValue {
   requestedTheme: ThemePreference;

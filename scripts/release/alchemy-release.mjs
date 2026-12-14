@@ -232,12 +232,12 @@ export async function migrateAlchemyRelease({
 export function deploymentEnvironment({ percentage, spec }) {
   validateAlchemyReleaseInput({ environment: spec.environment, gitSha: spec.git_sha, percentage });
   return {
-    MELTIPLY_API_ROLLOUT_PERCENTAGE: String(percentage),
-    MELTIPLY_APP_URL: spec.app_url,
-    MELTIPLY_ATTACH_CUSTOM_DOMAINS: "true",
-    MELTIPLY_ATTACH_QUEUE_CONSUMERS: "true",
-    MELTIPLY_QUEUE_DELIVERY_PAUSED: percentage === 100 ? "false" : "true",
-    MELTIPLY_VERSION: spec.git_sha,
+    MEDIAS_API_ROLLOUT_PERCENTAGE: String(percentage),
+    MEDIAS_APP_URL: spec.app_url,
+    MEDIAS_ATTACH_CUSTOM_DOMAINS: "true",
+    MEDIAS_ATTACH_QUEUE_CONSUMERS: "true",
+    MEDIAS_QUEUE_DELIVERY_PAUSED: percentage === 100 ? "false" : "true",
+    MEDIAS_VERSION: spec.git_sha,
   };
 }
 

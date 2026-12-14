@@ -55,9 +55,9 @@ jobs:
       - name: Compare React health with the base branch
         run: |
           version=$(npm view react-doctor version)
-          mkdir -p /tmp/meltiply-react-base
-          git archive "$(git merge-base HEAD origin/master)" | tar -x -C /tmp/meltiply-react-base
-          (cd /tmp/meltiply-react-base && npx --yes "react-doctor@$version" --verbose) | tee artifacts/ui-preview/react-base.txt
+          mkdir -p /tmp/medias-react-base
+          git archive "$(git merge-base HEAD origin/master)" | tar -x -C /tmp/medias-react-base
+          (cd /tmp/medias-react-base && npx --yes "react-doctor@$version" --verbose) | tee artifacts/ui-preview/react-base.txt
           npx --yes "react-doctor@$version" --verbose | tee artifacts/ui-preview/react-current.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

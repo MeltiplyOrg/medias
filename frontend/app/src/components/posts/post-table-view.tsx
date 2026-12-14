@@ -1,10 +1,10 @@
 import React, { Fragment, startTransition, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Paperclip, Plus } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { MorphingText } from "@meltiply/ui/morphing-text";
-import { SelectionCheckbox } from "@meltiply/ui/input";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
-import { Empty, EmptyDescription } from "@meltiply/ui/empty";
+import { Button } from "@medias/ui/button";
+import { MorphingText } from "@medias/ui/morphing-text";
+import { SelectionCheckbox } from "@medias/ui/input";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { Empty, EmptyDescription } from "@medias/ui/empty";
 import {
   SortableTableHead,
   Table,
@@ -13,14 +13,14 @@ import {
   TableRow,
   TableHead,
   TableCell,
-} from "@meltiply/ui/table";
+} from "@medias/ui/table";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
 import { StatusBadge } from "./status-badge";
 import { useI18n } from "@/lib/i18n";
 import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { abbreviateRecordId, postDateFormatters } from "@/lib/format";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { formatAnalyticsInteger } from "@/components/analytics/analytics-helpers";
 import { normalizePostStatus, resolveRowCaption, resolveRowProviders } from "./posts-helpers";
 import { groupPostRows, type PostGroupBy } from "./post-groups";

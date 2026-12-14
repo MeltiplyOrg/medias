@@ -21,8 +21,8 @@ const queueId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 const workerProps: QueueConsumerProps = {
   queueId,
   type: "worker",
-  scriptName: "meltiply-automation-dev_openbot",
-  deadLetterQueue: "meltiply-analytics-dev_openbot-dlq",
+  scriptName: "medias-automation-dev_openbot",
+  deadLetterQueue: "medias-analytics-dev_openbot-dlq",
   settings: {
     batchSize: 10,
     maxConcurrency: 3,
@@ -84,7 +84,7 @@ const run = <A, E>(
 
 const base = {
   id: "Consumer",
-  fqn: "meltiply.dev_openbot.Consumer",
+  fqn: "medias.dev_openbot.Consumer",
   instanceId: "instance",
 };
 
@@ -132,7 +132,7 @@ test("worker consumer reconcile creates then updates with dead-letter and visibi
     }),
     fake,
   );
-  expect(calls).toEqual(["create:worker:meltiply-automation-dev_openbot"]);
+  expect(calls).toEqual(["create:worker:medias-automation-dev_openbot"]);
   expect(updates).toHaveLength(1);
   expect(first(updates).deadLetterQueue).toBe(workerProps.deadLetterQueue);
   expect(first(updates).settings).toEqual(workerProps.settings);
@@ -289,7 +289,7 @@ test("worker script rename detaches the old consumer and recreates for the new s
   });
   const renamedProps: QueueConsumerProps = {
     ...workerProps,
-    scriptName: "meltiply-automation-v2-dev_openbot",
+    scriptName: "medias-automation-v2-dev_openbot",
   };
   const events: string[] = [];
   let detached = false;
@@ -337,11 +337,11 @@ test("worker script rename detaches the old consumer and recreates for the new s
     "remove:worker-old",
     "get:worker-old",
     "get:worker-old",
-    "create:meltiply-automation-v2-dev_openbot",
-    "update:worker-recreated:meltiply-automation-v2-dev_openbot",
+    "create:medias-automation-v2-dev_openbot",
+    "update:worker-recreated:medias-automation-v2-dev_openbot",
   ]);
   expect(output.consumerId).toBe("worker-recreated");
-  expect(output.scriptName).toBe("meltiply-automation-v2-dev_openbot");
+  expect(output.scriptName).toBe("medias-automation-v2-dev_openbot");
 });
 
 test("reconcile retries transient QueueNotFound and QueueHandlerMissing without retrying fatal errors", async () => {

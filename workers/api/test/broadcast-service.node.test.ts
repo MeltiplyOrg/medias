@@ -5,7 +5,7 @@ import {
   ProviderAdapterError,
   ProviderRegistry,
   type ProviderAdapter,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { Effect, Layer } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -116,7 +116,7 @@ describe("broadcastControlEffect", () => {
     const store = new FakeBroadcastStore();
     store.rows.set(
       distributionId,
-      await broadcastRow({ access_token: "meltiply:v2:primary:invalid", role: "viewer" }),
+      await broadcastRow({ access_token: "medias:v2:primary:invalid", role: "viewer" }),
     );
     let providerCalls = 0;
 
@@ -188,7 +188,7 @@ describe("broadcastControlEffect", () => {
       const store = new FakeBroadcastStore();
       store.rows.set(
         distributionId,
-        await broadcastRow({ ...patch, access_token: "meltiply:v2:primary:invalid" }),
+        await broadcastRow({ ...patch, access_token: "medias:v2:primary:invalid" }),
       );
       let providerCalls = 0;
 
@@ -235,7 +235,7 @@ describe("broadcastControlEffect", () => {
     const store = new FakeBroadcastStore();
     store.rows.set(
       distributionId,
-      await broadcastRow({ access_token: "meltiply:v2:primary:invalid" }),
+      await broadcastRow({ access_token: "medias:v2:primary:invalid" }),
     );
 
     expect(await failControl(store, { kind: "read" })).toEqual(
@@ -294,7 +294,7 @@ describe("broadcastControlEffect", () => {
     store.rows.set(
       distributionId,
       await broadcastRow({
-        access_token: "meltiply:v2:primary:invalid",
+        access_token: "medias:v2:primary:invalid",
         connection_status: "disconnected",
       }),
     );

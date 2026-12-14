@@ -280,14 +280,14 @@ async function blobUrlCounts(page: Page): Promise<{ created: number; revoked: nu
 
 async function composerRecoveryKeys(page: Page): Promise<string[]> {
   return page.evaluate(() =>
-    Object.keys(window.localStorage).filter((key) => key.startsWith("meltiply.composer.v2.")),
+    Object.keys(window.localStorage).filter((key) => key.startsWith("medias.composer.v2.")),
   );
 }
 
 async function makeFunctionalConsentUndecided(page: Page): Promise<void> {
   await page.evaluate(() => {
-    document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
-    window.dispatchEvent(new Event("meltiply:cookie-consent"));
+    document.cookie = "medias-consent=; Path=/; Max-Age=0";
+    window.dispatchEvent(new Event("medias:cookie-consent"));
   });
 }
 

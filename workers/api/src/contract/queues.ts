@@ -1,4 +1,4 @@
-import { hasSingleLineControlCharacters, isUuid } from "@meltiply/domain";
+import { hasSingleLineControlCharacters, isUuid } from "@medias/domain";
 import { z } from "zod";
 
 import { bodyUuid, limitQuery } from "./fields";

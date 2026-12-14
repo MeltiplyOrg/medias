@@ -1,11 +1,11 @@
 import { Effect } from "effect";
-import type { EffectTransactionClient } from "@meltiply/database";
-import type { DatabaseError } from "@meltiply/domain";
+import type { EffectTransactionClient } from "@medias/database";
+import type { DatabaseError } from "@medias/domain";
 import {
   createIsolateTokenCipherCache,
   TokenCipherUnavailableError,
   type TokenCipher,
-} from "@meltiply/secrets";
+} from "@medias/secrets";
 
 import type { AutomationEnv } from "./env";
 

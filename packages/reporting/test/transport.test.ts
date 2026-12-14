@@ -9,7 +9,7 @@ const destination = {
 
 const usageEvent = {
   distinctId: "4f1d0f6e-6a1f-4a3f-9d1e-2c1f0f6e6a1f",
-  event: "meltiply_usage_daily",
+  event: "medias_usage_daily",
   eventUuid: "9c2f1e88-1f77-4f4b-8f11-2a5b7c1d0e22",
   properties: { app_version: "1.0.0-target.0", schema_version: 1 },
   timestamp: "2026-01-02T00:00:00.000Z",
@@ -57,7 +57,7 @@ describe("createPostHogTransport", () => {
           body: {
             api_key: "phc_acceptanceTokenValue123",
             distinct_id: "4f1d0f6e-6a1f-4a3f-9d1e-2c1f0f6e6a1f",
-            event: "meltiply_usage_daily",
+            event: "medias_usage_daily",
             properties: {
               app_version: "1.0.0-target.0",
               schema_version: 1,

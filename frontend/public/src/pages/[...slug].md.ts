@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro";
+import { basePath } from "@/lib/base";
 import { getMarkdownPath } from "@/lib/markdown";
 import { source, type DocsEntry } from "@/lib/source";
 
@@ -8,7 +9,7 @@ interface Props {
 
 export function getStaticPaths() {
   return source.getPages().map((page) => ({
-    params: { slug: getMarkdownPath(page.url).slice(1, -3) },
+    params: { slug: getMarkdownPath(page.url).slice(basePath.length + 1, -3) },
     props: { page: page.data._raw },
   }));
 }

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LazyMotion, domAnimation, m } from "motion/react";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { useReducedMotionPreference } from "./use-reduced-motion";
 
 const ACTIVE_ATTRIBUTES = [

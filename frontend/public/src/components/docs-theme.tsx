@@ -1,6 +1,6 @@
 import { createContext, useMemo, type ReactElement, type ReactNode } from "react";
-import { useThemeController } from "@meltiply/ui/theme-controller-react";
-import type { Theme } from "@meltiply/ui/theme-transition";
+import { useThemeController } from "@medias/ui/theme-controller-react";
+import type { Theme } from "@medias/ui/theme-transition";
 
 export const DocsThemeContext = createContext<{
   requestedTheme: Theme | null;

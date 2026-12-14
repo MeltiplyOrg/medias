@@ -4,7 +4,7 @@ import {
   AvatarFallback as AvatarFallbackPrimitive,
   AvatarImage as AvatarImagePrimitive,
 } from "@ui-sdk/react/avatar";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 type AvatarProps = Omit<React.ComponentPropsWithoutRef<typeof AvatarPrimitive>, "className"> & {
   className?: string;

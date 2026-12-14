@@ -3,7 +3,7 @@ import {
   createRemoteJwtVerifier,
   type AccessTokenVerifier,
   type JwtVerifier,
-} from "@meltiply/auth";
+} from "@medias/auth";
 
 import type { ApiWorkerEnv } from "./env";
 

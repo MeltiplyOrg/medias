@@ -1,5 +1,5 @@
-import type { SessionClaims } from "@meltiply/auth";
-import { ActiveOrganizationRequiredError, type DatabaseError } from "@meltiply/domain";
+import type { SessionClaims } from "@medias/auth";
+import { ActiveOrganizationRequiredError, type DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 
 import { inactiveBrandProfileError } from "../src/brand-profile-guard";

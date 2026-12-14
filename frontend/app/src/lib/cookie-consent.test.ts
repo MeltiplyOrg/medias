@@ -9,7 +9,7 @@ import {
   subscribeCookieConsent,
   writeCookieConsent,
   writeFunctionalStorage,
-} from "@meltiply/ui/cookie-consent";
+} from "@medias/ui/cookie-consent";
 
 beforeAll(() => {
   readCookieConsent();
@@ -17,24 +17,24 @@ beforeAll(() => {
 
 beforeEach(() => {
   document.cookie = `${consentCookieName}=; Path=/; Max-Age=0`;
-  document.cookie = "meltiply-theme=; Path=/; Max-Age=0";
+  document.cookie = "medias-theme=; Path=/; Max-Age=0";
   window.localStorage.clear();
 });
 
 afterEach(() => {
   vi.restoreAllMocks();
   document.cookie = `${consentCookieName}=; Path=/; Max-Age=0`;
-  document.cookie = "meltiply-theme=; Path=/; Max-Age=0";
+  document.cookie = "medias-theme=; Path=/; Max-Age=0";
   window.localStorage.clear();
 });
 
 describe("optional cookie and storage consent", () => {
   it("does not read or write optional preference values before a choice", () => {
-    window.localStorage.setItem("meltiply.theme", "dark");
+    window.localStorage.setItem("medias.theme", "dark");
     const get = vi.spyOn(Storage.prototype, "getItem");
     const set = vi.spyOn(Storage.prototype, "setItem");
-    expect(readFunctionalStorage("meltiply.theme")).toBeNull();
-    writeFunctionalStorage("meltiply.language", "es");
+    expect(readFunctionalStorage("medias.theme")).toBeNull();
+    writeFunctionalStorage("medias.language", "es");
     expect(get).not.toHaveBeenCalled();
     expect(set).not.toHaveBeenCalled();
     expect(hasCookieConsent("functional")).toBe(false);
@@ -42,11 +42,11 @@ describe("optional cookie and storage consent", () => {
 
   it("allows only the accepted optional purpose and remembers an explicit rejection", () => {
     writeCookieConsent({ functional: true });
-    writeFunctionalStorage("meltiply.theme", "dark");
-    expect(readFunctionalStorage("meltiply.theme")).toBe("dark");
+    writeFunctionalStorage("medias.theme", "dark");
+    expect(readFunctionalStorage("medias.theme")).toBe("dark");
     expect(hasCookieConsent("functional")).toBe(true);
     writeCookieConsent({ functional: false });
-    expect(readFunctionalStorage("meltiply.theme")).toBeNull();
+    expect(readFunctionalStorage("medias.theme")).toBeNull();
     expect(hasCookieConsent("functional")).toBe(false);
     expect(readCookieConsent()).toEqual({ functional: false });
   });
@@ -67,20 +67,20 @@ describe("optional cookie and storage consent", () => {
   it("withdrawal removes optional recovery and theme records without deleting unrelated or essential data", () => {
     writeCookieConsent({ functional: true });
     for (const key of [
-      "meltiply.theme",
-      "meltiply.language",
-      "meltiply.composer.v2.brand",
-      "meltiply.selected-workspace.user-1",
-      "meltiply.upload.v1.file",
-      "meltiply.upload.create.v1.file",
+      "medias.theme",
+      "medias.language",
+      "medias.composer.v2.brand",
+      "medias.selected-workspace.user-1",
+      "medias.upload.v1.file",
+      "medias.upload.create.v1.file",
     ])
       writeFunctionalStorage(key, "saved");
     window.localStorage.setItem("essential-operation", "keep");
-    document.cookie = "meltiply-theme=dark; Path=/";
+    document.cookie = "medias-theme=dark; Path=/";
     document.cookie = "session-fixture=keep; Path=/";
     writeCookieConsent({ functional: false });
     expect(Object.keys(window.localStorage)).toEqual(["essential-operation"]);
-    expect(document.cookie).not.toContain("meltiply-theme=");
+    expect(document.cookie).not.toContain("medias-theme=");
     expect(document.cookie).toContain("session-fixture=keep");
     expect(document.cookie).toContain(`${consentCookieName}=`);
     document.cookie = "session-fixture=; Path=/; Max-Age=0";
@@ -103,13 +103,13 @@ describe("optional cookie and storage consent", () => {
 
   it("observes sibling-site withdrawal on focus and clears this origin's optional data", () => {
     writeCookieConsent({ functional: true });
-    writeFunctionalStorage("meltiply.theme", "dark");
+    writeFunctionalStorage("medias.theme", "dark");
     const changed = vi.fn();
     const stop = subscribeCookieConsent(changed);
     document.cookie = `${consentCookieName}=${encodeURIComponent(JSON.stringify({ v: 1, functional: false, expires: Date.now() + 10000 }))}; Path=/`;
     window.dispatchEvent(new Event("focus"));
     expect(changed).toHaveBeenCalledOnce();
-    expect(window.localStorage.getItem("meltiply.theme")).toBeNull();
+    expect(window.localStorage.getItem("medias.theme")).toBeNull();
     stop();
   });
 });

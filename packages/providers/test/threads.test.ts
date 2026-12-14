@@ -140,7 +140,7 @@ describe("createThreadsAdapter", () => {
           "Up to 20 images and videos combine as one carousel post.",
           "Text-only containers support polls, GIPHY GIFs, long-text attachments, and 24-hour ghost Posts; quotes, replies, and reposts preserve the source identity.",
           "Location and Instagram Story cross-sharing need optional grants; country restrictions need an eligible account.",
-          "Images are limited to 8 MiB; videos use Meltiply's 500 MiB upload ceiling.",
+          "Images are limited to 8 MiB; videos use Medias's 500 MiB upload ceiling.",
           "Only the first in-text hashtag becomes a native topic tag; other hashtags remain ordinary caption text.",
           "Media is transferred through a short-lived HTTPS remote-ingest URL.",
           "Live-account acceptance remains required before runtime enablement.",

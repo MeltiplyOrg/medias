@@ -5,7 +5,7 @@ import {
   type EngagementMetric,
   type Platform,
   type PlatformCapability,
-} from "@meltiply/domain";
+} from "@medias/domain";
 
 import { createFacebookAdapter } from "./facebook/adapter";
 import { MAX_RETRY_AFTER_SECONDS } from "./failures";

@@ -1,6 +1,6 @@
 import type { components } from "./generated/schema";
 
-export { createMeltiplyClient, type MeltiplyClient } from "./client";
+export { createMediasClient, type MediasClient } from "./client";
 export type { components } from "./generated/schema";
 export { CONTRACT_VERSION } from "./generated/version";
 

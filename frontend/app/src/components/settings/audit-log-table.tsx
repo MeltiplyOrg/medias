@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, RefreshCw } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { FilterSelect } from "@meltiply/ui/select";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@meltiply/ui/table";
-import { cn } from "@meltiply/ui/utils";
+import { Button } from "@medias/ui/button";
+import { FilterSelect } from "@medias/ui/select";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@medias/ui/table";
+import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 import { TopToolbarReset, TopToolbarSearch } from "@/components/layout/top-toolbar";
 import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";

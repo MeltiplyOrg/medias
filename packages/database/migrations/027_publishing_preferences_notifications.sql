@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Owner-scoped publishing preferences, reusable signatures, frozen target
 -- signatures, and durable notification delivery evidence.
 --
@@ -75,14 +75,14 @@ CREATE TABLE IF NOT EXISTS notification_deliveries (
 DO $$
 BEGIN
     IF NOT EXISTS (
-        SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_rls'
+        SELECT 1 FROM pg_roles WHERE rolname = 'medias_rls'
     ) THEN
-        RAISE NOTICE 'meltiply_rls role unavailable; skipping preferences RLS setup';
+        RAISE NOTICE 'medias_rls role unavailable; skipping preferences RLS setup';
         RETURN;
     END IF;
 
-    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE publishing_preferences TO meltiply_rls';
-    EXECUTE 'GRANT SELECT ON TABLE notification_deliveries TO meltiply_rls';
+    EXECUTE 'GRANT SELECT, INSERT, UPDATE ON TABLE publishing_preferences TO medias_rls';
+    EXECUTE 'GRANT SELECT ON TABLE notification_deliveries TO medias_rls';
     EXECUTE 'ALTER TABLE publishing_preferences ENABLE ROW LEVEL SECURITY';
     EXECUTE 'ALTER TABLE publishing_preferences FORCE ROW LEVEL SECURITY';
     EXECUTE 'ALTER TABLE notification_deliveries ENABLE ROW LEVEL SECURITY';
@@ -93,12 +93,12 @@ BEGIN
     -- timezone and signature consistently; only admins may persist preferences.
     EXECUTE $policy$
         CREATE POLICY preferences_read
-        ON publishing_preferences FOR SELECT TO meltiply_rls
+        ON publishing_preferences FOR SELECT TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
     EXECUTE $policy$
         CREATE POLICY preferences_upsert
-        ON publishing_preferences FOR INSERT TO meltiply_rls
+        ON publishing_preferences FOR INSERT TO medias_rls
         WITH CHECK (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() = 'admin'
@@ -106,7 +106,7 @@ BEGIN
     $policy$;
     EXECUTE $policy$
         CREATE POLICY preferences_update
-        ON publishing_preferences FOR UPDATE TO meltiply_rls
+        ON publishing_preferences FOR UPDATE TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() = 'admin'
@@ -120,13 +120,13 @@ BEGIN
     -- Delivery evidence is system-written and member-readable for support.
     EXECUTE $policy$
         CREATE POLICY notification_deliveries_read
-        ON notification_deliveries FOR SELECT TO meltiply_rls
+        ON notification_deliveries FOR SELECT TO medias_rls
         USING (org_id = (SELECT public.auth_active_org_id()))
     $policy$;
 END;
 $$;
 
-GRANT ALL ON publishing_preferences, notification_deliveries TO meltiply_system;
+GRANT ALL ON publishing_preferences, notification_deliveries TO medias_system;
 
 -- ---------------------------------------------------------------------------
 -- Durable notification triggers. Writing the outbox row in the same

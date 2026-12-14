@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Claim before provider I/O so failed or interrupted captures back off and rotate
 -- behind accounts that have never been attempted. Captures remain separate data.
 ALTER TABLE platform_accounts

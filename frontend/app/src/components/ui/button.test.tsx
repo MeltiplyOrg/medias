@@ -4,7 +4,7 @@ import { render } from "@testing-library/react";
 import { compile } from "tailwindcss";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { Button, buttonVariants } from "@meltiply/ui/button";
+import { Button, buttonVariants } from "@medias/ui/button";
 
 const SCOPE_CLASS = "icon-scope";
 

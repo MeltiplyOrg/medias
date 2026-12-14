@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vite-plus/test";
-import { FilterSelect } from "@meltiply/ui/select";
+import { FilterSelect } from "@medias/ui/select";
 
 afterEach(cleanup);
 

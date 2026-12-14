@@ -4,12 +4,12 @@ import { Rate, Trend } from "k6/metrics";
 
 const baseUrl = (__ENV.BASE_URL || "http://127.0.0.1:8787").replace(/\/$/, "");
 const authToken = (__ENV.K6_AUTH_TOKEN || "").trim();
-const vus = Number(__ENV.MELTIPLY_K6_VUS || "5");
-const duration = __ENV.MELTIPLY_K6_DURATION || "30s";
+const vus = Number(__ENV.MEDIAS_K6_VUS || "5");
+const duration = __ENV.MEDIAS_K6_DURATION || "30s";
 
-const checkFailures = new Rate("meltiply_check_failures");
-const postsListDuration = new Trend("meltiply_posts_list_duration", true);
-const postsDetailDuration = new Trend("meltiply_posts_detail_duration", true);
+const checkFailures = new Rate("medias_check_failures");
+const postsListDuration = new Trend("medias_posts_list_duration", true);
+const postsDetailDuration = new Trend("medias_posts_detail_duration", true);
 
 // Without a token the scenario still measures the authenticated endpoints'
 // 401 boundary; with K6_AUTH_TOKEN it measures the real read paths.
@@ -27,12 +27,12 @@ export const options = {
   },
   thresholds: {
     checks: ["rate>0.99"],
-    meltiply_check_failures: ["rate<0.01"],
+    medias_check_failures: ["rate<0.01"],
     "http_req_duration{name:posts_list}": ["p(95)<1000", "p(99)<2500"],
     "http_req_duration{name:posts_list_page2}": ["p(95)<1500", "p(99)<3000"],
     "http_req_duration{name:posts_detail}": ["p(95)<1000", "p(99)<2500"],
-    meltiply_posts_list_duration: ["p(95)<1000"],
-    meltiply_posts_detail_duration: ["p(95)<1000"],
+    medias_posts_list_duration: ["p(95)<1000"],
+    medias_posts_detail_duration: ["p(95)<1000"],
     http_req_failed: ["rate<0.05"],
   },
 };
@@ -115,6 +115,6 @@ export function handleSummary(data) {
     scenario: "posts",
   };
   return {
-    stdout: `${JSON.stringify({ meltiply_k6_summary: summary }, null, 2)}\n`,
+    stdout: `${JSON.stringify({ medias_k6_summary: summary }, null, 2)}\n`,
   };
 }

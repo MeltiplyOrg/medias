@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vite-plus/test";
 
 import { ContractValidator } from "../test-support/validation";
 
-const baseUrl = process.env.MELTIPLY_API_BASE_URL;
+const baseUrl = process.env.MEDIAS_API_BASE_URL;
 const describeLive = baseUrl ? describe : describe.skip;
 
 interface LiveCase {

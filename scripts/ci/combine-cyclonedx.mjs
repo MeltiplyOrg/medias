@@ -29,15 +29,12 @@ function platformData({ bom, label }, image, version) {
   const components = (bom.components ?? []).map((component) => ({
     ...component,
     "bom-ref": reference(component["bom-ref"]),
-    properties: [
-      ...(component.properties ?? []),
-      { name: "meltiply:image-platform", value: label },
-    ],
+    properties: [...(component.properties ?? []), { name: "medias:image-platform", value: label }],
   }));
   components.unshift({
     "bom-ref": platformRef,
     name: image,
-    properties: [{ name: "meltiply:image-platform", value: label }],
+    properties: [{ name: "medias:image-platform", value: label }],
     type: "container",
     version,
   });
@@ -71,7 +68,7 @@ function mergeVulnerabilities(inputs) {
 
 export function combineCycloneDx(inputs, { image, version }) {
   const platforms = inputs.map((input) => platformData(input, image, version));
-  const rootRef = "meltiply:image-index";
+  const rootRef = "medias:image-index";
   return {
     $schema: inputs[0]?.bom.$schema ?? "http://cyclonedx.org/schema/bom-1.6.schema.json",
     bomFormat: "CycloneDX",

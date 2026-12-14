@@ -1,4 +1,4 @@
-import type { Platform } from "@meltiply/domain";
+import type { Platform } from "@medias/domain";
 import { Context, Effect, Layer } from "effect";
 
 import { classifyProviderFailure, ProviderAdapterError, rejected } from "./failures";

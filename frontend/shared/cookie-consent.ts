@@ -4,24 +4,24 @@ export interface CookieConsent {
   functional: boolean;
 }
 
-export const consentCookieName = "meltiply-consent";
+export const consentCookieName = "medias-consent";
 const consentLifetimeSeconds = 180 * 24 * 60 * 60;
 export const productionCookieDomain = "meltiply.com";
-export const functionalCookieNames = ["meltiply-theme"] as const;
+export const functionalCookieNames = ["medias-theme"] as const;
 export const functionalStorageKeys = [
-  "meltiply.theme",
-  "meltiply.language",
-  "meltiply.devbox",
-  "meltiply.onboarding.setup",
-  "meltiply.sidebar-collapsed",
+  "medias.theme",
+  "medias.language",
+  "medias.devbox",
+  "medias.onboarding.setup",
+  "medias.sidebar-collapsed",
 ] as const;
 export const functionalStoragePrefixes = [
-  "meltiply.composer.",
-  "meltiply.selected-workspace.",
-  "meltiply.upload.v1.",
-  "meltiply.upload.create.v1.",
+  "medias.composer.",
+  "medias.selected-workspace.",
+  "medias.upload.v1.",
+  "medias.upload.create.v1.",
 ] as const;
-const consentChangeEvent = "meltiply:cookie-consent";
+const consentChangeEvent = "medias:cookie-consent";
 let volatileConsent: CookieConsent | null = null;
 
 function withBrowserStorage<T>(access: () => T, blocked: T): T {

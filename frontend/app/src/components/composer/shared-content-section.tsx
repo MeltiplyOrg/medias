@@ -1,7 +1,7 @@
 import type React from "react";
 import { Layers } from "lucide-react";
-import { MorphingText } from "@meltiply/ui/morphing-text";
-import { Textarea } from "@meltiply/ui/textarea";
+import { MorphingText } from "@medias/ui/morphing-text";
+import { Textarea } from "@medias/ui/textarea";
 import { Trans, useI18n } from "@/lib/i18n";
 import { platformAccountName } from "@/lib/platform-accounts";
 import { AttachmentSection } from "./attachment-section";

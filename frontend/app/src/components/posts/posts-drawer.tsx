@@ -1,7 +1,7 @@
 import type React from "react";
 import { useI18n } from "@/lib/i18n";
-import { SideDialog } from "@meltiply/ui/side-dialog";
-import { useLatchedValue } from "@meltiply/ui/use-latched-value";
+import { SideDialog } from "@medias/ui/side-dialog";
+import { useLatchedValue } from "@medias/ui/use-latched-value";
 
 export interface PostDrawerSurface {
   open: boolean;

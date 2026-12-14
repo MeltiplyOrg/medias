@@ -149,7 +149,7 @@ const server = setupServer(
     return HttpResponse.json({
       entries: [
         {
-          actor: { email: "ops@meltiply.com", subject: "operator-1" },
+          actor: { email: "ops@medias.meltiply.com", subject: "operator-1" },
           action: "operator.workspace.suspend",
           after_state: { status: "suspended" },
           before_state: null,
@@ -191,7 +191,7 @@ const server = setupServer(
       auth_user_id: "auth-1",
       email: "ada@example.com",
       expires_at: "2099-01-01T00:00:00.000Z",
-      handoff_url: "https://app.meltiply.test/impersonate#token=link-token",
+      handoff_url: "https://app.medias.test/impersonate#token=link-token",
       impersonated_by: "operator-subject-1",
       user_id: "user-1",
     });
@@ -214,7 +214,7 @@ beforeEach(() => {
   captured.auditSearchParams = null;
   captured.body = null;
   captured.idempotencyKey = null;
-  vi.stubEnv("VITE_OPERATOR_HOSTNAME", "desk.meltiply.com");
+  vi.stubEnv("VITE_OPERATOR_HOSTNAME", "desk.medias.meltiply.com");
 });
 
 afterEach(() => {
@@ -237,7 +237,7 @@ describe("OperatorHostGate", () => {
       [
         {
           component: () => (
-            <OperatorHostGate hostname="app.meltiply.com">
+            <OperatorHostGate hostname="medias.meltiply.com">
               <p>operator secret</p>
             </OperatorHostGate>
           ),
@@ -254,7 +254,7 @@ describe("OperatorHostGate", () => {
       [
         {
           component: () => (
-            <OperatorHostGate hostname="desk.meltiply.com">
+            <OperatorHostGate hostname="desk.medias.meltiply.com">
               <p>operator secret</p>
             </OperatorHostGate>
           ),
@@ -339,7 +339,7 @@ describe("OperatorWorkspaceDetailPage", () => {
 
     expect(await screen.findByText(/Spam reports confirmed/)).toBeInTheDocument();
     expect(screen.getByText(/operator\.workspace\.suspend/)).toBeInTheDocument();
-    expect(screen.getByText(/ops@meltiply\.com/)).toBeInTheDocument();
+    expect(screen.getByText(/ops@medias\.meltiply\.com/)).toBeInTheDocument();
     expect(captured.auditSearchParams?.get("workspaceId")).toBe("ws-1");
   });
 });
@@ -369,7 +369,7 @@ describe("OperatorUserDetailPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
 
     await waitFor(() =>
-      expect(assign).toHaveBeenCalledWith("https://app.meltiply.test/impersonate#token=link-token"),
+      expect(assign).toHaveBeenCalledWith("https://app.medias.test/impersonate#token=link-token"),
     );
     expect(captured.body).toEqual({ reason: "Ticket 42" });
     expect(captured.idempotencyKey).toBeTruthy();

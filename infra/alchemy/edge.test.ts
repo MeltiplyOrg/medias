@@ -21,12 +21,12 @@ import { parseStageName } from "./stages";
 process.env.CLOUDFLARE_API_TOKEN ??= "edge-test-token";
 process.env.CLOUDFLARE_ACCOUNT_ID ??= "00000000000000000000000000000000";
 import { cloudflareStandIn } from "./cloudflare-stand-in";
-import { meltiplyProviders } from "./stack";
+import { mediasProviders } from "./stack";
 import { planForTest, propsOf } from "./test-support/plan-test";
 
 const stageName = "dev_openbot";
 const harness = Test.make({
-  providers: meltiplyProviders,
+  providers: mediasProviders,
   state: inMemoryState(),
   dev: true,
   sidecar: false,
@@ -52,16 +52,18 @@ const securityConfig = {
   ...defaultEdgeConfig,
   zoneId,
   protectedAppHostnames: {
-    staging: "staging.meltiply.com",
-    production: "app.meltiply.com",
+    staging: "staging.medias.meltiply.com",
+    production: "medias.meltiply.com",
   },
   managedWafRulesetId: "efb7b8c9492944658a3d0f3c8f4a5e6d",
   rateLimitRequestsPerMinute: 240,
 } satisfies EdgeConfig;
 
 test("edge helpers match the established host, rate-limit, and ownership expressions", () => {
-  expect(hostnameFromAppUrl("https://staging.meltiply.com")).toBe("staging.meltiply.com");
-  expect(() => hostnameFromAppUrl("https://staging.meltiply.com/path")).toThrow(
+  expect(hostnameFromAppUrl("https://staging.medias.meltiply.com")).toBe(
+    "staging.medias.meltiply.com",
+  );
+  expect(() => hostnameFromAppUrl("https://staging.medias.meltiply.com/path")).toThrow(
     "without credentials",
   );
   expect(managesZoneSecurity(staging, {})).toBe(true);
@@ -69,17 +71,17 @@ test("edge helpers match the established host, rate-limit, and ownership express
   expect(managesZoneSecurity(production, { manageZoneSecurity: true })).toBe(true);
 
   const hostnames = {
-    production: "app.meltiply.com",
-    staging: "staging.meltiply.com",
+    production: "medias.meltiply.com",
+    staging: "staging.medias.meltiply.com",
   };
-  expect(protectedHostExpression({ staging: "staging.meltiply.com" })).toBe(
-    'http.host eq "staging.meltiply.com"',
+  expect(protectedHostExpression({ staging: "staging.medias.meltiply.com" })).toBe(
+    'http.host eq "staging.medias.meltiply.com"',
   );
   expect(protectedHostExpression(hostnames)).toBe(
-    'http.host in {"app.meltiply.com" "staging.meltiply.com"}',
+    'http.host in {"medias.meltiply.com" "staging.medias.meltiply.com"}',
   );
   expect(rateLimitExpression(hostnames)).toBe(
-    '(http.host in {"app.meltiply.com" "staging.meltiply.com"} and starts_with(http.request.uri.path, "/api/"))',
+    '(http.host in {"medias.meltiply.com" "staging.medias.meltiply.com"} and starts_with(http.request.uri.path, "/api/"))',
   );
   expect(rateLimitRequestsPerMinute({ rateLimitRequestsPerMinute: 240 })).toBe(240);
   expect(() => rateLimitRequestsPerMinute({ rateLimitRequestsPerMinute: 0 })).toThrow(
@@ -91,14 +93,14 @@ test("edge helpers match the established host, rate-limit, and ownership express
 });
 
 test("zone security coverage validates exact stage coverage", () => {
-  expect(protectedAppHostnames(production, "app.meltiply.com", securityConfig)).toEqual(
+  expect(protectedAppHostnames(production, "medias.meltiply.com", securityConfig)).toEqual(
     securityConfig.protectedAppHostnames,
   );
-  expect(() => protectedAppHostnames(production, "other.meltiply.com", securityConfig)).toThrow(
-    "exact app hostname",
-  );
   expect(() =>
-    protectedAppHostnames(staging, "staging.meltiply.com", {
+    protectedAppHostnames(production, "other.medias.meltiply.com", securityConfig),
+  ).toThrow("exact app hostname");
+  expect(() =>
+    protectedAppHostnames(staging, "staging.medias.meltiply.com", {
       protectedAppHostnames: { staging: "bad_hostname" },
     }),
   ).toThrow("bare lowercase DNS hostnames");
@@ -109,15 +111,18 @@ test("operator Access settings reject empty and wildcard email domains", () => {
   expect(
     operatorAccessSettings({
       enabled: true,
-      hostname: "ops.meltiply.com",
+      hostname: "ops.medias.meltiply.com",
       emailDomains: ["example.com", "team.example.com", "example.com"],
     }),
-  ).toEqual({ emailDomains: ["example.com", "team.example.com"], hostname: "ops.meltiply.com" });
+  ).toEqual({
+    emailDomains: ["example.com", "team.example.com"],
+    hostname: "ops.medias.meltiply.com",
+  });
   for (const emailDomains of [[], ["*"], ["*.example.com"], [""], ["EXAMPLE.COM"]]) {
     expect(() =>
       operatorAccessSettings({
         enabled: true,
-        hostname: "ops.meltiply.com",
+        hostname: "ops.medias.meltiply.com",
         emailDomains,
       }),
     ).toThrow("non-wildcard email domains");
@@ -132,14 +137,14 @@ harness.test.provider(
         stack,
         operatorAccessResources(staging, {
           enabled: true,
-          hostname: "ops.staging.meltiply.com",
+          hostname: "ops.staging.medias.meltiply.com",
           emailDomains: ["example.com", "team.example.com"],
           tags: ["environment:staging", "service:operator"],
         }),
       );
       const policy = propsOf(plan.resources["OperatorAccessPolicy"]);
       expect(policy).toMatchObject({
-        name: "Meltiply Staging Operations operators",
+        name: "Medias Staging Operations operators",
         decision: "allow",
         include: [
           { emailDomain: { domain: "example.com" } },
@@ -150,8 +155,8 @@ harness.test.provider(
       expect(JSON.stringify(policy.include)).not.toContain("everyone");
       const application = propsOf(plan.resources["OperatorAccessApplication"]);
       expect(application).toMatchObject({
-        name: "Meltiply Staging Operations",
-        domain: "ops.staging.meltiply.com",
+        name: "Medias Staging Operations",
+        domain: "ops.staging.medias.meltiply.com",
         type: "self_hosted",
         sessionDuration: "8h",
         autoRedirectToIdentity: true,
@@ -172,12 +177,12 @@ harness.test.provider(
     Effect.gen(function* () {
       const plan = yield* planForTest(
         stack,
-        zoneSecurityResources(staging, securityConfig, "staging.meltiply.com"),
+        zoneSecurityResources(staging, securityConfig, "staging.medias.meltiply.com"),
       );
       const rateLimit = propsOf(plan.resources["ZoneRateLimitRuleset"]);
       expect(rateLimit).toMatchObject({
         phase: "http_ratelimit",
-        name: "Meltiply API rate controls",
+        name: "Medias API rate controls",
         description: "Bound per-IP limit for the protected API surfaces.",
       });
       expect(rateLimit.rules).toEqual([
@@ -186,8 +191,8 @@ harness.test.provider(
           description: "Block sustained API request bursts.",
           enabled: true,
           expression:
-            '(http.host in {"app.meltiply.com" "staging.meltiply.com"} and starts_with(http.request.uri.path, "/api/"))',
-          ref: "meltiply-api-per-ip",
+            '(http.host in {"medias.meltiply.com" "staging.medias.meltiply.com"} and starts_with(http.request.uri.path, "/api/"))',
+          ref: "medias-api-per-ip",
           ratelimit: {
             characteristics: ["cf.colo.id", "ip.src"],
             mitigationTimeout: 60,
@@ -200,7 +205,7 @@ harness.test.provider(
       const waf = propsOf(plan.resources["ZoneManagedWafRuleset"]);
       expect(waf).toMatchObject({
         phase: "http_request_firewall_managed",
-        name: "Meltiply managed WAF",
+        name: "Medias managed WAF",
         description: "Cloudflare managed protections for the protected apps.",
       });
       expect(waf.rules).toEqual([
@@ -208,8 +213,8 @@ harness.test.provider(
           action: "execute",
           description: "Execute the approved Cloudflare managed ruleset.",
           enabled: true,
-          expression: 'http.host in {"app.meltiply.com" "staging.meltiply.com"}',
-          ref: "meltiply-managed-waf",
+          expression: 'http.host in {"medias.meltiply.com" "staging.medias.meltiply.com"}',
+          ref: "medias-managed-waf",
           actionParameters: { id: "efb7b8c9492944658a3d0f3c8f4a5e6d" },
         },
       ]);
@@ -223,7 +228,7 @@ harness.test.provider(
     Effect.gen(function* () {
       const plan = yield* planForTest(
         stack,
-        zoneSecurityResources(production, securityConfig, "app.meltiply.com"),
+        zoneSecurityResources(production, securityConfig, "medias.meltiply.com"),
       );
       expect(plan.resources["ZoneRateLimitRuleset"]).toBeUndefined();
       expect(plan.resources["ZoneManagedWafRuleset"]).toBeUndefined();
@@ -238,7 +243,7 @@ harness.test.provider(
       const { managedWafRulesetId: _managedWafRulesetId, ...withoutWaf } = securityConfig;
       const plan = yield* planForTest(
         stack,
-        zoneSecurityResources(staging, withoutWaf, "staging.meltiply.com"),
+        zoneSecurityResources(staging, withoutWaf, "staging.medias.meltiply.com"),
       );
       expect(plan.resources["ZoneRateLimitRuleset"]).toBeDefined();
       expect(plan.resources["ZoneManagedWafRuleset"]).toBeUndefined();

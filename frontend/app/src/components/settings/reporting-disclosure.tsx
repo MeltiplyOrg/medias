@@ -1,6 +1,6 @@
-import { Alert } from "@meltiply/ui/alert";
-import { StatusPill } from "@meltiply/ui/status-pill";
-import { cn } from "@meltiply/ui/utils";
+import { Alert } from "@medias/ui/alert";
+import { StatusPill } from "@medias/ui/status-pill";
+import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 import type { DiscoverySource, ReportingCategoryStatus, ReportingPolicy } from "@/types";
 
@@ -109,7 +109,7 @@ export function ReportingDisclosure({
       {policy?.destination_configured && (
         <p className="text-xs leading-relaxed text-ink-2">
           {t(
-            "Reports go to PostHog Cloud, operated by the Meltiply maintainer. Participating installations share one random installation identifier, so reports can be linked over time: they are pseudonymous, not completely anonymous.",
+            "Reports go to PostHog Cloud, operated by the Medias maintainer. Participating installations share one random installation identifier, so reports can be linked over time: they are pseudonymous, not completely anonymous.",
           )}
         </p>
       )}

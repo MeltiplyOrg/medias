@@ -1,7 +1,7 @@
-# GitLeaks secret detection configuration for Meltiply
+# GitLeaks secret detection configuration for Medias
 # https://github.com/gitleaks/gitleaks#configuration
 
-title = "Meltiply gitleaks config"
+title = "Medias gitleaks config"
 
 [extend]
 useDefault = true
@@ -26,7 +26,7 @@ regexes = [
   '''0123456789abcdef0123456789abcdef''',
   '''abcdef0123456789abcdef0123456789''',
   # Canonical placeholder used for all dummy/test secrets and credentials.
-  '''meltiply-dummy-secret-not-real.*''',
+  '''medias-dummy-secret-not-real.*''',
   # Historical, non-secret test/runbook placeholders retained in prior commits.
   '''neon-api-key-with-at-least-20-characters''',
   '''INC-(200-published|310-no-effect)''',

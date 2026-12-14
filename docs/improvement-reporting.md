@@ -27,7 +27,7 @@ the send rather than leaking.
 
 ### Usage report fields
 
-Event `meltiply_usage_daily`, one per installation per reporting interval per UTC
+Event `medias_usage_daily`, one per installation per reporting interval per UTC
 day, with `distinct_id` equal to the installation's random reporting identifier.
 
 | Property                     | Meaning                                                                                                                                       |
@@ -95,7 +95,7 @@ message, status code, or response body is ever sent.
 
 ### Discovery-source feedback
 
-Event `meltiply_feedback_discovery_source`, with its own random `distinct_id`
+Event `medias_feedback_discovery_source`, with its own random `distinct_id`
 (the feedback response identity) rather than the installation reporting
 identifier, so the attribution answer is not linked to the installation's usage
 series. It carries only `discovery_source`, `app_version`, `deployment_category`
@@ -227,7 +227,7 @@ installation, ordered by `timestamp` then `uuid`; never sum them across days.
 
 ### Discovery sources
 
-Count `meltiply_feedback_discovery_source` events per `discovery_source`. Each
+Count `medias_feedback_discovery_source` events per `discovery_source`. Each
 installation submits at most one, and skip or **Prefer not to say** produces no
 event at all, so the denominator is "installations that chose to share", never
 "installations surveyed".

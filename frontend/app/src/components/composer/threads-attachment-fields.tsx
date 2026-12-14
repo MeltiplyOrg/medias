@@ -1,5 +1,5 @@
-import { Input } from "@meltiply/ui/input";
-import { Textarea } from "@meltiply/ui/textarea";
+import { Input } from "@medias/ui/input";
+import { Textarea } from "@medias/ui/textarea";
 import { StyledRangeFields } from "./threads-range-fields";
 import type { ThreadsFieldProps } from "./threads-types";
 

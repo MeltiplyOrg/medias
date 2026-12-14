@@ -4,7 +4,7 @@ import { isLoopbackUrl } from "../../frontend/shared/loopback-url";
 import { dnsStageSuffix } from "./dns-stage";
 import { defaultManagedWorkerRuntimeConfig } from "./managed-worker";
 import type { ParsedStage } from "./stages";
-import { meltiplyWorkerCompatibility, meltiplyWorkerObservability } from "./worker-defaults";
+import { mediasWorkerCompatibility, mediasWorkerObservability } from "./worker-defaults";
 
 export type LocalSiteServer = {
   readonly host: string;
@@ -31,7 +31,7 @@ export const defaultFrontendsConfig = {
   version: defaultManagedWorkerRuntimeConfig.version,
 } satisfies FrontendsConfig;
 
-const compatibility = { date: meltiplyWorkerCompatibility.date };
+const compatibility = { date: mediasWorkerCompatibility.date };
 
 const localDev = (mode: "worker" | "external" | undefined, server: LocalSiteServer | undefined) => {
   if (mode === "external") return { dev: { mode: "external" as const } };
@@ -58,12 +58,12 @@ export function frontendAppProps<const Api>(
   config: FrontendAppConfig,
 ) {
   return {
-    name: `meltiply-frontend-${dnsStageSuffix(stage)}`,
+    name: `medias-frontend-${dnsStageSuffix(stage)}`,
     rootDir: "frontend/app",
     main: "src/worker.ts",
     mode: stage.kind === "production" || stage.kind === "staging" ? stage.kind : undefined,
     compatibility,
-    observability: meltiplyWorkerObservability,
+    observability: mediasWorkerObservability,
     workersDev: workersDev(stage.kind !== "production"),
     ...localDev(config.localDevMode, config.localApp),
     assets: {
@@ -81,8 +81,7 @@ export function frontendAppProps<const Api>(
 
 export function publicSiteProps(stage: ParsedStage, config: PublicSiteConfig, dev = false) {
   return {
-    name:
-      stage.kind === "production" ? "meltiply-public" : `meltiply-public-${dnsStageSuffix(stage)}`,
+    name: stage.kind === "production" ? "medias-public" : `medias-public-${dnsStageSuffix(stage)}`,
     rootDir: "frontend/public",
     compatibility,
     workersDev: workersDev(isEphemeral(stage)),

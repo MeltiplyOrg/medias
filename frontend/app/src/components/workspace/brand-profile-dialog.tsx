@@ -1,7 +1,7 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 import {
   CenterAlertDialog,
   CenterAlertDialogAction,
@@ -11,7 +11,7 @@ import {
   CenterAlertDialogFooter,
   CenterAlertDialogHeader,
   CenterAlertDialogTitle,
-} from "@meltiply/ui/center-alert-dialog";
+} from "@medias/ui/center-alert-dialog";
 import {
   CenterDialog,
   CenterDialogContent,
@@ -19,8 +19,8 @@ import {
   CenterDialogFooter,
   CenterDialogHeader,
   CenterDialogTitle,
-} from "@meltiply/ui/center-dialog";
-import { Input } from "@meltiply/ui/input";
+} from "@medias/ui/center-dialog";
+import { Input } from "@medias/ui/input";
 import { BrandProfileColorPicker } from "@/components/workspace/brand-profile-color-picker";
 import {
   CodepointCount,

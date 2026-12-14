@@ -1,7 +1,7 @@
 const placeholderSegmentsPattern = /(\{[^}]*\})/g;
 const vowelsPattern = /[aeiouAEIOU]/g;
 
-export const pseudoLocaleEvent = "meltiply:pseudo-locale";
+export const pseudoLocaleEvent = "medias:pseudo-locale";
 
 let enabled = false;
 

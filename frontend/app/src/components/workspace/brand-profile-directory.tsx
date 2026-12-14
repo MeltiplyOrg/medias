@@ -1,6 +1,6 @@
 import { ArrowRight, Pencil, Users } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { MorphingText } from "@meltiply/ui/morphing-text";
+import { Button } from "@medias/ui/button";
+import { MorphingText } from "@medias/ui/morphing-text";
 import {
   Card,
   CardContent,
@@ -8,9 +8,9 @@ import {
   CardHeader,
   CardTitle,
   CardDescription,
-} from "@meltiply/ui/card";
-import { Empty, EmptyDescription } from "@meltiply/ui/empty";
-import { cn } from "@meltiply/ui/utils";
+} from "@medias/ui/card";
+import { Empty, EmptyDescription } from "@medias/ui/empty";
+import { cn } from "@medias/ui/utils";
 import { Trans, useI18n } from "@/lib/i18n";
 import { abbreviateRecordId } from "@/lib/format";
 import { brandProfileColorClass, type BrandProfile } from "@/types";

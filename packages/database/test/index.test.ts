@@ -1,4 +1,4 @@
-import { DatabaseError, InvalidRequestError } from "@meltiply/domain";
+import { DatabaseError, InvalidRequestError } from "@medias/domain";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -38,7 +38,7 @@ function setup() {
 const selectOne = (tx: EffectTransactionClient) =>
   tx.query("SELECT 1").pipe(Effect.map(() => "done"));
 const CLAIMS_STATEMENT =
-  'BEGIN; SELECT set_config(\'request.jwt.claims\', $meltiply${"org_id":"org-test","org_role":"admin","sub":"user-test"}$meltiply$, true), set_config(\'statement_timeout\', \'10000\', true)';
+  'BEGIN; SELECT set_config(\'request.jwt.claims\', $medias${"org_id":"org-test","org_role":"admin","sub":"user-test"}$medias$, true), set_config(\'statement_timeout\', \'10000\', true)';
 const REUSED = [false];
 const DESTROYED = [true];
 
@@ -170,7 +170,7 @@ describe("withAuthenticatedTransactionEffect", () => {
 
   it("claims with quotes, backslashes, and the default dollar tag", async () => {
     const { client, pool } = setup();
-    const hostile = { org_id: "org'$meltiply$\\test", sub: "us'er\"$meltiply$_" };
+    const hostile = { org_id: "org'$medias$\\test", sub: "us'er\"$medias$_" };
 
     const result = await Effect.runPromise(
       withAuthenticatedTransactionEffect(pool, hostile, selectOne),
@@ -184,9 +184,9 @@ describe("withAuthenticatedTransactionEffect", () => {
     // it. The tag name (never the `$` delimiters) grows until its delimiter is
     // absent: a tag itself cannot contain `$`.
     const expectedPayload = JSON.stringify(hostile);
-    let name = "meltiply";
+    let name = "medias";
     while (expectedPayload.includes(`$${name}$`)) name = `_${name}_`;
-    expect(name).toBe("_meltiply_");
+    expect(name).toBe("_medias_");
     expect(begin).toContain(`$${name}$${expectedPayload}$${name}$`);
   });
 
@@ -233,8 +233,8 @@ describe("withAuthenticatedTransactionEffect", () => {
   });
 });
 
-const binding = { connectionString: "postgres://user:pass@127.0.0.1:5432/meltiply_a" };
-const rotated = { connectionString: "postgres://user:pass@127.0.0.1:5432/meltiply_b" };
+const binding = { connectionString: "postgres://user:pass@127.0.0.1:5432/medias_a" };
+const rotated = { connectionString: "postgres://user:pass@127.0.0.1:5432/medias_b" };
 const production = { ENVIRONMENT: "production" };
 const settings = (pool: ReturnType<typeof createHyperdrivePool>) => {
   const { connectionString, connectionTimeoutMillis, idleTimeoutMillis, max, maxUses } =

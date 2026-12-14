@@ -10,7 +10,7 @@
       "keepTime": true,
       "title": "Local Traces",
       "type": "link",
-      "url": "/d/meltiply-local-traces/meltiply-local-traces"
+      "url": "/d/medias-local-traces/medias-local-traces"
     }
   ],
   "panels": [
@@ -188,10 +188,10 @@
   ],
   "refresh": "5s",
   "schemaVersion": 39,
-  "tags": ["meltiply", "local", "k6"],
+  "tags": ["medias", "local", "k6"],
   "templating": { "list": [] },
   "time": { "from": "now-15m", "to": "now" },
-  "title": "Meltiply k6 Load",
-  "uid": "meltiply-k6-load",
+  "title": "Medias k6 Load",
+  "uid": "medias-k6-load",
   "version": 1
 }

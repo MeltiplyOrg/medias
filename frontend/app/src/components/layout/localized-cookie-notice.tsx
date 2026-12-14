@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { CookieNotice } from "@meltiply/ui/cookie-notice";
+import { CookieNotice } from "@medias/ui/cookie-notice";
 
 import { localizedCookieNoticeCopy } from "@/lib/cookie-notice-copy";
 import { useI18n } from "@/lib/i18n";

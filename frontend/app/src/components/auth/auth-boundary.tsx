@@ -1,6 +1,6 @@
 import React from "react";
 
-import { AppAuthProvider, useMeltiplyAuth } from "./auth-provider";
+import { AppAuthProvider, useMediasAuth } from "./auth-provider";
 import { ImpersonationBanner } from "./impersonation-banner";
 import { WorkspaceLoadingSkeleton } from "@/components/layout/workspace-loading-skeleton";
 
@@ -9,7 +9,7 @@ export interface AuthBoundaryProps {
 }
 
 function AuthBoundaryContent({ children }: { children: React.ReactNode }): React.ReactElement {
-  const { impersonating, isLoaded, user } = useMeltiplyAuth();
+  const { impersonating, isLoaded, user } = useMediasAuth();
 
   if (!isLoaded) {
     return <WorkspaceLoadingSkeleton />;

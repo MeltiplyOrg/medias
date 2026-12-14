@@ -147,7 +147,7 @@ const boundariesPlugin = {
         type: "problem",
         messages: {
           restricted:
-            "Use the matching component from @meltiply/ui so controls retain the shared interaction and visual contract.",
+            "Use the matching component from @medias/ui so controls retain the shared interaction and visual contract.",
         },
       },
       create(context) {
@@ -185,9 +185,9 @@ const boundariesPlugin = {
           retiredDir:
             "frontend/app/src/components/{{dir}}/ is retired: {{file}} is not a sanctioned app wrapper — move shared components to frontend/shared/src/components/ or keep app components in feature directories.",
           flatCollision:
-            "{{file}} collides on the flat `@meltiply/ui/<basename>` namespace — `{{stem}}` is owned by {{owner}}. Rename it so each basename maps to exactly one component.",
+            "{{file}} collides on the flat `@medias/ui/<basename>` namespace — `{{stem}}` is owned by {{owner}}. Rename it so each basename maps to exactly one component.",
           nameClone:
-            "{{file}} re-implements the canonical component `{{stem}}` — import it from @meltiply/ui instead of cloning it locally.",
+            "{{file}} re-implements the canonical component `{{stem}}` — import it from @medias/ui instead of cloning it locally.",
         },
       },
       create(context) {
@@ -232,7 +232,7 @@ const boundariesPlugin = {
     },
     "no-hand-built-skeleton": restrictedStringRule(
       handBuiltSkeletonPattern,
-      "Render loading states with MeasuredSkeleton from @meltiply/ui/measured-skeleton instead of a hand-built pulse or boot-bar placeholder.",
+      "Render loading states with MeasuredSkeleton from @medias/ui/measured-skeleton instead of a hand-built pulse or boot-bar placeholder.",
       { templates: true, exemptFile: "workspace-boot-skeleton.tsx" },
     ),
     "no-provider-color-leak": restrictedStringRule(

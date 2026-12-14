@@ -1,4 +1,4 @@
-import { errorMessage, type DatabaseError } from "@meltiply/domain";
+import { errorMessage, type DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 import type { Context, Hono } from "hono";
 

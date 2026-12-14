@@ -17,7 +17,7 @@ export function transportStatus(error: Error, isOnline: boolean): RuntimeStatusD
   return isOnline
     ? {
         kind: "recoverable",
-        message: "Meltiply could not reach the API. Check your connection and try again.",
+        message: "Medias could not reach the API. Check your connection and try again.",
       }
     : { kind: "offline", message: "Changes are paused until your connection returns." };
 }

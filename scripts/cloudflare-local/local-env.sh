@@ -28,12 +28,12 @@ configure_local_network() {
   local_dev_host="$(node "$repo_root/scripts/cloudflare-local/development-host.mjs")"
   [[ "$local_dev_host" == "127.0.0.1" || "$local_dev_host" == "localhost" ]] || bind_host="0.0.0.0"
 
-  export MELTIPLY_API_PORT="${MELTIPLY_API_PORT:-8787}"
-  export MELTIPLY_FRONTEND_PORT="${MELTIPLY_FRONTEND_PORT:-3000}"
+  export MEDIAS_API_PORT="${MEDIAS_API_PORT:-8787}"
+  export MEDIAS_FRONTEND_PORT="${MEDIAS_FRONTEND_PORT:-3000}"
   export PUBLIC_SITE_DEV_PORT="${PUBLIC_SITE_DEV_PORT:-4321}"
-  export MELTIPLY_API_HOST="${MELTIPLY_API_HOST:-$bind_host}"
+  export MEDIAS_API_HOST="${MEDIAS_API_HOST:-$bind_host}"
   export FRONTEND_DEV_HOST="${FRONTEND_DEV_HOST:-$bind_host}"
-  export APP_URL="${APP_URL:-http://$local_dev_host:$MELTIPLY_FRONTEND_PORT}"
+  export APP_URL="${APP_URL:-http://$local_dev_host:$MEDIAS_FRONTEND_PORT}"
   export ALLOWED_ORIGINS="${ALLOWED_ORIGINS:-$APP_URL}"
   export PUBLIC_SITE_URL="${PUBLIC_SITE_URL:-http://$local_dev_host:$PUBLIC_SITE_DEV_PORT}"
 }

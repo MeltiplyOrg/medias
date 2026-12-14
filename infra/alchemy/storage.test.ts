@@ -15,7 +15,7 @@ test("assets bucket matches the established CORS and lifecycle contract", () => 
     {
       id: "direct-browser-upload",
       allowedMethods: ["GET", "PUT"],
-      allowedOrigins: ["https://staging.meltiply.com"],
+      allowedOrigins: ["https://staging.medias.meltiply.com"],
       allowedHeaders: [
         "content-type",
         "content-length",
@@ -45,10 +45,10 @@ test("assets bucket matches the established CORS and lifecycle contract", () => 
 });
 
 test("assets bucket names use protected environment names and scoped ephemeral stages", () => {
-  expect(assetsBucketName(parseStageName("staging"))).toBe("meltiply-assets-staging");
-  expect(assetsBucketName(parseStageName("production"))).toBe("meltiply-assets-production");
-  expect(assetsBucketName(parseStageName("dev_openbot"))).toBe("meltiply-assets-dev_openbot");
-  expect(assetsBucketName(parseStageName("pr-217"))).toBe("meltiply-assets-pr-217");
+  expect(assetsBucketName(parseStageName("staging"))).toBe("medias-assets-staging");
+  expect(assetsBucketName(parseStageName("production"))).toBe("medias-assets-production");
+  expect(assetsBucketName(parseStageName("dev_openbot"))).toBe("medias-assets-dev_openbot");
+  expect(assetsBucketName(parseStageName("pr-217"))).toBe("medias-assets-pr-217");
   expect(assetsBucketName(parseStageName("dev_openbot"), "override-dev_openbot")).toBe(
     "override-dev_openbot",
   );
@@ -66,8 +66,8 @@ test("assets bucket retention is limited to protected stages", () => {
 
 test("storage config validation rejects non-HTTPS origins and unsafe lifecycle ages", () => {
   for (const config of [
-    { ...defaultStorageConfig, appUrl: "http://staging.meltiply.com" },
-    { ...defaultStorageConfig, appUrl: "https://staging.meltiply.com/path" },
+    { ...defaultStorageConfig, appUrl: "http://staging.medias.meltiply.com" },
+    { ...defaultStorageConfig, appUrl: "https://staging.medias.meltiply.com/path" },
     { ...defaultStorageConfig, allowedOrigins: ["https://*"] },
     { ...defaultStorageConfig, multipartAbortAfterSeconds: 0 },
     { ...defaultStorageConfig, stagingObjectRetentionSeconds: Number.POSITIVE_INFINITY },

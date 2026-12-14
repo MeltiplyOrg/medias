@@ -437,7 +437,7 @@ describe("analytics view", () => {
     fireEvent.click(screen.getByTitle("Reset filters"));
     expect(setSelectedBrandProfileId).toHaveBeenCalledWith(null);
     expect(navigate).toHaveBeenCalledOnce();
-    const query = new URL(navigate.mock.lastCall?.[0].href ?? "", "https://meltiply.local")
+    const query = new URL(navigate.mock.lastCall?.[0].href ?? "", "https://medias.local")
       .searchParams;
     expect(query.get("metric")).toBe("likes");
     expect(query.get("range")).toBe("30d");

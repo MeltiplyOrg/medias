@@ -1,4 +1,4 @@
-import type { Platform } from "@meltiply/domain";
+import type { Platform } from "@medias/domain";
 
 import { MAX_RETRY_AFTER_SECONDS } from "./failures";
 import type { RateLimitBudget } from "./types";

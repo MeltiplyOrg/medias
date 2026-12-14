@@ -16,20 +16,20 @@ import { cloudflareDnsNamePattern } from "./dns-stage";
 import { hyperdriveConnectionResources, type HyperdriveUrls } from "./hyperdrive";
 import { planForTest, propsOf, resourceFqn, wireBindingType } from "./test-support/plan-test";
 import { queueResources } from "./queues";
-import { defaultMeltiplyStackConfig, makeMeltiplyStack, meltiplyProviders } from "./stack";
+import { defaultMediasStackConfig, makeMediasStack, mediasProviders } from "./stack";
 import { parseStageName } from "./stages";
 import { assetsBucketResource, defaultStorageConfig } from "./storage";
 import { apiWorkersDev } from "./worker-defaults";
 import { stateWorkerResource } from "./state-worker";
 
-process.env.MELTIPLY_AUTHENTICATED_DATABASE_URL =
-  "postgres://meltiply_rls:test-secret-password@db.example.com:5432/meltiply";
-process.env.MELTIPLY_SYSTEM_DATABASE_URL =
-  "postgres://meltiply_system:test-secret-password@db.example.com:5432/meltiply";
+process.env.MEDIAS_AUTHENTICATED_DATABASE_URL =
+  "postgres://medias_rls:test-secret-password@db.example.com:5432/medias";
+process.env.MEDIAS_SYSTEM_DATABASE_URL =
+  "postgres://medias_system:test-secret-password@db.example.com:5432/medias";
 
 const stageName = "dev_openbot";
 const harness = Test.make({
-  providers: meltiplyProviders,
+  providers: mediasProviders,
   state: inMemoryState(),
   dev: true,
   sidecar: false,
@@ -38,13 +38,13 @@ const harness = Test.make({
 
 const hyperdriveUrls = {
   authenticatedUrl: Redacted.make(
-    "postgres://meltiply_rls:test-secret-password@db.example.com:5432/meltiply",
+    "postgres://medias_rls:test-secret-password@db.example.com:5432/medias",
   ),
   systemUrl: Redacted.make(
-    "postgres://meltiply_system:test-secret-password@db.example.com:5432/meltiply",
+    "postgres://medias_system:test-secret-password@db.example.com:5432/medias",
   ),
-  devAuthenticatedUrl: Redacted.make("postgres://meltiply_rls:local@127.0.0.1:5432/meltiply"),
-  devSystemUrl: Redacted.make("postgres://meltiply_system:local@127.0.0.1:5432/meltiply"),
+  devAuthenticatedUrl: Redacted.make("postgres://medias_rls:local@127.0.0.1:5432/medias"),
+  devSystemUrl: Redacted.make("postgres://medias_system:local@127.0.0.1:5432/medias"),
 } satisfies HyperdriveUrls;
 
 const automationTestConfig = {
@@ -80,11 +80,11 @@ const apiProgram = (config: ApiWorkerConfig) =>
   );
 
 test("api worker names and workers.dev settings match managed environment conventions", () => {
-  expect(apiWorkerName(parseStageName("staging"))).toBe("meltiply-api");
-  expect(apiWorkerName(parseStageName("production"))).toBe("meltiply-api-production");
-  expect(apiWorkerName(parseStageName("pr-123"))).toBe("meltiply-api-pr-123");
+  expect(apiWorkerName(parseStageName("staging"))).toBe("medias-api");
+  expect(apiWorkerName(parseStageName("production"))).toBe("medias-api-production");
+  expect(apiWorkerName(parseStageName("pr-123"))).toBe("medias-api-pr-123");
   expect(apiWorkerName(parseStageName("dev_openbot"))).toMatch(
-    /^meltiply-api-dev-openbot-[0-9a-f]{8}$/,
+    /^medias-api-dev-openbot-[0-9a-f]{8}$/,
   );
   expect(apiWorkerName(parseStageName("dev_a_b"))).not.toBe(
     apiWorkerName(parseStageName("dev_a-b")),
@@ -124,9 +124,9 @@ harness.test.provider(
       const config = {
         ...defaultApiWorkerConfig,
         accessPolicyAud: "access-audience",
-        accessTeamDomain: "https://meltiply.cloudflareaccess.com",
-        allowedOrigins: ["https://staging.meltiply.com", "https://app.example.com"],
-        operatorHostname: "ops.staging.meltiply.com",
+        accessTeamDomain: "https://medias.cloudflareaccess.com",
+        allowedOrigins: ["https://staging.medias.meltiply.com", "https://app.example.com"],
+        operatorHostname: "ops.staging.medias.meltiply.com",
       } satisfies ApiWorkerConfig;
       const plan = yield* planForTest(stack, apiProgram(config));
       const apiNode = plan.resources["ApiWorker"];
@@ -143,16 +143,18 @@ harness.test.provider(
       expect(env.MAIL).toMatchObject({
         kind: "Cloudflare.Email.SendEmail",
         name: "MAIL",
-        allowedSenderAddresses: ["noreply@staging.meltiply.com"],
+        allowedSenderAddresses: ["noreply@staging.medias.meltiply.com"],
       });
       expect(env.OAUTH_STATE).toMatchObject({
         className: "OAuthStateCoordinator",
       });
       expect(env.AUTOMATION).toBeDefined();
-      expect(env.ALLOWED_ORIGINS).toBe("https://app.example.com,https://staging.meltiply.com");
+      expect(env.ALLOWED_ORIGINS).toBe(
+        "https://app.example.com,https://staging.medias.meltiply.com",
+      );
       expect(env.ACCESS_POLICY_AUD).toBe("access-audience");
-      expect(env.ACCESS_TEAM_DOMAIN).toBe("https://meltiply.cloudflareaccess.com");
-      expect(env.OPERATOR_HOSTNAME).toBe("ops.staging.meltiply.com");
+      expect(env.ACCESS_TEAM_DOMAIN).toBe("https://medias.cloudflareaccess.com");
+      expect(env.OPERATOR_HOSTNAME).toBe("ops.staging.medias.meltiply.com");
       expect(env.ENVIRONMENT).toBe("dev_openbot");
       expect(env.DEPLOYMENT_CATEGORY).toBe("managed");
       expect(env.DEPLOYMENT_MODE).toBe("selfhost");
@@ -185,7 +187,7 @@ harness.test.provider(
         ...defaultApiWorkerConfig,
         objectStorageProvider: "s3" as const,
         s3: {
-          bucket: "meltiply-assets-s3",
+          bucket: "medias-assets-s3",
           endpoint: "https://s3.example.com",
           forcePathStyle: true,
           region: "auto",
@@ -206,7 +208,7 @@ harness.test.provider(
         },
         {
           ...defaultApiWorkerConfig,
-          appUrl: "https://staging.meltiply.com/path",
+          appUrl: "https://staging.medias.meltiply.com/path",
         },
         {
           ...defaultApiWorkerConfig,
@@ -227,10 +229,10 @@ harness.test.provider(
 harness.test(
   "deploys api worker in memory and serves health without live credentials",
   Effect.gen(function* () {
-    const stack = makeMeltiplyStack(
+    const stack = makeMediasStack(
       inMemoryState(),
       {
-        ...defaultMeltiplyStackConfig,
+        ...defaultMediasStackConfig,
         automation: automationTestConfig,
       },
       () => Effect.void,

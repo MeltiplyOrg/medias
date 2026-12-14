@@ -1,10 +1,10 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import { useState } from "react";
-import { Alert } from "@meltiply/ui/alert";
-import { Button } from "@meltiply/ui/button";
-import { MorphingText } from "@meltiply/ui/morphing-text";
-import { Switch } from "@meltiply/ui/switch";
-import { toast } from "@meltiply/ui/toast";
+import { Alert } from "@medias/ui/alert";
+import { Button } from "@medias/ui/button";
+import { MorphingText } from "@medias/ui/morphing-text";
+import { Switch } from "@medias/ui/switch";
+import { toast } from "@medias/ui/toast";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";

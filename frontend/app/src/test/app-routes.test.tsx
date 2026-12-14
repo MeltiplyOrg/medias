@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
 
 import { createAppQueryClient } from "@/app/query-client";
 import { authSessionQueryKey } from "@/lib/auth-session";
@@ -46,7 +46,7 @@ beforeAll(() => {
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
   authServer.resetHandlers();
 });
 
@@ -232,7 +232,7 @@ describe("application routes", () => {
       expect(location.router.state.location.pathname).toBe(pathname);
       expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
       expect(screen.getByRole("link", { name: "Go to Posts" })).toHaveAttribute("href", "/posts");
-      expect(document.title).toBe("Page not found — Meltiply");
+      expect(document.title).toBe("Page not found — Medias");
     },
   );
 
@@ -245,11 +245,11 @@ describe("application routes", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "Page not found" })).toBeInTheDocument();
-    expect(document.title).toBe("Page not found — Meltiply");
+    expect(document.title).toBe("Page not found — Medias");
 
     view.unmount();
 
-    expect(document.title).toBe("Meltiply");
+    expect(document.title).toBe("Medias");
   });
 
   it("canonicalizes workspace route casing", async () => {

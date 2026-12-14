@@ -10,7 +10,7 @@ const scriptPath = resolve(import.meta.dirname, "setup.sh");
 const wizardPath = resolve(import.meta.dirname, "wizard.sh");
 
 test("configure.mjs --ci fills every variable Compose requires", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "meltiply-configure-"));
+  const dir = await mkdtemp(join(tmpdir(), "medias-configure-"));
   try {
     const envFile = join(dir, ".env.selfhost");
     const run = spawnSync(
@@ -80,7 +80,7 @@ test("setup.sh passes bash syntax check and prints usage cleanly", () => {
 });
 
 test("setup.sh generates .env.selfhost secrets and removes token file on confirmation", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "meltiply-setup-"));
+  const dir = await mkdtemp(join(tmpdir(), "medias-setup-"));
   try {
     const envFile = join(dir, ".env.selfhost");
     const tokenFile = join(dir, ".env.cf");
@@ -118,7 +118,7 @@ test("setup.sh generates .env.selfhost secrets and removes token file on confirm
 });
 
 test("wizard.sh --skip-tunnel skips prompting Step 1 when APP_URL and tunnel token exist", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "meltiply-wizard-skip-"));
+  const dir = await mkdtemp(join(tmpdir(), "medias-wizard-skip-"));
   try {
     const envFile = join(dir, ".env.selfhost");
     await writeFile(

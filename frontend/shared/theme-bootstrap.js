@@ -158,14 +158,14 @@
     anchor.search = parameters.toString();
   };
   // Astro client-side swaps re-run this script; the reset lets the previous run detach first.
-  document.dispatchEvent(new Event("meltiply:theme-link-reset"));
+  document.dispatchEvent(new Event("medias:theme-link-reset"));
   document.addEventListener(
-    "meltiply:theme-link-reset",
+    "medias:theme-link-reset",
     function () {
       document.removeEventListener("click", onThemeLinkClick, true);
     },
     { once: true },
   );
   document.addEventListener("click", onThemeLinkClick, true);
-})(window.__meltiplyThemeBootstrapOptions);
-delete window.__meltiplyThemeBootstrapOptions;
+})(window.__mediasThemeBootstrapOptions);
+delete window.__mediasThemeBootstrapOptions;

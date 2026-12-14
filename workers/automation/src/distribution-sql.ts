@@ -1,4 +1,4 @@
-import { typedSql, type TableRow } from "@meltiply/database/typed-sql";
+import { typedSql, type TableRow } from "@medias/database/typed-sql";
 import { sql } from "kysely";
 
 export const sqlNow = sql<Date>`now()`;

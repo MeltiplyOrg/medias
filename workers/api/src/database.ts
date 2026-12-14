@@ -1,14 +1,14 @@
 import { Effect } from "effect";
-import type { SessionClaims } from "@meltiply/auth";
+import type { SessionClaims } from "@medias/auth";
 import {
   createHyperdrivePoolCache,
   withAuthenticatedTransactionEffect,
   withTransactionEffect,
   type EffectTransactionClient,
   type Pool,
-} from "@meltiply/database";
+} from "@medias/database";
 
-import { ActiveOrganizationRequiredError, DatabaseError } from "@meltiply/domain";
+import { ActiveOrganizationRequiredError, DatabaseError } from "@medias/domain";
 
 import { Database, type DatabaseBinding } from "./bindings";
 

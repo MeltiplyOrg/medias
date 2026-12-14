@@ -1,5 +1,5 @@
 import type { Exit } from "effect";
-import type { components } from "@meltiply/contracts/schema";
+import type { components } from "@medias/contracts/schema";
 
 import type { CoreServiceError } from "./core-types";
 import { SingleFlightGroup, type SingleFlight } from "./single-flight";

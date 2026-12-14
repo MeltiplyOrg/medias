@@ -8,8 +8,8 @@ import { expect, test } from "@playwright/test";
 import { signIn, waitForWorkspace } from "./workspace-session";
 
 const adminDatabaseUrl =
-  process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL ??
-  "postgres://postgres:meltiply-admin-local@127.0.0.1:5433/meltiply?sslmode=disable";
+  process.env.MEDIAS_DATABASE_TEST_ADMIN_URL ??
+  "postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable";
 const databaseHelper = resolve(
   dirname(fileURLToPath(import.meta.url)),
   "support/invitation-db.mjs",
@@ -39,17 +39,17 @@ test("Admin invites an address and the invitee joins through the link as an Edit
   browser,
 }) => {
   test.setTimeout(90_000);
-  const email = `e2e-invite-${randomUUID().slice(0, 8)}@meltiply.local`;
-  const password = "MeltiplyLocal1!";
+  const email = `e2e-invite-${randomUUID().slice(0, 8)}@medias.local`;
+  const password = "MediasLocal1!";
   const token = `e2e-invitation-${randomUUID().replaceAll("-", "")}`;
   const adminContext = await browser.newContext();
   const inviteeContext = await browser.newContext();
   try {
     const admin = await adminContext.newPage();
     await signIn(admin, {
-      email: "beta@meltiply.local",
+      email: "beta@medias.local",
       name: "Beta Admin",
-      password: "MeltiplyLocal1!",
+      password: "MediasLocal1!",
     });
     await waitForWorkspace(admin);
     await admin.goto("/settings");

@@ -1,6 +1,6 @@
-import type { SessionClaims } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
-import { isSupportedTimeZone } from "@meltiply/domain";
+import type { SessionClaims } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
+import { isSupportedTimeZone } from "@medias/domain";
 import { Effect } from "effect";
 
 import { CoreApiError, type TenantServiceError } from "./api-errors";

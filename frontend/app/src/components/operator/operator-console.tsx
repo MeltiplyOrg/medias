@@ -1,10 +1,10 @@
-import { errorMessage } from "@meltiply/domain";
+import { errorMessage } from "@medias/domain";
 import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import React, { useState } from "react";
 
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
 
 import { useI18n } from "@/lib/i18n";
 import { getPublicEnv, isOperatorHostName } from "@/lib/env";

@@ -1,4 +1,4 @@
-import { InvalidRequestError, NotFoundError, StorageUnavailableError } from "@meltiply/domain";
+import { InvalidRequestError, NotFoundError, StorageUnavailableError } from "@medias/domain";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

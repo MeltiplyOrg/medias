@@ -1,4 +1,4 @@
 export const localDevOwnerSignIn = {
-  email: "alpha@meltiply.local",
-  password: "MeltiplyLocal1!",
+  email: "alpha@medias.local",
+  password: "MediasLocal1!",
 } as const;

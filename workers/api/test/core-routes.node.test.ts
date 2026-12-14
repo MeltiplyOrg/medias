@@ -1,16 +1,16 @@
-import type { components } from "@meltiply/contracts/schema";
+import type { components } from "@medias/contracts/schema";
 import type {
   OAuthSelectionCandidate,
   OAuthSelectionInit,
   OAuthStateCoordinatorStub,
   OAuthStateRecord,
-} from "@meltiply/contracts";
+} from "@medias/contracts";
 import {
   classifyProviderFailure,
   ProviderAdapterError,
   ProviderRegistry,
   type OAuthAccountSelection,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { oauthStateRoutingKey } from "../src/core-routes";
 import { tokenCipherFor } from "../src/token-credentials";
 import {
@@ -18,8 +18,8 @@ import {
   DatabaseError,
   PLATFORM_IDS,
   StorageUnavailableError,
-} from "@meltiply/domain";
-import type { JwtIdentity, SessionClaims } from "@meltiply/auth";
+} from "@medias/domain";
+import type { JwtIdentity, SessionClaims } from "@medias/auth";
 import { Effect } from "effect";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import type { ResolvedActor } from "../src/actor-resolution";
@@ -1380,8 +1380,8 @@ describe("core API routes", () => {
       Effect.succeed({
         commentAllowed: true,
         creatorAvatarUrl: "https://cdn.example.test/avatar.jpg",
-        creatorDisplayName: "Meltiply Creator",
-        creatorUsername: "meltiply.creator",
+        creatorDisplayName: "Medias Creator",
+        creatorUsername: "medias.creator",
         duetAllowed: false,
         maxVideoDurationSeconds: 180,
         platform: "tiktok" as const,
@@ -1409,8 +1409,8 @@ describe("core API routes", () => {
       comment_allowed: true,
       creator: {
         avatar_url: "https://cdn.example.test/avatar.jpg",
-        display_name: "Meltiply Creator",
-        username: "meltiply.creator",
+        display_name: "Medias Creator",
+        username: "medias.creator",
       },
       duet_allowed: false,
       max_video_duration_sec: 180,
@@ -3409,7 +3409,7 @@ describe("provider media delivery route", () => {
     const digest = await crypto.subtle.sign(
       "HMAC",
       cryptoKey,
-      new TextEncoder().encode(`meltiply-provider-media-v1\n${expiresAt}\n${key}`),
+      new TextEncoder().encode(`medias-provider-media-v1\n${expiresAt}\n${key}`),
     );
     let binary = "";
     for (const byte of new Uint8Array(digest)) {
@@ -3529,7 +3529,7 @@ describe("provider media delivery route", () => {
           ASSETS: undefined,
           OBJECT_STORAGE_PROVIDER: "s3",
           S3_ACCESS_KEY_ID: "s3-access-key",
-          S3_BUCKET: "meltiply-assets",
+          S3_BUCKET: "medias-assets",
           S3_ENDPOINT: "https://objects.example.test",
           S3_SECRET_ACCESS_KEY: "s3-secret",
           TOKEN_ENCRYPTION_KEY: mediaSecret,
@@ -3540,7 +3540,7 @@ describe("provider media delivery route", () => {
       expect(response.headers.get("Content-Type")).toBe("video/mp4");
       expect(await response.text()).toBe("video-bytes");
       expect(fetchMock).toHaveBeenCalledWith(
-        `https://objects.example.test/meltiply-assets/${mediaKey}`,
+        `https://objects.example.test/medias-assets/${mediaKey}`,
         expect.objectContaining({ method: "GET" }),
       );
 
@@ -3552,7 +3552,7 @@ describe("provider media delivery route", () => {
           ...env,
           ASSETS: undefined,
           OBJECT_STORAGE_PROVIDER: "s3",
-          S3_BUCKET: "meltiply-assets",
+          S3_BUCKET: "medias-assets",
           TOKEN_ENCRYPTION_KEY: mediaSecret,
         },
       );

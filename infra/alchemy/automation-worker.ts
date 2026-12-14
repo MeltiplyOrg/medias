@@ -22,8 +22,8 @@ import type { WorkloadName, WorkloadQueueTopology } from "./queues";
 import type { ParsedStage } from "./stages";
 import {
   ephemeralWorkersDev,
-  meltiplyWorkerCompatibility,
-  meltiplyWorkerObservability,
+  mediasWorkerCompatibility,
+  mediasWorkerObservability,
 } from "./worker-defaults";
 
 const mediaProcessorContext = fileURLToPath(
@@ -48,23 +48,23 @@ export const defaultAutomationWorkerConfig = {
 } satisfies AutomationWorkerConfig;
 
 export function automationWorkerName(stage: ParsedStage) {
-  if (stage.kind === "staging") return "meltiply-automation";
-  if (stage.kind === "production") return "meltiply-automation-production";
-  return `meltiply-automation-${dnsStageSuffix(stage)}`;
+  if (stage.kind === "staging") return "medias-automation";
+  if (stage.kind === "production") return "medias-automation-production";
+  return `medias-automation-${dnsStageSuffix(stage)}`;
 }
 
 export function mediaProcessorName(stage: ParsedStage) {
   return stage.kind === "staging"
-    ? "meltiply-media-processor"
-    : `meltiply-media-processor-${dnsStageSuffix(stage)}`;
+    ? "medias-media-processor"
+    : `medias-media-processor-${dnsStageSuffix(stage)}`;
 }
 
 export function replyWorkflowName(stage: ParsedStage) {
-  return `meltiply-reply-${dnsStageSuffix(stage)}`;
+  return `medias-reply-${dnsStageSuffix(stage)}`;
 }
 
 export function assetWorkflowName(stage: ParsedStage) {
-  return `meltiply-asset-${dnsStageSuffix(stage)}`;
+  return `medias-asset-${dnsStageSuffix(stage)}`;
 }
 
 const queueFor = (queues: readonly WorkloadQueueTopology[], workload: WorkloadName) => {
@@ -125,8 +125,8 @@ export function automationWorkerResource(
       main:
         config.local?.main ??
         new URL("../../workers/automation/src/alchemy.ts", import.meta.url).href,
-      compatibility: meltiplyWorkerCompatibility,
-      observability: meltiplyWorkerObservability,
+      compatibility: mediasWorkerCompatibility,
+      observability: mediasWorkerObservability,
       workersDev: ephemeralWorkersDev(stage),
       ...localDevServer(config.local),
       ...(config.localDevMode === "external" ? { dev: { mode: "external" as const } } : {}),

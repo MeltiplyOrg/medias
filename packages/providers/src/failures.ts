@@ -1,4 +1,4 @@
-import type { Platform, ProviderFailureClass } from "@meltiply/domain";
+import type { Platform, ProviderFailureClass } from "@medias/domain";
 
 import type { ProviderFailure, ProviderPageInput } from "./types";
 import { boundedCursor, providerIdentifier } from "./values";

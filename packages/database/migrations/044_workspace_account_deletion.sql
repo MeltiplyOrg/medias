@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Self-service workspace/account deletion (#313): durable deletion jobs that
 -- drive the resumable teardown (Polar subscription revoke, provider OAuth
 -- revocation, R2 media purge, then the tenant cascade), plus minimal
@@ -75,8 +75,8 @@ CREATE TABLE deletion_receipts (
 
 ALTER TABLE workspace_deletion_jobs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE workspace_deletion_jobs FORCE ROW LEVEL SECURITY;
-GRANT ALL ON workspace_deletion_jobs TO meltiply_system;
+GRANT ALL ON workspace_deletion_jobs TO medias_system;
 
 ALTER TABLE deletion_receipts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE deletion_receipts FORCE ROW LEVEL SECURITY;
-GRANT ALL ON deletion_receipts TO meltiply_system;
+GRANT ALL ON deletion_receipts TO medias_system;

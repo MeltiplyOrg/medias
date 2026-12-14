@@ -3,4 +3,4 @@ set -eu
 
 /local/migrate.sh
 /local/seed.sh
-touch "$PGDATA/.meltiply-init-complete"
+touch "$PGDATA/.medias-init-complete"

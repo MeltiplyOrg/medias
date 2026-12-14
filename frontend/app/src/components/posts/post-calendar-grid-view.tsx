@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { SegmentedControl } from "@meltiply/ui/segmented-control";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
-import { cn } from "@meltiply/ui/utils";
+import { Button } from "@medias/ui/button";
+import { SegmentedControl } from "@medias/ui/segmented-control";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
+import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { normalizePostStatus, resolveRowCaption, toLocalDateKey } from "./posts-helpers";

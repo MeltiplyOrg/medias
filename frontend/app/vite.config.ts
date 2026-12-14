@@ -35,7 +35,7 @@ function parseEnvFile(filePath: string) {
 
 function rootEnvReloadPlugin(): Plugin {
   return {
-    name: "meltiply-root-env-reload",
+    name: "medias-root-env-reload",
     configureServer(server) {
       // Workspace export maps are cached by the resolver. Watch the owning
       // manifest as well as root environment values so live edits cannot leave
@@ -50,7 +50,7 @@ function rootEnvReloadPlugin(): Plugin {
 
 function canonicalFrontendOriginPlugin(canonical: URL | undefined): Plugin {
   return {
-    name: "meltiply-canonical-frontend-origin",
+    name: "medias-canonical-frontend-origin",
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         const requestHost = request.headers.host?.toLowerCase();
@@ -78,7 +78,7 @@ const devOnlyStubModules = new Map<string, string>([
   [`${srcRoot}/lib/dev-sign-in`, 'export const localDevOwnerSignIn = { email: "", password: "" };'],
   [
     `${srcRoot}/lib/pseudo-locale`,
-    'export const pseudoLocaleEvent = "meltiply:pseudo-locale"; export const isPseudoLocalized = () => false; export const setPseudoLocalization = () => undefined; export const pseudoLocalize = (message) => message;',
+    'export const pseudoLocaleEvent = "medias:pseudo-locale"; export const isPseudoLocalized = () => false; export const setPseudoLocalization = () => undefined; export const pseudoLocalize = (message) => message;',
   ],
 ]);
 
@@ -111,7 +111,7 @@ function devOnlyStubPlugin(uiPreview: boolean, building: boolean): Plugin {
 
 function themeBootstrapPlugin(): Plugin {
   return {
-    name: "meltiply-theme-bootstrap",
+    name: "medias-theme-bootstrap",
     transformIndexHtml(html) {
       if (!html.includes(themeBootstrapMarker)) return html;
       const runtime = readFileSync(themeBootstrapRuntimeFile, "utf8");
@@ -131,7 +131,7 @@ function resolveAppUrl(rootFileEnv: ReturnType<typeof parseEnvFile>, alchemyMana
 // Alchemy hands a Vite build only `VITE_`-prefixed env entries, as inline define values.
 function alchemyAppUrlPlugin(): Plugin {
   return {
-    name: "meltiply-alchemy-app-url",
+    name: "medias-alchemy-app-url",
     config({ define }) {
       const url = String(JSON.parse(String(define?.["import.meta.env.VITE_APP_URL"] ?? '""')));
       if (!url || isLoopbackUrl(new URL(url))) return {};
@@ -144,7 +144,7 @@ function frontendWorkerConfig(localApp: boolean, localApiPort: number) {
   const selected = process.env.CLOUDFLARE_ENV;
   const environment = selected === "staging" || selected === "production" ? selected : undefined;
   return {
-    name: environment === "staging" ? "meltiply-frontend-staging" : "meltiply-frontend",
+    name: environment === "staging" ? "medias-frontend-staging" : "medias-frontend",
     main: "src/worker.ts",
     workers_dev: environment === "staging",
     preview_urls: false,
@@ -155,9 +155,7 @@ function frontendWorkerConfig(localApp: boolean, localApiPort: number) {
       not_found_handling: "single-page-application" as const,
       run_worker_first: ["/api", "/api/*", "/health", "/operator/v1/*", "/__frontend-telemetry"],
     },
-    ...(environment === undefined
-      ? {}
-      : { services: [{ binding: "API", service: "meltiply-api" }] }),
+    ...(environment === undefined ? {} : { services: [{ binding: "API", service: "medias-api" }] }),
     vars: {
       ENVIRONMENT: environment ?? "local",
       VERSION: "1.0.0-target.0",
@@ -196,10 +194,10 @@ export default defineConfig(({ mode, command }) => {
   const frontendUrl = uiPreview ? undefined : resolveAppUrl(rootFileEnv, alchemyManaged);
   const canonical = frontendUrl ? new URL(frontendUrl) : undefined;
   const bakedUrl = alchemyManaged ? undefined : frontendUrl;
-  const rawLocalApiPort = process.env.MELTIPLY_API_PORT || rootFileEnv.MELTIPLY_API_PORT || "8787";
+  const rawLocalApiPort = process.env.MEDIAS_API_PORT || rootFileEnv.MEDIAS_API_PORT || "8787";
   const localApiPort = Number(rawLocalApiPort);
   if (!Number.isInteger(localApiPort) || localApiPort < 1 || localApiPort > 65535) {
-    throw new Error(`Invalid MELTIPLY_API_PORT: ${rawLocalApiPort}`);
+    throw new Error(`Invalid MEDIAS_API_PORT: ${rawLocalApiPort}`);
   }
   const localApp = canonical !== undefined && isLoopbackUrl(canonical);
   return {
@@ -236,7 +234,7 @@ export default defineConfig(({ mode, command }) => {
     ]),
     server: {
       host: process.env.FRONTEND_DEV_HOST ?? "127.0.0.1",
-      port: Number(process.env.MELTIPLY_FRONTEND_PORT ?? 3000),
+      port: Number(process.env.MEDIAS_FRONTEND_PORT ?? 3000),
       allowedHosts: canonical ? [canonical.hostname] : [],
     },
     resolve: {

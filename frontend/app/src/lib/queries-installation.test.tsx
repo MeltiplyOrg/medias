@@ -6,7 +6,7 @@ import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import type { ReactNode } from "react";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
-import type { components } from "@meltiply/contracts/schema";
+import type { components } from "@medias/contracts/schema";
 
 import { queryKeys, useInstallation } from "./queries";
 

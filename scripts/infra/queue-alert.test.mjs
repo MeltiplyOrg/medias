@@ -33,8 +33,8 @@ test("unsampled Queue alerts reach the webhook; metrics or delivery failures can
             oldest_message_timestamp_ms: mode === "healthy" ? 0 : now - 120_000,
           }
       : [
-          { queue_id: "source", queue_name: "meltiply-publish-threads-staging-dlq" },
-          { queue_id: "target", queue_name: "meltiply-publish-threads-staging" },
+          { queue_id: "source", queue_name: "medias-publish-threads-staging-dlq" },
+          { queue_id: "target", queue_name: "medias-publish-threads-staging" },
         ];
     response.writeHead(200, { "Content-Type": "application/json" });
     response.end(JSON.stringify({ success: true, result }));
@@ -59,7 +59,7 @@ test("unsampled Queue alerts reach the webhook; metrics or delivery failures can
     environment: {
       CLOUDFLARE_ACCOUNT_ID: "account",
       CLOUDFLARE_API_TOKEN: "never-report-token",
-      MELTIPLY_ALERT_WEBHOOK_URL: `${origin}/notify`,
+      MEDIAS_ALERT_WEBHOOK_URL: `${origin}/notify`,
     },
     fetchImpl: (url, init) =>
       fetch(
@@ -92,7 +92,7 @@ test("unsampled Queue alerts reach the webhook; metrics or delivery failures can
         ...dependencies,
         environment: {
           ...dependencies.environment,
-          MELTIPLY_ALERT_WEBHOOK_URL: "http://public.example/secret",
+          MEDIAS_ALERT_WEBHOOK_URL: "http://public.example/secret",
         },
       }),
       /HTTPS/u,

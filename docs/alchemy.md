@@ -1,7 +1,7 @@
 # Alchemy infrastructure foundation
 
-Meltiply's managed Cloudflare infrastructure is moving to Alchemy. The root
-[`alchemy.run.ts`](../alchemy.run.ts) entrypoint owns one `meltiply` stack and
+Medias's managed Cloudflare infrastructure is moving to Alchemy. The root
+[`alchemy.run.ts`](../alchemy.run.ts) entrypoint owns one `medias` stack and
 the helpers in [`infra/alchemy`](../infra/alchemy/) own stage validation, the private
 assets R2 bucket, and the two Hyperdrive configurations.
 
@@ -26,12 +26,12 @@ through `scripts/cloudflare-local/dev-stack.sh`, which also has narrower scopes:
 | `dev-stack.sh acceptance` | the backend with controlled Provider entrypoints |
 
 The ports are 8787 (API), 3000 (app), and 4321 (public site). Change them with
-`MELTIPLY_API_PORT`, `MELTIPLY_FRONTEND_PORT`, and `PUBLIC_SITE_DEV_PORT`.
+`MEDIAS_API_PORT`, `MEDIAS_FRONTEND_PORT`, and `PUBLIC_SITE_DEV_PORT`.
 A variable in your shell wins over the same name in `.env`.
 
 R2, queues, Durable Objects, workflows, and email run inside the local runtime.
 Sent mail is printed in the log and saved under `.alchemy/local/email`. The media
-processor runs in Docker: set `MELTIPLY_DEV_CONTAINERS=false` to start without
+processor runs in Docker: set `MEDIAS_DEV_CONTAINERS=false` to start without
 it. It builds for linux/amd64; on an arm64 host without amd64 emulation, set
 `ALCHEMY_LOCAL_CONTAINER_PLATFORM=host`.
 
@@ -82,7 +82,7 @@ The stack declares two distinct Hyperdrive configurations: `DB_AUTHENTICATED`
 for the RLS role and `DB_SYSTEM` for the system role. Both disable Hyperdrive
 query caching. Before either resource is provisioned, the deploy verifies the
 protected database roles with `scripts/lib/database-roles.mjs`: the roles must
-be distinct, must connect as `meltiply_rls` and `meltiply_system`, and must not
+be distinct, must connect as `medias_rls` and `medias_system`, and must not
 use an administrator or unsafe RLS shape.
 
 Provide the credentials only through these environment variables. They are read
@@ -90,12 +90,12 @@ with `Config.Redacted`, and only the password component is passed to Hyperdrive
 as `Redacted<string>`; do not print, commit, or place them in plaintext state:
 
 ```sh
-export MELTIPLY_AUTHENTICATED_DATABASE_URL=postgres://meltiply_rls:<password>@<host>:5432/meltiply
-export MELTIPLY_SYSTEM_DATABASE_URL=postgres://meltiply_system:<password>@<host>:5432/meltiply
+export MEDIAS_AUTHENTICATED_DATABASE_URL=postgres://medias_rls:<password>@<host>:5432/medias
+export MEDIAS_SYSTEM_DATABASE_URL=postgres://medias_system:<password>@<host>:5432/medias
 ```
 
-Optional `MELTIPLY_DEV_AUTHENTICATED_DATABASE_URL` and
-`MELTIPLY_DEV_SYSTEM_DATABASE_URL` override the local PostgreSQL origins used
+Optional `MEDIAS_DEV_AUTHENTICATED_DATABASE_URL` and
+`MEDIAS_DEV_SYSTEM_DATABASE_URL` override the local PostgreSQL origins used
 by `alchemy dev`. `dev-stack.sh` points both at the local Compose database;
 without it, `alchemy dev` uses role-named credentials on `127.0.0.1:5432`.
 
@@ -106,7 +106,7 @@ provisioning.
 
 ## Assets bucket
 
-The stack declares the private assets bucket as `meltiply-assets-<stage>`.
+The stack declares the private assets bucket as `medias-assets-<stage>`.
 It mirrors the established CORS contract for direct browser uploads (`GET` and
 `PUT`, the six signed-upload headers, `etag` and `x-amz-request-id` exposed,
 and a 3600 second preflight cache). Lifecycle rules abort incomplete multipart
@@ -118,13 +118,13 @@ R2 event notification creation is optional and remains off until the event targe
 ## Queue topology
 
 The stack owns twelve workload queues and twelve dead-letter queues. Their physical names are
-`meltiply-<workload>-<stage>` and `meltiply-<workload>-<stage>-dlq`; every queue uses zero delivery
+`medias-<workload>-<stage>` and `medias-<workload>-<stage>-dlq`; every queue uses zero delivery
 delay and a 1209600 second (14 day) message retention period. Workload queues default to
 `deliveryPaused: true` so bootstrap does not consume before the automation Worker layer exists,
 while DLQs always remain pullable with `deliveryPaused: false`. Staging and production queues use
 `RemovalPolicy.retain()`; development and pull-request queues may be destroyed.
 
-`MeltiplyStackConfig.queues` controls the rollout:
+`MediasStackConfig.queues` controls the rollout:
 
 - `deliveryPaused` (default `true`) changes only the twelve workload queues.
 - `attachConsumers` (default `false`) controls whether the twelve Worker consumers are declared.
@@ -136,7 +136,7 @@ Every DLQ has an `http_pull` consumer with `batchSize: 100`, `retryDelay: 60`, a
 `visibilityTimeoutMs: 300000`. When `attachConsumers` is enabled, every workload queue receives a
 `worker` consumer with the workload's exact batch, concurrency, retry, wait, retry-delay,
 visibility, and dead-letter-queue settings. The consumer provider is the custom
-`Meltiply.Queues.Consumer` resource in `infra/alchemy/queue-consumer.ts`: it uses the distilled
+`Medias.Queues.Consumer` resource in `infra/alchemy/queue-consumer.ts`: it uses the distilled
 Cloudflare queues API so pull consumers and worker `visibilityTimeoutMs` are represented, performs
 idempotent conflict discovery and deletion, and has a local in-memory mode for offline tests.
 For `analytics`, `comments`, and `token-refresh`, visibility must remain greater than the 60000 ms
@@ -148,9 +148,9 @@ The stack declares `AutomationWorker` (`workers/automation/src/alchemy.ts`) afte
 topology and before optional worker queue consumers. It uses the shared compatibility and
 observability defaults, a 300000 ms CPU limit (`cpuMs` in Alchemy's typed API, `cpu_ms` on the
 Cloudflare wire), and the two cron triggers `0 * * * *` and `0 0 * * *`. Worker names are
-`meltiply-automation` on staging, `meltiply-automation-production` on production,
-`meltiply-automation-pr-<n>` on pull-request stages, and a collision-free DNS-safe
-`meltiply-automation-dev-<owner>-<hash8>` name on development stages (matching Cloudflare's
+`medias-automation` on staging, `medias-automation-production` on production,
+`medias-automation-pr-<n>` on pull-request stages, and a collision-free DNS-safe
+`medias-automation-dev-<owner>-<hash8>` name on development stages (matching Cloudflare's
 lowercase alphanumeric/hyphen limit).
 
 Its bindings mirror the release contract:
@@ -158,12 +158,12 @@ Its bindings mirror the release contract:
 - `ASSETS` binds the assets bucket for R2 object storage and is omitted in S3 mode.
 - `DB_SYSTEM` binds only the system Hyperdrive configuration.
 - `MAIL` is a `SendEmail` binding restricted to the configured sender address.
-- `REPLY_WORKFLOW` is the `ReplyWorkflow` workflow named `meltiply-reply-<dns-stage>`.
-- `ASSET_WORKFLOW` is the `AssetWorkflow` workflow named `meltiply-asset-<dns-stage>`.
+- `REPLY_WORKFLOW` is the `ReplyWorkflow` workflow named `medias-reply-<dns-stage>`.
+- `ASSET_WORKFLOW` is the `AssetWorkflow` workflow named `medias-asset-<dns-stage>`.
 - `MEDIA_PROCESSOR` binds a fleet-scheduled `Cloudflare.Container` directly. The application uses
   the `workers/automation/processor` Dockerfile, `instanceType: "standard-3"`,
   `maxInstances: 4`, and `schedulingPolicy: "default"`; it is named
-  `meltiply-media-processor` on staging and `meltiply-media-processor-<dns-stage>` elsewhere.
+  `medias-media-processor` on staging and `medias-media-processor-<dns-stage>` elsewhere.
 - Twelve queue producer bindings use the exact release names (`ANALYTICS_QUEUE` through
   `TOKEN_REFRESH_QUEUE`) and bind the matching `#218` queue resources.
 
@@ -191,9 +191,9 @@ invoked. Real `alchemy dev` keeps the default worker mode and may build the medi
 The stack declares `ApiWorker` (`workers/api/src/alchemy.ts`) after `AutomationWorker` and
 `StateWorker`, and exports it as `apiWorker` for the later frontend layer. It uses the shared
 compatibility and observability defaults and a 30000 ms CPU limit (`cpuMs` in Alchemy's typed API,
-`cpu_ms` on the Cloudflare wire). Worker names are `meltiply-api` on staging,
-`meltiply-api-production` on production, `meltiply-api-pr-<n>` on pull-request stages, and a
-collision-free DNS-safe `meltiply-api-dev-<owner>-<hash8>` name on development stages. Ephemeral
+`cpu_ms` on the Cloudflare wire). Worker names are `medias-api` on staging,
+`medias-api-production` on production, `medias-api-pr-<n>` on pull-request stages, and a
+collision-free DNS-safe `medias-api-dev-<owner>-<hash8>` name on development stages. Ephemeral
 stages enable workers.dev without preview URLs; staging and production keep workers.dev disabled but
 enable preview URLs, matching the release-rendered API contract.
 
@@ -210,7 +210,7 @@ live deploys require real environment variables.
 
 [`workers/api/src/bindings.ts`](../workers/api/src/bindings.ts) declares the platform bindings and
 turns them into the Effect services `Database`, `OAuthState`, `Automation`, `OutboundMail`, and
-`AssetBucket`. Handlers use these services, and the `meltiply/no-raw-api-binding` lint rule rejects
+`AssetBucket`. Handlers use these services, and the `medias/no-raw-api-binding` lint rule rejects
 a direct read elsewhere in `workers/api/src`. The stack must supply every name in
 `ApiPlatformBindings`, so a missing or wrong resource fails `bun run alchemy:type-check`. The Worker
 does not validate bindings at startup; `/api/v1/ready` reports a component that is not available.
@@ -232,7 +232,7 @@ binding name (`OAUTH_STATE`), class name (`OAuthStateCoordinator`), and
 `storage: "sqlite"` preserves the `v1` SQLite migration history.
 
 `workers/state` tests run through Node unit/storage-invariant tests and the
-Alchemy test harness (`bun run --filter @meltiply/state-worker test`).
+Alchemy test harness (`bun run --filter @medias/state-worker test`).
 
 ## Frontends
 
@@ -241,10 +241,10 @@ The stack declares `FrontendApp` (the app SPA with its Worker, bound to
 as `frontendApp` and `publicSite`. Both are in
 [`infra/alchemy/frontends.ts`](../infra/alchemy/frontends.ts).
 
-Names are `meltiply-frontend-<stage>` and `meltiply-public-<stage>`, except the
-production public site, which is `meltiply-public`. A `dev_*` stage uses the same
+Names are `medias-frontend-<stage>` and `medias-public-<stage>`, except the
+production public site, which is `medias-public`. A `dev_*` stage uses the same
 DNS-safe suffix as the other Workers, for example
-`meltiply-frontend-dev-openbot-e52f9746` for `dev_openbot`.
+`medias-frontend-dev-openbot-e52f9746` for `dev_openbot`.
 
 Cloudflare owns compression for managed static assets at the edge; the Worker
 must not pre-compress or bypass the `ASSETS` binding for ordinary files. Local
@@ -256,19 +256,19 @@ confirm `frontend/app/public/_headers` yields
 responses remain revalidating (`public, max-age=0, must-revalidate`) because the
 immutable rule is scoped only to hashed assets.
 
-`MeltiplyStackConfig.frontends` holds `version` and the optional `appUrl` and
+`MediasStackConfig.frontends` holds `version` and the optional `appUrl` and
 `publicSiteUrl`. A change to either URL rebuilds the sites that use it. Alchemy
 builds ignore `APP_URL` and `PUBLIC_SITE_URL` from the deploy environment and the
 root `.env`.
 
 Both URLs are unset by default. The app then uses its own origin, and the public
-site links to `https://app.meltiply.com`. The app sends its API requests to
+site links to `https://medias.meltiply.com`. The app sends its API requests to
 `appUrl`, so do not copy `api.appUrl` into it unless that URL serves this stage.
 
 The app ignores a loopback `appUrl`. Outside `alchemy dev`, the public site
 ignores loopback values for both URLs.
 
-Keep the `meltiply:unbundled-node-prerender` plugin in
+Keep the `medias:unbundled-node-prerender` plugin in
 `frontend/public/astro.config.mjs`. Without it, `alchemy dev` can start with every
 public page blank.
 
@@ -300,8 +300,8 @@ are verification commands, not part of offline CI, and their results must not
 be reported until they have actually run:
 
 ```sh
-export MELTIPLY_AUTHENTICATED_DATABASE_URL=postgres://meltiply_rls:<password>@<host>:5432/meltiply
-export MELTIPLY_SYSTEM_DATABASE_URL=postgres://meltiply_system:<password>@<host>:5432/meltiply
+export MEDIAS_AUTHENTICATED_DATABASE_URL=postgres://medias_rls:<password>@<host>:5432/medias
+export MEDIAS_SYSTEM_DATABASE_URL=postgres://medias_system:<password>@<host>:5432/medias
 CLOUDFLARE_API_TOKEN=<token> CLOUDFLARE_ACCOUNT_ID=<account-id> CI=true bun x alchemy state bootstrap --backend cloudflare --profile default
 CLOUDFLARE_API_TOKEN=<token> CLOUDFLARE_ACCOUNT_ID=<account-id> CI=true bun x alchemy plan --stage "dev_${USER}" --detailed
 CLOUDFLARE_API_TOKEN=<token> CLOUDFLARE_ACCOUNT_ID=<account-id> CI=true bun x alchemy deploy --stage "dev_${USER}" --yes

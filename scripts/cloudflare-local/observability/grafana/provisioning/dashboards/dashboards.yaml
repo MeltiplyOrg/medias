@@ -1,9 +1,9 @@
 apiVersion: 1
 
 providers:
-  - name: meltiply-local
+  - name: medias-local
     orgId: 1
-    folder: Meltiply
+    folder: Medias
     type: file
     disableDeletion: false
     updateIntervalSeconds: 30

@@ -1,6 +1,6 @@
 import { runnerFor } from "../test-support/bindings";
-import { DatabaseError } from "@meltiply/domain";
-import type { OAuthConnection } from "@meltiply/providers";
+import { DatabaseError } from "@medias/domain";
+import type { OAuthConnection } from "@medias/providers";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -62,8 +62,8 @@ describe("saveOAuthConnectionEffect", () => {
     expect(store.accounts[0]).toMatchObject({
       brandProfileId: owner.brandProfileId,
       displayName: "Creator",
-      encryptedAccessToken: expect.stringMatching(/^meltiply:v2:primary:/),
-      encryptedRefreshToken: expect.stringMatching(/^meltiply:v2:primary:/),
+      encryptedAccessToken: expect.stringMatching(/^medias:v2:primary:/),
+      encryptedRefreshToken: expect.stringMatching(/^medias:v2:primary:/),
       organizationId: owner.organizationId,
       platform: "threads",
       platformUserId: "provider-account",

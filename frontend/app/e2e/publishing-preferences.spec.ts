@@ -3,9 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { signIn, waitForWorkspace } from "./workspace-session";
 
 const credentials = {
-  email: "alpha@meltiply.local",
+  email: "alpha@medias.local",
   name: "Alpha Creator",
-  password: "MeltiplyLocal1!",
+  password: "MediasLocal1!",
 };
 
 test("persists publishing timezone, signature, and notification choices", async ({ page }) => {
@@ -48,11 +48,11 @@ test("persists publishing timezone, signature, and notification choices", async 
     if (!(await recipient(1).count())) {
       await page.getByRole("button", { name: "Add recipient" }).click();
     }
-    await recipient(1).fill("ops@meltiply.local");
+    await recipient(1).fill("ops@medias.local");
     if (!(await recipient(2).count())) {
       await page.getByRole("button", { name: "Add recipient" }).click();
     }
-    await recipient(2).fill("alpha@meltiply.local");
+    await recipient(2).fill("alpha@medias.local");
   }
 
   await page.getByRole("button", { name: "Save preferences" }).click();
@@ -89,9 +89,9 @@ test("persists publishing timezone, signature, and notification choices", async 
 async function expectStoredEmailRecipients(page: Page): Promise<void> {
   await expect(page.getByRole("switch", { name: "Email notifications" })).toBeChecked();
   await expect(page.getByRole("textbox", { name: "Recipient 1", exact: true })).toHaveValue(
-    "ops@meltiply.local",
+    "ops@medias.local",
   );
   await expect(page.getByRole("textbox", { name: "Recipient 2", exact: true })).toHaveValue(
-    "alpha@meltiply.local",
+    "alpha@medias.local",
   );
 }

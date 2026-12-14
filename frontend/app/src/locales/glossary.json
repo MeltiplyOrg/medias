@@ -10,10 +10,10 @@
     "vi": "Write natural Vietnamese using bạn. Keep UI copy concise and idiomatic rather than literal. Translate every string fully; do not copy English source text except listed product and platform names."
   },
   "keepVerbatim": {
-    "Meltiply": "Product name",
-    "melti-cli": "Command-line executable name",
-    "melti-cli auth login": "Command-line authorization command; never translate",
-    "MELTIPLY": "Wordmark",
+    "Medias": "Product name",
+    "medias-cli": "Command-line executable name",
+    "medias-cli auth login": "Command-line authorization command; never translate",
+    "MEDIAS": "Wordmark",
     "TikTok": "Platform name",
     "YouTube": "Platform name",
     "Instagram": "Platform name",

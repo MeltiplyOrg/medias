@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { PLATFORM_IDS } from "@meltiply/domain";
+import { PLATFORM_IDS } from "@medias/domain";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import {
@@ -27,19 +27,19 @@ import {
   type Platform,
   type PlatformAccount,
 } from "@/types";
-import { Empty, EmptyIcon, EmptyTitle, EmptyDescription } from "@meltiply/ui/empty";
-import { MorphingText } from "@meltiply/ui/morphing-text";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@meltiply/ui/tabs";
-import { SegmentedControl } from "@meltiply/ui/segmented-control";
+import { Empty, EmptyIcon, EmptyTitle, EmptyDescription } from "@medias/ui/empty";
+import { MorphingText } from "@medias/ui/morphing-text";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@medias/ui/tabs";
+import { SegmentedControl } from "@medias/ui/segmented-control";
 import { BrandProfileDirectory } from "@/components/workspace/brand-profile-directory";
-import { Badge } from "@meltiply/ui/badge";
-import { Button } from "@meltiply/ui/button";
-import { Card } from "@meltiply/ui/card";
+import { Badge } from "@medias/ui/badge";
+import { Button } from "@medias/ui/button";
+import { Card } from "@medias/ui/card";
 
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
-import { Alert } from "@meltiply/ui/alert";
-import { toast } from "@meltiply/ui/toast";
-import { useLatchedValue } from "@meltiply/ui/use-latched-value";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { Alert } from "@medias/ui/alert";
+import { toast } from "@medias/ui/toast";
+import { useLatchedValue } from "@medias/ui/use-latched-value";
 import {
   CenterAlertDialog,
   CenterAlertDialogAction,
@@ -49,14 +49,14 @@ import {
   CenterAlertDialogFooter,
   CenterAlertDialogHeader,
   CenterAlertDialogTitle,
-} from "@meltiply/ui/center-alert-dialog";
+} from "@medias/ui/center-alert-dialog";
 import {
   CenterDialog,
   CenterDialogContent,
   CenterDialogDescription,
   CenterDialogHeader,
   CenterDialogTitle,
-} from "@meltiply/ui/center-dialog";
+} from "@medias/ui/center-dialog";
 import {
   BrandProfileSelect,
   brandProfileFilterLabel,
@@ -80,7 +80,7 @@ import {
 } from "@/components/layout/top-toolbar";
 import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";
 import { AlertCircle, Check, Plus, Share2, Unplug, UserPlus } from "lucide-react";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 interface PlatformPresentation {
   category: "social" | "video";

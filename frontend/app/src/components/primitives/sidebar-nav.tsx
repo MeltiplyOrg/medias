@@ -12,12 +12,12 @@ import {
   Sun,
   UserRound,
 } from "lucide-react";
-import { BrandMark } from "@meltiply/ui/brand-mark";
-import { SidebarGlideHighlight } from "@meltiply/ui/sidebar-glide-highlight";
-import { Avatar, AvatarFallback, AvatarImage } from "@meltiply/ui/avatar";
-import { Button, type ButtonProps } from "@meltiply/ui/button";
+import { BrandMark } from "@medias/ui/brand-mark";
+import { SidebarGlideHighlight } from "@medias/ui/sidebar-glide-highlight";
+import { Avatar, AvatarFallback, AvatarImage } from "@medias/ui/avatar";
+import { Button, type ButtonProps } from "@medias/ui/button";
 import { useWorkspaceSignOut } from "@/hooks/use-workspace-sign-out";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { useWorkspace } from "@/context/workspace.context";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
@@ -28,8 +28,8 @@ import {
   readFunctionalStorage,
   subscribeCookieConsent,
   writeFunctionalStorage,
-} from "@meltiply/ui/cookie-consent";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
+} from "@medias/ui/cookie-consent";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -39,14 +39,14 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@meltiply/ui/dropdown-menu";
+} from "@medias/ui/dropdown-menu";
 import { workspaceNavItems, type WorkspaceView } from "@/lib/navigation";
 import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
 import { RecoverableText } from "@/components/layout/recoverable-text";
 
 const PRIMARY_NAV_ITEMS = workspaceNavItems("primary");
 const UTILITY_NAV_ITEMS = workspaceNavItems("utility");
-const sidebarCollapsedStorageKey = "meltiply.sidebar-collapsed";
+const sidebarCollapsedStorageKey = "medias.sidebar-collapsed";
 
 const SidebarNavRow = forwardRef<
   HTMLButtonElement,
@@ -121,7 +121,7 @@ export function SidebarNav({
   );
   const collapsed = collapsible && collapsedPreference;
   const asideRef = useRef<HTMLElement | null>(null);
-  const name = workspaceName ?? t("Meltiply Workspace");
+  const name = workspaceName ?? t("Medias Workspace");
   const handleSignOut = useWorkspaceSignOut();
   const router = useRouter();
 
@@ -261,7 +261,7 @@ export function SidebarNav({
         <div className="shrink-0 border-t border-line px-2 py-2">
           <SidebarNavRow asChild collapsed={collapsed}>
             <a
-              href="https://meltiply.com/docs"
+              href="https://meltiply.com/medias/docs"
               target="_blank"
               rel="noreferrer"
               data-theme-link

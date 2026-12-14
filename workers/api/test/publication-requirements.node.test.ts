@@ -8,7 +8,7 @@ import {
   type ProviderAdapter,
   type ProviderPublicationRequirements,
   type ProviderService,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { Effect, Layer } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

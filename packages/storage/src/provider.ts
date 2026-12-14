@@ -1,4 +1,4 @@
-import { isDevelopmentEnvironment } from "@meltiply/domain";
+import { isDevelopmentEnvironment } from "@medias/domain";
 
 import type { ConfiguredObjectStore } from "./object-store";
 import { createR2SignerFromEnv, R2ObjectStore, type R2BucketLike, type R2SigV4Signer } from "./r2";

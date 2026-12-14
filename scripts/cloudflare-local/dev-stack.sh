@@ -25,36 +25,36 @@ cd "$repo_root"
 load_local_env "$repo_root/.env"
 configure_local_network "$repo_root"
 
-export MELTIPLY_DEV_ACCEPTANCE=false
-export MELTIPLY_DEV_CONTAINERS="${MELTIPLY_DEV_CONTAINERS:-true}"
+export MEDIAS_DEV_ACCEPTANCE=false
+export MEDIAS_DEV_CONTAINERS="${MEDIAS_DEV_CONTAINERS:-true}"
 if [[ "$scope" == "acceptance" ]]; then
-  export MELTIPLY_DEV_ACCEPTANCE=true
-  if [[ "$MELTIPLY_DEV_CONTAINERS" != "true" ]]; then
-    printf 'Acceptance publication runs need MELTIPLY_DEV_CONTAINERS=true.\n' >&2
+  export MEDIAS_DEV_ACCEPTANCE=true
+  if [[ "$MEDIAS_DEV_CONTAINERS" != "true" ]]; then
+    printf 'Acceptance publication runs need MEDIAS_DEV_CONTAINERS=true.\n' >&2
     exit 1
   fi
 fi
-case "$MELTIPLY_DEV_CONTAINERS" in
+case "$MEDIAS_DEV_CONTAINERS" in
   true)
     if ! require_container_runtime 'the local media processor'; then
-      printf 'Set MELTIPLY_DEV_CONTAINERS=false to boot without processing.\n' >&2
+      printf 'Set MEDIAS_DEV_CONTAINERS=false to boot without processing.\n' >&2
       exit 1
     fi
     ;;
   false) ;;
   *)
-    printf 'MELTIPLY_DEV_CONTAINERS must be true or false, got: %s\n' \
-      "$MELTIPLY_DEV_CONTAINERS" >&2
+    printf 'MEDIAS_DEV_CONTAINERS must be true or false, got: %s\n' \
+      "$MEDIAS_DEV_CONTAINERS" >&2
     exit 1
     ;;
 esac
 
 "$repo_root/scripts/cloudflare-local/database.sh" start
 postgres_endpoint="$(node "$repo_root/scripts/cloudflare-local/postgres-endpoint.mjs")"
-export MELTIPLY_DEV_AUTHENTICATED_DATABASE_URL="${MELTIPLY_DEV_AUTHENTICATED_DATABASE_URL:-postgres://meltiply_rls:meltiply-authenticated-local@${postgres_endpoint}/meltiply?sslmode=disable}"
-export MELTIPLY_DEV_SYSTEM_DATABASE_URL="${MELTIPLY_DEV_SYSTEM_DATABASE_URL:-postgres://meltiply_system:meltiply-system-local@${postgres_endpoint}/meltiply?sslmode=disable}"
-export MELTIPLY_AUTHENTICATED_DATABASE_URL="$MELTIPLY_DEV_AUTHENTICATED_DATABASE_URL"
-export MELTIPLY_SYSTEM_DATABASE_URL="$MELTIPLY_DEV_SYSTEM_DATABASE_URL"
+export MEDIAS_DEV_AUTHENTICATED_DATABASE_URL="${MEDIAS_DEV_AUTHENTICATED_DATABASE_URL:-postgres://medias_rls:medias-authenticated-local@${postgres_endpoint}/medias?sslmode=disable}"
+export MEDIAS_DEV_SYSTEM_DATABASE_URL="${MEDIAS_DEV_SYSTEM_DATABASE_URL:-postgres://medias_system:medias-system-local@${postgres_endpoint}/medias?sslmode=disable}"
+export MEDIAS_AUTHENTICATED_DATABASE_URL="$MEDIAS_DEV_AUTHENTICATED_DATABASE_URL"
+export MEDIAS_SYSTEM_DATABASE_URL="$MEDIAS_DEV_SYSTEM_DATABASE_URL"
 
 # Local development never holds cloud credentials, so no run can change a live
 # Cloudflare account.
@@ -70,5 +70,5 @@ arguments=(dev --stage "dev_${stage_owner:-local}" --env-file /dev/null --no-inp
 if [[ "$scope" != "full" ]]; then
   arguments+=(--exclude FrontendApp --exclude PublicSite)
 fi
-printf 'Local backend using http://%s:%s\n' "$MELTIPLY_API_HOST" "$MELTIPLY_API_PORT"
+printf 'Local backend using http://%s:%s\n' "$MEDIAS_API_HOST" "$MEDIAS_API_PORT"
 exec "$repo_root/node_modules/.bin/alchemy" "${arguments[@]}" alchemy.dev.run.ts

@@ -1,4 +1,4 @@
-import type { SessionClaims } from "@meltiply/auth";
+import type { SessionClaims } from "@medias/auth";
 import { Effect, Predicate } from "effect";
 
 import { createApiApp, type ApiDependencies } from "../src/app";

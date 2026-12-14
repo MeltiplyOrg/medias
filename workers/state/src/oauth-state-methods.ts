@@ -8,7 +8,7 @@ import type {
   OAuthSelectionInit,
   OAuthSelectionPublic,
   OAuthStateRecord,
-} from "@meltiply/contracts";
+} from "@medias/contracts";
 
 import {
   decideSelectionCancel,

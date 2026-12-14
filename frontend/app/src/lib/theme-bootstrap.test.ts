@@ -3,25 +3,25 @@
 import "@testing-library/jest-dom/vitest";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
-import themeBootstrapRuntime from "@meltiply/ui/theme-bootstrap-runtime?raw";
-import { consentCookieName, writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import themeBootstrapRuntime from "@medias/ui/theme-bootstrap-runtime?raw";
+import { consentCookieName, writeCookieConsent } from "@medias/ui/cookie-consent";
 import {
   renderThemeBootstrap,
   type ThemeBootstrapSettings,
-} from "@meltiply/ui/theme-bootstrap-source";
+} from "@medias/ui/theme-bootstrap-source";
 import {
   themeCookieName,
   themePreferenceAttribute,
   themeQueryParam,
   themeStorageKey,
-} from "@meltiply/ui/theme-preference";
+} from "@medias/ui/theme-preference";
 
 function runBootstrap(settings: ThemeBootstrapSettings = {}): void {
   new Function(renderThemeBootstrap(themeBootstrapRuntime, settings)).call(undefined);
 }
 
 function releaseListeners(): void {
-  document.dispatchEvent(new Event("meltiply:theme-link-reset"));
+  document.dispatchEvent(new Event("medias:theme-link-reset"));
 }
 
 function clickAnchor(anchor: HTMLAnchorElement): void {
@@ -233,10 +233,9 @@ describe("before-paint theme runtime", () => {
 
 describe("theme bootstrap source", () => {
   it("reduces configured sites to origins and cannot terminate the surrounding script", () => {
-    const source = renderThemeBootstrap(
-      "window.captured = window.__meltiplyThemeBootstrapOptions;",
-      { siteUrls: ["https://example.test/</script><script>alert(1)</script>"] },
-    );
+    const source = renderThemeBootstrap("window.captured = window.__mediasThemeBootstrapOptions;", {
+      siteUrls: ["https://example.test/</script><script>alert(1)</script>"],
+    });
     const html = new DOMParser().parseFromString(`<script>${source}</script>`, "text/html");
     const scripts = html.querySelectorAll("script");
     expect(scripts).toHaveLength(1);

@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Attachment retention needs the Asset status, not its descriptive media fields.
 CREATE OR REPLACE FUNCTION public.post_attachments_maintain_orphan_clock()
 RETURNS trigger

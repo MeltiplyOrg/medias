@@ -58,12 +58,12 @@ container_emulation_hint() {
 
 # Prints the unified (cgroup v2) hierarchy mount point the checks below read.
 #
-# MELTIPLY_CGROUP_ROOT overrides the real /sys/fs/cgroup so hermetic tests can
+# MEDIAS_CGROUP_ROOT overrides the real /sys/fs/cgroup so hermetic tests can
 # point the checks at a fixture hierarchy instead of the host kernel's.
 #
 # @return 0 and print the absolute path with a trailing newline.
 container_cgroup_root() {
-  printf '%s\n' "${MELTIPLY_CGROUP_ROOT:-/sys/fs/cgroup}"
+  printf '%s\n' "${MEDIAS_CGROUP_ROOT:-/sys/fs/cgroup}"
 }
 
 # Prints the cgroup directory a default-configured daemon puts containers in.

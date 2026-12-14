@@ -40,7 +40,7 @@ vi.mock("@/lib/queries", () => ({
   useUpdatePublishingPreferences: () => ({ mutateAsync: state.update }),
 }));
 
-vi.mock("@meltiply/ui/toast", () => ({ toast: state.toast }));
+vi.mock("@medias/ui/toast", () => ({ toast: state.toast }));
 
 vi.mock("@/components/posts/queue-timezone-picker", () => ({
   QueueTimezonePicker: () => <div>Timezone picker</div>,
@@ -52,7 +52,7 @@ function preferences() {
   return {
     email_available: true,
     notifications: {
-      channels: { email: { enabled: true, recipients: ["ops@meltiply.local"] } },
+      channels: { email: { enabled: true, recipients: ["ops@medias.local"] } },
       events: { channel_disconnected: false, publication_failed: true },
     },
     signature_templates: [],
@@ -83,11 +83,11 @@ describe("publishing preferences recipients", () => {
   it("adds and removes email recipients before saving the whole document", async () => {
     render(<PublishingPreferencesSection />);
 
-    expect(screen.getByLabelText("Recipient 1")).toHaveValue("ops@meltiply.local");
+    expect(screen.getByLabelText("Recipient 1")).toHaveValue("ops@medias.local");
 
     fireEvent.click(screen.getByRole("button", { name: "Add recipient" }));
     fireEvent.change(screen.getByLabelText("Recipient 2"), {
-      target: { value: "alpha@meltiply.local" },
+      target: { value: "alpha@medias.local" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Remove recipient 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
@@ -96,7 +96,7 @@ describe("publishing preferences recipients", () => {
     expect(state.update.mock.calls[0]?.[0].expectedUpdatedAt).toBe("2026-01-01T00:00:00.000Z");
     expect(state.update.mock.calls[0]?.[0].input.notifications.channels.email).toEqual({
       enabled: true,
-      recipients: ["alpha@meltiply.local"],
+      recipients: ["alpha@medias.local"],
     });
   });
 
@@ -162,12 +162,12 @@ describe("publishing preferences recipients", () => {
     const first = render(<PublishingPreferencesSection />);
 
     fireEvent.change(screen.getByLabelText("Recipient 1"), {
-      target: { value: "draft@meltiply.local" },
+      target: { value: "draft@medias.local" },
     });
     first.unmount();
 
     const second = render(<PublishingPreferencesSection />);
-    expect(screen.getByLabelText("Recipient 1")).toHaveValue("draft@meltiply.local");
+    expect(screen.getByLabelText("Recipient 1")).toHaveValue("draft@medias.local");
     expect(screen.getByRole("button", { name: "Reset" })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Reset" }));
@@ -235,18 +235,18 @@ describe("publishing preferences recipients", () => {
     render(<PublishingPreferencesSection />);
 
     const recipient = screen.getByLabelText("Recipient 1");
-    fireEvent.change(recipient, { target: { value: "stale@meltiply.local" } });
+    fireEvent.change(recipient, { target: { value: "stale@medias.local" } });
     fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
 
     expect(
       await screen.findByText(/Publishing preferences changed in another session/),
     ).toBeInTheDocument();
-    expect(recipient).toHaveValue("stale@meltiply.local");
+    expect(recipient).toHaveValue("stale@medias.local");
     expect(await screen.findByRole("button", { name: "Save preferences" })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "Reload latest" }));
 
     expect(state.refetchCalls).toBe(1);
-    expect(screen.getByLabelText("Recipient 1")).toHaveValue("ops@meltiply.local");
+    expect(screen.getByLabelText("Recipient 1")).toHaveValue("ops@medias.local");
   });
 });

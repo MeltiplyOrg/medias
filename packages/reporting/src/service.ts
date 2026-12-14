@@ -1,5 +1,5 @@
 import { Context, Effect, Layer } from "effect";
-import { isoDateTimeOrNull, type DatabaseError } from "@meltiply/domain";
+import { isoDateTimeOrNull, type DatabaseError } from "@medias/domain";
 
 import type { ReportingConfiguration } from "./configuration";
 import { reportedAppVersion } from "./configuration";

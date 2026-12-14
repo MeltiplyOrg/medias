@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ListFilter, RotateCcw, Search, Trash2, X } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { Input } from "@meltiply/ui/input";
-import { cn } from "@meltiply/ui/utils";
+import { Button } from "@medias/ui/button";
+import { Input } from "@medias/ui/input";
+import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
 
 const MENU_EXIT_MS = 120;
 

@@ -1,9 +1,9 @@
-import type { Platform } from "@meltiply/domain";
+import type { Platform } from "@medias/domain";
 import {
   activeNativeTraceContext,
   formatTraceparent,
   parseTraceparent,
-} from "@meltiply/observability";
+} from "@medias/observability";
 
 import {
   classifyProviderFailure,

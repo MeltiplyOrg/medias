@@ -1,4 +1,4 @@
-import type { JwtIdentity } from "@meltiply/auth";
+import type { JwtIdentity } from "@medias/auth";
 import { describe, expect, it } from "vite-plus/test";
 
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
@@ -8,8 +8,8 @@ import type { ApiRuntimeEnv, SelfhostRuntimeOperations } from "../src/bindings";
 import { databaseOf, runnerFor } from "../test-support/bindings";
 import { withSystemTransactionEffect } from "../src/database";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
-if (!connectionString) throw new Error("MELTIPLY_DATABASE_TEST_URL is required");
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
+if (!connectionString) throw new Error("MEDIAS_DATABASE_TEST_URL is required");
 
 const baseEnv = {
   ALLOWED_ORIGINS: "http://localhost:3000",
@@ -25,13 +25,13 @@ const runBound = runnerFor(baseEnv);
 
 const identities = {
   editor: {
-    email: "gamma@meltiply.local",
+    email: "gamma@medias.local",
     emailVerified: true,
     name: "Gamma Editor",
     subject: "auth_user_local_gamma",
   },
   owner: {
-    email: "alpha@meltiply.local",
+    email: "alpha@medias.local",
     emailVerified: true,
     name: "Alpha Creator",
     subject: "auth_user_local_alpha",
@@ -119,7 +119,7 @@ describe("installation runtime routes", () => {
     expect(entries).toHaveLength(1);
     expect(entries[0]).toMatchObject({
       action: "runtime.dead_letter_replayed",
-      actor_email: "alpha@meltiply.local",
+      actor_email: "alpha@medias.local",
       after_state: { queue: "publishing-dlq", status: "replayed" },
       target_id: jobId,
       target_type: "runtime_dead_letter",

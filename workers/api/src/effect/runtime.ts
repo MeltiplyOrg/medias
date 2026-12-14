@@ -1,15 +1,15 @@
 import type { Context } from "hono";
 import { Cause, Effect, Exit, Layer, Option, Result } from "effect";
-import { RequestContext, type RequestContextData } from "@meltiply/domain";
+import { RequestContext, type RequestContextData } from "@medias/domain";
 import {
   errorDiagnostic,
   effectLoggerLayer,
   effectTracerLayer,
   log,
   type LogContext,
-} from "@meltiply/observability";
-import { ProviderAdapterError } from "@meltiply/providers";
-import type { components } from "@meltiply/contracts/schema";
+} from "@medias/observability";
+import { ProviderAdapterError } from "@medias/providers";
+import type { components } from "@medias/contracts/schema";
 
 import { CoreApiError } from "../api-errors";
 import type { ApiBindings, ApiBindingServices, ApiWorkerEnvironment } from "../bindings";

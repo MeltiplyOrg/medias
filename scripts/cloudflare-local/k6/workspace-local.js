@@ -4,13 +4,13 @@ import { Rate, Trend } from "k6/metrics";
 
 const baseUrl = (__ENV.BASE_URL || "http://127.0.0.1:8787").replace(/\/$/, "");
 const authToken = (__ENV.K6_AUTH_TOKEN || "").trim();
-const vus = Number(__ENV.MELTIPLY_K6_VUS || "5");
-const duration = __ENV.MELTIPLY_K6_DURATION || "30s";
+const vus = Number(__ENV.MEDIAS_K6_VUS || "5");
+const duration = __ENV.MEDIAS_K6_DURATION || "30s";
 
-const checkFailures = new Rate("meltiply_check_failures");
-const meDuration = new Trend("meltiply_users_me_duration", true);
-const brandProfilesDuration = new Trend("meltiply_brand_profiles_duration", true);
-const platformsDuration = new Trend("meltiply_platforms_duration", true);
+const checkFailures = new Rate("medias_check_failures");
+const meDuration = new Trend("medias_users_me_duration", true);
+const brandProfilesDuration = new Trend("medias_brand_profiles_duration", true);
+const platformsDuration = new Trend("medias_platforms_duration", true);
 
 // Without a token the scenario still measures the authenticated endpoints'
 // 401 boundary; with K6_AUTH_TOKEN it measures the real read paths. These
@@ -29,13 +29,13 @@ export const options = {
   },
   thresholds: {
     checks: ["rate>0.99"],
-    meltiply_check_failures: ["rate<0.01"],
+    medias_check_failures: ["rate<0.01"],
     "http_req_duration{name:users_me}": ["p(95)<1000", "p(99)<2500"],
     "http_req_duration{name:brand_profiles}": ["p(95)<1000", "p(99)<2500"],
     "http_req_duration{name:platforms}": ["p(95)<1000", "p(99)<2500"],
-    meltiply_users_me_duration: ["p(95)<1000"],
-    meltiply_brand_profiles_duration: ["p(95)<1000"],
-    meltiply_platforms_duration: ["p(95)<1000"],
+    medias_users_me_duration: ["p(95)<1000"],
+    medias_brand_profiles_duration: ["p(95)<1000"],
+    medias_platforms_duration: ["p(95)<1000"],
     http_req_failed: ["rate<0.05"],
   },
 };
@@ -104,6 +104,6 @@ export function handleSummary(data) {
     users_me_p95: pick("users_me")["p(95)"] ?? null,
   };
   return {
-    stdout: `${JSON.stringify({ meltiply_k6_summary: summary }, null, 2)}\n`,
+    stdout: `${JSON.stringify({ medias_k6_summary: summary }, null, 2)}\n`,
   };
 }

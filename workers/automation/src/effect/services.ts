@@ -1,6 +1,6 @@
 import { Context, Effect, Layer } from "effect";
-import { activeNativeTraceContext, traceparentFromNativeContext } from "@meltiply/observability";
-import { isPlatform, type Platform } from "@meltiply/domain";
+import { activeNativeTraceContext, traceparentFromNativeContext } from "@medias/observability";
+import { isPlatform, type Platform } from "@medias/domain";
 import type { AutomationEnv } from "../env";
 import { AutomationError, automationError } from "../errors";
 import {

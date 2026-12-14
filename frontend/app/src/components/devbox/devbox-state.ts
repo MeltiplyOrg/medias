@@ -1,4 +1,4 @@
-import { readFunctionalStorage, writeFunctionalStorage } from "@meltiply/ui/cookie-consent";
+import { readFunctionalStorage, writeFunctionalStorage } from "@medias/ui/cookie-consent";
 
 export type DevBoxTab = "skeletons" | "trace" | "helpers" | "routes" | "preview";
 
@@ -69,7 +69,7 @@ export interface DevBoxState {
   agentation: boolean;
 }
 
-export const devBoxStorageKey = "meltiply.devbox";
+export const devBoxStorageKey = "medias.devbox";
 
 const defaultDevBoxState: DevBoxState = {
   hidden: false,

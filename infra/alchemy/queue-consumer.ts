@@ -38,12 +38,12 @@ export type QueueConsumerAttributes = {
 };
 
 export type QueueConsumer = Resource<
-  "Meltiply.Queues.Consumer",
+  "Medias.Queues.Consumer",
   QueueConsumerProps,
   QueueConsumerAttributes
 >;
 
-export const QueueConsumer = Resource<QueueConsumer>("Meltiply.Queues.Consumer");
+export const QueueConsumer = Resource<QueueConsumer>("Medias.Queues.Consumer");
 
 type ApiEffect<A> = Effect.Effect<A, Provider.ProviderError>;
 
@@ -64,7 +64,7 @@ export class QueueConsumerApi extends Context.Service<
       input: queues.ListConsumersRequest,
     ) => ApiEffect<readonly queues.ConsumersListResultItem[]>;
   }
->()("Meltiply.QueueConsumerApi") {}
+>()("Medias.QueueConsumerApi") {}
 
 const QueueConsumerApiLive = Layer.effect(
   QueueConsumerApi,

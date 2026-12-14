@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import type { DatabaseError } from "@meltiply/domain";
+import type { DatabaseError } from "@medias/domain";
 
 import { requireActiveBrandProfileEffect } from "./brand-profile-guard";
 import { CoreApiError } from "./api-errors";

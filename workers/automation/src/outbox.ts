@@ -1,12 +1,12 @@
 import { Cause, Effect, Exit, Predicate } from "effect";
-import { maximumDelayedDeliverySeconds } from "@meltiply/domain";
+import { maximumDelayedDeliverySeconds } from "@medias/domain";
 import {
   addNativeFollowsFromLink,
   errorDiagnostic,
   log,
   nativeTraceparent,
   withNativeSpan,
-} from "@meltiply/observability";
+} from "@medias/observability";
 
 import {
   classifyJobError,

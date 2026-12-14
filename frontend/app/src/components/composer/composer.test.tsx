@@ -5,7 +5,7 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { useLocation, useRouter } from "@tanstack/react-router";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
 import {
   afterAll,
   afterEach,
@@ -30,7 +30,7 @@ import {
 } from "@/lib/api";
 import type * as ApiModule from "@/lib/api";
 
-import { AppAuthProvider, useMeltiplyAuth } from "@/components/auth/auth-provider";
+import { AppAuthProvider, useMediasAuth } from "@/components/auth/auth-provider";
 import { WorkspaceProvider } from "@/context/workspace.context";
 import { createAssetUpload, type AssetUploadTask, type UploadAssetFileOptions } from "@/lib/upload";
 import type {
@@ -81,7 +81,7 @@ const postCreationServer = setupServer(
   http.post("/__frontend-telemetry", () => new HttpResponse(null, { status: 204 })),
 );
 
-vi.mock("@meltiply/ui/toast", async (original) => ({
+vi.mock("@medias/ui/toast", async (original) => ({
   ...(await original<object>()),
   toast: toastControl.toast,
 }));
@@ -191,7 +191,7 @@ function resetUploadControl(): void {
 }
 
 function ProfileSwitchProbe({ profileId }: { profileId: string }) {
-  const { brandProfileId, setBrandProfileId } = useMeltiplyAuth();
+  const { brandProfileId, setBrandProfileId } = useMediasAuth();
   return (
     <>
       <button onClick={() => setBrandProfileId(profileId)}>switch-profile</button>
@@ -229,7 +229,7 @@ function renderComposer(
   ) {
     writeCookieConsent({ functional: true });
     window.localStorage.setItem(
-      "meltiply.selected-brand-profile.user-1.personal",
+      "medias.selected-brand-profile.user-1.personal",
       collectionProfileId,
     );
   }
@@ -332,7 +332,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   window.localStorage.clear();
   window.sessionStorage.clear();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
   document.documentElement.removeAttribute("data-cookie-functional");
   document.documentElement.removeAttribute("data-cookie-decided");
 });
@@ -435,7 +435,7 @@ describe("Composer default ownership", () => {
   it("adopts a picked destination profile as owner without losing typed text", async () => {
     writeCookieConsent({ functional: true });
     window.localStorage.setItem(
-      "meltiply.composer.v2.personal::profile-b::new",
+      "medias.composer.v2.personal::profile-b::new",
       JSON.stringify({
         version: 2,
         updatedAt: "2026-10-01T12:00:00.000Z",
@@ -460,12 +460,12 @@ describe("Composer default ownership", () => {
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     await waitFor(() =>
-      expect(
-        window.localStorage.getItem("meltiply.composer.v2.personal::profile-b::new"),
-      ).toContain("draft survives owner adoption"),
+      expect(window.localStorage.getItem("medias.composer.v2.personal::profile-b::new")).toContain(
+        "draft survives owner adoption",
+      ),
     );
     await waitFor(() =>
-      expect(window.localStorage.getItem("meltiply.composer.v2.personal::all::new")).toBeNull(),
+      expect(window.localStorage.getItem("medias.composer.v2.personal::all::new")).toBeNull(),
     );
     expect(textarea).toHaveValue("draft survives owner adoption");
     expect(await screen.findByRole("button", { name: "Beta Brand" })).toBeInTheDocument();
@@ -480,7 +480,7 @@ describe("Composer default ownership", () => {
   it("restores the adopted profile recovery when the current composer is empty", async () => {
     writeCookieConsent({ functional: true });
     window.localStorage.setItem(
-      "meltiply.composer.v2.personal::profile-b::new",
+      "medias.composer.v2.personal::profile-b::new",
       JSON.stringify({
         version: 2,
         updatedAt: "2026-10-01T12:00:00.000Z",
@@ -504,7 +504,7 @@ describe("Composer default ownership", () => {
     fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
 
     await waitFor(() => expect(textarea).toHaveValue("beta recovery draft"));
-    expect(window.localStorage.getItem("meltiply.composer.v2.personal::profile-b::new")).toContain(
+    expect(window.localStorage.getItem("medias.composer.v2.personal::profile-b::new")).toContain(
       "beta recovery draft",
     );
   });
@@ -553,7 +553,7 @@ describe("Composer recovery consent", () => {
     await waitFor(() => expect(textarea).toBeEnabled());
 
     window.localStorage.setItem(
-      "meltiply.composer.v2.personal::all::new",
+      "medias.composer.v2.personal::all::new",
       JSON.stringify({
         version: 2,
         updatedAt: "2026-10-01T12:00:00.000Z",
@@ -581,7 +581,7 @@ describe("Composer recovery consent", () => {
     async (signature) => {
       const account = { ...instagramAccount, brand_profile_id: "profile-a" };
       window.localStorage.setItem(
-        "meltiply.composer.v2.personal::profile-a::post-hydrated",
+        "medias.composer.v2.personal::profile-a::post-hydrated",
         JSON.stringify({
           version: 2,
           updatedAt: "2026-10-01T12:00:00.000Z",
@@ -639,7 +639,7 @@ describe("Composer caption counter", () => {
   it("marks a Channel counter when its signature pushes the caption past the limit", async () => {
     const account = { ...instagramAccount, brand_profile_id: "profile-a" };
     window.localStorage.setItem(
-      "meltiply.composer.v2.personal::profile-a::post-hydrated",
+      "medias.composer.v2.personal::profile-a::post-hydrated",
       JSON.stringify({
         version: 2,
         updatedAt: "2026-10-01T12:00:00.000Z",

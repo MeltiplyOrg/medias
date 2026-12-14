@@ -1,7 +1,7 @@
 import { useContext, useEffect } from "react";
 
 import { Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 
 import { reportFrontendError } from "@/lib/frontend-telemetry";
 import { TranslationContext } from "@/lib/translation-context";

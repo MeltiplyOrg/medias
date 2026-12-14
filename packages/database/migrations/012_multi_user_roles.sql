@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Multi-user Workspace roles, installation ownership, suspension, and audit.
 --
 -- One Installation Owner and one shared Workspace replace the single-owner
@@ -85,7 +85,7 @@ INSERT INTO organizations (name, slug, is_shared)
 SELECT COALESCE(
            NULLIF(btrim(regexp_replace(u.display_name, '[[:cntrl:]]+', ' ', 'g')), ''),
            split_part(u.email, '@', 1),
-           'Meltiply'
+           'Medias'
        ) || '''s workspace',
        'workspace-' || replace(u.id::text, '-', ''),
        TRUE
@@ -178,11 +178,11 @@ CREATE INDEX idx_workspace_audit_entries_org_created
 
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_system') THEN
-        EXECUTE 'GRANT SELECT, INSERT ON workspace_audit_entries TO meltiply_system';
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_system') THEN
+        EXECUTE 'GRANT SELECT, INSERT ON workspace_audit_entries TO medias_system';
     END IF;
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_rls') THEN
-        EXECUTE 'REVOKE ALL ON workspace_audit_entries FROM meltiply_rls';
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_rls') THEN
+        EXECUTE 'REVOKE ALL ON workspace_audit_entries FROM medias_rls';
     END IF;
 END;
 $$;
@@ -195,8 +195,8 @@ $$;
 
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_rls') THEN
-        RAISE NOTICE 'meltiply_rls role unavailable; skipping RLS setup';
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_rls') THEN
+        RAISE NOTICE 'medias_rls role unavailable; skipping RLS setup';
         RETURN;
     END IF;
 
@@ -223,9 +223,9 @@ BEGIN
     $fn$;
 
     EXECUTE 'REVOKE ALL ON FUNCTION public.auth_active_org_id() FROM PUBLIC';
-    EXECUTE 'GRANT EXECUTE ON FUNCTION public.auth_active_org_id() TO meltiply_rls';
+    EXECUTE 'GRANT EXECUTE ON FUNCTION public.auth_active_org_id() TO medias_rls';
 
-    EXECUTE 'GRANT SELECT ON TABLE workspace_audit_entries TO meltiply_rls';
+    EXECUTE 'GRANT SELECT ON TABLE workspace_audit_entries TO medias_rls';
     EXECUTE 'ALTER TABLE workspace_audit_entries ENABLE ROW LEVEL SECURITY';
 
     EXECUTE 'DROP POLICY IF EXISTS "Admins can read workspace audit entries" ON workspace_audit_entries';
@@ -233,7 +233,7 @@ BEGIN
         CREATE POLICY "Admins can read workspace audit entries"
         ON workspace_audit_entries
         FOR SELECT
-        TO meltiply_rls
+        TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() = 'admin'
@@ -271,7 +271,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can write assets in their active org"
-        ON assets FOR ALL TO meltiply_rls
+        ON assets FOR ALL TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -284,7 +284,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can write distributions in their active org"
-        ON distributions FOR ALL TO meltiply_rls
+        ON distributions FOR ALL TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -297,7 +297,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can write usage records in their active org"
-        ON usage_records FOR ALL TO meltiply_rls
+        ON usage_records FOR ALL TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -310,7 +310,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can update comments in their active org"
-        ON comments FOR UPDATE TO meltiply_rls
+        ON comments FOR UPDATE TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -323,7 +323,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can manage idempotency in their active org"
-        ON idempotency_keys FOR ALL TO meltiply_rls
+        ON idempotency_keys FOR ALL TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -336,7 +336,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can create outbox events in their active org"
-        ON outbox_events FOR INSERT TO meltiply_rls
+        ON outbox_events FOR INSERT TO medias_rls
         WITH CHECK (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -345,7 +345,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can cancel unpublished outbox events"
-        ON outbox_events FOR DELETE TO meltiply_rls
+        ON outbox_events FOR DELETE TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -355,7 +355,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can update unpublished outbox events"
-        ON outbox_events FOR UPDATE TO meltiply_rls
+        ON outbox_events FOR UPDATE TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -369,7 +369,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can manage upload sessions in their active org"
-        ON asset_upload_sessions FOR ALL TO meltiply_rls
+        ON asset_upload_sessions FOR ALL TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -382,7 +382,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can manage upload parts in their active org"
-        ON asset_upload_parts FOR ALL TO meltiply_rls
+        ON asset_upload_parts FOR ALL TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -395,7 +395,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can manage quota reservations in their active org"
-        ON asset_quota_reservations FOR ALL TO meltiply_rls
+        ON asset_quota_reservations FOR ALL TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -408,7 +408,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can manage provider operations in their active org"
-        ON provider_operations FOR ALL TO meltiply_rls
+        ON provider_operations FOR ALL TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -421,7 +421,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can lock their active organization"
-        ON organization_locks FOR ALL TO meltiply_rls
+        ON organization_locks FOR ALL TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -434,7 +434,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Admins can delete platform accounts in their active org"
-        ON platform_accounts FOR DELETE TO meltiply_rls
+        ON platform_accounts FOR DELETE TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() = 'admin'
@@ -443,7 +443,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can write posts in their active org"
-        ON posts FOR ALL TO meltiply_rls
+        ON posts FOR ALL TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -456,7 +456,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can write post attachments in their active org"
-        ON post_attachments FOR ALL TO meltiply_rls
+        ON post_attachments FOR ALL TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -469,7 +469,7 @@ BEGIN
 
     EXECUTE $policy$
         CREATE POLICY "Editors can write post targets in their active org"
-        ON post_targets FOR ALL TO meltiply_rls
+        ON post_targets FOR ALL TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() IN ('admin', 'editor')
@@ -485,7 +485,7 @@ BEGIN
     EXECUTE 'DROP POLICY IF EXISTS "Admins can manage invitations in their active workspace" ON workspace_invitations';
     EXECUTE $policy$
         CREATE POLICY "Admins can read invitations in their active workspace"
-        ON workspace_invitations FOR SELECT TO meltiply_rls
+        ON workspace_invitations FOR SELECT TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() = 'admin'
@@ -493,7 +493,7 @@ BEGIN
     $policy$;
     EXECUTE $policy$
         CREATE POLICY "Admins can manage invitations in their active workspace"
-        ON workspace_invitations FOR ALL TO meltiply_rls
+        ON workspace_invitations FOR ALL TO medias_rls
         USING (
             org_id = (SELECT public.auth_active_org_id())
             AND public.auth_active_org_role() = 'admin'

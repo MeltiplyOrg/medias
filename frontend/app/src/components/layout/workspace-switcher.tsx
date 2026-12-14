@@ -1,13 +1,13 @@
 import { Building2, Check, ChevronsUpDown } from "lucide-react";
 
-import { Button } from "@meltiply/ui/button";
+import { Button } from "@medias/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@meltiply/ui/dropdown-menu";
-import { cn } from "@meltiply/ui/utils";
+} from "@medias/ui/dropdown-menu";
+import { cn } from "@medias/ui/utils";
 
 import { useI18n } from "@/lib/i18n";
 import { workspaceRoleLabel } from "@/lib/format";

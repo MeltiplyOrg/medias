@@ -1,4 +1,4 @@
-import type { CookieNoticeCopy } from "@meltiply/ui/cookie-notice";
+import type { CookieNoticeCopy } from "@medias/ui/cookie-notice";
 
 export function localizedCookieNoticeCopy(t: (message: string) => string): CookieNoticeCopy {
   return {

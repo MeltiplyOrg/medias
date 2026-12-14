@@ -1,4 +1,4 @@
-import { resolveTheme } from "@meltiply/ui/theme-controller";
+import { resolveTheme } from "@medias/ui/theme-controller";
 import { describe, expect, it } from "vite-plus/test";
 
 describe("resolveTheme", () => {

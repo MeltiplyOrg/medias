@@ -220,7 +220,7 @@ function postAuthJson(
     body: JSON.stringify(body),
     headers: {
       "Content-Type": "application/json",
-      "X-Meltiply-Language": readActiveLanguage(),
+      "X-Medias-Language": readActiveLanguage(),
       ...headers,
     },
     method: "POST",

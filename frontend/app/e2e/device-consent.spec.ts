@@ -12,10 +12,10 @@ import { Pool } from "pg";
 
 import { frontendOrigin } from "./ports";
 
-const deviceClient = "melti-cli";
+const deviceClient = "medias-cli";
 const deviceGrantType = "urn:ietf:params:oauth:grant-type:device_code";
-const gammaEmail = "gamma@meltiply.local";
-const gammaPassword = "MeltiplyLocal1!";
+const gammaEmail = "gamma@medias.local";
+const gammaPassword = "MediasLocal1!";
 const gammaAuthUserId = "auth_user_local_gamma";
 
 test.use({ screenshot: "off", trace: "off" });
@@ -30,7 +30,7 @@ test.beforeEach(async ({ page }) => {
         v: 1,
       }),
     );
-    document.cookie = `meltiply-consent=${consent}; Path=/; Max-Age=15552000; SameSite=Lax`;
+    document.cookie = `medias-consent=${consent}; Path=/; Max-Age=15552000; SameSite=Lax`;
   });
 });
 
@@ -165,7 +165,7 @@ async function redeemDeviceCode(
 
 function themedVerificationUrl(verificationUriComplete: string, palette: "dark" | "light"): string {
   const url = new URL(verificationUriComplete);
-  url.searchParams.set("meltiply-theme", palette);
+  url.searchParams.set("medias-theme", palette);
   return url.toString();
 }
 
@@ -176,7 +176,7 @@ async function submitCredentials(page: Page, email: string, password: string): P
 }
 
 async function expectReview(page: Page, code: IssuedDeviceCode): Promise<void> {
-  await expect(page.getByRole("heading", { name: "Approve melti-cli?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Approve medias-cli?" })).toBeVisible();
   await expect(page.getByText(code.userCode, { exact: true })).toBeVisible();
   await expect(page.getByText("Requesting client", { exact: true })).toBeVisible();
   await expect(page.getByText(deviceClient, { exact: true }).first()).toBeVisible();
@@ -188,7 +188,7 @@ async function expectReview(page: Page, code: IssuedDeviceCode): Promise<void> {
     name: /code in my terminal matches this code/i,
   });
   await expect(checkbox).not.toBeChecked();
-  await expect(page.getByRole("button", { name: "Approve melti-cli" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Approve medias-cli" })).toBeDisabled();
 }
 
 async function captureReview(
@@ -225,10 +225,10 @@ function totpCode(uri: string): string {
 }
 
 async function resetSecondFactorFixture(): Promise<void> {
-  const connectionString = process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL?.trim();
+  const connectionString = process.env.MEDIAS_DATABASE_TEST_ADMIN_URL?.trim();
   if (!connectionString) return;
   const url = new URL(connectionString);
-  if (!["127.0.0.1", "localhost"].includes(url.hostname) || url.pathname !== "/meltiply") {
+  if (!["127.0.0.1", "localhost"].includes(url.hostname) || url.pathname !== "/medias") {
     throw new Error("Second-factor cleanup requires the dedicated loopback test database");
   }
   const pool = new Pool({ connectionString });
@@ -312,7 +312,7 @@ test("returns a signed-out member to the pending request and requires explicit a
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(code.verificationUriComplete);
   await expectReview(page, code);
-  await page.getByRole("heading", { name: "Approve melti-cli?" }).focus();
+  await page.getByRole("heading", { name: "Approve medias-cli?" }).focus();
   await page.keyboard.press("Tab");
   const checkbox = page.getByRole("checkbox", {
     name: /code in my terminal matches this code/i,
@@ -323,11 +323,11 @@ test("returns a signed-out member to the pending request and requires explicit a
   await page.keyboard.press("Tab");
   await expect(page.getByRole("button", { name: "Deny request" })).toBeFocused();
   await page.keyboard.press("Tab");
-  const approve = page.getByRole("button", { name: "Approve melti-cli" });
+  const approve = page.getByRole("button", { name: "Approve medias-cli" });
   await expect(approve).toBeFocused();
   await expect(approve).toBeEnabled();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("heading", { name: "melti-cli is approved" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "medias-cli is approved" })).toBeVisible();
 
   const accessToken = await redeemDeviceCode(request, code.deviceCode, ip);
   const sessionResponse = await request.get("/api/auth/get-session", {
@@ -415,18 +415,18 @@ test("preserves the second-factor challenge and returns to the pending device re
   await submitCredentials(page, gammaEmail, gammaPassword);
 
   await expect(page.getByRole("heading", { name: "One more security check." })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Approve melti-cli?" })).not.toBeVisible();
+  await expect(page.getByRole("heading", { name: "Approve medias-cli?" })).not.toBeVisible();
   await page.getByLabel(/authenticator code/i).fill(totpCode(totpURI));
   await page.getByRole("button", { name: "Verify and sign in" }).click();
   await expect(page).toHaveURL(new RegExp(`/device\\?user_code=${code.userCode}`));
-  await expect(page.getByRole("heading", { name: "Approve melti-cli?" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Approve medias-cli?" })).toBeVisible();
 
   const checkbox = page.getByRole("checkbox", {
     name: /code in my terminal matches this code/i,
   });
   await checkbox.check();
-  await page.getByRole("button", { name: "Approve melti-cli" }).click();
-  await expect(page.getByRole("heading", { name: "melti-cli is approved" })).toBeVisible();
+  await page.getByRole("button", { name: "Approve medias-cli" }).click();
+  await expect(page.getByRole("heading", { name: "medias-cli is approved" })).toBeVisible();
   await page.screenshot({
     animations: "disabled",
     path: testInfo.outputPath("device-consent-two-factor-approved.png"),

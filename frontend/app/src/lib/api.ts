@@ -1,5 +1,5 @@
-import { createMeltiplyClient, type MeltiplyClient } from "@meltiply/contracts/client";
-import type { operations } from "@meltiply/contracts/schema";
+import { createMediasClient, type MediasClient } from "@medias/contracts/client";
+import type { operations } from "@medias/contracts/schema";
 import { Effect } from "effect";
 
 import type {
@@ -64,13 +64,13 @@ export interface ApiRequestOptions {
   signal?: AbortSignal;
 }
 
-let cachedClient: { baseUrl: string; value: MeltiplyClient } | undefined;
+let cachedClient: { baseUrl: string; value: MediasClient } | undefined;
 
 const runtimeFetch: typeof globalThis.fetch = (input, init) => {
   const headers = new Headers(input instanceof Request ? input.headers : undefined);
   new Headers(init?.headers).forEach((value, key) => headers.set(key, value));
   applyAuthJwt(headers);
-  headers.set("X-Meltiply-Language", readActiveLanguage());
+  headers.set("X-Medias-Language", readActiveLanguage());
   return globalThis.fetch(input, { ...init, credentials: "same-origin", headers });
 };
 
@@ -123,7 +123,7 @@ function client() {
     return cachedClient.value;
   }
 
-  const value = createMeltiplyClient(baseUrl, runtimeFetch);
+  const value = createMediasClient(baseUrl, runtimeFetch);
   cachedClient = { baseUrl, value };
   return value;
 }

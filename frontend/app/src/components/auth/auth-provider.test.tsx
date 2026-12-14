@@ -8,7 +8,7 @@ import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { TestMemoryRouter } from "@/test/router";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
 
 import { authSessionRefreshedEvent } from "@/lib/runtime-events";
 import { authSessionQueryKey } from "@/lib/auth-session";
@@ -20,12 +20,12 @@ import {
   settingsDraftKey,
 } from "@/lib/settings-drafts";
 
-import { AppAuthProvider, RequireAuth, useMeltiplyAuth } from "./auth-provider";
+import { AppAuthProvider, RequireAuth, useMediasAuth } from "./auth-provider";
 
 vi.mock("@/components/layout/runtime-status", () => ({ RuntimeStatus: () => null }));
 
 function SessionConsumer({ name }: { name: string }) {
-  const { isSignedIn, user, workspaceId } = useMeltiplyAuth();
+  const { isSignedIn, user, workspaceId } = useMediasAuth();
   return (
     <output aria-label={name}>
       {isSignedIn ? `${user?.email}:${workspaceId ?? "personal"}` : "signed-out"}
@@ -34,7 +34,7 @@ function SessionConsumer({ name }: { name: string }) {
 }
 
 function WorkspaceSelector() {
-  const { setWorkspaceId } = useMeltiplyAuth();
+  const { setWorkspaceId } = useMediasAuth();
   return <button onClick={() => setWorkspaceId("ws-1")}>select-workspace</button>;
 }
 
@@ -45,7 +45,7 @@ function CacheReadProbe({
   queryClient: QueryClient;
   reads: Array<{ cached: boolean; userId: string | null; workspaceId: string | null }>;
 }) {
-  const { user, workspaceId } = useMeltiplyAuth();
+  const { user, workspaceId } = useMediasAuth();
   reads.push({
     cached: queryClient.getQueryData(["posts"]) !== undefined,
     userId: user?.id ?? null,
@@ -55,7 +55,7 @@ function CacheReadProbe({
 }
 
 function SignOutButton() {
-  const { signOut } = useMeltiplyAuth();
+  const { signOut } = useMediasAuth();
   return <button onClick={() => void signOut()}>sign-out</button>;
 }
 
@@ -115,7 +115,7 @@ function mockGetSessionSequence(entries: Array<{ email: string; userId: string }
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
   sessionUserState.email = "user@example.com";
   sessionUserState.id = "user-1";
   vi.restoreAllMocks();
@@ -128,7 +128,7 @@ describe("Brand Profile selection", () => {
     writeCookieConsent({ functional: true });
 
     function Probe() {
-      const { brandProfileId, workspaceId, setBrandProfileId, setWorkspaceId } = useMeltiplyAuth();
+      const { brandProfileId, workspaceId, setBrandProfileId, setWorkspaceId } = useMediasAuth();
       return (
         <>
           <output aria-label="profile-selection">
@@ -170,7 +170,7 @@ describe("Brand Profile selection", () => {
 
   it("versions every explicit pick, including repeated same-value picks", async () => {
     function Probe() {
-      const { brandProfileSelectionVersion, setBrandProfileId } = useMeltiplyAuth();
+      const { brandProfileSelectionVersion, setBrandProfileId } = useMediasAuth();
       return (
         <>
           <output aria-label="selection-version">{brandProfileSelectionVersion}</output>
@@ -369,10 +369,10 @@ describe("Better Auth JWT session lifecycle", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("primary")).toHaveTextContent("user@example.com:ws-1"),
     );
-    expect(localStorage.getItem("meltiply.selected-workspace.user-1")).toBeNull();
+    expect(localStorage.getItem("medias.selected-workspace.user-1")).toBeNull();
     first.unmount();
 
-    localStorage.setItem("meltiply.selected-workspace.user-1", "ws-1");
+    localStorage.setItem("medias.selected-workspace.user-1", "ws-1");
     render(
       <AppAuthProvider>
         <SessionConsumer name="primary" />

@@ -1,7 +1,7 @@
 import type React from "react";
 import { useId } from "react";
-import { Input } from "@meltiply/ui/input";
-import { Switch } from "@meltiply/ui/switch";
+import { Input } from "@medias/ui/input";
+import { Switch } from "@medias/ui/switch";
 import type { PostTargetInput, TikTokPrivacyLevel, TikTokPublishingRequirements } from "@/types";
 import {
   defineProviderDescriptor,

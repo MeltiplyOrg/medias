@@ -37,7 +37,7 @@
       "targetBlank": false,
       "title": "Loki Explore",
       "type": "link",
-      "url": "/explore?schemaVersion=1&panes=%7B%22l1%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22%7Bjob%3D%5C%22meltiply-worker%5C%22%2Cservice%3D%5C%22${service}%5C%22%7D%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from:date:iso}%22%2C%22to%22%3A%22${__to:date:iso}%22%7D%7D%7D&orgId=1"
+      "url": "/explore?schemaVersion=1&panes=%7B%22l1%22%3A%7B%22datasource%22%3A%22loki%22%2C%22queries%22%3A%5B%7B%22refId%22%3A%22A%22%2C%22expr%22%3A%22%7Bjob%3D%5C%22medias-worker%5C%22%2Cservice%3D%5C%22${service}%5C%22%7D%22%2C%22queryType%22%3A%22range%22%7D%5D%2C%22range%22%3A%7B%22from%22%3A%22${__from:date:iso}%22%2C%22to%22%3A%22${__to:date:iso}%22%7D%7D%7D&orgId=1"
     }
   ],
   "panels": [
@@ -103,7 +103,7 @@
         {
           "datasource": { "type": "loki", "uid": "loki" },
           "editorMode": "code",
-          "expr": "sum by (context_method, context_route) (count_over_time({job=\"meltiply-worker\", service=~\"$service\"} | json | context_event=\"http_request\" | context_route=~\"$route\" [$__auto]))",
+          "expr": "sum by (context_method, context_route) (count_over_time({job=\"medias-worker\", service=~\"$service\"} | json | context_event=\"http_request\" | context_route=~\"$route\" [$__auto]))",
           "legendFormat": "{{context_method}} {{context_route}}",
           "queryType": "range",
           "refId": "A"
@@ -166,7 +166,7 @@
         {
           "datasource": { "type": "loki", "uid": "loki" },
           "editorMode": "code",
-          "expr": "sum by (context_route, context_outcome) (count_over_time({job=\"meltiply-worker\", service=~\"$service\"} | json | context_event=\"http_request\" | context_route=~\"$route\" | context_outcome >= 400 [$__auto]))",
+          "expr": "sum by (context_route, context_outcome) (count_over_time({job=\"medias-worker\", service=~\"$service\"} | json | context_event=\"http_request\" | context_route=~\"$route\" | context_outcome >= 400 [$__auto]))",
           "legendFormat": "{{context_outcome}} {{context_route}}",
           "queryType": "range",
           "refId": "A"
@@ -226,7 +226,7 @@
         {
           "datasource": { "type": "loki", "uid": "loki" },
           "editorMode": "code",
-          "expr": "quantile_over_time(0.50, {job=\"meltiply-worker\", service=~\"$service\"} | json | context_event=\"http_request\" | context_route=~\"$route\" | unwrap context_latency_ms [$__auto]) by (context_route)",
+          "expr": "quantile_over_time(0.50, {job=\"medias-worker\", service=~\"$service\"} | json | context_event=\"http_request\" | context_route=~\"$route\" | unwrap context_latency_ms [$__auto]) by (context_route)",
           "legendFormat": "p50 {{context_route}}",
           "queryType": "range",
           "refId": "A"
@@ -234,7 +234,7 @@
         {
           "datasource": { "type": "loki", "uid": "loki" },
           "editorMode": "code",
-          "expr": "quantile_over_time(0.95, {job=\"meltiply-worker\", service=~\"$service\"} | json | context_event=\"http_request\" | context_route=~\"$route\" | unwrap context_latency_ms [$__auto]) by (context_route)",
+          "expr": "quantile_over_time(0.95, {job=\"medias-worker\", service=~\"$service\"} | json | context_event=\"http_request\" | context_route=~\"$route\" | unwrap context_latency_ms [$__auto]) by (context_route)",
           "legendFormat": "p95 {{context_route}}",
           "queryType": "range",
           "refId": "B"
@@ -270,7 +270,7 @@
         {
           "datasource": { "type": "loki", "uid": "loki" },
           "editorMode": "code",
-          "expr": "{job=\"meltiply-worker\", service=~\"$service\"} | json | context_route=~\"$route\" | line_format \"{{.level}} {{.service}} {{.message}} outcome={{.context_outcome}} route={{.context_route}} latency_ms={{.context_latency_ms}} request_id={{.request_id}} trace_id={{.trace_id}} {{.context_error_code}} {{.error_name}} {{.error_message}} {{.error_cause_message}}\"",
+          "expr": "{job=\"medias-worker\", service=~\"$service\"} | json | context_route=~\"$route\" | line_format \"{{.level}} {{.service}} {{.message}} outcome={{.context_outcome}} route={{.context_route}} latency_ms={{.context_latency_ms}} request_id={{.request_id}} trace_id={{.trace_id}} {{.context_error_code}} {{.error_name}} {{.error_message}} {{.error_cause_message}}\"",
           "queryType": "range",
           "refId": "A"
         }
@@ -305,7 +305,7 @@
         {
           "datasource": { "type": "loki", "uid": "loki" },
           "editorMode": "code",
-          "expr": "{job=\"meltiply-worker\"} | json | trace_id=`$traceId`",
+          "expr": "{job=\"medias-worker\"} | json | trace_id=`$traceId`",
           "queryType": "range",
           "refId": "A"
         }
@@ -323,7 +323,7 @@
           "showLineNumbers": false,
           "showMiniMap": false
         },
-        "content": "### Trace control\n\n1. Open **Tempo Explore** (top link) filtered by `$service`.\n2. Click a **Trace ID** → waterfall of real API/Automation flow steps.\n3. Copy the Trace ID into the **Trace ID** variable above to filter logs.\n4. Or click the derived **TraceID** field on any log line.\n\n**Structured log fields**\n- Correlation: `trace_id`, `request_id`, `user_id`, and `service` at the top level.\n- Event details: `context`; Loki `| json` extracts `context_event`, `context_route`, `context_outcome`, and `context_latency_ms`.\n- Exceptions: `error.name`, sanitized `error.message`, `error.stack`, and bounded `error.cause` chains.\n\n**Real path only**\n- Spans: Cloudflare Workers native tracing for invocation, binding, and application spans\n- Logs: `@meltiply/observability` `log()` → one JSON console line + identical Loki line `:3100` (local/test)\n- No seed/demo data. Empty panels mean no Worker traffic in range.\n\n| Endpoint | Port |\n| --- | --- |\n| Grafana | 3001 |\n| Tempo OTLP | 4318 |\n| Tempo query | 3200 |\n| Loki | 3100 |\n",
+        "content": "### Trace control\n\n1. Open **Tempo Explore** (top link) filtered by `$service`.\n2. Click a **Trace ID** → waterfall of real API/Automation flow steps.\n3. Copy the Trace ID into the **Trace ID** variable above to filter logs.\n4. Or click the derived **TraceID** field on any log line.\n\n**Structured log fields**\n- Correlation: `trace_id`, `request_id`, `user_id`, and `service` at the top level.\n- Event details: `context`; Loki `| json` extracts `context_event`, `context_route`, `context_outcome`, and `context_latency_ms`.\n- Exceptions: `error.name`, sanitized `error.message`, `error.stack`, and bounded `error.cause` chains.\n\n**Real path only**\n- Spans: Cloudflare Workers native tracing for invocation, binding, and application spans\n- Logs: `@medias/observability` `log()` → one JSON console line + identical Loki line `:3100` (local/test)\n- No seed/demo data. Empty panels mean no Worker traffic in range.\n\n| Endpoint | Port |\n| --- | --- |\n| Grafana | 3001 |\n| Tempo OTLP | 4318 |\n| Tempo query | 3200 |\n| Loki | 3100 |\n",
         "mode": "markdown"
       },
       "title": "How to drive this board",
@@ -332,21 +332,21 @@
   ],
   "refresh": "5s",
   "schemaVersion": 39,
-  "tags": ["meltiply", "local", "observability"],
+  "tags": ["medias", "local", "observability"],
   "templating": {
     "list": [
       {
         "allValue": ".*",
         "current": { "selected": true, "text": ["All"], "value": [".*"] },
         "datasource": { "type": "loki", "uid": "loki" },
-        "definition": "label_values({job=\"meltiply-worker\"}, service)",
+        "definition": "label_values({job=\"medias-worker\"}, service)",
         "hide": 0,
         "includeAll": true,
         "label": "Service",
         "multi": true,
         "name": "service",
         "options": [],
-        "query": "label_values({job=\"meltiply-worker\"}, service)",
+        "query": "label_values({job=\"medias-worker\"}, service)",
         "refresh": 2,
         "regex": "",
         "skipUrlSync": false,
@@ -398,7 +398,7 @@
     "refresh_intervals": ["5s", "10s", "30s", "1m", "5m"]
   },
   "timezone": "browser",
-  "title": "Meltiply Local Traces",
-  "uid": "meltiply-local-traces",
+  "title": "Medias Local Traces",
+  "uid": "medias-local-traces",
   "version": 7
 }

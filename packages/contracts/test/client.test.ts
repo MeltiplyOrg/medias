@@ -1,10 +1,10 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { createMeltiplyClient } from "../src/client";
+import { createMediasClient } from "../src/client";
 
 async function requestedUrls(baseUrl: string) {
   const urls: string[] = [];
-  const client = createMeltiplyClient(baseUrl, async (input) => {
+  const client = createMediasClient(baseUrl, async (input) => {
     urls.push(input instanceof Request ? input.url : String(input));
     return Response.json({ status: "ok" });
   });
@@ -16,7 +16,7 @@ beforeAll(async () => {
   await requestedUrls("https://api.example.test");
 });
 
-describe("createMeltiplyClient", () => {
+describe("createMediasClient", () => {
   it.each([
     ["an https origin", "https://api.example.test", "https://api.example.test/api/v1/health"],
     ["a trailing slash", "https://api.example.test/", "https://api.example.test/api/v1/health"],
@@ -31,12 +31,12 @@ describe("createMeltiplyClient", () => {
     ["a fragment", "https://api.example.test#fragment"],
     ["another protocol", "ftp://api.example.test/"],
   ])("a base URL with %s", (_example, baseUrl) => {
-    expect(() => createMeltiplyClient(baseUrl)).toThrow(
-      new TypeError("Meltiply API base URL must be an origin without a path, query, or hash"),
+    expect(() => createMediasClient(baseUrl)).toThrow(
+      new TypeError("Medias API base URL must be an origin without a path, query, or hash"),
     );
   });
 
   it("a base URL that is not a URL", () => {
-    expect(() => createMeltiplyClient("api.example.test")).toThrow(TypeError);
+    expect(() => createMediasClient("api.example.test")).toThrow(TypeError);
   });
 });

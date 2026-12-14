@@ -1,4 +1,4 @@
-import type { DatabaseError, Platform } from "@meltiply/domain";
+import type { DatabaseError, Platform } from "@medias/domain";
 import { Effect } from "effect";
 import {
   classifyProviderFailure,
@@ -19,7 +19,7 @@ import {
   type ProviderRetryPolicy,
   type ProviderTransferMode,
   type PublishInput,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import {
   executeProviderTokenRefreshEffect,
   hasUsableProviderCredentials,

@@ -162,7 +162,7 @@ async function verifyBatch(concurrency: 1 | 2) {
     }));
     const request = JSON.stringify({
       action: "deliver",
-      queue: "meltiply-publish-threads-staging",
+      queue: "medias-publish-threads-staging",
       rows,
       metrics: { backlogCount: 5, backlogBytes: 1000 },
     });

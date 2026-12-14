@@ -1,7 +1,7 @@
 import { Effect } from "effect";
-import type { EffectTransactionClient } from "@meltiply/database";
-import type { DatabaseError } from "@meltiply/domain";
-import { activeNativeTraceContext, traceparentFromNativeContext } from "@meltiply/observability";
+import type { EffectTransactionClient } from "@medias/database";
+import type { DatabaseError } from "@medias/domain";
+import { activeNativeTraceContext, traceparentFromNativeContext } from "@medias/observability";
 
 type OutboxCommandTopic =
   | "comment.reply.requested"

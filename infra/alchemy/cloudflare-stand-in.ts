@@ -137,8 +137,8 @@ export function cloudflareStandIn() {
     if (zone) {
       return succeed({
         id: zone[1],
-        name: "meltiply.com",
-        account: { id: process.env.CLOUDFLARE_ACCOUNT_ID ?? "0".repeat(32), name: "Meltiply" },
+        name: "medias.meltiply.com",
+        account: { id: process.env.CLOUDFLARE_ACCOUNT_ID ?? "0".repeat(32), name: "Medias" },
         type: "full",
         status: "active",
         paused: false,
@@ -148,7 +148,7 @@ export function cloudflareStandIn() {
         meta: {},
         modified_on: "2026-01-01T00:00:00Z",
         name_servers: ["ada.ns.cloudflare.com", "bob.ns.cloudflare.com"],
-        original_dnshost: "meltiply.com",
+        original_dnshost: "medias.meltiply.com",
         original_name_servers: ["dns1.example.com", "dns2.example.com"],
         original_registrar: "example registrar",
         owner: {},

@@ -54,7 +54,7 @@ export async function installPerformanceCollector(page: Page): Promise<void> {
       longTaskMs: number;
       resourceBytes: number;
     };
-    const target = window as Window & { __meltiplyPerf?: Collector };
+    const target = window as Window & { __mediasPerf?: Collector };
     const fresh = (): Collector => ({
       apiMs: 0,
       cls: 0,
@@ -65,7 +65,7 @@ export async function installPerformanceCollector(page: Page): Promise<void> {
       longTaskMs: 0,
       resourceBytes: 0,
     });
-    target.__meltiplyPerf = fresh();
+    target.__mediasPerf = fresh();
     const observe = (
       type: string,
       callback: (entry: PerformanceEntry) => void,
@@ -86,18 +86,18 @@ export async function installPerformanceCollector(page: Page): Promise<void> {
     };
     observe("layout-shift", (entry) => {
       const shift = entry as PerformanceEntry & { hadRecentInput?: boolean; value?: number };
-      if (!shift.hadRecentInput) target.__meltiplyPerf!.cls += shift.value ?? 0;
+      if (!shift.hadRecentInput) target.__mediasPerf!.cls += shift.value ?? 0;
     });
     observe("longtask", (entry) => {
-      target.__meltiplyPerf!.longTaskMs += entry.duration;
+      target.__mediasPerf!.longTaskMs += entry.duration;
     });
     observe("paint", (entry) => {
       if (entry.name === "first-contentful-paint") {
-        target.__meltiplyPerf!.fcpMs = entry.startTime;
+        target.__mediasPerf!.fcpMs = entry.startTime;
       }
     });
     observe("largest-contentful-paint", (entry) => {
-      target.__meltiplyPerf!.lcpMs = Math.max(target.__meltiplyPerf!.lcpMs, entry.startTime);
+      target.__mediasPerf!.lcpMs = Math.max(target.__mediasPerf!.lcpMs, entry.startTime);
     });
     // INP proxy: worst duration of every event-timing entry, so a fast
     // interaction reads as a small positive number instead of 0 (which
@@ -109,9 +109,9 @@ export async function installPerformanceCollector(page: Page): Promise<void> {
     observe(
       "event",
       (entry) => {
-        target.__meltiplyPerf!.inpMs = Math.max(target.__meltiplyPerf!.inpMs, entry.duration);
+        target.__mediasPerf!.inpMs = Math.max(target.__mediasPerf!.inpMs, entry.duration);
         if (entry.duration >= 40) {
-          target.__meltiplyPerf!.inpCount += 1;
+          target.__mediasPerf!.inpCount += 1;
         }
       },
       16,
@@ -119,10 +119,10 @@ export async function installPerformanceCollector(page: Page): Promise<void> {
     observe("resource", (entry) => {
       const resource = entry as PerformanceResourceTiming;
       if (resource.name.includes("/api/v1/")) {
-        target.__meltiplyPerf!.apiMs += resource.duration;
+        target.__mediasPerf!.apiMs += resource.duration;
       }
       if (entry.entryType === "resource") {
-        target.__meltiplyPerf!.resourceBytes += resource.transferSize ?? 0;
+        target.__mediasPerf!.resourceBytes += resource.transferSize ?? 0;
       }
     });
   });
@@ -134,7 +134,7 @@ export async function measureJourney(
 ): Promise<JourneyMetrics> {
   await page.evaluate(() => {
     const target = window as Window & {
-      __meltiplyPerf?: {
+      __mediasPerf?: {
         apiMs: number;
         cls: number;
         fcpMs: number;
@@ -145,8 +145,8 @@ export async function measureJourney(
         resourceBytes: number;
       };
     };
-    if (target.__meltiplyPerf) {
-      target.__meltiplyPerf = {
+    if (target.__mediasPerf) {
+      target.__mediasPerf = {
         apiMs: 0,
         cls: 0,
         fcpMs: 0,
@@ -178,7 +178,7 @@ export async function measureJourney(
       setTimeout(done, 250);
     });
     const target = window as Window & {
-      __meltiplyPerf?: {
+      __mediasPerf?: {
         apiMs: number;
         cls: number;
         fcpMs: number;
@@ -190,7 +190,7 @@ export async function measureJourney(
       };
     };
     return (
-      target.__meltiplyPerf ?? {
+      target.__mediasPerf ?? {
         apiMs: 0,
         cls: 0,
         fcpMs: 0,

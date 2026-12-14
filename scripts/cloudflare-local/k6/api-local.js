@@ -4,13 +4,13 @@ import { Rate, Trend } from "k6/metrics";
 
 const baseUrl = (__ENV.BASE_URL || "http://127.0.0.1:8787").replace(/\/$/, "");
 const authToken = (__ENV.K6_AUTH_TOKEN || "").trim();
-const vus = Number(__ENV.MELTIPLY_K6_VUS || "5");
-const duration = __ENV.MELTIPLY_K6_DURATION || "30s";
+const vus = Number(__ENV.MEDIAS_K6_VUS || "5");
+const duration = __ENV.MEDIAS_K6_DURATION || "30s";
 
-const checkFailures = new Rate("meltiply_check_failures");
-const healthDuration = new Trend("meltiply_health_duration", true);
-const readyDuration = new Trend("meltiply_ready_duration", true);
-const usersMeDuration = new Trend("meltiply_users_me_duration", true);
+const checkFailures = new Rate("medias_check_failures");
+const healthDuration = new Trend("medias_health_duration", true);
+const readyDuration = new Trend("medias_ready_duration", true);
+const usersMeDuration = new Trend("medias_users_me_duration", true);
 
 const expect200 = http.expectedStatuses(200);
 const expect401 = http.expectedStatuses(401);
@@ -27,12 +27,12 @@ export const options = {
   },
   thresholds: {
     checks: ["rate>0.99"],
-    meltiply_check_failures: ["rate<0.01"],
+    medias_check_failures: ["rate<0.01"],
     "http_req_duration{name:health}": ["p(95)<500", "p(99)<1500"],
     "http_req_duration{name:ready}": ["p(95)<1000", "p(99)<2500"],
     "http_req_duration{name:users_me_unauth}": ["p(95)<1000", "p(99)<2500"],
-    meltiply_health_duration: ["p(95)<500"],
-    meltiply_ready_duration: ["p(95)<1000"],
+    medias_health_duration: ["p(95)<500"],
+    medias_ready_duration: ["p(95)<1000"],
     http_req_failed: ["rate<0.05"],
   },
 };
@@ -139,6 +139,6 @@ export function handleSummary(data) {
     ready_p95: data.metrics["http_req_duration{name:ready}"]?.values["p(95)"] ?? null,
   };
   return {
-    stdout: `${JSON.stringify({ meltiply_k6_summary: summary }, null, 2)}\n`,
+    stdout: `${JSON.stringify({ medias_k6_summary: summary }, null, 2)}\n`,
   };
 }

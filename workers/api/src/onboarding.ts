@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import type { EffectTransactionClient } from "@meltiply/database";
-import { isoDateTime, type DatabaseError } from "@meltiply/domain";
+import type { EffectTransactionClient } from "@medias/database";
+import { isoDateTime, type DatabaseError } from "@medias/domain";
 import type { Hono } from "hono";
 
 import type { ResolvedActor } from "./actor-types";

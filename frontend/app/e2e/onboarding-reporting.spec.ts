@@ -6,13 +6,13 @@ import { fileURLToPath } from "node:url";
 
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
-const password = "MeltiplyLocal1!";
-const ownerEmail = "alpha@meltiply.local";
+const password = "MediasLocal1!";
+const ownerEmail = "alpha@medias.local";
 const adminDatabaseUrl =
-  process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL ??
-  "postgres://postgres:meltiply-admin-local@127.0.0.1:5433/meltiply?sslmode=disable";
-const egressUrl = process.env.MELTIPLY_E2E_EGRESS_URL?.trim() || "http://127.0.0.1:9787";
-const apiOrigin = process.env.MELTIPLY_E2E_API_BASE_URL?.trim() || "http://127.0.0.1:8787";
+  process.env.MEDIAS_DATABASE_TEST_ADMIN_URL ??
+  "postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable";
+const egressUrl = process.env.MEDIAS_E2E_EGRESS_URL?.trim() || "http://127.0.0.1:9787";
+const apiOrigin = process.env.MEDIAS_E2E_API_BASE_URL?.trim() || "http://127.0.0.1:8787";
 const databaseHelper = resolve(
   dirname(fileURLToPath(import.meta.url)),
   "support/onboarding-db.mjs",
@@ -102,7 +102,7 @@ async function signIn(page: Page): Promise<void> {
         v: 1,
       }),
     );
-    document.cookie = `meltiply-consent=${consent}; Path=/; Max-Age=15552000; SameSite=Lax`;
+    document.cookie = `medias-consent=${consent}; Path=/; Max-Age=15552000; SameSite=Lax`;
   });
   await page.goto("/sign-in");
   await page.getByLabel(/email address/i).fill(ownerEmail);
@@ -115,9 +115,9 @@ async function openWizard(browser: Browser) {
   const context = await browser.newContext({ reducedMotion: "reduce" });
   const page = await context.newPage();
   await signIn(page);
-  await expect(
-    page.getByRole("heading", { name: "Help improve Meltiply", exact: true }),
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Help improve Medias", exact: true })).toBeVisible(
+    { timeout: 30_000 },
+  );
   return { context, page };
 }
 
@@ -142,7 +142,7 @@ test("resumes optional onboarding, keeps reporting off unless chosen, and withdr
     await page.getByRole("button", { name: "Share feedback", exact: true }).click();
     await expect(page.getByRole("status").filter({ hasText: "Queued to send" })).toBeVisible();
     await runScheduledDelivery();
-    const feedback = await waitForEvent(receiver.events, "meltiply_feedback_discovery_source");
+    const feedback = await waitForEvent(receiver.events, "medias_feedback_discovery_source");
     expect(feedback, "the explicit share must reach the reporting destination").not.toBeNull();
     expect(feedback?.body.properties).toMatchObject({ discovery_source: "github" });
     expect(JSON.stringify(feedback?.body)).not.toContain(ownerEmail);
@@ -176,7 +176,7 @@ test("resumes optional onboarding, keeps reporting off unless chosen, and withdr
 
     await page.reload();
     await expect(page.getByRole("switch", { name: "Usage statistics" })).not.toBeChecked();
-    await expect(page.getByRole("heading", { name: "Help improve Meltiply" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Help improve Medias" })).toHaveCount(0);
 
     await page.setViewportSize({ width: 390, height: 844 });
     expect(
@@ -200,10 +200,10 @@ test("resumes optional onboarding, keeps reporting off unless chosen, and withdr
           v: 1,
         }),
       );
-      document.cookie = `meltiply-consent=${consent}; Path=/; Max-Age=15552000; SameSite=Lax`;
+      document.cookie = `medias-consent=${consent}; Path=/; Max-Age=15552000; SameSite=Lax`;
     });
     await memberPage.goto("/sign-in");
-    await memberPage.getByLabel(/email address/i).fill("delta@meltiply.local");
+    await memberPage.getByLabel(/email address/i).fill("delta@medias.local");
     await memberPage.getByLabel(/^password$/i).fill(password);
     await memberPage.getByRole("button", { name: /^sign in$/i }).click();
     await expect(memberPage.getByRole("heading", { name: "Posts", exact: true })).toBeVisible({
@@ -260,7 +260,7 @@ test("resumes an interrupted journey without keeping secrets", async ({ browser 
     expect(
       await page.evaluate(() =>
         Object.keys(localStorage)
-          .filter((key) => key.startsWith("meltiply."))
+          .filter((key) => key.startsWith("medias."))
           .map((key) => localStorage.getItem(key) ?? "")
           .join("\n"),
       ),
@@ -279,7 +279,7 @@ test("resumes an interrupted journey without keeping secrets", async ({ browser 
 
     await page.reload();
     await expect(
-      page.getByRole("heading", { name: "Help improve Meltiply", exact: true }),
+      page.getByRole("heading", { name: "Help improve Medias", exact: true }),
     ).toBeVisible({ timeout: 30_000 });
     await expect(
       page.getByRole("combobox", { name: "Discovery source" }),
@@ -299,7 +299,7 @@ test("resumes an interrupted journey without keeping secrets", async ({ browser 
       restartedPage.getByRole("heading", { name: "You're ready", exact: true }),
     ).toBeVisible({ timeout: 30_000 });
     await expect(
-      restartedPage.getByRole("heading", { name: "Help improve Meltiply", exact: true }),
+      restartedPage.getByRole("heading", { name: "Help improve Medias", exact: true }),
     ).toHaveCount(0);
     await restarted.close();
   } finally {
@@ -318,7 +318,7 @@ test("keeps closed registration and never forces a completed installation back i
       timeout: 30_000,
     });
     await page.goto("/settings");
-    await expect(page.getByRole("heading", { name: "Help improve Meltiply" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Help improve Medias" })).toHaveCount(0);
 
     await context.clearCookies();
     await page.goto("/sign-up");
@@ -326,7 +326,7 @@ test("keeps closed registration and never forces a completed installation back i
     await expect(page.getByRole("heading", { name: "Welcome back." })).toBeVisible();
     const rejected = await context.request.post("/api/auth/sign-up/email", {
       data: {
-        email: `second-owner-${randomUUID().slice(0, 8)}@meltiply.local`,
+        email: `second-owner-${randomUUID().slice(0, 8)}@medias.local`,
         name: "Second owner",
         password,
       },

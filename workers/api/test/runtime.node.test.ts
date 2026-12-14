@@ -4,10 +4,10 @@ import {
   NotFoundError,
   RequestContext,
   StorageUnavailableError,
-} from "@meltiply/domain";
-import { ProviderAdapterError } from "@meltiply/providers";
+} from "@medias/domain";
+import { ProviderAdapterError } from "@medias/providers";
 import { Effect } from "effect";
-import { registerNativeTracing, resetNativeTracingForTests } from "@meltiply/observability";
+import { registerNativeTracing, resetNativeTracingForTests } from "@medias/observability";
 import { describe, expect, it } from "vite-plus/test";
 
 import { CoreApiError } from "../src/api-errors";

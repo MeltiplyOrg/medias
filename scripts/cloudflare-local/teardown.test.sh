@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-unset COMPOSE_PROJECT_NAME MELTIPLY_TEARDOWN_DOCKER_READY MELTIPLY_CI_KEEP_LOCK \
-  MELTIPLY_CI_CLEANUP_MARKER MELTIPLY_CI_LOCK_RELEASE MELTIPLY_CI_LOCK_HOLDER \
+unset COMPOSE_PROJECT_NAME MEDIAS_TEARDOWN_DOCKER_READY MEDIAS_CI_KEEP_LOCK \
+  MEDIAS_CI_CLEANUP_MARKER MEDIAS_CI_LOCK_RELEASE MEDIAS_CI_LOCK_HOLDER \
   STUB_LISTENER_PID
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -32,7 +32,7 @@ chmod +x \
   "$repo_fixture/scripts/cloudflare-local/compose.sh"
 
 cat >"$repo_fixture/scripts/cloudflare-local/compose.yml" <<'EOF'
-name: meltiply-cloudflare
+name: medias-cloudflare
 services:
   postgres:
     image: postgres:18.6-alpine
@@ -127,7 +127,7 @@ case "$cmd" in
       # Resolve the project exactly like compose: -p wins, then the
       # environment, then the file's declared name (the fixture uses the same
       # baseline name). Remove only rows labeled with that project.
-      local_proj="${COMPOSE_PROJECT_NAME:-meltiply-cloudflare}"
+      local_proj="${COMPOSE_PROJECT_NAME:-medias-cloudflare}"
       skip=0
       for a in "$@"; do
         case "$a" in
@@ -195,14 +195,14 @@ export RESOURCES="$fixture/resources.tsv"
 
 seed_resources() {
   cat >"$RESOURCES" <<'EOF'
-container|c-own-postgres|meltiply-cloudflare-postgres-1|postgres18|meltiply-cloudflare
-container|c-own-tempo|meltiply-cloudflare-tempo-1|tempo3|meltiply-cloudflare
-container|c-proc-own|meltiply-cloudflare-run-1|cloudflare-dev/mediaprocessorcontainer|meltiply-cloudflare
-container|c-foreign|meltiply-deadbeef-postgres-1|postgres18|meltiply-deadbeef
-container|c-prefix-sib|meltiply-cloudflare-2-postgres-1|postgres18|meltiply-cloudflare-2
-container|c-proc-foreign|meltiply-deadbeef-run-1|cloudflare-dev/mediaprocessorcontainer|meltiply-deadbeef
-volume|meltiply-cloudflare_postgres|meltiply-cloudflare
-volume|meltiply-deadbeef_postgres|meltiply-deadbeef
+container|c-own-postgres|medias-cloudflare-postgres-1|postgres18|medias-cloudflare
+container|c-own-tempo|medias-cloudflare-tempo-1|tempo3|medias-cloudflare
+container|c-proc-own|medias-cloudflare-run-1|cloudflare-dev/mediaprocessorcontainer|medias-cloudflare
+container|c-foreign|medias-deadbeef-postgres-1|postgres18|medias-deadbeef
+container|c-prefix-sib|medias-cloudflare-2-postgres-1|postgres18|medias-cloudflare-2
+container|c-proc-foreign|medias-deadbeef-run-1|cloudflare-dev/mediaprocessorcontainer|medias-deadbeef
+volume|medias-cloudflare_postgres|medias-cloudflare
+volume|medias-deadbeef_postgres|medias-deadbeef
 EOF
 }
 
@@ -232,11 +232,11 @@ seed_resources
 for id in c-own-postgres c-own-tempo c-proc-own; do
   assert_removed "$id"
 done
-assert_removed 'meltiply-cloudflare_postgres'
+assert_removed 'medias-cloudflare_postgres'
 for id in c-foreign c-prefix-sib c-proc-foreign; do
   assert_kept "$id"
 done
-assert_kept 'meltiply-deadbeef_postgres'
+assert_kept 'medias-deadbeef_postgres'
 grep -Eq '^docker compose .* down ' "$COMMAND_LOG" ||
   { echo "teardown never ran a project-scoped compose down" >&2; cat "$COMMAND_LOG" >&2; exit 1; }
 if grep -q '^docker rm -f' "$COMMAND_LOG"; then
@@ -261,11 +261,11 @@ seed_resources
 for id in c-own-postgres c-own-tempo c-proc-own; do
   assert_removed "$id"
 done
-assert_removed 'meltiply-cloudflare_postgres'
+assert_removed 'medias-cloudflare_postgres'
 for id in c-foreign c-prefix-sib c-proc-foreign; do
   assert_kept "$id"
 done
-assert_kept 'meltiply-deadbeef_postgres'
+assert_kept 'medias-deadbeef_postgres'
 grep -q '^docker rm -f' "$COMMAND_LOG" ||
   { echo "force-remove fallback never reaped the leftover rows" >&2; cat "$COMMAND_LOG" >&2; exit 1; }
 calls="$(grep -c '^docker ' "$COMMAND_LOG" || true)"
@@ -279,17 +279,17 @@ seed_resources
 : >"$COMMAND_LOG"
 (
   cd "$repo_fixture"
-  env COMPOSE_PROJECT_NAME=meltiply-deadbeef STUB_DOWN_NOOP=1 ./scripts/cloudflare-local/teardown.sh
+  env COMPOSE_PROJECT_NAME=medias-deadbeef STUB_DOWN_NOOP=1 ./scripts/cloudflare-local/teardown.sh
 ) >"$fixture/stdout3" 2>"$fixture/stderr3"
 
 for id in c-foreign c-proc-foreign; do
   assert_removed "$id"
 done
-assert_removed 'meltiply-deadbeef_postgres'
+assert_removed 'medias-deadbeef_postgres'
 for id in c-own-postgres c-own-tempo c-proc-own c-prefix-sib; do
   assert_kept "$id"
 done
-assert_kept 'meltiply-cloudflare_postgres'
+assert_kept 'medias-cloudflare_postgres'
 
 leaked_path="$fixture/ci-workspaces/previous/node_modules/.bin/alchemy"
 setsid bash -c 'exec -a "$1" sleep 30' _ "$leaked_path" &
@@ -333,7 +333,7 @@ port_pid=
 marker="$fixture/cloudflare-active"
 touch "$marker"
 (
-  export MELTIPLY_CI_CLEANUP_MARKER="$marker"
+  export MEDIAS_CI_CLEANUP_MARKER="$marker"
   cd "$repo_fixture"
   ./scripts/cloudflare-local/teardown.sh
 ) >/dev/null

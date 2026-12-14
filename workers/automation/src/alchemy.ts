@@ -2,7 +2,7 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import { Effect, Layer } from "effect";
 import { AutomationWorker, automationWorkerImplementation } from "./alchemy-worker";
 import { tracing } from "cloudflare:workers";
-import { registerNativeTracing } from "@meltiply/observability";
+import { registerNativeTracing } from "@medias/observability";
 import { AutomationQueueEventSourceLive } from "./queue-event-source";
 
 registerNativeTracing(tracing);

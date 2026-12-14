@@ -1,5 +1,5 @@
 import { Calendar, Layers, Save, Send } from "lucide-react";
-import { SegmentedControl } from "@meltiply/ui/segmented-control";
+import { SegmentedControl } from "@medias/ui/segmented-control";
 import { useI18n } from "@/lib/i18n";
 import type { Post } from "@/types";
 import { PUBLISH_MODES, type PublishMode } from "./composer-content";

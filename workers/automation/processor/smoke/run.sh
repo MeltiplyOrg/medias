@@ -4,9 +4,9 @@ set -eu
 cd "$(dirname "$0")/.."
 ROOT_DIR="$(pwd)"
 SMOKE_DIR="$ROOT_DIR/smoke"
-IMAGE="${SMOKE_IMAGE:-meltiply-processor-smoke${COMPOSE_PROJECT_NAME:+-$COMPOSE_PROJECT_NAME}}"
+IMAGE="${SMOKE_IMAGE:-medias-processor-smoke${COMPOSE_PROJECT_NAME:+-$COMPOSE_PROJECT_NAME}}"
 TMP="$(mktemp -d "$ROOT_DIR/.smoke-tmp.XXXXXX")"
-NETWORK="meltiply-processor-smoke-$(basename "$TMP")"
+NETWORK="medias-processor-smoke-$(basename "$TMP")"
 TOKEN="${PROCESSOR_JOB_TOKEN:-smoke-$(dd if=/dev/urandom bs=8 count=1 2>/dev/null | od -An -tx1 | tr -d ' \n')}"
 HOST_USER="$(id -u):$(id -g)"
 

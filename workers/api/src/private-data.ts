@@ -1,12 +1,12 @@
-import type { EffectTransactionClient } from "@meltiply/database";
-import { isoDateTime, DatabaseError } from "@meltiply/domain";
+import type { EffectTransactionClient } from "@medias/database";
+import { isoDateTime, DatabaseError } from "@medias/domain";
 import {
   createProviderRegistryFromEnvironment,
   createProviderServiceLive,
   type ProviderRegistry,
   type ProviderService,
-} from "@meltiply/providers";
-import type { StorageService } from "@meltiply/storage";
+} from "@medias/providers";
+import type { StorageService } from "@medias/storage";
 import { Effect, Layer } from "effect";
 import type { Context, Hono } from "hono";
 

@@ -14,28 +14,28 @@ describe("transactional mail", () => {
   it("escapes links and states the same one-hour reset expiry in both parts", () => {
     const message = passwordResetMail(LINK, "alpha@example.test");
     expect(message.to).toBe("alpha@example.test");
-    expect(message.subject).toBe("Reset your Meltiply password");
+    expect(message.subject).toBe("Reset your Medias password");
     expect(message.html).toContain(`href="${ESCAPED}"`);
     expect(message.html).toContain("expires in 1 hour");
     expect(message.text).toContain("expires in 1 hour");
     expect(message.html).toContain("did not request a password reset");
     expect(message.text).toContain("did not request a password reset");
-    expect(message.html).toContain("<strong>Meltiply</strong>");
-    expect(message.text.startsWith("Meltiply\n\n")).toBe(true);
+    expect(message.html).toContain("<strong>Medias</strong>");
+    expect(message.text.startsWith("Medias\n\n")).toBe(true);
   });
 
   it("states verification expiry and ignore guidance in both parts", () => {
     const message = verificationMail(LINK, "alpha@example.test");
     for (const part of [message.html, message.text]) {
       expect(part).toContain("expires in 1 hour");
-      expect(part).toContain("did not create a Meltiply account");
+      expect(part).toContain("did not create a Medias account");
     }
     expect(message.subject).not.toContain("token");
   });
 
   it.each([
-    ["de" as const, "Bestätigen Sie Ihre Meltiply-E-Mail-Adresse", "1 Stunde ab"],
-    ["es" as const, "Verifica tu correo electrónico de Meltiply", "caduca en 1 hora"],
+    ["de" as const, "Bestätigen Sie Ihre Medias-E-Mail-Adresse", "1 Stunde ab"],
+    ["es" as const, "Verifica tu correo electrónico de Medias", "caduca en 1 hora"],
   ])("renders verification mail in %s", (language, subject, expiry) => {
     const message = verificationMail(LINK, "alpha@example.test", language);
     expect(message.subject).toBe(subject);
@@ -54,17 +54,17 @@ describe("transactional mail", () => {
     expect(message.text).toContain("A <quoted> workspace");
     expect(message.html).toContain("caduca en 7 días");
     expect(message.text).toContain("caduca en 7 días");
-    expect(message.subject).toBe("Te invitaron a A <quoted> workspace en Meltiply");
+    expect(message.subject).toBe("Te invitaron a A <quoted> workspace en Medias");
     const controlled = workspaceInvitationMail(LINK, "alpha@example.test", "A\nB\u0007", "es");
-    expect(controlled.subject).toBe("Te invitaron a A B en Meltiply");
+    expect(controlled.subject).toBe("Te invitaron a A B en Medias");
     expect(controlled.text).toContain("A\nB\u0007");
   });
 
   it("substitutes invitation workspace names literally in one pass", () => {
     for (const workspaceName of ["Cash$$ Club", "A$`B", "{link}"]) {
       const message = workspaceInvitationMail(LINK, "alpha@example.test", workspaceName);
-      expect(message.subject).toBe(`You're invited to ${workspaceName} on Meltiply`);
-      expect(message.text).toContain(`join the ${workspaceName} workspace on Meltiply`);
+      expect(message.subject).toBe(`You're invited to ${workspaceName} on Medias`);
+      expect(message.text).toContain(`join the ${workspaceName} workspace on Medias`);
       expect(message.html).toContain(`<strong>${workspaceName}</strong>`);
     }
 
@@ -75,7 +75,7 @@ describe("transactional mail", () => {
   it("uses the explicit UI language before accept-language and falls back safely", () => {
     expect(
       mailLanguageFromHeaders(
-        new Headers({ "accept-language": "fr-FR,fr;q=0.8", "x-meltiply-language": "de" }),
+        new Headers({ "accept-language": "fr-FR,fr;q=0.8", "x-medias-language": "de" }),
       ),
     ).toBe("de");
     expect(mailLanguageFromHeaders(new Headers({ "accept-language": "es-MX,es;q=0.8" }))).toBe(

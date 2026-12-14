@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Password/account changes also revoke signed pending-factor and trusted-device
 -- records. A password reset must not leave an earlier sign-in challenge usable.
 CREATE OR REPLACE FUNCTION public.revoke_security_sessions() RETURNS TRIGGER

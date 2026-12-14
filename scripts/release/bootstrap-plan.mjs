@@ -1,5 +1,5 @@
 // First-install plan gate: a bootstrap release runs against an account
-// with no Meltiply resources yet, so its reviewed plan must contain only
+// with no Medias resources yet, so its reviewed plan must contain only
 // creates. Anything else (update/replace/delete/orphaned/adopted) means
 // the account is not empty or the environment does not match the plan, and
 // the release must stop before apply. The parser fails closed on output

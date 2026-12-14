@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@meltiply/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@medias/ui/card";
 import { useI18n } from "@/lib/i18n";
 import type { PostAnalyticsSummary } from "./posts-helpers";
 import { postAnalyticsColumns } from "./post-view-options";

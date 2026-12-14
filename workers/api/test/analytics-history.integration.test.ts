@@ -28,14 +28,14 @@ const env: ApiRuntimeEnv = {
   ALLOWED_ORIGINS: issuer,
   VERSION: "analytics-history",
   APP_URL: issuer,
-  DB_AUTHENTICATED: { connectionString: process.env.MELTIPLY_DATABASE_TEST_URL! } as Hyperdrive,
+  DB_AUTHENTICATED: { connectionString: process.env.MEDIAS_DATABASE_TEST_URL! } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
 };
 
 function authenticatedConnectionStringWithTimezone(timezone: string): string {
-  const url = new URL(process.env.MELTIPLY_DATABASE_TEST_URL!);
+  const url = new URL(process.env.MEDIAS_DATABASE_TEST_URL!);
   url.searchParams.set("options", `-c timezone=${timezone}`);
   return url.toString();
 }
@@ -45,7 +45,7 @@ let token: string;
 
 beforeAll(async () => {
   if (!env.DB_AUTHENTICATED?.connectionString)
-    throw new Error("MELTIPLY_DATABASE_TEST_URL is required");
+    throw new Error("MEDIAS_DATABASE_TEST_URL is required");
   await new Promise<void>((resolve) => {
     keyServer.listen(0, "127.0.0.1", resolve);
   });
@@ -56,7 +56,7 @@ beforeAll(async () => {
     JSON.stringify({
       sub: "auth_user_local_alpha",
       sid: sessionId,
-      email: "alpha@meltiply.local",
+      email: "alpha@medias.local",
       name: "Alpha Creator",
       iss: issuer,
       aud: issuer,

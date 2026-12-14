@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Unified workspace model: every user has a personal workspace in both
 -- selfhost and cloud mode, and invited users join the inviter's workspace as
 -- ordinary memberships. The is_shared marker and its one-row unique index

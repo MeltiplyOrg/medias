@@ -1,17 +1,17 @@
 # CLI device authorization
 
-`melti-cli` signs in without receiving a password or a copied browser JWT. The
+`medias-cli` signs in without receiving a password or a copied browser JWT. The
 member starts the flow from the terminal, reviews the request in their own
-Meltiply installation, and explicitly approves or denies it. Approval mints a
+Medias installation, and explicitly approves or denies it. Approval mints a
 separate Better Auth session for the CLI. That session obtains short-lived API
 JWTs for the existing `/api/v1` surface.
 
 This is a first-party session grant, not a general OAuth provider. The only
-supported client identifier is `melti-cli`. The CLI receives the approving
+supported client identifier is `medias-cli`. The CLI receives the approving
 member's current Workspace permissions; request-supplied scopes never add
 capabilities. The authoritative implementation is the installed Better Auth
 `device-authorization`, `bearer`, `jwt`, and `two-factor` plugins with the
-Meltiply origin, policy, and rate-limit guards. This document describes their
+Medias origin, policy, and rate-limit guards. This document describes their
 observable HTTP contract so separately released CLI and backend versions can
 interoperate.
 
@@ -67,7 +67,7 @@ interoperate.
 Request body:
 
 ```json
-{ "client_id": "melti-cli" }
+{ "client_id": "medias-cli" }
 ```
 
 The body must be JSON. Send `Origin` equal to the installation origin. Do not
@@ -96,7 +96,7 @@ Failures:
 | Status | `error`                                                     | Meaning                                                       |
 | ------ | ----------------------------------------------------------- | ------------------------------------------------------------- |
 | 400    | `invalid_request`                                           | Missing body/fields, non-JSON body, or unsupported `user_id`. |
-| 400    | `invalid_client`                                            | `client_id` is not exactly `melti-cli`.                       |
+| 400    | `invalid_client`                                            | `client_id` is not exactly `medias-cli`.                       |
 | 403    | Worker error envelope `INVALID_ORIGIN` / `untrusted_origin` | Request `Origin` is not a trusted installation origin.        |
 | 429    | Worker error envelope `rate_limited` with `Retry-After`     | Distributed issuance budget exhausted.                        |
 | 500    | `server_error`                                              | Code generation or persistence failed.                        |
@@ -112,7 +112,7 @@ an unclaimed pending request. The response is `200`:
 {
   "user_code": "ABC234",
   "status": "pending",
-  "client_id": "melti-cli",
+  "client_id": "medias-cli",
   "scope": null
 }
 ```
@@ -147,7 +147,7 @@ origin. Success is `200` with `{ "success": true }`.
 - `400 expired_token`: the pending request expired.
 - `403 access_denied`: the request belongs to another member or is bound to a
   different browser session of the same member. Return to the original browser
-  session; if it is unavailable, run `melti-cli auth login` again for a new code.
+  session; if it is unavailable, run `medias-cli auth login` again for a new code.
   A fresh browser session cannot take over the existing request.
 - Rate limiting returns `429 rate_limited` with `Retry-After`.
 
@@ -162,7 +162,7 @@ Request body:
 
 ```json
 {
-  "client_id": "melti-cli",
+  "client_id": "medias-cli",
   "device_code": "unpredictable-secret",
   "grant_type": "urn:ietf:params:oauth:grant-type:device_code"
 }
@@ -292,7 +292,7 @@ migration ledger applies it before the runtime starts.
 Sign-in, email verification when required, and any enrolled second factor happen
 in the browser before consent. Device authorization never bypasses them and
 never receives the password. Suspended members cannot obtain a usable CLI
-session. The consent page shows the matching code, `melti-cli`, the approving
+session. The consent page shows the matching code, `medias-cli`, the approving
 account, the Workspace role, effective permissions, and a warning to approve only
 a terminal the member controls. Deny is equally explicit. A prefilled URL, a
 second tab, or a browser back/forward navigation must not approve automatically.

@@ -10,7 +10,7 @@ import { X } from "lucide-react";
 import { Button } from "./button";
 import { useDialogOpenerFocus } from "./dialog-opener-focus";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import { renderOpenDiv } from "../primitives/state-render";
 
 const BLOCKED_DISMISS_REASONS = new Set<string>(["outside-press", "focus-out"]);

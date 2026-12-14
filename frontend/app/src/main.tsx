@@ -15,7 +15,7 @@ import { installFrontendErrorLogging } from "@/lib/frontend-telemetry";
 import { createAppQueryClient } from "@/app/query-client";
 import { AppQueryProvider } from "@/app/query-provider";
 import { routeTree } from "@/routeTree.gen";
-import favicon from "@meltiply/ui/favicon.svg?url";
+import favicon from "@medias/ui/favicon.svg?url";
 
 const WorkspaceLoadingSkeleton = lazy(async () => {
   const { WorkspaceLoadingSkeleton } =
@@ -62,7 +62,7 @@ async function bootstrap(): Promise<void> {
     previewControls = <PreviewControls />;
   }
   const root = document.getElementById("root");
-  if (!root) throw new Error("Meltiply root element is missing.");
+  if (!root) throw new Error("Medias root element is missing.");
 
   installFrontendErrorLogging();
 
@@ -76,7 +76,7 @@ async function bootstrap(): Promise<void> {
           <FrontendErrorBoundary>
             <SmoothScroll />
             <Suspense fallback={null}>
-              <CookieNotice policyUrl="https://meltiply.com/docs/cookies" />
+              <CookieNotice policyUrl="https://meltiply.com/medias/docs/cookies" />
             </Suspense>
             <AppQueryProvider client={queryClient}>
               <Suspense fallback={<WorkspaceBootSkeleton />}>

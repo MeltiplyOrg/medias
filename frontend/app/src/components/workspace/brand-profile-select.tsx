@@ -7,8 +7,8 @@ import {
   SelectItem,
   SelectSeparator,
   SelectTrigger,
-} from "@meltiply/ui/select";
-import { FilterChecklist } from "@meltiply/ui/dropdown-menu";
+} from "@medias/ui/select";
+import { FilterChecklist } from "@medias/ui/dropdown-menu";
 
 export interface BrandProfileSelectProps {
   value: string;

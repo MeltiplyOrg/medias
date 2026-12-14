@@ -13,15 +13,15 @@ import { makeAutomationQueueProbeWorkerLive } from "./test-fixtures/automation-q
 import { automationQueueEventSourceDeploy } from "./automation-event-source";
 import { dnsStageSuffix } from "./dns-stage";
 import { queueResources } from "./queues";
-import { meltiplyProviders } from "./stack";
+import { mediasProviders } from "./stack";
 import { parseStageName } from "./stages";
-import { meltiplyWorkerCompatibility, meltiplyWorkerObservability } from "./worker-defaults";
+import { mediasWorkerCompatibility, mediasWorkerObservability } from "./worker-defaults";
 import { workloadBindingNames } from "../../workers/automation/src/queue-workloads";
 import { AutomationWorker } from "../../workers/automation/src/alchemy-worker";
 
 const stageName = "dev_queue_runtime";
 const { test, deploy, destroy } = Test.make({
-  providers: meltiplyProviders,
+  providers: mediasProviders,
   state: inMemoryState(),
   dev: true,
   sidecar: false,
@@ -29,9 +29,9 @@ const { test, deploy, destroy } = Test.make({
 });
 
 const queueRuntimeStack = Alchemy.Stack(
-  "meltiply-automation-queue-runtime-harness",
+  "medias-automation-queue-runtime-harness",
   {
-    providers: meltiplyProviders,
+    providers: mediasProviders,
     state: inMemoryState(),
   },
   Effect.gen(function* () {
@@ -44,9 +44,9 @@ const queueRuntimeStack = Alchemy.Stack(
     const consumer = yield* AutomationWorker;
     consumer.Props = {
       ...consumer.Props,
-      name: `meltiply-automation-queue-${suffix}`,
-      compatibility: meltiplyWorkerCompatibility,
-      observability: meltiplyWorkerObservability,
+      name: `medias-automation-queue-${suffix}`,
+      compatibility: mediasWorkerCompatibility,
+      observability: mediasWorkerObservability,
       workersDev: true,
       env: {
         ...Object.fromEntries(
@@ -61,8 +61,8 @@ const queueRuntimeStack = Alchemy.Stack(
     const producer = yield* AutomationQueueProducer;
     producer.Props = {
       ...producer.Props,
-      name: `meltiply-queue-producer-${suffix}`,
-      compatibility: meltiplyWorkerCompatibility,
+      name: `medias-queue-producer-${suffix}`,
+      compatibility: mediasWorkerCompatibility,
       workersDev: true,
     };
     return { consumer, producer };

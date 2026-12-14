@@ -1,20 +1,20 @@
 ---
 import "../styles/global.css";
-import "@meltiply/ui/motion.css";
+import "@medias/ui/motion.css";
 import Icon from "../components/Icon.astro";
 import AnimatedIcon from "../components/AnimatedIcon";
-import BrandMark from "@meltiply/ui/public/brand-mark";
+import BrandMark from "@medias/ui/public/brand-mark";
 import SiteFooter from "../components/SiteFooter.astro";
 import Layout from "../components/layout.astro";
 import { LandingPreferences } from "../components/docs-preferences";
 import { HomeSearch } from "../components/search";
 const appUrl = new URL(
-  process.env.APP_URL?.trim() || "https://app.meltiply.com",
+  process.env.APP_URL?.trim() || "https://medias.meltiply.com",
 );
 const signInUrl = new URL("/sign-in", appUrl);
-const title = "Meltiply — Your social content. Finally, in sync.";
+const title = "Medias — Your social content. Finally, in sync.";
 const description =
-  "One calm workspace to plan, schedule, and publish your social content. Bring your channels and your content together with Meltiply.";
+  "One calm workspace to plan, schedule, and publish your social content. Bring your channels and your content together with Medias.";
 const platforms = [
   "instagram",
   "facebook",
@@ -114,13 +114,13 @@ const posts = [
       Skip to content
     </a>
     <header class="site-header">
-      <a class="brand" href="#" aria-label="Meltiply home">
+      <a class="brand" href="#" aria-label="Medias home">
         <BrandMark />
-        <span>meltiply</span>
+        <span>medias</span>
       </a>
        <nav class="desktop-nav" aria-label="Main navigation">
          <a href="#product">Product</a>
-         <a href="#features">Why Meltiply</a>
+         <a href="#features">Why Medias</a>
          <a href="#workflow">How it works</a>
        </nav>
       <div class="header-actions">
@@ -147,7 +147,7 @@ const posts = [
         hidden
       >
          <a href="#product">Product</a>
-         <a href="#features">Why Meltiply</a>
+         <a href="#features">Why Medias</a>
          <a href="#workflow">How it works</a>
          <a href={signInUrl}>Log in</a>
          <a class="button button-dark button-small mobile-nav-cta" href={signInUrl}>
@@ -159,7 +159,7 @@ const posts = [
     <nav class="landing-rail" aria-label="Page sections">
       <ul class="landing-rail-list">
         <li><a href="#product" data-rail-item><span class="rail-label">Product</span></a></li>
-        <li><a href="#features" data-rail-item><span class="rail-label">Why Meltiply</span></a></li>
+        <li><a href="#features" data-rail-item><span class="rail-label">Why Medias</span></a></li>
         <li><a href="#workflow" data-rail-item><span class="rail-label">How it works</span></a></li>
       </ul>
     </nav>
@@ -187,7 +187,7 @@ const posts = [
         <p class="hero-note">
           Built for creators. Made for every brand you run.
         </p>
-        <div class="hero-feature-pills" aria-label="Explore Meltiply features">
+        <div class="hero-feature-pills" aria-label="Explore Medias features">
           <a class="feature-pill" href="#product">
             Plan &amp; publish
             <span class="feature-pill-icon">
@@ -218,7 +218,7 @@ const posts = [
         aria-labelledby="product-title"
       >
         <h2 id="product-title" class="sr-only">
-          Explore the Meltiply workspace
+          Explore the Medias workspace
         </h2>
         <div class="preview-topline">
           <span>Your next week. Already taking shape.</span>
@@ -610,7 +610,7 @@ const posts = [
               </span>
               <h3>Your time, back in your hands.</h3>
               <p>
-                Pick a date and time for each post and Meltiply handles the
+                Pick a date and time for each post and Medias handles the
                 delivery. Stay present without always being online.
               </p>
             </div>

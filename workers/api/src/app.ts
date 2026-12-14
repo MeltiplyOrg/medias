@@ -4,9 +4,9 @@ import {
   bearerToken,
   type JwtIdentity,
   type SessionClaims,
-} from "@meltiply/auth";
-import { CONTRACT_VERSION } from "@meltiply/contracts";
-import type { components } from "@meltiply/contracts/schema";
+} from "@medias/auth";
+import { CONTRACT_VERSION } from "@medias/contracts";
+import type { components } from "@medias/contracts/schema";
 import {
   createRequestId,
   errorDiagnostic,
@@ -17,8 +17,8 @@ import {
   formatTraceparent,
   log,
   withNativeSpan,
-} from "@meltiply/observability";
-import { PROVIDER_MEDIA_ROUTE_PREFIX } from "@meltiply/storage";
+} from "@medias/observability";
+import { PROVIDER_MEDIA_ROUTE_PREFIX } from "@medias/storage";
 import { Hono, type Context } from "hono";
 import { matchedRoutes } from "hono/route";
 import { bodyLimit } from "hono/body-limit";
@@ -67,8 +67,8 @@ import { sha256Hex } from "./crypto";
 
 const invitationPathPattern = /^\/api\/v1\/workspace-invitations\/[^/]+$/;
 const oauthCallbackPathPattern = /^\/api\/v1\/platforms\/[^/]+\/callback$/;
-const forwardedOriginHeader = "x-meltiply-forwarded-origin";
-const operatorReadinessHeader = "x-meltiply-operator-readiness";
+const forwardedOriginHeader = "x-medias-forwarded-origin";
+const operatorReadinessHeader = "x-medias-operator-readiness";
 
 type UserProfile = components["schemas"]["UserProfile"];
 
@@ -355,8 +355,8 @@ async function normalizeBetterAuthResponse(
 
 function upstreamTraceFields(trace: NonNullable<ReturnType<typeof parseTraceparent>>) {
   return {
-    "meltiply.upstream_span_id": trace.spanId,
-    "meltiply.upstream_trace_id": trace.traceId,
+    "medias.upstream_span_id": trace.spanId,
+    "medias.upstream_trace_id": trace.traceId,
   };
 }
 
@@ -536,7 +536,7 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
         applyCorsHeaders();
         c.header(
           "Access-Control-Allow-Headers",
-          "Authorization, Content-Type, X-Request-ID, X-Workspace-ID, X-Setup-Secret, X-Invitation-Token, Idempotency-Key, If-None-Match, X-Expected-Updated-At, X-Meltiply-Language",
+          "Authorization, Content-Type, X-Request-ID, X-Workspace-ID, X-Setup-Secret, X-Invitation-Token, Idempotency-Key, If-None-Match, X-Expected-Updated-At, X-Medias-Language",
         );
         c.header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
         c.header("Access-Control-Max-Age", "600");

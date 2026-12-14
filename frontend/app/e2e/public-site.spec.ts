@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const publicUrl = process.env.MELTIPLY_E2E_PUBLIC_URL?.trim();
+const publicUrl = process.env.MEDIAS_E2E_PUBLIC_URL?.trim();
 
 async function allowFunctionalConsent(page: Page): Promise<void> {
   await page.addInitScript(() => {
@@ -11,16 +11,16 @@ async function allowFunctionalConsent(page: Page): Promise<void> {
         v: 1,
       }),
     );
-    document.cookie = `meltiply-consent=${consent}; Path=/; Max-Age=15552000; SameSite=Lax`;
+    document.cookie = `medias-consent=${consent}; Path=/; Max-Age=15552000; SameSite=Lax`;
   });
 }
 
 function publicPath(baseUrl: string, pathname: string): string {
-  return new URL(pathname, baseUrl).href;
+  return new URL(`.${pathname}`, baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`).href;
 }
 
 test.describe("public site verification", () => {
-  test.skip(!publicUrl, "MELTIPLY_E2E_PUBLIC_URL is required for the public-site journeys");
+  test.skip(!publicUrl, "MEDIAS_E2E_PUBLIC_URL is required for the public-site journeys");
 
   test.beforeEach(async ({ page }) => {
     await allowFunctionalConsent(page);
@@ -102,7 +102,7 @@ test.describe("public site verification", () => {
       anchor.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
       return href;
     });
-    expect(new URL(transferredHref!).searchParams.get("meltiply-theme")).toBe("dark");
+    expect(new URL(transferredHref!).searchParams.get("medias-theme")).toBe("dark");
     await page.screenshot({
       animations: "disabled",
       fullPage: true,
@@ -146,7 +146,7 @@ test.describe("public site verification", () => {
       })
       .click();
     await expect(page).toHaveURL(/\/docs\/?$/);
-    await expect(page.getByRole("heading", { level: 1, name: "Meltiply Docs" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Medias Docs" })).toBeVisible();
 
     const channelsLink = page.locator("a.docs-nav-item", { hasText: "Channels" }).first();
     await expect(channelsLink).toBeVisible();
@@ -174,8 +174,8 @@ test.describe("public site verification", () => {
     await expect(searchTrigger).toBeFocused();
 
     const markdownHref = await page.locator(".docs-agent-metadata a").last().getAttribute("href");
-    expect(markdownHref).toMatch(/^\/docs\/resource-limits\.md$/);
-    const markdown = await page.request.get(publicPath(origin, markdownHref!));
+    expect(markdownHref).toMatch(/\/docs\/resource-limits\.md$/);
+    const markdown = await page.request.get(new URL(markdownHref!, origin).href);
     expect(markdown.status()).toBe(200);
     expect(await markdown.text()).toContain("# Resource usage");
     const index = await page.request.get(publicPath(origin, "/llms.txt"));
@@ -192,8 +192,8 @@ test.describe("public site verification", () => {
       fullPage: true,
       path: testInfo.outputPath("public-docs-dark-1440.png"),
     });
-    await page.getByRole("link", { name: "Meltiply.com", exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`${new URL(origin).origin}/?$`));
+    await page.getByRole("link", { name: "meltiply.com/medias", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`${origin.replace(/\/$/, "")}/?$`));
     await expect(page.locator("html")).toHaveClass(/dark/);
 
     await page.goto(publicPath(origin, "/docs/not-a-guide"));

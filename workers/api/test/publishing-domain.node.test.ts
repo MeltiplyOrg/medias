@@ -1,9 +1,9 @@
 import { apiBindings } from "../src/bindings";
 import { runnerFor } from "../test-support/bindings";
-import type { SessionClaims } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
-import { StorageUnavailableError } from "@meltiply/domain";
-import type { StorageServiceShape } from "@meltiply/storage";
+import type { SessionClaims } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
+import { StorageUnavailableError } from "@medias/domain";
+import type { StorageServiceShape } from "@medias/storage";
 import { Cause, Effect, Exit, Option } from "effect";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {

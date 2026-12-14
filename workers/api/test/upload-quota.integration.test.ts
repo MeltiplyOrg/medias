@@ -2,9 +2,9 @@ import { databaseOf, runnerFor } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
 import { createHash } from "node:crypto";
 
-import type { JwtIdentity } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
-import type { Queryable } from "@meltiply/database";
+import type { JwtIdentity } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
+import type { Queryable } from "@medias/database";
 import {
   ASSET_UPLOAD_POLICY,
   errorMessage,
@@ -13,19 +13,19 @@ import {
   mediaUploadMaximum,
   NotFoundError,
   StorageUnavailableError,
-} from "@meltiply/domain";
-import { ProviderRegistry } from "@meltiply/providers";
+} from "@medias/domain";
+import { ProviderRegistry } from "@medias/providers";
 import {
   createStorageServiceTest,
   type MultipartUpload,
   type ObjectMetadata,
   type ObjectStore,
   R2SigV4Signer,
-} from "@meltiply/storage";
+} from "@medias/storage";
 import { Effect, Exit } from "effect";
 import type { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vite-plus/test";
-import type * as Domain from "@meltiply/domain";
+import type * as Domain from "@medias/domain";
 
 const communityLimits = vi.hoisted(() => ({
   current: {
@@ -36,7 +36,7 @@ const communityLimits = vi.hoisted(() => ({
   } satisfies typeof Domain.COMMUNITY_LIMITS as typeof Domain.COMMUNITY_LIMITS,
 }));
 
-vi.mock("@meltiply/domain", async (importOriginal) => ({
+vi.mock("@medias/domain", async (importOriginal) => ({
   ...(await importOriginal<typeof Domain>()),
   get COMMUNITY_LIMITS() {
     return communityLimits.current;
@@ -62,9 +62,9 @@ import type { OutboxMessage } from "../../automation/src/messages";
 type Schemas = components["schemas"];
 type Post = Schemas["Post"];
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 const describeIntegration = describe;
 
@@ -94,14 +94,14 @@ const apiEnv = {
   ALLOWED_ORIGINS: "http://localhost:3000",
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   VERSION: "upload-quota-test",
 } satisfies ApiRuntimeEnv;
 const runBound = runnerFor(apiEnv);
 
-const r2BucketName = "meltiply-quota-test";
+const r2BucketName = "medias-quota-test";
 const automationEnv = {
   DB_SYSTEM: apiEnv.DB_SYSTEM,
   ENVIRONMENT: "test",
@@ -505,7 +505,7 @@ interface Studio {
 }
 
 const quotaIdentity: JwtIdentity = {
-  email: "quota@meltiply.local",
+  email: "quota@medias.local",
   name: "Quota Studio",
   subject: seededUserId,
 };
@@ -1826,7 +1826,7 @@ describeIntegration("workspace storage Entitlements with PostgreSQL", () => {
   it("accepts community uploads and processing beyond finite-policy allowances", async () => {
     const boundedPolicy = communityLimits.current;
     try {
-      const community = await vi.importActual<typeof Domain>("@meltiply/domain");
+      const community = await vi.importActual<typeof Domain>("@medias/domain");
       communityLimits.current = community.COMMUNITY_LIMITS;
       const residentBytes = 2 * 1024 * 1024 * 1024;
       await resetStudio(reservationStudio, residentBytes);

@@ -1,4 +1,4 @@
-import type { BetterAuthInstance } from "@meltiply/auth";
+import type { BetterAuthInstance } from "@medias/auth";
 
 // Default deny: a session an operator is viewing as must not list or mint other
 // credentials, or change the account. Only these Better Auth calls stay open.

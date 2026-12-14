@@ -1,4 +1,4 @@
-import { isPlatform } from "@meltiply/domain";
+import { isPlatform } from "@medias/domain";
 import type { Language } from "@/lib/i18n";
 import { isAnalyticsRangePreset } from "@/lib/analytics-range";
 import type {

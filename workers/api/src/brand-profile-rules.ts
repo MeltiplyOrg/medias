@@ -1,5 +1,5 @@
-import type { TableRow } from "@meltiply/database/typed-sql";
-import { isoDateTime, type DatabaseError } from "@meltiply/domain";
+import type { TableRow } from "@medias/database/typed-sql";
+import { isoDateTime, type DatabaseError } from "@medias/domain";
 
 import { CoreApiError } from "./api-errors";
 import {

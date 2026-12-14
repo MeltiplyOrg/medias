@@ -15,9 +15,7 @@ const isolatedAuthPages = new WeakSet<Page>();
 
 async function isolateLocalAuthClient(page: Page) {
   if (isolatedAuthPages.has(page) || process.env.STAGING_E2E_BASE_URL) return;
-  const apiOrigin = new URL(
-    process.env.MELTIPLY_E2E_API_BASE_URL?.trim() || "http://127.0.0.1:8787",
-  );
+  const apiOrigin = new URL(process.env.MEDIAS_E2E_API_BASE_URL?.trim() || "http://127.0.0.1:8787");
   const origins = [apiOrigin, new URL(frontendOrigin)].flatMap((origin) =>
     ["127.0.0.1", "localhost", "[::1]"].includes(origin.hostname) ? [origin.origin] : [],
   );
@@ -35,8 +33,8 @@ async function isolateLocalAuthClient(page: Page) {
 export function ownerCredentials(): GeneratedCredentials {
   return {
     name: `E2E ${randomUUID().slice(0, 8)}`,
-    email: "alpha@meltiply.local",
-    password: "MeltiplyLocal1!",
+    email: "alpha@medias.local",
+    password: "MediasLocal1!",
   };
 }
 
@@ -49,7 +47,7 @@ async function allowFunctionalConsent(page: Page): Promise<void> {
         v: 1,
       }),
     );
-    document.cookie = `meltiply-consent=${consent}; Path=/; Max-Age=15552000; SameSite=Lax`;
+    document.cookie = `medias-consent=${consent}; Path=/; Max-Age=15552000; SameSite=Lax`;
   });
 }
 
@@ -59,10 +57,10 @@ export async function openOwnerWorkspace(page: Page, credentials: GeneratedCrede
 }
 
 async function clearSignInRateLimits(): Promise<void> {
-  const connectionString = process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL?.trim();
+  const connectionString = process.env.MEDIAS_DATABASE_TEST_ADMIN_URL?.trim();
   if (!connectionString) return;
   const url = new URL(connectionString);
-  if (!["127.0.0.1", "localhost"].includes(url.hostname) || url.pathname !== "/meltiply") {
+  if (!["127.0.0.1", "localhost"].includes(url.hostname) || url.pathname !== "/medias") {
     throw new Error("Sign-in budget reset requires the dedicated loopback test database");
   }
   const pool = new Pool({ connectionString });

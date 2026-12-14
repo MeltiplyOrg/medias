@@ -1,8 +1,8 @@
 import { Link } from "@tanstack/react-router";
 
-import { errorMessage } from "@meltiply/domain";
-import { Alert } from "@meltiply/ui/alert";
-import { Button } from "@meltiply/ui/button";
+import { errorMessage } from "@medias/domain";
+import { Alert } from "@medias/ui/alert";
+import { Button } from "@medias/ui/button";
 
 import { useWorkspace } from "@/context/workspace.context";
 import { formatStorage } from "@/lib/format-storage";

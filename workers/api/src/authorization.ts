@@ -1,5 +1,5 @@
 import { Effect } from "effect";
-import { can, isWorkspaceRole, type WorkspaceRole } from "@meltiply/domain";
+import { can, isWorkspaceRole, type WorkspaceRole } from "@medias/domain";
 import type { Context } from "hono";
 
 import type { ResolvedActor } from "./actor-types";

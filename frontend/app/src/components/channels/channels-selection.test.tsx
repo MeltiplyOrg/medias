@@ -118,7 +118,7 @@ vi.mock("@/lib/queries", () => ({
   useStartPlatformOAuth: () => queryMutations.oauth,
   useUpdateBrandProfile: () => queryMutations.update,
 }));
-vi.mock("@meltiply/ui/toast", () => ({
+vi.mock("@medias/ui/toast", () => ({
   toast: toastMock,
 }));
 import { ApiError } from "@/lib/api";

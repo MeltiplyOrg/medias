@@ -1,7 +1,7 @@
 import { databaseOf } from "../test-support/bindings";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
-import { createHyperdrivePool } from "@meltiply/database";
-import type { JwtIdentity } from "@meltiply/auth";
+import { createHyperdrivePool } from "@medias/database";
+import type { JwtIdentity } from "@medias/auth";
 import type { Hono } from "hono";
 import { z } from "zod";
 
@@ -12,13 +12,13 @@ import { systemPoolFor } from "../src/database";
 import type { ApiRuntimeEnv, ApiWorkerEnvironment } from "../src/bindings";
 
 const baseSystemConnectionString = integrationDatabaseUrl(
-  process.env.MELTIPLY_DATABASE_TEST_URL,
+  process.env.MEDIAS_DATABASE_TEST_URL,
   "system",
 );
 const adminConnectionString = integrationDatabaseUrl(
-  process.env.MELTIPLY_DATABASE_TEST_URL,
+  process.env.MEDIAS_DATABASE_TEST_URL,
   "admin",
-  process.env.MELTIPLY_DATABASE_TEST_ADMIN_URL,
+  process.env.MEDIAS_DATABASE_TEST_ADMIN_URL,
 );
 const schema = "deployment_mode_lifecycle";
 const isolatedDatabase = new URL(baseSystemConnectionString);
@@ -65,23 +65,23 @@ const truncatedTables = [
   "users",
 ];
 
-const authSecret = "meltiply-local-auth-secret-32-chars-long";
+const authSecret = "medias-local-auth-secret-32-chars-long";
 const setupSecret = crypto.randomUUID() + crypto.randomUUID();
 const authOrigin = "https://auth.deployment-mode.test";
 
 beforeAll(async () => {
   for (const connection of [systemConnectionString, adminConnectionString]) {
     const url = new URL(connection);
-    if (url.hostname !== "127.0.0.1" || url.pathname !== "/meltiply")
+    if (url.hostname !== "127.0.0.1" || url.pathname !== "/medias")
       throw new Error("Deployment-mode tests require the isolated local database.");
   }
   await adminPool.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
-  await adminPool.query(`CREATE SCHEMA ${schema} AUTHORIZATION meltiply_system`);
+  await adminPool.query(`CREATE SCHEMA ${schema} AUTHORIZATION medias_system`);
   for (const table of copiedTables) {
     await adminPool.query(
       `CREATE TABLE ${schema}."${table}" (LIKE public."${table}" INCLUDING ALL)`,
     );
-    await adminPool.query(`GRANT ALL ON ${schema}."${table}" TO meltiply_system`);
+    await adminPool.query(`GRANT ALL ON ${schema}."${table}" TO medias_system`);
   }
   await adminPool.query(`
     CREATE TRIGGER revoke_password_sessions AFTER UPDATE OF password ON ${schema}."account"
@@ -130,8 +130,8 @@ function cloudEnv(mail: RecordingMail): ApiRuntimeEnv {
     DEPLOYMENT_MODE: "cloud",
     ENVIRONMENT: "test",
     MAIL: mail.binding,
-    MAIL_FROM_ADDRESS: "no-reply@meltiply.test",
-    MAIL_FROM_NAME: "Meltiply Test",
+    MAIL_FROM_ADDRESS: "no-reply@medias.test",
+    MAIL_FROM_NAME: "Medias Test",
     VERSION: "1.0.0-target.0",
   } satisfies ApiRuntimeEnv;
 }

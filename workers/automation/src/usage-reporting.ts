@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import { isPlatform, PLATFORM_IDS, type Platform } from "@meltiply/domain";
-import { cachedProviderRegistryFromEnvironment, type ProviderRegistry } from "@meltiply/providers";
+import { isPlatform, PLATFORM_IDS, type Platform } from "@medias/domain";
+import { cachedProviderRegistryFromEnvironment, type ProviderRegistry } from "@medias/providers";
 import {
   categoryEffective,
   loadPreferences,
@@ -13,7 +13,7 @@ import {
   type UsageEngagementCoverage,
   type UsageEngagementMetric,
   type UsageReportInput,
-} from "@meltiply/reporting";
+} from "@medias/reporting";
 
 import { withSystemTransactionEffect } from "./database";
 import { classifyJobError, type AutomationJobError } from "./effect/index";

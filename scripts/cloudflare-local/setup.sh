@@ -87,4 +87,4 @@ fi
 ./scripts/cloudflare-local/database.sh seed
 
 printf '\nCloudflare-target setup is ready. Run `make dev`.\n'
-printf 'Seed sign-in: alpha@meltiply.local / MeltiplyLocal1! (community workspace)\n'
+printf 'Seed sign-in: alpha@medias.local / MediasLocal1! (community workspace)\n'

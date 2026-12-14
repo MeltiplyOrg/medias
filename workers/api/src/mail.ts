@@ -1,5 +1,5 @@
 import { Context, Effect, Layer } from "effect";
-import { MailSubmissionError, type MailSubmissionClassification } from "@meltiply/domain";
+import { MailSubmissionError, type MailSubmissionClassification } from "@medias/domain";
 
 interface MailAddress {
   readonly email: string;

@@ -12,7 +12,7 @@ const maximumLabelLength = 63;
 const kinds = new Set(["app", "public"]);
 const styles = new Set(["wildcard", "flat"]);
 const defaultDevLabel = "";
-const defaultTunnelNamePrefix = "meltiply-dev";
+const defaultTunnelNamePrefix = "medias-dev";
 const maximumBranchLabelLength = 40;
 
 export function branchLabelFrom(branch) {
@@ -111,7 +111,7 @@ export function tunnelNameFor({
 }
 
 function currentBranch() {
-  const override = process.env.MELTIPLY_TUNNEL_BRANCH?.trim();
+  const override = process.env.MEDIAS_TUNNEL_BRANCH?.trim();
   if (override) return override;
   try {
     return execFileSync("git", ["rev-parse", "--abbrev-ref", "HEAD"], {
@@ -126,13 +126,13 @@ function currentBranch() {
 function parseArguments(argv) {
   const options = {
     branch: currentBranch(),
-    domain: process.env.MELTIPLY_TUNNEL_DOMAIN?.trim() || "",
-    devLabel: process.env.MELTIPLY_TUNNEL_DEV_LABEL?.trim() || defaultDevLabel,
+    domain: process.env.MEDIAS_TUNNEL_DOMAIN?.trim() || "",
+    devLabel: process.env.MEDIAS_TUNNEL_DEV_LABEL?.trim() || defaultDevLabel,
     kind: "app",
-    style: process.env.MELTIPLY_TUNNEL_HOST_STYLE?.trim() || "wildcard",
-    shared: process.env.MELTIPLY_TUNNEL_SHARED === "1",
-    sharedName: process.env.MELTIPLY_TUNNEL_NAME?.trim() || defaultTunnelNamePrefix,
-    prefix: process.env.MELTIPLY_TUNNEL_NAME_PREFIX?.trim() || defaultTunnelNamePrefix,
+    style: process.env.MEDIAS_TUNNEL_HOST_STYLE?.trim() || "wildcard",
+    shared: process.env.MEDIAS_TUNNEL_SHARED === "1",
+    sharedName: process.env.MEDIAS_TUNNEL_NAME?.trim() || defaultTunnelNamePrefix,
+    prefix: process.env.MEDIAS_TUNNEL_NAME_PREFIX?.trim() || defaultTunnelNamePrefix,
     coverage: false,
     tunnelName: false,
   };
@@ -170,12 +170,10 @@ if (process.argv[1] === import.meta.filename) {
   try {
     const options = parseArguments(process.argv.slice(2));
     if (!options.branch && !(options.tunnelName && options.shared)) {
-      throw new Error(
-        "could not determine the branch; set MELTIPLY_TUNNEL_BRANCH or pass --branch",
-      );
+      throw new Error("could not determine the branch; set MEDIAS_TUNNEL_BRANCH or pass --branch");
     }
     if (!options.tunnelName && !options.domain) {
-      throw new Error("Set MELTIPLY_TUNNEL_DOMAIN or --domain to a domain you own.");
+      throw new Error("Set MEDIAS_TUNNEL_DOMAIN or --domain to a domain you own.");
     }
     const printed = options.tunnelName
       ? tunnelNameFor(options)

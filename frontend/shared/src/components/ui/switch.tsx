@@ -1,6 +1,6 @@
 import * as React from "react";
 import { Switch as SwitchRoot, SwitchThumb } from "@ui-sdk/react/switch";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 type SwitchRootProps = Omit<
   React.ComponentPropsWithoutRef<typeof SwitchRoot>,

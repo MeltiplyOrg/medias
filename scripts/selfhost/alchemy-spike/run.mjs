@@ -41,7 +41,7 @@ function spikeWorker(name, scriptPath, kind, manifestFiles) {
     bindings: {
       ALCHEMY_PHASE: "runtime",
       ALCHEMY_WORKER_NAME: name,
-      ALCHEMY_STACK_NAME: "meltiply-spike",
+      ALCHEMY_STACK_NAME: "medias-spike",
       ALCHEMY_STAGE: "dev_openbot",
       ALCHEMY_CLOUDFLARE_ACCOUNT_ID: "selfhost",
     },
@@ -62,7 +62,7 @@ async function probe(worker, label) {
 
 export async function runSpike(options = {}) {
   const built = await buildSpikeBundles();
-  const data = options.dataDirectory ?? mkdtempSync(resolve(tmpdir(), "meltiply-alchemy-spike-"));
+  const data = options.dataDirectory ?? mkdtempSync(resolve(tmpdir(), "medias-alchemy-spike-"));
   const ownsData = options.dataDirectory === undefined;
   const removeData = () => {
     if (ownsData) rmSync(data, { recursive: true, force: true });

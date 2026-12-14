@@ -1,5 +1,5 @@
 {
-  "name": "@meltiply/state-worker",
+  "name": "@medias/state-worker",
   "version": "1.0.0-target.0",
   "private": true,
   "type": "module",
@@ -12,9 +12,9 @@
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "2.0.0-beta.88",
-    "@meltiply/contracts": "workspace:*",
-    "@meltiply/domain": "workspace:*",
-    "@meltiply/observability": "workspace:*",
+    "@medias/contracts": "workspace:*",
+    "@medias/domain": "workspace:*",
+    "@medias/observability": "workspace:*",
     "alchemy": "2.0.0-beta.88",
     "effect": "4.2.0"
   },

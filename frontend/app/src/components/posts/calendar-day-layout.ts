@@ -1,4 +1,4 @@
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 import type { CalendarPeriod } from "./calendar-dates";
 
 export function calendarRowsClass(mode: CalendarPeriod, timeline: boolean): string {

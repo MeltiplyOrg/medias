@@ -227,8 +227,8 @@ export function cycloneDxBom(components, version) {
     ),
     metadata: {
       component: {
-        "bom-ref": `pkg:generic/meltiply@${encodeURIComponent(version)}`,
-        name: "meltiply",
+        "bom-ref": `pkg:generic/medias@${encodeURIComponent(version)}`,
+        name: "medias",
         type: "application",
         version,
       },

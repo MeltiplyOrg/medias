@@ -12,7 +12,7 @@ const config = readConfig(process.env);
 const metadataLinePattern = /^([a-z0-9-]+):\s*(.*)$/i;
 const whitespacePattern = /\s+/;
 
-const ENGINE_ID = "meltiply-media-processor/1";
+const ENGINE_ID = "medias-media-processor/1";
 
 function run(argv, timeoutMs, onStdoutChunk) {
   const { promise, reject, resolve } = Promise.withResolvers();

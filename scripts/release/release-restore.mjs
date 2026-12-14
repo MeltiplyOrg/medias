@@ -46,8 +46,8 @@ function protectedEnvironment(environment, spec) {
   ) {
     throw new TypeError("NEON_API_KEY is required for restore-point creation");
   }
-  const branchId = identifier(environment.MELTIPLY_NEON_BRANCH_ID, "MELTIPLY_NEON_BRANCH_ID");
-  const projectId = identifier(environment.MELTIPLY_NEON_PROJECT_ID, "MELTIPLY_NEON_PROJECT_ID");
+  const branchId = identifier(environment.MEDIAS_NEON_BRANCH_ID, "MEDIAS_NEON_BRANCH_ID");
+  const projectId = identifier(environment.MEDIAS_NEON_PROJECT_ID, "MEDIAS_NEON_PROJECT_ID");
   if (branchId !== spec.neon_branch_id || projectId !== spec.neon_project_id) {
     throw new TypeError("protected Neon project/branch do not match the reviewed release");
   }
@@ -311,7 +311,7 @@ function validateRestorePointEvidence(evidence, { approvals, environment, planDi
     evidence.project_id !== spec.neon_project_id ||
     evidence.source_branch_id !== spec.neon_branch_id ||
     Date.parse(evidence.expires_at) !== Date.parse(spec.restore_point_expires_at) ||
-    evidence.snapshot_name !== `meltiply-${spec.release_id}` ||
+    evidence.snapshot_name !== `medias-${spec.release_id}` ||
     JSON.stringify(evidence.approvals) !== JSON.stringify(approvals)
   ) {
     throw new TypeError("restore-point evidence does not match the release");
@@ -385,7 +385,7 @@ export async function createRestorePoint({
     fetchImpl,
     neon,
   });
-  const name = `meltiply-${spec.release_id}`;
+  const name = `medias-${spec.release_id}`;
   try {
     return validateRestorePointEvidence(
       await readJsonFile(

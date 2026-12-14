@@ -1,12 +1,12 @@
 import { fakeTransactionClient } from "../test-support/fakes";
-import { loadWorkspaceEntitlementOrDefault } from "@meltiply/database/entitlements";
-import type { TableRow } from "@meltiply/database/typed-sql";
+import { loadWorkspaceEntitlementOrDefault } from "@medias/database/entitlements";
+import type { TableRow } from "@medias/database/typed-sql";
 import {
   CLOUD_FREE_ENTITLEMENT_LIMITS,
   defaultWorkspaceEntitlementRecord,
   effectiveEntitlementLimits,
   type WorkspaceEntitlementRecord,
-} from "@meltiply/domain";
+} from "@medias/domain";
 import { Cause, Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 

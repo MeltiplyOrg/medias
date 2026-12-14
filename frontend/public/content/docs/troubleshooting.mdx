@@ -51,7 +51,7 @@ These are normal in-progress states — posts update automatically while deliver
 ### A post failed to publish
 
 1. Open the post and read the failure reason on the failed channel.
-2. Use **Retry** on that channel — retrying only re-queues the failed channel, not the ones that published. If the failure isn't retryable, Meltiply refuses the retry and the failure stays; fix the cause (for example the channel's connection) and submit the post again instead.
+2. Use **Retry** on that channel — retrying only re-queues the failed channel, not the ones that published. If the failure isn't retryable, Medias refuses the retry and the failure stays; fix the cause (for example the channel's connection) and submit the post again instead.
 3. If it fails again, check the channel itself: an expired or revoked connection blocks delivery. Re-authenticate on [Channels](/docs/channels), then retry.
 
 ### A post says "Needs reconciliation"
@@ -70,7 +70,7 @@ Drafts live under the **Drafts** status filter in [Posts](/docs/publishing). If 
 
 ### Connecting a channel fails
 
-Connecting redirects you to the platform, then returns to Meltiply. Facebook opens a Page chooser: select a Page and **Connect Page** before expecting it in Channels. No eligible Pages means required permissions or Page access are missing. For connection limits, review [Resource limits](/docs/resource-limits) and free capacity where appropriate; there is no in-app plan upgrade flow. Retry while the selection is valid, or start Connect again after expiry.
+Connecting redirects you to the platform, then returns to Medias. Facebook opens a Page chooser: select a Page and **Connect Page** before expecting it in Channels. No eligible Pages means required permissions or Page access are missing. For connection limits, review [Resource limits](/docs/resource-limits) and free capacity where appropriate; there is no in-app plan upgrade flow. Retry while the selection is valid, or start Connect again after expiry.
 
 If you cancelled the provider's permission prompt or authorization failed, run **Connect** or **Re-authenticate** again. A platform that can't be connected right now reports that its connection isn't available yet; try again later.
 
@@ -101,8 +101,8 @@ Banners and errors you'll see anywhere in the app:
 - **"You are offline"** — your connection dropped; changes are paused until it returns.
 - **"Your session expired"** — sign in again; your posts and drafts are unaffected.
 - **"Your session no longer has access to this workspace"** — your access changed; sign in again or ask the workspace owner about your membership.
-- **"Meltiply is temporarily unavailable"** — maintenance or an outage; try again later.
-- **"Meltiply could not refresh this view"** — a screen failed to load; use **Try again** on the error panel or reload the page.
+- **"Medias is temporarily unavailable"** — maintenance or an outage; try again later.
+- **"Medias could not refresh this view"** — a screen failed to load; use **Try again** on the error panel or reload the page.
 - **"An error has occurred."** — a generic failure; retry the action.
 - **"Too many requests. Wait a moment and try again."** — rate limiting; pause briefly and retry.
 - **"This changed while you were working. Refresh and try again."** — something was edited elsewhere (another tab or teammate); reload the screen and redo your change.

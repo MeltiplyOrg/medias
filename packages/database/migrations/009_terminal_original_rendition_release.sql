@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Terminal release for the `profile='original'` renditions migration 007
 -- stranded on Assets it never re-queued.
 --

@@ -5,9 +5,9 @@ import {
   PLATFORM_IDS,
   type DatabaseError,
   type Platform,
-} from "@meltiply/domain";
-import type { EffectTransactionClient } from "@meltiply/database";
-import { errorDiagnostic, log } from "@meltiply/observability";
+} from "@medias/domain";
+import type { EffectTransactionClient } from "@medias/database";
+import { errorDiagnostic, log } from "@medias/observability";
 import {
   cachedProviderRegistryFromEnvironment,
   classifyProviderFailure,
@@ -18,7 +18,7 @@ import {
   type ProviderRetryPolicy,
   type ProviderRegistry,
   type ProviderService,
-} from "@meltiply/providers";
+} from "@medias/providers";
 
 import { withSystemTransactionEffect } from "./database";
 import {

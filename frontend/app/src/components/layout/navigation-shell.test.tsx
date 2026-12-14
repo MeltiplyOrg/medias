@@ -18,7 +18,7 @@ const workspace = vi.hoisted(() => ({
     ],
     selectedBrandProfile: { id: "profile-1", name: "Studio One" },
     selectedBrandProfileId: "profile-1",
-    workspaceName: "Meltiply Workspace",
+    workspaceName: "Medias Workspace",
     isLoading: false,
     setSelectedBrandProfileId: vi.fn(),
     logout: vi.fn(),
@@ -251,16 +251,16 @@ describe("workspace search shortcut", () => {
 
   it("restores the base document title when the shell unmounts", () => {
     const view = renderShell();
-    expect(document.title).toBe("Posts — Meltiply");
+    expect(document.title).toBe("Posts — Medias");
 
     view.unmount();
 
-    expect(document.title).toBe("Meltiply");
+    expect(document.title).toBe("Medias");
   });
 
   it("updates the document title and moves focus to the named main region on view changes", async () => {
     const view = renderShell();
-    expect(document.title).toBe("Posts — Meltiply");
+    expect(document.title).toBe("Posts — Medias");
     expect(screen.getByRole("main", { name: "Posts" })).not.toHaveFocus();
 
     view.rerender(
@@ -271,7 +271,7 @@ describe("workspace search shortcut", () => {
       </I18nProvider>,
     );
 
-    await waitFor(() => expect(document.title).toBe("Analytics — Meltiply"));
+    await waitFor(() => expect(document.title).toBe("Analytics — Medias"));
     expect(screen.getByRole("main", { name: "Analytics" })).toHaveFocus();
   });
 

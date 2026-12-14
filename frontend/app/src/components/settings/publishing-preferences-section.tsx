@@ -1,5 +1,5 @@
-import { errorMessage } from "@meltiply/domain";
-import { isMailSenderAddress } from "@meltiply/domain/mail-content";
+import { errorMessage } from "@medias/domain";
+import { isMailSenderAddress } from "@medias/domain/mail-content";
 import React, { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
 
@@ -19,14 +19,14 @@ import {
   useUpdatePublishingPreferences,
 } from "@/lib/queries";
 import { QueueTimezonePicker } from "@/components/posts/queue-timezone-picker";
-import { toast } from "@meltiply/ui/toast";
-import { Alert } from "@meltiply/ui/alert";
-import { Button } from "@meltiply/ui/button";
-import { MorphingText } from "@meltiply/ui/morphing-text";
-import { Input } from "@meltiply/ui/input";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
-import { Switch } from "@meltiply/ui/switch";
-import { Textarea } from "@meltiply/ui/textarea";
+import { toast } from "@medias/ui/toast";
+import { Alert } from "@medias/ui/alert";
+import { Button } from "@medias/ui/button";
+import { MorphingText } from "@medias/ui/morphing-text";
+import { Input } from "@medias/ui/input";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { Switch } from "@medias/ui/switch";
+import { Textarea } from "@medias/ui/textarea";
 import type {
   PublishingPreferences,
   PublishingPreferencesUpdate,

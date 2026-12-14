@@ -1,10 +1,10 @@
 import { databaseOf, runnerFor } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
-import type { JwtIdentity } from "@meltiply/auth";
-import type { Queryable } from "@meltiply/database";
-import { ProviderRegistry } from "@meltiply/providers";
-import type { OAuthConnection } from "@meltiply/providers";
-import { createStorageServiceTest } from "@meltiply/storage";
+import type { JwtIdentity } from "@medias/auth";
+import type { Queryable } from "@medias/database";
+import { ProviderRegistry } from "@medias/providers";
+import type { OAuthConnection } from "@medias/providers";
+import { createStorageServiceTest } from "@medias/storage";
 import { Effect } from "effect";
 import type { Hono } from "hono";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
@@ -30,9 +30,9 @@ import { storageShapeFromLayer } from "../test-support/fakes";
 import { saveOAuthConnectionEffect } from "../src/oauth-connection";
 import { createPostApiService } from "../src/post-service";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 const describeIntegration = describe;
 
@@ -47,7 +47,7 @@ const baseEnv = {
   APP_URL: "http://localhost:3000",
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   TOKEN_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef",
@@ -70,7 +70,7 @@ const coreService = createCoreApiService(capabilities);
 const postService = createPostApiService(capabilities);
 
 const identity: JwtIdentity = {
-  email: "alpha@meltiply.local",
+  email: "alpha@medias.local",
   emailVerified: true,
   name: "Alpha Creator",
   subject: "auth_user_local_alpha",
@@ -89,7 +89,7 @@ const app: Hono<ApiWorkerEnvironment> = createApiApp({
       userId: seededUserId,
     },
     displayName: "Alpha Creator",
-    email: "alpha@meltiply.local",
+    email: "alpha@medias.local",
     isInstallationOwner: false,
     role: "admin",
     userId: seededUserId,

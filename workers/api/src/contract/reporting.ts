@@ -1,9 +1,5 @@
-import { isPlatform, PROVIDER_FAILURE_CLASSES } from "@meltiply/domain";
-import {
-  DIAGNOSTIC_CATEGORIES,
-  DISCOVERY_SOURCES,
-  OPERATION_CATEGORIES,
-} from "@meltiply/reporting";
+import { isPlatform, PROVIDER_FAILURE_CLASSES } from "@medias/domain";
+import { DIAGNOSTIC_CATEGORIES, DISCOVERY_SOURCES, OPERATION_CATEGORIES } from "@medias/reporting";
 import { z } from "zod";
 
 import { defineMutation, defineQuery, noInput, type RouteFamily } from "./operation";

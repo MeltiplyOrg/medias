@@ -1,8 +1,8 @@
 import { databaseOf, runnerFor } from "../test-support/bindings";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
-import type { JwtIdentity } from "@meltiply/auth";
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { JwtIdentity } from "@medias/auth";
+import type { EffectTransactionClient } from "@medias/database";
 import { Effect } from "effect";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
@@ -17,9 +17,9 @@ function runBound<A, E>(effect: Effect.Effect<A, E, ApiBindingServices>) {
   return runnerFor(makeEnv())(effect);
 }
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 
 const alpha = {
@@ -45,7 +45,7 @@ function actorFor(claims: typeof alpha): ResolvedActor {
     authUserId: claims.subject,
     claims,
     displayName: "Route Actor",
-    email: `${claims.subject}@meltiply.local`,
+    email: `${claims.subject}@medias.local`,
     isInstallationOwner: false,
     role: "admin",
     userId: claims.userId,
@@ -67,7 +67,7 @@ const receivedRequests: Array<{ authorization: string | undefined; method: strin
 function makeEnv(): ApiRuntimeEnv {
   return {
     ALLOWED_ORIGINS: "http://localhost:3000",
-    APP_URL: "https://api.meltiply.local",
+    APP_URL: "https://api.medias.local",
     DB_AUTHENTICATED: { connectionString } as Hyperdrive,
     DB_SYSTEM: {
       connectionString: integrationDatabaseUrl(connectionString, "system"),
@@ -162,7 +162,7 @@ function appFor(claims: typeof alpha) {
   return createApiApp({
     resolveActor: async () => actorFor(claims),
     verifyJwtToken: async (): Promise<JwtIdentity> => ({
-      email: `${claims.subject}@meltiply.local`,
+      email: `${claims.subject}@medias.local`,
       name: "Route Actor",
       subject: claims.subject,
     }),

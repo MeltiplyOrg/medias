@@ -31,7 +31,7 @@ vi.mock("@/app/providers", () => ({
   AppProviders: ({ children }: { children: React.ReactNode }) => children,
 }));
 vi.mock("@/components/auth/auth-provider", () => ({
-  useMeltiplyAuth: () => ({
+  useMediasAuth: () => ({
     isSignedIn: state.isSignedIn,
     refreshSession: vi.fn(),
     setWorkspaceId: state.setWorkspaceId,
@@ -101,7 +101,7 @@ describe("invitation acceptance route", () => {
   it("renders the locked-email account form for a pending invitation", () => {
     state.preview = {
       data: {
-        email: "invitee@meltiply.local",
+        email: "invitee@medias.local",
         expires_at: "2026-01-08T00:00:00.000Z",
         role: "editor",
         status: "pending",
@@ -113,7 +113,7 @@ describe("invitation acceptance route", () => {
     renderRoute(`?token=${token}`);
 
     expect(screen.getByRole("heading", { name: "Join Shared Studio" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Email address")).toHaveValue("invitee@meltiply.local");
+    expect(screen.getByLabelText("Email address")).toHaveValue("invitee@medias.local");
     expect(screen.getByText("The invitation is locked to this email address.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /create account/i })).toBeInTheDocument();
   });
@@ -122,7 +122,7 @@ describe("invitation acceptance route", () => {
     state.isSignedIn = true;
     state.preview = {
       data: {
-        email: "invitee@meltiply.local",
+        email: "invitee@medias.local",
         expires_at: "2026-01-08T00:00:00.000Z",
         role: "viewer",
         status: "pending",
@@ -143,7 +143,7 @@ describe("invitation acceptance route", () => {
     state.isSignedIn = true;
     state.preview = {
       data: {
-        email: "invitee@meltiply.local",
+        email: "invitee@medias.local",
         expires_at: "2026-01-08T00:00:00.000Z",
         role: "viewer",
         status: "pending",
@@ -194,7 +194,7 @@ describe("invitation acceptance route", () => {
     state.isSignedIn = true;
     state.preview = {
       data: {
-        email: "invitee@meltiply.local",
+        email: "invitee@medias.local",
         expires_at: "2026-01-08T00:00:00.000Z",
         role: "editor",
         status: "pending",
@@ -226,7 +226,7 @@ describe("invitation acceptance route", () => {
     state.isSignedIn = true;
     state.preview = {
       data: {
-        email: "invitee@meltiply.local",
+        email: "invitee@medias.local",
         expires_at: "2026-01-08T00:00:00.000Z",
         role: "editor",
         status: "pending",

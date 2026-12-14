@@ -1,5 +1,5 @@
 import { useContext, useSyncExternalStore, type ReactElement } from "react";
-import { ThemeIcon } from "@meltiply/ui/preference-icons";
+import { ThemeIcon } from "@medias/ui/preference-icons";
 import { DocsThemeContext, DocsThemeProvider } from "./docs-theme";
 import { DocumentationSearchTrigger } from "./search";
 

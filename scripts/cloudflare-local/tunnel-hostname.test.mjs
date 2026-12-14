@@ -17,7 +17,7 @@ function runScript(args, env = {}) {
   try {
     const stdout = execFileSync(process.execPath, [scriptPath, ...args], {
       encoding: "utf8",
-      env: { ...process.env, MELTIPLY_TUNNEL_DOMAIN: "meltiply.com", ...env },
+      env: { ...process.env, MEDIAS_TUNNEL_DOMAIN: "medias.meltiply.com", ...env },
       stdio: ["ignore", "pipe", "pipe"],
     });
     return { status: 0, stdout, stderr: "" };
@@ -53,7 +53,7 @@ describe("branchLabelFrom", () => {
   it("leaves room for the longest suffix inside a DNS label", () => {
     const hostname = hostnameFor({
       branch: "b".repeat(80),
-      domain: "meltiply.com",
+      domain: "medias.meltiply.com",
       kind: "public",
       style: "flat",
       devLabel: "dev",
@@ -67,7 +67,10 @@ describe("branchLabelFrom", () => {
 
 describe("assertValidHostname", () => {
   it("accepts a normal hostname", () => {
-    assert.equal(assertValidHostname("dev-tunnel-app.meltiply.com"), "dev-tunnel-app.meltiply.com");
+    assert.equal(
+      assertValidHostname("dev-tunnel-app.medias.meltiply.com"),
+      "dev-tunnel-app.medias.meltiply.com",
+    );
   });
 
   it("rejects empty labels, over-long labels, and illegal characters", () => {
@@ -83,49 +86,52 @@ describe("hostnameFor", () => {
     assert.equal(
       hostnameFor({
         branch: "dev-tunnel",
-        domain: "meltiply.com",
+        domain: "medias.meltiply.com",
         kind: "app",
       }),
-      "dev-tunnel.meltiply.com",
+      "dev-tunnel.medias.meltiply.com",
     );
     assert.equal(
       hostnameFor({
         branch: "dev-tunnel",
-        domain: "meltiply.com",
+        domain: "medias.meltiply.com",
         kind: "public",
       }),
-      "dev-tunnel-public.meltiply.com",
+      "dev-tunnel-public.medias.meltiply.com",
     );
   });
 
   it("folds the service suffix into the branch label in flat style", () => {
     for (const [kind, expected] of [
-      ["app", "feature-app.meltiply.com"],
-      ["public", "feature-public.meltiply.com"],
+      ["app", "feature-app.medias.meltiply.com"],
+      ["public", "feature-public.medias.meltiply.com"],
     ]) {
       assert.equal(
-        hostnameFor({ branch: "feature", domain: "meltiply.com", kind, style: "flat" }),
+        hostnameFor({ branch: "feature", domain: "medias.meltiply.com", kind, style: "flat" }),
         expected,
       );
     }
     assert.equal(
       hostnameFor({
         branch: "feature",
-        domain: "meltiply.com",
+        domain: "medias.meltiply.com",
         kind: "app",
         style: "flat",
         devLabel: "dev",
       }),
-      "feature-app-dev.meltiply.com",
+      "feature-app-dev.medias.meltiply.com",
     );
   });
 
   it("keeps every branch hostname under one wildcard label in wildcard style", () => {
-    const domain = "meltiply.com";
+    const domain = "medias.meltiply.com";
     const hostnames = ["app", "public"].map((kind) =>
       hostnameFor({ branch: "feature", domain, kind }),
     );
-    assert.deepEqual(hostnames, ["feature.meltiply.com", "feature-public.meltiply.com"]);
+    assert.deepEqual(hostnames, [
+      "feature.medias.meltiply.com",
+      "feature-public.medias.meltiply.com",
+    ]);
     for (const hostname of hostnames) {
       assert.equal(hostname.slice(hostname.indexOf(".") + 1), domain);
     }
@@ -137,7 +143,7 @@ describe("hostnameFor", () => {
   });
 
   it("cannot wildcard the flat layout, because both services claim label one", () => {
-    const domain = "meltiply.com";
+    const domain = "medias.meltiply.com";
     const app = hostnameFor({ branch: "feature", domain, kind: "app", style: "flat" });
     const pub = hostnameFor({ branch: "feature", domain, kind: "public", style: "flat" });
     assert.notEqual(app.split(".")[0], pub.split(".")[0]);
@@ -149,16 +155,16 @@ describe("hostnameFor", () => {
     assert.equal(
       hostnameFor({
         branch: "main",
-        domain: "meltiply.com",
+        domain: "medias.meltiply.com",
         kind: "app",
         devLabel: "previews",
       }),
-      "main.previews.meltiply.com",
+      "main.previews.medias.meltiply.com",
     );
   });
 
   it("keeps the hostname one label deep by default so Universal SSL covers it", () => {
-    const domain = "meltiply.com";
+    const domain = "medias.meltiply.com";
     const app = hostnameFor({ branch: "dev-tunnel", domain, kind: "app" });
     const extraLabels = app.split(".").length - domain.split(".").length;
     assert.equal(extraLabels, 1, `${app} must be one label above ${domain}`);
@@ -166,14 +172,14 @@ describe("hostnameFor", () => {
 
   it("rejects an unknown kind and an unknown style", () => {
     assert.throws(
-      () => hostnameFor({ branch: "x", domain: "meltiply.com", kind: "api" }),
+      () => hostnameFor({ branch: "x", domain: "medias.meltiply.com", kind: "api" }),
       /kind must be one of/,
     );
     assert.throws(
       () =>
         hostnameFor({
           branch: "x",
-          domain: "meltiply.com",
+          domain: "medias.meltiply.com",
           kind: "app",
           style: "nested",
         }),
@@ -184,9 +190,9 @@ describe("hostnameFor", () => {
 
 describe("coverageHostnames", () => {
   it("returns explicit hostnames for a per-branch tunnel", () => {
-    assert.deepEqual(coverageHostnames({ branch: "dev-tunnel", domain: "meltiply.com" }), [
-      "dev-tunnel.meltiply.com",
-      "dev-tunnel-public.meltiply.com",
+    assert.deepEqual(coverageHostnames({ branch: "dev-tunnel", domain: "medias.meltiply.com" }), [
+      "dev-tunnel.medias.meltiply.com",
+      "dev-tunnel-public.medias.meltiply.com",
     ]);
   });
 
@@ -194,10 +200,10 @@ describe("coverageHostnames", () => {
     assert.deepEqual(
       coverageHostnames({
         branch: "dev-tunnel",
-        domain: "meltiply.com",
+        domain: "medias.meltiply.com",
         shared: true,
       }),
-      ["*.meltiply.com"],
+      ["*.medias.meltiply.com"],
     );
   });
 
@@ -205,11 +211,11 @@ describe("coverageHostnames", () => {
     assert.deepEqual(
       coverageHostnames({
         branch: "dev-tunnel",
-        domain: "meltiply.com",
+        domain: "medias.meltiply.com",
         shared: true,
         style: "flat",
       }),
-      ["dev-tunnel-app.meltiply.com", "dev-tunnel-public.meltiply.com"],
+      ["dev-tunnel-app.medias.meltiply.com", "dev-tunnel-public.medias.meltiply.com"],
     );
   });
 
@@ -218,7 +224,7 @@ describe("coverageHostnames", () => {
       () =>
         coverageHostnames({
           branch: "dev-tunnel",
-          domain: "meltiply.com",
+          domain: "medias.meltiply.com",
           shared: true,
           style: "bogus",
         }),
@@ -228,7 +234,7 @@ describe("coverageHostnames", () => {
       () =>
         coverageHostnames({
           branch: "dev-tunnel",
-          domain: "meltiply.com",
+          domain: "medias.meltiply.com",
           kind: "bogus",
           shared: true,
         }),
@@ -239,13 +245,13 @@ describe("coverageHostnames", () => {
 
 describe("tunnelNameFor", () => {
   it("namespaces the tunnel after the branch", () => {
-    assert.equal(tunnelNameFor({ branch: "dev-tunnel" }), "meltiply-dev-dev-tunnel");
+    assert.equal(tunnelNameFor({ branch: "dev-tunnel" }), "medias-dev-dev-tunnel");
   });
 
   it("sanitizes the branch so the name is always valid", () => {
     assert.equal(
-      tunnelNameFor({ branch: "feat/AB 12!", prefix: "meltiply-dev" }),
-      "meltiply-dev-feat-ab-12",
+      tunnelNameFor({ branch: "feat/AB 12!", prefix: "medias-dev" }),
+      "medias-dev-feat-ab-12",
     );
   });
 
@@ -259,10 +265,10 @@ describe("tunnelNameFor", () => {
 });
 
 describe("tunnel-hostname CLI", () => {
-  it("honours MELTIPLY_TUNNEL_DOMAIN and MELTIPLY_TUNNEL_DEV_LABEL", () => {
+  it("honours MEDIAS_TUNNEL_DOMAIN and MEDIAS_TUNNEL_DEV_LABEL", () => {
     const result = runScript(["--branch", "dev-tunnel"], {
-      MELTIPLY_TUNNEL_DOMAIN: "staging.example.test",
-      MELTIPLY_TUNNEL_DEV_LABEL: "previews",
+      MEDIAS_TUNNEL_DOMAIN: "staging.example.test",
+      MEDIAS_TUNNEL_DEV_LABEL: "previews",
     });
     assert.equal(result.status, 0);
     assert.equal(result.stdout, "dev-tunnel.previews.staging.example.test\n");
@@ -270,21 +276,21 @@ describe("tunnel-hostname CLI", () => {
 
   it("prefers an explicit --branch over the environment", () => {
     const result = runScript(["--branch", "from-flag"], {
-      MELTIPLY_TUNNEL_BRANCH: "from-env",
+      MEDIAS_TUNNEL_BRANCH: "from-env",
     });
     assert.equal(result.status, 0);
-    assert.equal(result.stdout, "from-flag.meltiply.com\n");
+    assert.equal(result.stdout, "from-flag.medias.meltiply.com\n");
   });
 
   it("prints the per-branch tunnel name", () => {
     const result = runScript(["--branch", "dev-tunnel", "--tunnel-name"]);
     assert.equal(result.status, 0);
-    assert.equal(result.stdout, "meltiply-dev-dev-tunnel\n");
+    assert.equal(result.stdout, "medias-dev-dev-tunnel\n");
   });
 
   it("uses the configured shared name independently of the branch", () => {
     const result = runScript(["--branch", "dev-tunnel", "--tunnel-name", "--shared"], {
-      MELTIPLY_TUNNEL_NAME: "team-preview",
+      MEDIAS_TUNNEL_NAME: "team-preview",
     });
     assert.equal(result.status, 0);
     assert.equal(result.stdout, "team-preview\n");
@@ -293,14 +299,14 @@ describe("tunnel-hostname CLI", () => {
   it("prints an explicit coverage hostname per branch, never a wildcard", () => {
     const result = runScript(["--branch", "dev-tunnel", "--kind", "app", "--coverage"]);
     assert.equal(result.status, 0);
-    assert.equal(result.stdout, "dev-tunnel.meltiply.com\n");
+    assert.equal(result.stdout, "dev-tunnel.medias.meltiply.com\n");
     assert.doesNotMatch(result.stdout, /\*/);
   });
 
   it("prints the wildcard coverage hostname in shared mode", () => {
     const result = runScript(["--branch", "dev-tunnel", "--kind", "app", "--coverage", "--shared"]);
     assert.equal(result.status, 0);
-    assert.equal(result.stdout, "*.meltiply.com\n");
+    assert.equal(result.stdout, "*.medias.meltiply.com\n");
   });
 
   it("rejects invalid style and kind in shared coverage mode", () => {
@@ -328,7 +334,7 @@ describe("tunnel-hostname CLI", () => {
   });
 
   it("refuses hostname generation without an explicitly configured owned domain", () => {
-    const result = runScript(["--branch", "dev-tunnel"], { MELTIPLY_TUNNEL_DOMAIN: "" });
+    const result = runScript(["--branch", "dev-tunnel"], { MEDIAS_TUNNEL_DOMAIN: "" });
     assert.equal(result.status, 1);
     assert.equal(result.stdout, "");
   });
@@ -351,6 +357,6 @@ describe("tunnel-hostname CLI", () => {
     assert.ok(failure, "expected a non-zero exit outside a git checkout");
     assert.equal(failure.status, 1);
     assert.match(failure.stderr.toString(), /could not determine the branch/);
-    assert.match(failure.stderr.toString(), /MELTIPLY_TUNNEL_BRANCH/);
+    assert.match(failure.stderr.toString(), /MEDIAS_TUNNEL_BRANCH/);
   });
 });

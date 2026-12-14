@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 
 -- Idempotent service mutations look up a prior Audit entry by the full
 -- (org_id, request_id, action, target_id) equality tuple before inserting.
@@ -15,15 +15,15 @@ CREATE INDEX IF NOT EXISTS idx_workspace_audit_entries_request
 -- policy; it never broadens access.
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_rls') THEN
-        RAISE NOTICE 'meltiply_rls role unavailable; skipping Post delete policy';
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_rls') THEN
+        RAISE NOTICE 'medias_rls role unavailable; skipping Post delete policy';
         RETURN;
     END IF;
 
     EXECUTE 'DROP POLICY IF EXISTS "Published Posts require admin deletion" ON posts';
     EXECUTE $policy$
         CREATE POLICY "Published Posts require admin deletion"
-        ON posts AS RESTRICTIVE FOR DELETE TO meltiply_rls
+        ON posts AS RESTRICTIVE FOR DELETE TO medias_rls
         USING (
             public.auth_active_org_role() = 'admin'
             OR NOT EXISTS (

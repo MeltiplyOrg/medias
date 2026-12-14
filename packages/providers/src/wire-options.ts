@@ -1,5 +1,5 @@
-import type { components } from "@meltiply/contracts/schema";
-import { PLATFORM_IDS, type Platform } from "@meltiply/domain";
+import type { components } from "@medias/contracts/schema";
+import { PLATFORM_IDS, type Platform } from "@medias/domain";
 
 import {
   FACEBOOK_OPTION_LIMITS,

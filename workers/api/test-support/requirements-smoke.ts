@@ -1,4 +1,4 @@
-import { ProviderHttpClient, ProviderRegistry } from "@meltiply/providers";
+import { ProviderHttpClient, ProviderRegistry } from "@medias/providers";
 import { z } from "zod";
 import type { Hono } from "hono";
 import { createApiApp } from "../src/app";

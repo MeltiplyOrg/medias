@@ -3,7 +3,7 @@ const alchemyStageNamePattern = /^[a-z0-9][-_a-z0-9]*$/;
 const developmentStagePattern = /^dev_[a-z0-9](?:[a-z0-9_-]{0,30}[a-z0-9])?$/;
 const pullRequestStagePattern = /^pr-([1-9][0-9]*)$/;
 
-export type MeltiplyStage = "staging" | "production" | `dev_${string}` | `pr-${number}`;
+export type MediasStage = "staging" | "production" | `dev_${string}` | `pr-${number}`;
 
 export type ParsedStage =
   | { readonly stage: "staging"; readonly kind: "staging" }
@@ -50,6 +50,6 @@ export function parseStageName(stage: string): ParsedStage {
   throw invalidStageName(stage);
 }
 
-export function assertValidStageName(stage: string): asserts stage is MeltiplyStage {
+export function assertValidStageName(stage: string): asserts stage is MediasStage {
   parseStageName(stage);
 }

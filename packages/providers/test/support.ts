@@ -1,4 +1,4 @@
-import type { ProviderFailureClass } from "@meltiply/domain";
+import type { ProviderFailureClass } from "@medias/domain";
 
 import { ProviderAdapterError } from "../src/failures";
 import type { ProviderFailure } from "../src/types";

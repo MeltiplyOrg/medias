@@ -1,6 +1,6 @@
-import { DatabaseError } from "@meltiply/domain";
-import { createProviderRegistryFromEnvironment, type ProviderRegistry } from "@meltiply/providers";
-import type { StorageService } from "@meltiply/storage";
+import { DatabaseError } from "@medias/domain";
+import { createProviderRegistryFromEnvironment, type ProviderRegistry } from "@medias/providers";
+import type { StorageService } from "@medias/storage";
 import { Effect, Layer } from "effect";
 import type { Hono } from "hono";
 

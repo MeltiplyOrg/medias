@@ -33,10 +33,10 @@ unitTest("names both Workers per stage using only characters Cloudflare accepts"
     publicSiteProps(stage, {}).name,
   ]);
   expect(names).toEqual([
-    ["meltiply-frontend-production", "meltiply-public"],
-    ["meltiply-frontend-staging", "meltiply-public-staging"],
-    ["meltiply-frontend-dev-open-bot-98cab8d7", "meltiply-public-dev-open-bot-98cab8d7"],
-    ["meltiply-frontend-pr-222", "meltiply-public-pr-222"],
+    ["medias-frontend-production", "medias-public"],
+    ["medias-frontend-staging", "medias-public-staging"],
+    ["medias-frontend-dev-open-bot-98cab8d7", "medias-public-dev-open-bot-98cab8d7"],
+    ["medias-frontend-pr-222", "medias-public-pr-222"],
   ]);
 });
 
@@ -66,8 +66,8 @@ unitTest("keeps development Worker names distinct, valid and within 63 character
 unitTest("uses the same development stage suffix as the API Worker", () => {
   const apiName = apiWorkerName(stages.development);
   expect([appProps("development").name, publicSiteProps(stages.development, {}).name]).toEqual([
-    apiName.replace("meltiply-api-", "meltiply-frontend-"),
-    apiName.replace("meltiply-api-", "meltiply-public-"),
+    apiName.replace("medias-api-", "medias-frontend-"),
+    apiName.replace("medias-api-", "medias-public-"),
   ]);
 });
 
@@ -187,12 +187,12 @@ const { test, deploy } = Test.make({
 });
 
 const frontendsStack = Alchemy.Stack(
-  "meltiply-frontends-test",
+  "medias-frontends-test",
   { providers: Cloudflare.providers(), state: inMemoryState() },
   Effect.gen(function* () {
     const stage = parseStageName(yield* Alchemy.Stage);
     const api = yield* Cloudflare.Worker("ApiWorker", {
-      name: "meltiply-api-stand-in",
+      name: "medias-api-stand-in",
       script: "export default { fetch: () => new Response() };",
     });
     const { appUrl } = declaredUrls;
@@ -215,13 +215,13 @@ test(
     const output = yield* deploy(frontendsStack, { stage: "dev_openbot" });
     expect(standIn.unhandled).toEqual([]);
     expect(output).toEqual({
-      app: "meltiply-frontend-dev-openbot-e52f9746",
-      site: "meltiply-public-dev-openbot-e52f9746",
+      app: "medias-frontend-dev-openbot-e52f9746",
+      site: "medias-public-dev-openbot-e52f9746",
     });
 
     const app = standIn.uploads.get(output.app);
     expect(app?.bindings.filter(({ name }) => !name?.startsWith("ALCHEMY_"))).toEqual([
-      { type: "service", name: "API", service: "meltiply-api-stand-in" },
+      { type: "service", name: "API", service: "medias-api-stand-in" },
       { type: "plain_text", name: "ENVIRONMENT", text: "dev_openbot" },
       { type: "plain_text", name: "VERSION", text: "1.2.3" },
       { type: "plain_text", name: "VITE_APP_URL", text: firstUrls.appUrl },
@@ -294,7 +294,7 @@ test(
     expect(landingPage(output.site)).not.toContain(firstUrls.publicSiteUrl);
 
     yield* redeploy({ appUrl: loopbackUrl, publicSiteUrl: nextPublicSiteUrl });
-    expect(landingPage(output.site)).toContain('href="https://app.meltiply.com');
+    expect(landingPage(output.site)).toContain('href="https://medias.meltiply.com');
     expect(landingPage(output.site)).not.toContain(loopbackUrl);
     expect(standIn.unhandled).toEqual([]);
   }),

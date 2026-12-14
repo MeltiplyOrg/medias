@@ -9,7 +9,7 @@ const r2Env = {
   ENVIRONMENT: "test",
   R2_ACCESS_KEY_ID: "r2-access-key",
   R2_ACCOUNT_ID: "r2-account",
-  R2_BUCKET_NAME: "meltiply-assets",
+  R2_BUCKET_NAME: "medias-assets",
   R2_SECRET_ACCESS_KEY: "r2-secret",
   VERSION: "automation-test",
 } satisfies AutomationEnv;
@@ -18,7 +18,7 @@ const s3Env = {
   ENVIRONMENT: "test",
   OBJECT_STORAGE_PROVIDER: "s3",
   S3_ACCESS_KEY_ID: "s3-access-key",
-  S3_BUCKET: "meltiply-assets",
+  S3_BUCKET: "medias-assets",
   S3_ENDPOINT: "https://objects.example.test",
   S3_SECRET_ACCESS_KEY: "s3-secret",
   VERSION: "automation-test",
@@ -46,12 +46,12 @@ describe("processorJobUrlsEffect", () => {
 
     const input = new URL(urls.input_url);
     expect(input.origin).toEqual("https://objects.example.test");
-    expect(input.pathname).toEqual("/meltiply-assets/org-1/asset-1/original");
+    expect(input.pathname).toEqual("/medias-assets/org-1/asset-1/original");
     expect(input.searchParams.get("X-Amz-Credential")).toContain("/us-east-1/s3/");
 
     const output = new URL(urls.output_url);
     expect(output.pathname).toEqual(
-      "/meltiply-assets/staging/org-1/asset-1/session-1/processing-image_auto_4096_long_edge",
+      "/medias-assets/staging/org-1/asset-1/session-1/processing-image_auto_4096_long_edge",
     );
     expect(output.searchParams.get("X-Amz-SignedHeaders")).toEqual("host;if-none-match");
     const outputExpiry = Number(output.searchParams.get("X-Amz-Expires"));

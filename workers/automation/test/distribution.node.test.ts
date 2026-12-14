@@ -1,11 +1,11 @@
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { EffectTransactionClient } from "@medias/database";
 import {
   createProviderServiceLive,
   ProviderRegistry,
   type ProviderAdapter,
   type ProviderOperationResult,
   type ProviderRequestContext,
-} from "@meltiply/providers";
+} from "@medias/providers";
 import { Effect, Layer } from "effect";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -21,7 +21,7 @@ import {
   sweepDueDistributions,
   type DistributionProcessingDependencies,
 } from "../src/distribution";
-import { createReportingServiceTest } from "@meltiply/reporting";
+import { createReportingServiceTest } from "@medias/reporting";
 import {
   distributionProcessingGraceSeconds,
   maximumDelayedDeliverySeconds,

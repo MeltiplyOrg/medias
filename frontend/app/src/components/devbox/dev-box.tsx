@@ -11,15 +11,15 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { hasCookieConsent, subscribeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { hasCookieConsent, subscribeCookieConsent } from "@medias/ui/cookie-consent";
 
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@meltiply/ui/tabs";
-import { toast } from "@meltiply/ui/toast";
-import { copyText } from "@meltiply/ui/copy-text";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@medias/ui/tabs";
+import { toast } from "@medias/ui/toast";
+import { copyText } from "@medias/ui/copy-text";
 import { hotkeys, useHotkey } from "@/lib/hotkeys";
 import { setPseudoLocalization } from "@/lib/pseudo-locale";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 import {
   clampDevBoxPosition,
@@ -300,7 +300,7 @@ export function DevBox({
         ref={panelRef}
         data-devbox
         role="region"
-        aria-label="Meltiply DevBox"
+        aria-label="Medias DevBox"
         className={cn(
           "fixed z-(--z-devbox) font-sans text-ink",
           state.position === null && "bottom-4 left-4",

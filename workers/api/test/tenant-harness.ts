@@ -1,6 +1,6 @@
 import { databaseOf, runnerFor } from "../test-support/bindings";
 import { randomUUID } from "node:crypto";
-import type { SessionClaims } from "@meltiply/auth";
+import type { SessionClaims } from "@medias/auth";
 import { Effect } from "effect";
 
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
@@ -10,9 +10,9 @@ import type { FakeTenantStore } from "../test-support/fake-tenant-repository";
 import type { TenantRepository, TenantTransaction } from "../src/repositories/tenant-repository";
 
 export const databaseEnv: ApiRuntimeEnv = {
-  DB_AUTHENTICATED: { connectionString: process.env.MELTIPLY_DATABASE_TEST_URL! } as Hyperdrive,
+  DB_AUTHENTICATED: { connectionString: process.env.MEDIAS_DATABASE_TEST_URL! } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   VERSION: "test",

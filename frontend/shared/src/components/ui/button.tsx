@@ -1,7 +1,7 @@
 import * as React from "react";
 import { renderElement } from "@ui-sdk/react/primitive";
 import { Loader2 } from "lucide-react";
-import { cn } from "@meltiply/ui/utils";
+import { cn } from "@medias/ui/utils";
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   asChild?: boolean;

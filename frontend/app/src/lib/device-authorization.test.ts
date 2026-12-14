@@ -39,7 +39,7 @@ describe("normalizeDeviceUserCode", () => {
 
 describe("verifyDeviceAuthorization", () => {
   it("a pending request naming its client and scope", async () => {
-    const review = { client_id: "melti-cli", scope: "posts", status: "pending", user_code: "ABC" };
+    const review = { client_id: "medias-cli", scope: "posts", status: "pending", user_code: "ABC" };
     answer = Response.json({ ...review, device_code: "never exposed" });
 
     expect(await verifyDeviceAuthorization("ABC")).toEqual(review);

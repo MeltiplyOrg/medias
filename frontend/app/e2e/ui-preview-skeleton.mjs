@@ -48,7 +48,7 @@ async function measurePostsReveal(browser, origin, { theme, size, reducedMotion 
   await context.addInitScript(gatePostsRead);
   const page = await context.newPage();
   try {
-    await page.goto(`${origin}/posts?meltiply-theme=${theme}`);
+    await page.goto(`${origin}/posts?medias-theme=${theme}`);
     await page.locator("main [data-post-row]").first().waitFor({ state: "attached" });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await settle(page);
@@ -155,7 +155,7 @@ const entrySurfaces = [
     label: "Checking invitation…",
     action: "Create account",
   },
-  { path: "/posts", hold: "get-session", label: "Loading Meltiply…" },
+  { path: "/posts", hold: "get-session", label: "Loading Medias…" },
 ];
 
 function gateRead(fragment) {
@@ -325,7 +325,7 @@ async function verifyDevBoxTools(browser, origin, { path, label, loaded, heightD
     await expect(skeleton).toHaveCount(0);
     await page.getByRole("button", { name: "Expand DevBox", exact: true }).click();
     await page.getByRole("tab", { name: "Skeletons", exact: true }).click();
-    const devbox = page.getByRole("region", { name: "Meltiply DevBox", exact: true });
+    const devbox = page.getByRole("region", { name: "Medias DevBox", exact: true });
     await page.evaluate(() => window.orderNextProfileRead());
     await devbox.getByRole("radio", { name: "Skeleton", exact: true }).click();
     await expect(skeleton).toBeVisible();

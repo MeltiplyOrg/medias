@@ -2,8 +2,8 @@ import { resolve } from "node:path";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 
 const oauthState = { className: "OAuthStateCoordinator", useSQLite: true };
-const replyWorkflow = { name: "meltiply-reply-selfhost", className: "ReplyWorkflow" };
-const assetWorkflow = { name: "meltiply-asset-selfhost", className: "AssetWorkflow" };
+const replyWorkflow = { name: "medias-reply-selfhost", className: "ReplyWorkflow" };
+const assetWorkflow = { name: "medias-asset-selfhost", className: "AssetWorkflow" };
 
 export function alchemyModuleFiles(dist, name, built) {
   const directory = resolve(dist, name);

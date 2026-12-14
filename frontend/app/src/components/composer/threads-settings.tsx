@@ -1,8 +1,8 @@
 import type React from "react";
 import { useId, useState } from "react";
-import { Input } from "@meltiply/ui/input";
-import { Textarea } from "@meltiply/ui/textarea";
-import { Switch } from "@meltiply/ui/switch";
+import { Input } from "@medias/ui/input";
+import { Textarea } from "@medias/ui/textarea";
+import { Switch } from "@medias/ui/switch";
 import {
   defineProviderDescriptor,
   ProviderPanel,

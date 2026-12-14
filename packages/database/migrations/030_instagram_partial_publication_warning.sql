@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 
 -- A partial Instagram publication is already live. Retain a bounded, sanitized
 -- warning alongside success rather than treating missing content as retryable.

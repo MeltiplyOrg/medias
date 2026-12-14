@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import type { DatabaseError } from "@meltiply/domain";
-import type { ObjectStore } from "@meltiply/storage";
+import type { DatabaseError } from "@medias/domain";
+import type { ObjectStore } from "@medias/storage";
 
 import { withSystemTransactionEffect } from "./database";
 import type { AutomationEnv } from "./env";

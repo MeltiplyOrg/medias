@@ -3,7 +3,7 @@ import { integrationDatabaseUrl } from "../../../scripts/lib/integration-databas
 import { createHash } from "node:crypto";
 
 import { Effect, Schema } from "effect";
-import type { JwtIdentity } from "@meltiply/auth";
+import type { JwtIdentity } from "@medias/auth";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import type { ApiRuntimeEnv } from "../src/bindings";
@@ -12,16 +12,16 @@ import { systemPoolFor } from "../src/database";
 import { type MailMessage } from "../src/mail";
 import { createMailServiceTest } from "../test-support/mail";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 
 const env = {
   ALLOWED_ORIGINS: "http://localhost:3000",
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   APP_URL: "http://localhost:3000",
@@ -36,17 +36,17 @@ const editorId = "10000000-0000-4000-8000-000000000003";
 const seededProfileId = "c0000000-0000-4000-8000-000000000001";
 const unknownId = "00000000-0000-4000-8000-000000000999";
 const inviteeSubject = "auth_user_permission_matrix_invitee";
-const inviteeEmail = "permission-matrix-invitee@meltiply.local";
+const inviteeEmail = "permission-matrix-invitee@medias.local";
 
 const identities = {
   admin: {
-    email: "beta@meltiply.local",
+    email: "beta@medias.local",
     emailVerified: true,
     name: "Beta Admin",
     subject: "auth_user_local_beta",
   },
   editor: {
-    email: "gamma@meltiply.local",
+    email: "gamma@medias.local",
     emailVerified: true,
     name: "Gamma Editor",
     subject: "auth_user_local_gamma",
@@ -58,13 +58,13 @@ const identities = {
     subject: inviteeSubject,
   },
   owner: {
-    email: "alpha@meltiply.local",
+    email: "alpha@medias.local",
     emailVerified: true,
     name: "Alpha Creator",
     subject: "auth_user_local_alpha",
   },
   viewer: {
-    email: "delta@meltiply.local",
+    email: "delta@medias.local",
     emailVerified: true,
     name: "Delta Viewer",
     subject: "auth_user_local_delta",
@@ -198,7 +198,7 @@ afterAll(async () => {
   );
   await systemPoolFor(databaseOf(env)).query(`DELETE FROM posts WHERE title LIKE 'Permission%'`);
   await systemPoolFor(databaseOf(env)).query(
-    `DELETE FROM workspace_invitations WHERE email LIKE 'permission-%@meltiply.local'`,
+    `DELETE FROM workspace_invitations WHERE email LIKE 'permission-%@medias.local'`,
   );
   await systemPoolFor(databaseOf(env)).query('DELETE FROM "user" WHERE id = $1', [inviteeSubject]);
   await systemPoolFor(databaseOf(env)).query("DELETE FROM users WHERE auth_user_id = $1", [
@@ -430,7 +430,7 @@ describe("role permission matrix", () => {
       ).status,
     ).toBe(200);
 
-    const inviteEmail = `permission-admin-invite-${crypto.randomUUID().slice(0, 8)}@meltiply.local`;
+    const inviteEmail = `permission-admin-invite-${crypto.randomUUID().slice(0, 8)}@medias.local`;
     const invited = await request(
       `/api/v1/workspaces/${sharedWorkspaceId}/invitations`,
       {
@@ -531,7 +531,7 @@ describe("role permission matrix", () => {
         path: `/api/v1/installation/members/${editorId}/reactivate`,
       },
       {
-        body: JSON.stringify({ confirm_email: "gamma@meltiply.local" }),
+        body: JSON.stringify({ confirm_email: "gamma@medias.local" }),
         code: "installation_owner_required",
         method: "DELETE",
         path: `/api/v1/installation/members/${editorId}`,
@@ -592,7 +592,7 @@ describe("role permission matrix", () => {
         path: `/api/v1/installation/members/${ownerId}/suspend`,
       },
       {
-        body: JSON.stringify({ confirm_email: "alpha@meltiply.local" }),
+        body: JSON.stringify({ confirm_email: "alpha@medias.local" }),
         method: "DELETE",
         path: `/api/v1/installation/members/${ownerId}`,
       },
@@ -800,21 +800,21 @@ describe("role permission matrix", () => {
     const previewPath = `/api/v1/workspace-invitations/${token}`;
     await systemPoolFor(databaseOf(env)).query(
       `DELETE FROM workspace_invitations
-       WHERE org_id = $1 AND lower(email) = 'gamma@meltiply.local'
+       WHERE org_id = $1 AND lower(email) = 'gamma@medias.local'
          AND accepted_at IS NULL AND revoked_at IS NULL`,
       [sharedWorkspaceId],
     );
     await systemPoolFor(databaseOf(env)).query(
       `INSERT INTO workspace_invitations
          (id, org_id, email, role, invited_by, token_hash, expires_at)
-       VALUES ($1, $2, 'gamma@meltiply.local', 'viewer', $3, $4, now() + interval '1 day')`,
+       VALUES ($1, $2, 'gamma@medias.local', 'viewer', $3, $4, now() + interval '1 day')`,
       [invitationId, sharedWorkspaceId, ownerId, tokenHash],
     );
     try {
       const pending = await request(previewPath, { method: "GET" });
       expect(pending.status).toBe(200);
       await expect(pending.json()).resolves.toMatchObject({
-        email: "gamma@meltiply.local",
+        email: "gamma@medias.local",
         role: "viewer",
         status: "pending",
         workspace_name: expect.any(String),

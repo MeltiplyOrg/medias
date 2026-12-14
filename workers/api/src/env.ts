@@ -1,9 +1,9 @@
-import type { ProviderOriginSetting } from "@meltiply/providers";
+import type { ProviderOriginSetting } from "@medias/providers";
 import {
   isDevelopmentEnvironment,
   isLoopbackHostname,
   type WorkerEnvironment,
-} from "@meltiply/domain";
+} from "@medias/domain";
 
 export interface ApiWorkerEnv extends Partial<Record<ProviderOriginSetting, string>> {
   ACCESS_POLICY_AUD?: string;

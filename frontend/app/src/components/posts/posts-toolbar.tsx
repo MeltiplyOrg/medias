@@ -1,7 +1,7 @@
 import React from "react";
 import { ArrowDownUp, ChevronDown, Columns3, Minus, Plus, Rows3 } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import { SegmentedControl } from "@meltiply/ui/segmented-control";
+import { Button } from "@medias/ui/button";
+import { SegmentedControl } from "@medias/ui/segmented-control";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -11,8 +11,8 @@ import {
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   FilterChecklist,
-} from "@meltiply/ui/dropdown-menu";
-import { FilterSelect } from "@meltiply/ui/select";
+} from "@medias/ui/dropdown-menu";
+import { FilterSelect } from "@medias/ui/select";
 import {
   TopToolbar,
   TopToolbarSearch,
@@ -30,8 +30,8 @@ import {
   PlatformFilterSelect,
   platformFilterLabel,
 } from "@/components/workspace/platform-filter-select";
-import { effectMoveEasing, playEffect } from "@meltiply/ui/effects";
-import { MorphingText } from "@meltiply/ui/morphing-text";
+import { effectMoveEasing, playEffect } from "@medias/ui/effects";
+import { MorphingText } from "@medias/ui/morphing-text";
 import { useI18n } from "@/lib/i18n";
 import type { PostGroupBy } from "./post-groups";
 import type { PostViewMode, PostStatusFilter, PostSortKey, BrandProfile } from "./types";

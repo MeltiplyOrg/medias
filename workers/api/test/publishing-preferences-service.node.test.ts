@@ -1,7 +1,7 @@
 import type { ApiBindingServices } from "../src/bindings";
 import { runnerFor } from "../test-support/bindings";
-import type { SessionClaims } from "@meltiply/auth";
-import { ActiveOrganizationRequiredError, DatabaseError } from "@meltiply/domain";
+import type { SessionClaims } from "@medias/auth";
+import { ActiveOrganizationRequiredError, DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -19,7 +19,7 @@ const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const mail: SendEmail = { send: () => Promise.resolve({ messageId: "sent" }) };
 const env = fakeEnv();
 const runBound = runnerFor(env);
-const mailEnv = fakeEnv({ MAIL: mail, MAIL_FROM_ADDRESS: "notifications@meltiply.test" });
+const mailEnv = fakeEnv({ MAIL: mail, MAIL_FROM_ADDRESS: "notifications@medias.test" });
 const runWithMail = runnerFor(mailEnv);
 
 const claims = (subject: string): SessionClaims => ({

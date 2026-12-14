@@ -1,7 +1,7 @@
 import { Data, Effect } from "effect";
-import type { DatabaseError } from "@meltiply/domain";
-import { errorDiagnostic, log } from "@meltiply/observability";
-import { createObjectStoreFromEnv } from "@meltiply/storage";
+import type { DatabaseError } from "@medias/domain";
+import { errorDiagnostic, log } from "@medias/observability";
+import { createObjectStoreFromEnv } from "@medias/storage";
 
 import { classifyJobError, type AutomationJobError } from "./effect/index";
 import type { AutomationEnv } from "./env";

@@ -348,7 +348,7 @@ function isExportDocComment(comment, context) {
 }
 
 const codebasePlugin = {
-  meta: { name: "meltiply" },
+  meta: { name: "medias" },
   rules: {
     "no-chained-type-assertions": rule(
       "Do not chain type assertions. Preserve the original type, build a typed value, or validate untrusted input at its boundary.",
@@ -436,7 +436,7 @@ const codebasePlugin = {
     ),
 
     "prefer-error-message-helper": rule(
-      "Use errorMessage(cause, fallback) from @meltiply/domain instead of an inline `instanceof Error ? .message :` ternary.",
+      "Use errorMessage(cause, fallback) from @medias/domain instead of an inline `instanceof Error ? .message :` ternary.",
       (_context, report) => ({
         ConditionalExpression(node) {
           const test = node.test;
@@ -454,7 +454,7 @@ const codebasePlugin = {
     ),
 
     "no-platform-roster-literal": rule(
-      "Do not re-declare the Platform roster. Import PLATFORM_IDS from @meltiply/domain (or derive from it).",
+      "Do not re-declare the Platform roster. Import PLATFORM_IDS from @medias/domain (or derive from it).",
       (context, report) => {
         const filename = filenameOf(context);
         if (
@@ -487,7 +487,7 @@ const codebasePlugin = {
     ),
 
     "no-codepoint-spread-length": rule(
-      "Use codePointLength(text) from @meltiply/domain instead of allocating `[...text].length`.",
+      "Use codePointLength(text) from @medias/domain instead of allocating `[...text].length`.",
       (_context, report) => ({
         MemberExpression(node) {
           if (
@@ -700,7 +700,7 @@ const codebasePlugin = {
     ),
 
     "no-motion-mode-branch": rule(
-      "Meltiply keeps one animation implementation without a motion-mode state, provider, or mode-specific branch. Use native prefers-reduced-motion.",
+      "Medias keeps one animation implementation without a motion-mode state, provider, or mode-specific branch. Use native prefers-reduced-motion.",
       (_context, report) => ({
         Identifier(node) {
           if (motionModePattern.test(node.name)) report(node);

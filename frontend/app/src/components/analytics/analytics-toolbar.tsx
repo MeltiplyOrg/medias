@@ -1,14 +1,8 @@
-import { isPlatform } from "@meltiply/domain";
+import { isPlatform } from "@medias/domain";
 import { RotateCw } from "lucide-react";
-import { Button } from "@meltiply/ui/button";
-import {
-  FilterSelect,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-} from "@meltiply/ui/select";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
+import { Button } from "@medias/ui/button";
+import { FilterSelect, Select, SelectContent, SelectItem, SelectTrigger } from "@medias/ui/select";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
 import {
   TopToolbar,
   TopToolbarFilterChip,

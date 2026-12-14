@@ -4,7 +4,7 @@ import {
   errorMessage,
   InvalidRequestError,
   isRequestScopedDatabasePool,
-} from "@meltiply/domain";
+} from "@medias/domain";
 import { Pool, type PoolConfig, type QueryResult } from "pg";
 
 import {
@@ -163,8 +163,8 @@ export function withTransactionEffect<A, E, R>(
 
 function authenticatedBeginStatement(serializedClaims: string, timeoutMs: number): string {
   // Wrap the tag name only: a PostgreSQL dollar-quote tag cannot contain `$`,
-  // so growing the whole delimiter (`_$meltiply$_`) would not parse.
-  let name = "meltiply";
+  // so growing the whole delimiter (`_$medias$_`) would not parse.
+  let name = "medias";
   while (serializedClaims.includes(`$${name}$`)) {
     name = `_${name}_`;
   }

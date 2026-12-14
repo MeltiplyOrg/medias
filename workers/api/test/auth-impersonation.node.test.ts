@@ -1,4 +1,4 @@
-import { createBetterAuth } from "@meltiply/auth";
+import { createBetterAuth } from "@medias/auth";
 import { memoryAdapter } from "better-auth/adapters/memory";
 import { Hono } from "hono";
 import { describe, expect, it } from "vite-plus/test";
@@ -8,7 +8,7 @@ import { authPolicyHandler } from "../src/auth-policy";
 import { enforceWorkspaceCapabilities } from "../src/authorization";
 import type { ApiWorkerEnvironment, DatabaseBinding } from "../src/bindings";
 
-const origin = "https://app.meltiply.test";
+const origin = "https://app.medias.test";
 const thirtyMinutes = 30 * 60 * 1000;
 
 async function setup(impersonatedBy: string | null = "operator-subject-1") {
@@ -32,7 +32,7 @@ async function setup(impersonatedBy: string | null = "operator-subject-1") {
     user: [
       {
         id: "user-1",
-        email: "viewed@meltiply.test",
+        email: "viewed@medias.test",
         emailVerified: true,
         name: "Viewed User",
         createdAt: now,
@@ -51,7 +51,7 @@ async function setup(impersonatedBy: string | null = "operator-subject-1") {
       baseURL: origin,
       database: memoryAdapter(store),
       requireEmailVerification: false,
-      secret: "meltiply-local-auth-secret-32-chars-long",
+      secret: "medias-local-auth-secret-32-chars-long",
     }),
   );
   const call = (path: string, init: { body?: unknown; headers?: Record<string, string> } = {}) =>
@@ -137,7 +137,7 @@ function workspaceApi(impersonatedBy: string | null) {
     authUserId: "user-1",
     claims: { organizationId: "ws-1", organizationRole: "admin", subject: "user-1", userId: "u-1" },
     displayName: "Viewed User",
-    email: "viewed@meltiply.test",
+    email: "viewed@medias.test",
     ...(impersonatedBy ? { impersonatedBy } : {}),
     isInstallationOwner: false,
     role: "admin",

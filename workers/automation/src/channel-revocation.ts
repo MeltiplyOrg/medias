@@ -1,11 +1,11 @@
 import { Effect } from "effect";
-import { isPlatform } from "@meltiply/domain";
+import { isPlatform } from "@medias/domain";
 import {
   cachedProviderRegistryFromEnvironment,
   revokeEffect,
   type ProviderAdapterError,
   type ProviderRegistry,
-} from "@meltiply/providers";
+} from "@medias/providers";
 
 import { RetryableJobError, TerminalJobError, type AutomationJobError } from "./effect/index";
 import type { AutomationEnv } from "./env";

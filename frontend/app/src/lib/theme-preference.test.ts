@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
-import { consentCookieName, writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { consentCookieName, writeCookieConsent } from "@medias/ui/cookie-consent";
 import {
   readInitialThemePreference,
   readThemePreference,
@@ -10,7 +10,7 @@ import {
   themePreferenceAttribute,
   themeStorageKey,
   writeThemePreference,
-} from "@meltiply/ui/theme-preference";
+} from "@medias/ui/theme-preference";
 
 beforeAll(() => {
   readInitialThemePreference();

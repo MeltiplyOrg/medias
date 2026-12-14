@@ -1,9 +1,9 @@
 import { databaseOf, runnerFor } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
-import type { JwtIdentity } from "@meltiply/auth";
-import type { TransactionClient } from "@meltiply/database";
+import type { JwtIdentity } from "@medias/auth";
+import type { TransactionClient } from "@medias/database";
 import { afterAll, beforeAll, describe, expect, it } from "vite-plus/test";
-import { createStorageServiceTest } from "@meltiply/storage";
+import { createStorageServiceTest } from "@medias/storage";
 import { Effect } from "effect";
 
 import type { ResolvedActor } from "../src/actor-resolution";
@@ -12,14 +12,14 @@ import { createBoundAssetApiService } from "../test-support/asset-service";
 import { createCoreApiService } from "../src/core-service";
 import { createPostApiService } from "../src/post-service";
 import { loadCurrentUserEffect } from "../src/current-user";
-import { createThreadsAdapter, createYouTubeAdapter, ProviderRegistry } from "@meltiply/providers";
+import { createThreadsAdapter, createYouTubeAdapter, ProviderRegistry } from "@medias/providers";
 import { authenticatedPoolFor, systemPoolFor, withSystemTransactionEffect } from "../src/database";
 import type { ApiRuntimeEnv } from "../src/bindings";
 import { storageShapeFromLayer, unreplayed, wrapPoolConnect } from "../test-support/fakes";
 
-const connectionString = process.env.MELTIPLY_DATABASE_TEST_URL;
+const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
 if (!connectionString) {
-  throw new Error("MELTIPLY_DATABASE_TEST_URL is required for PostgreSQL integration suites");
+  throw new Error("MEDIAS_DATABASE_TEST_URL is required for PostgreSQL integration suites");
 }
 const describeIntegration = describe;
 const fixturePrefix = "query-budget-";
@@ -30,7 +30,7 @@ const env = {
   ALLOWED_ORIGINS: "http://localhost:3000",
   DB_AUTHENTICATED: { connectionString } as Hyperdrive,
   DB_SYSTEM: {
-    connectionString: integrationDatabaseUrl(process.env.MELTIPLY_DATABASE_TEST_URL, "system"),
+    connectionString: integrationDatabaseUrl(process.env.MEDIAS_DATABASE_TEST_URL, "system"),
   } as Hyperdrive,
   ENVIRONMENT: "test",
   TOKEN_ENCRYPTION_KEY: "0123456789abcdef0123456789abcdef",
@@ -56,7 +56,7 @@ const queryBudgetActor: ResolvedActor = {
   authUserId: queryBudgetClaims.subject,
   claims: queryBudgetClaims,
   displayName: "Query Budget User",
-  email: "query-budget@meltiply.local",
+  email: "query-budget@medias.local",
   isInstallationOwner: false,
   role: "admin",
   userId: queryBudgetClaims.userId,
@@ -68,7 +68,7 @@ const queryBudgetActor: ResolvedActor = {
 };
 
 const jwtIdentity: JwtIdentity = {
-  email: "query-budget@meltiply.local",
+  email: "query-budget@medias.local",
   name: "Query Budget User",
   subject: queryBudgetClaims.subject,
 };
@@ -313,14 +313,14 @@ describeIntegration("core API PostgreSQL query budgets", () => {
             `INSERT INTO "user" (id, name, email, "emailVerified")
              VALUES (
                'auth_user_query_budget', 'Query Budget User',
-               'query-budget@meltiply.local', TRUE
+               'query-budget@medias.local', TRUE
              )`,
           );
           yield* client.query(
             `INSERT INTO users (id, auth_user_id, email, display_name)
              VALUES (
                'b1000000-0000-4000-8000-000000000001',
-               'auth_user_query_budget', 'query-budget@meltiply.local',
+               'auth_user_query_budget', 'query-budget@medias.local',
                'Query Budget User'
              )`,
           );
@@ -589,7 +589,7 @@ describeIntegration("core API PostgreSQL query budgets", () => {
         id: "20000000-0000-4000-8000-000000000001",
         role: "admin",
       },
-      email: "alpha@meltiply.local",
+      email: "alpha@medias.local",
       id: "10000000-0000-4000-8000-000000000001",
     });
     await expect(
@@ -606,7 +606,7 @@ describeIntegration("core API PostgreSQL query budgets", () => {
         id: "20000000-0000-4000-8000-000000000002",
         role: "admin",
       },
-      email: "beta@meltiply.local",
+      email: "beta@medias.local",
       id: "10000000-0000-4000-8000-000000000002",
     });
     await expect(
@@ -1057,14 +1057,14 @@ describeIntegration("core API PostgreSQL query budgets", () => {
             `INSERT INTO "user" (id, name, email, "emailVerified")
              VALUES (
                'auth_user_analytics_range', 'Analytics Range User',
-               'analytics-range@meltiply.local', TRUE
+               'analytics-range@medias.local', TRUE
              )`,
           );
           yield* client.query(
             `INSERT INTO users (id, auth_user_id, email, display_name)
              VALUES (
                'f1000000-0000-4000-8000-000000000001',
-               'auth_user_analytics_range', 'analytics-range@meltiply.local',
+               'auth_user_analytics_range', 'analytics-range@medias.local',
                'Analytics Range User'
              )`,
           );

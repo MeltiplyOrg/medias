@@ -1,4 +1,4 @@
-import { isoDateTimeOrNull } from "@meltiply/domain";
+import { isoDateTimeOrNull } from "@medias/domain";
 import type { ReportingConfiguration } from "./configuration";
 import {
   REPORTING_DISCLOSURE_VERSION,

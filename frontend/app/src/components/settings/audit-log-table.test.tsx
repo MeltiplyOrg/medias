@@ -17,7 +17,7 @@ const EMPTY_FILTERS: AuditFilters = { action: "", q: "", targetType: "" };
 const ENTRIES: AuditEntry[] = [
   {
     action: "member.role_changed",
-    actor: { display_name: "Alpha Creator", email: "alpha@meltiply.local" },
+    actor: { display_name: "Alpha Creator", email: "alpha@medias.local" },
     after: { role: "editor" },
     before: { role: "viewer" },
     created_at: "2026-01-01T00:05:00.000Z",
@@ -28,7 +28,7 @@ const ENTRIES: AuditEntry[] = [
   },
   {
     action: "invitation.created",
-    actor: { display_name: null, email: "beta@meltiply.local" },
+    actor: { display_name: null, email: "beta@medias.local" },
     after: null,
     before: null,
     created_at: "2026-01-01T00:04:00.000Z",
@@ -74,7 +74,7 @@ describe("audit log table", () => {
 
     expect(screen.getByRole("table", { name: "Audit log" })).toBeInTheDocument();
     expect(screen.getByText("member.role_changed")).toBeInTheDocument();
-    expect(screen.getByText("alpha@meltiply.local")).toBeInTheDocument();
+    expect(screen.getByText("alpha@medias.local")).toBeInTheDocument();
     expect(screen.getByText("invitation.created")).toBeInTheDocument();
     expect(screen.queryByText("request-alpha")).toBeNull();
 

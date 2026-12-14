@@ -1,4 +1,4 @@
-import { errorMessage, isWorkspaceRole } from "@meltiply/domain";
+import { errorMessage, isWorkspaceRole } from "@medias/domain";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Navigate } from "@tanstack/react-router";
 import { Crown, MoreHorizontal, ShieldCheck, UserPlus, Users } from "lucide-react";
@@ -29,10 +29,10 @@ import {
   useWorkspaceInvitations,
   useWorkspaceMembers,
 } from "@/lib/queries";
-import { toast } from "@meltiply/ui/toast";
-import { Avatar, AvatarFallback, AvatarImage } from "@meltiply/ui/avatar";
-import { Alert } from "@meltiply/ui/alert";
-import { Button } from "@meltiply/ui/button";
+import { toast } from "@medias/ui/toast";
+import { Avatar, AvatarFallback, AvatarImage } from "@medias/ui/avatar";
+import { Alert } from "@medias/ui/alert";
+import { Button } from "@medias/ui/button";
 import {
   CenterAlertDialog,
   CenterAlertDialogCancel,
@@ -41,7 +41,7 @@ import {
   CenterAlertDialogFooter,
   CenterAlertDialogHeader,
   CenterAlertDialogTitle,
-} from "@meltiply/ui/center-alert-dialog";
+} from "@medias/ui/center-alert-dialog";
 import {
   CenterDialog,
   CenterDialogContent,
@@ -49,23 +49,23 @@ import {
   CenterDialogFooter,
   CenterDialogHeader,
   CenterDialogTitle,
-} from "@meltiply/ui/center-dialog";
+} from "@medias/ui/center-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@meltiply/ui/dropdown-menu";
-import { Input } from "@meltiply/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@meltiply/ui/select";
-import { MeasuredSkeleton } from "@meltiply/ui/measured-skeleton";
-import { MorphingText } from "@meltiply/ui/morphing-text";
-import { StatusPill } from "@meltiply/ui/status-pill";
-import { Switch } from "@meltiply/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@meltiply/ui/table";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@meltiply/ui/tabs";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@meltiply/ui/tooltip";
+} from "@medias/ui/dropdown-menu";
+import { Input } from "@medias/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@medias/ui/select";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { MorphingText } from "@medias/ui/morphing-text";
+import { StatusPill } from "@medias/ui/status-pill";
+import { Switch } from "@medias/ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@medias/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@medias/ui/tabs";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
 import {
   CodepointCount,
   InputError,

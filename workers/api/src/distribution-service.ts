@@ -1,7 +1,7 @@
 import { Effect } from "effect";
-import type { SessionClaims } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
-import { toWireProviderOptions, type ProviderPublishOptions } from "@meltiply/providers";
+import type { SessionClaims } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
+import { toWireProviderOptions, type ProviderPublishOptions } from "@medias/providers";
 import {
   type DatabaseError,
   isoDateTime,
@@ -9,7 +9,7 @@ import {
   isoPeriodKey,
   COMMUNITY_LIMITS,
   maximumDelayedDeliverySeconds,
-} from "@meltiply/domain";
+} from "@medias/domain";
 
 import { CoreApiError, toCoreApiErrorOrRethrow } from "./api-errors";
 import { requireDailyPublishCapacityEffect, requireEntitlementAccessEffect } from "./entitlements";

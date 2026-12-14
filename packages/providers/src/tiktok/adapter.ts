@@ -1,4 +1,4 @@
-import type { PlatformCapability } from "@meltiply/domain";
+import type { PlatformCapability } from "@medias/domain";
 
 import {
   malformed,

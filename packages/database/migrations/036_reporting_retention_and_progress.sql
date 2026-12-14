@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Reporting retention, consent-interval binding, durable bootstrap intent and
 -- optional-screen progress.
 --
@@ -93,15 +93,15 @@ ALTER TABLE installation_onboarding
 
 DO $$
 BEGIN
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_system') THEN
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_system') THEN
         EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON reporting_delivery_receipts
-                 TO meltiply_system';
+                 TO medias_system';
         EXECUTE 'GRANT SELECT, INSERT, UPDATE, DELETE ON installation_bootstrap_intent
-                 TO meltiply_system';
+                 TO medias_system';
     END IF;
-    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'meltiply_rls') THEN
-        EXECUTE 'REVOKE ALL ON reporting_delivery_receipts FROM meltiply_rls';
-        EXECUTE 'REVOKE ALL ON installation_bootstrap_intent FROM meltiply_rls';
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'medias_rls') THEN
+        EXECUTE 'REVOKE ALL ON reporting_delivery_receipts FROM medias_rls';
+        EXECUTE 'REVOKE ALL ON installation_bootstrap_intent FROM medias_rls';
     END IF;
 END;
 $$;

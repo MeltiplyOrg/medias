@@ -1,6 +1,6 @@
 import { Effect } from "effect";
-import type { EffectTransactionClient } from "@meltiply/database";
-import { loadWorkspaceEntitlementOrDefault } from "@meltiply/database/entitlements";
+import type { EffectTransactionClient } from "@medias/database";
+import { loadWorkspaceEntitlementOrDefault } from "@medias/database/entitlements";
 import {
   ASSET_UPLOAD_POLICY,
   assetOrphanGraceSeconds,
@@ -9,8 +9,8 @@ import {
   effectiveEntitlementLimits,
   errorMessage,
   mediaUploadMaximum,
-} from "@meltiply/domain";
-import { readyObjectKey, type ObjectStore } from "@meltiply/storage";
+} from "@medias/domain";
+import { readyObjectKey, type ObjectStore } from "@medias/storage";
 import {
   PROCESSOR_CAPABILITY_TTL_SECONDS,
   PROCESSOR_CONTAINER_TIMEOUT_MS,

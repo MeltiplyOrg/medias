@@ -1,12 +1,7 @@
 import { Effect } from "effect";
-import type { SessionClaims } from "@meltiply/auth";
-import type { components } from "@meltiply/contracts/schema";
-import {
-  codePointLength,
-  isAccountUsable,
-  isoDateTime,
-  type DatabaseError,
-} from "@meltiply/domain";
+import type { SessionClaims } from "@medias/auth";
+import type { components } from "@medias/contracts/schema";
+import { codePointLength, isAccountUsable, isoDateTime, type DatabaseError } from "@medias/domain";
 import {
   composeCaption,
   hasProviderHostedContent,
@@ -16,7 +11,7 @@ import {
   validatePublishInput,
   type ProviderMedia,
   type ProviderPublishOptions,
-} from "@meltiply/providers";
+} from "@medias/providers";
 
 import { CoreApiError, toCoreApiErrorOrRethrow } from "./api-errors";
 import { assetSelectColumns, mapAsset, type AssetRow } from "./asset-types";

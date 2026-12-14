@@ -104,9 +104,9 @@ test("Alchemy async and Effect-native bundles run on self-hosted Miniflare 5", a
     ctx.skip("Docker is required for the Postgres/Hyperdrive probe");
     return;
   }
-  const container = `meltiply-alchemy-spike-pg-${process.pid}-${randomUUID().slice(0, 8)}`;
+  const container = `medias-alchemy-spike-pg-${process.pid}-${randomUUID().slice(0, 8)}`;
   const password = randomBytes(16).toString("hex");
-  const dataDirectory = mkdtempSync(resolve(tmpdir(), "meltiply-alchemy-spike-"));
+  const dataDirectory = mkdtempSync(resolve(tmpdir(), "medias-alchemy-spike-"));
   let cleaned = false;
   const cleanup = () => {
     if (cleaned) return;

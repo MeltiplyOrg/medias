@@ -1,10 +1,10 @@
-import type { AccessClaims } from "@meltiply/auth";
-import type { EffectTransactionClient } from "@meltiply/database";
+import type { AccessClaims } from "@medias/auth";
+import type { EffectTransactionClient } from "@medias/database";
 import {
   isoDateTimeOrNull,
   type DatabaseError,
   type WorkspaceEntitlementRecord,
-} from "@meltiply/domain";
+} from "@medias/domain";
 import { Effect } from "effect";
 
 import { CoreApiError } from "./api-errors";

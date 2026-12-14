@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { JobStore } from "./jobs.mjs";
 
 function fixture(t, options = {}) {
-  const directory = mkdtempSync(join(tmpdir(), "meltiply-jobs-"));
+  const directory = mkdtempSync(join(tmpdir(), "medias-jobs-"));
   let time = 1000000;
   const policies = {
     publishing: {

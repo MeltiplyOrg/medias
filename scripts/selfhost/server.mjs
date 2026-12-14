@@ -238,13 +238,13 @@ const bindings = {
   PROCESSOR_JOB_TOKEN: config.PROCESSOR_JOB_TOKEN,
   ...(r2Credentials ?? {}),
   R2_ACCOUNT_ID: "selfhost",
-  R2_BUCKET_NAME: "meltiply-assets",
+  R2_BUCKET_NAME: "medias-assets",
   R2_ENDPOINT: new URL(config.APP_URL).origin,
   R2_ENDPOINT_PATH_PREFIX: SELFHOST_R2_S3_PATH_PREFIX,
   ...(mailConfigured
     ? {
         MAIL_FROM_ADDRESS: config.MAIL_FROM_ADDRESS,
-        MAIL_FROM_NAME: process.env.MAIL_FROM_NAME || "Meltiply",
+        MAIL_FROM_NAME: process.env.MAIL_FROM_NAME || "Medias",
       }
     : {}),
   REQUIRE_EMAIL_VERIFICATION: requireEmailVerification ? "true" : "false",
@@ -304,7 +304,7 @@ for (const name of [
 const bundledR2 = r2Credentials
   ? {
       ASSETS: {
-        id: "meltiply-assets",
+        id: "medias-assets",
         s3Credentials: {
           accessKeyId: r2Credentials.R2_ACCESS_KEY_ID,
           secretAccessKey: r2Credentials.R2_SECRET_ACCESS_KEY,
@@ -313,7 +313,7 @@ const bundledR2 = r2Credentials
     }
   : null;
 function databaseUrl(role, password) {
-  const url = new URL("postgresql://postgres:5432/meltiply");
+  const url = new URL("postgresql://postgres:5432/medias");
   url.username = role;
   url.password = password;
   return url.href;
@@ -361,14 +361,14 @@ const runtime = await startRuntime({
   workerBindings,
   bundledR2,
   databaseUrls: {
-    system: databaseUrl("meltiply_system", config.SELFHOST_DB_SYSTEM_PASSWORD),
-    authenticated: databaseUrl("meltiply_rls", config.SELFHOST_DB_AUTHENTICATED_PASSWORD),
+    system: databaseUrl("medias_system", config.SELFHOST_DB_SYSTEM_PASSWORD),
+    authenticated: databaseUrl("medias_rls", config.SELFHOST_DB_AUTHENTICATED_PASSWORD),
   },
   mailConfigured,
   queuePolicies,
   host,
 });
-const systemDatabaseUrl = databaseUrl("meltiply_system", config.SELFHOST_DB_SYSTEM_PASSWORD);
+const systemDatabaseUrl = databaseUrl("medias_system", config.SELFHOST_DB_SYSTEM_PASSWORD);
 const control = await startControl(
   runtime.diagnostics,
   jobs,

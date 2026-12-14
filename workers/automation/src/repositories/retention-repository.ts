@@ -1,4 +1,4 @@
-import type { DatabaseError } from "@meltiply/domain";
+import type { DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 
 import { claimObjectsForDeletion, settleDeletedObjects } from "../object-cleanup";

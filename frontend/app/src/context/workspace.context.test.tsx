@@ -7,9 +7,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
-import { writeCookieConsent } from "@meltiply/ui/cookie-consent";
+import { writeCookieConsent } from "@medias/ui/cookie-consent";
 
-import { AppAuthProvider, useMeltiplyAuth } from "@/components/auth/auth-provider";
+import { AppAuthProvider, useMediasAuth } from "@/components/auth/auth-provider";
 import { useComposerIdentity } from "@/components/composer/use-composer-identity";
 import type { BrandProfile, MyWorkspace, PlatformAccount } from "@/types";
 import { channel as channelFixture } from "@/components/composer/composer-test-fixtures";
@@ -62,7 +62,7 @@ afterAll(() => {
 
 function WorkspaceProbe() {
   const { canManageSettings, canWriteContent, selectedWorkspaceId, workspaces } = useWorkspace();
-  const { workspaceId } = useMeltiplyAuth();
+  const { workspaceId } = useMediasAuth();
   return (
     <output aria-label="selection">
       {workspaceId ?? selectedWorkspaceId ?? "default"}:{workspaces.map((w) => w.id).join(",")}:
@@ -73,7 +73,7 @@ function WorkspaceProbe() {
 
 function ComposerIdentityProbe() {
   const identity = useComposerIdentity(undefined);
-  const { setWorkspaceId } = useMeltiplyAuth();
+  const { setWorkspaceId } = useMediasAuth();
   return (
     <>
       <output aria-label="composer-identity">
@@ -125,7 +125,7 @@ function renderWorkspace(children: React.ReactNode = <WorkspaceProbe />) {
 afterEach(() => {
   cleanup();
   localStorage.clear();
-  document.cookie = "meltiply-consent=; Path=/; Max-Age=0";
+  document.cookie = "medias-consent=; Path=/; Max-Age=0";
   server.resetHandlers();
   state.brandProfiles = [];
   state.platformAccounts = [];
@@ -146,14 +146,14 @@ describe("WorkspaceProvider selected workspace", () => {
         updated_at: "2026-01-02T00:00:00.000Z",
       },
     ];
-    localStorage.setItem("meltiply.selected-workspace.user-1", "ws-team");
+    localStorage.setItem("medias.selected-workspace.user-1", "ws-team");
 
     renderWorkspace();
 
     await waitFor(() =>
       expect(screen.getByLabelText("selection")).toHaveTextContent("ws-team:ws-team"),
     );
-    expect(localStorage.getItem("meltiply.selected-workspace.user-1")).toBe("ws-team");
+    expect(localStorage.getItem("medias.selected-workspace.user-1")).toBe("ws-team");
   });
 
   it("uses the selected workspace membership role instead of the active user payload role", async () => {
@@ -169,7 +169,7 @@ describe("WorkspaceProvider selected workspace", () => {
         updated_at: "2026-01-02T00:00:00.000Z",
       },
     ];
-    localStorage.setItem("meltiply.selected-workspace.user-1", "ws-team");
+    localStorage.setItem("medias.selected-workspace.user-1", "ws-team");
 
     renderWorkspace();
 
@@ -211,12 +211,12 @@ describe("WorkspaceProvider selected workspace", () => {
         updated_at: "2026-01-01T00:00:00.000Z",
       },
     ];
-    localStorage.setItem("meltiply.selected-workspace.user-1", "ws-removed");
+    localStorage.setItem("medias.selected-workspace.user-1", "ws-removed");
 
     renderWorkspace();
 
     await waitFor(() =>
-      expect(localStorage.getItem("meltiply.selected-workspace.user-1")).toBeNull(),
+      expect(localStorage.getItem("medias.selected-workspace.user-1")).toBeNull(),
     );
     await waitFor(() =>
       expect(screen.getByLabelText("selection")).toHaveTextContent("default:ws-personal"),
@@ -256,7 +256,7 @@ describe("WorkspaceProvider selected workspace", () => {
   it("does not adopt a persisted profile that is absent from the workspace", async () => {
     writeCookieConsent({ functional: true });
     state.brandProfiles = [brandProfile("profile-a"), brandProfile("profile-b")];
-    localStorage.setItem("meltiply.selected-brand-profile.user-1.personal", "profile-deleted");
+    localStorage.setItem("medias.selected-brand-profile.user-1.personal", "profile-deleted");
 
     renderWorkspace(<ComposerIdentityProbe />);
 
@@ -266,7 +266,7 @@ describe("WorkspaceProvider selected workspace", () => {
       ),
     );
     await waitFor(() =>
-      expect(localStorage.getItem("meltiply.selected-brand-profile.user-1.personal")).toBeNull(),
+      expect(localStorage.getItem("medias.selected-brand-profile.user-1.personal")).toBeNull(),
     );
   });
 

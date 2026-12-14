@@ -1,4 +1,4 @@
-# Contributing to Meltiply
+# Contributing to Medias
 
 [AGENTS.md](AGENTS.md) owns repository invariants and verification commands for
 humans and coding agents. See the [MVP release checklist](docs/release-acceptance.md)
@@ -58,7 +58,7 @@ Miniflare and PostgreSQL types at their owning package boundary; do not rely on
 transitive dependencies from other workspaces.
 
 `make dev` starts the database, Workers, app, and public site on loopback. Public
-tunnels require `MELTIPLY_DEV_TUNNEL=1 make dev`; callback and webhook URLs must match
+tunnels require `MEDIAS_DEV_TUNNEL=1 make dev`; callback and webhook URLs must match
 the chosen origin. For app-only iteration against an existing backend use
 `make frontend-boot`.
 
@@ -99,13 +99,13 @@ exact-object R2 capabilities.
 
 Browser journeys use `make frontend-e2e-install` and `make frontend-test-e2e`.
 Provider-controlled publication journeys require the acceptance backend and
-`MELTIPLY_E2E_ACCEPTANCE=1`; see the [app guide](frontend/app/README.md). Use
+`MEDIAS_E2E_ACCEPTANCE=1`; see the [app guide](frontend/app/README.md). Use
 `make frontend-lighthouse` for production-build performance budgets.
 
 ## UI and public-guide changes
 
 Treat the current Gr8r-adapted implementation in `frontend/shared/` as visual truth.
-Extend exported `@meltiply/ui` controls and existing feature compositions instead of
+Extend exported `@medias/ui` controls and existing feature compositions instead of
 copying components or building a page-specific CSS system. Draw loading states with
 `MeasuredSkeleton`; see the [app guide](frontend/app/README.md#ui-implementation).
 

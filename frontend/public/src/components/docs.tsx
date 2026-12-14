@@ -1,18 +1,19 @@
+import { withBase } from "../lib/base";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 import { DocsPage, type DocsPageProps } from "fumadocs-ui/layouts/docs/page";
 import type { Root } from "fumadocs-core/page-tree";
 import type { ComponentProps } from "react";
 import { RootProvider } from "fumadocs-ui/provider/astro";
 import type { AstroProviderProps } from "fumadocs-core/framework/astro";
-import { BrandMark } from "@meltiply/ui/brand-mark";
+import { BrandMark } from "@medias/ui/brand-mark";
 import SearchDialog from "./search";
 import { DocsPreferences } from "./docs-preferences";
 import { DocsThemeProvider } from "./docs-theme";
 import { DocsTocTransition } from "./docs-toc-transition";
 import { DocsArticleTransition } from "./docs-article-transition";
 import { docsRailTocSlots } from "./docs-rail-toc";
-import { CookieNotice } from "@meltiply/ui/cookie-notice";
-import { Toaster } from "@meltiply/ui/toast";
+import { CookieNotice } from "@medias/ui/cookie-notice";
+import { Toaster } from "@medias/ui/toast";
 import { DocsNavGlide, DocsPathnameContext, NavItem, NavSection } from "./docs-navigation";
 import { navigate } from "astro:transitions/client";
 
@@ -20,7 +21,7 @@ function DocsBrand({ className, ...props }: ComponentProps<"a">) {
   return (
     <a {...props} className={["docs-brand", className].filter(Boolean).join(" ")}>
       <BrandMark className="size-6" />
-      <span className="font-semibold">Meltiply Docs</span>
+      <span className="font-semibold">Medias Docs</span>
     </a>
   );
 }
@@ -28,12 +29,12 @@ function DocsBrand({ className, ...props }: ComponentProps<"a">) {
 function SiteFooter() {
   return (
     <footer className="docs-footer">
-      <span>© {new Date().getFullYear()} Meltiply</span>
+      <span>© {new Date().getFullYear()} Medias</span>
       <nav className="docs-footer-links" aria-label="Legal">
-        <a href="/docs/terms">Terms</a>
-        <a href="/docs/privacy">Privacy</a>
-        <a href="/docs/cookies">Cookies</a>
-        <a href="/third-party-notices.txt" data-astro-reload>
+        <a href={withBase("/docs/terms")}>Terms</a>
+        <a href={withBase("/docs/privacy")}>Privacy</a>
+        <a href={withBase("/docs/cookies")}>Cookies</a>
+        <a href={withBase("/third-party-notices.txt")} data-astro-reload>
           Licenses
         </a>
       </nav>
@@ -47,7 +48,7 @@ export function Docs({
   pathname,
   params,
   page,
-  appUrl = "https://app.meltiply.com",
+  appUrl = "https://medias.meltiply.com",
 }: {
   tree: Root;
   content: string;
@@ -77,12 +78,12 @@ export function Docs({
             }}
             nav={{
               title: DocsBrand,
-              url: "/docs/",
+              url: withBase("/docs/"),
             }}
             links={[
               {
-                text: "Meltiply.com",
-                url: "/",
+                text: "meltiply.com/medias",
+                url: withBase("/"),
               },
               {
                 type: "button",
@@ -104,7 +105,7 @@ export function Docs({
             </DocsPage>
           </DocsLayout>
           <div className="docs-feedback">
-            <CookieNotice policyUrl="/docs/cookies" />
+            <CookieNotice policyUrl={withBase("/docs/cookies")} />
             <Toaster />
           </div>
         </DocsThemeProvider>

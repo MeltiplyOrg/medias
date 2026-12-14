@@ -1,4 +1,4 @@
-import { ProviderRegistry } from "@meltiply/providers";
+import { ProviderRegistry } from "@medias/providers";
 import SelfhostAutomation from "../../../scripts/selfhost/automation";
 import { createAutomationHandler } from "../src/handler";
 import type { AutomationEnv } from "../src/env";

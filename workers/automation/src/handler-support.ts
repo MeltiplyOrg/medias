@@ -1,7 +1,7 @@
-import { createTraceId, elapsedMilliseconds, errorDiagnostic, log } from "@meltiply/observability";
+import { createTraceId, elapsedMilliseconds, errorDiagnostic, log } from "@medias/observability";
 import { Effect, Exit, type Layer } from "effect";
-import type { ProviderRegistry } from "@meltiply/providers";
-import type { DeliverySummary, ReportingService } from "@meltiply/reporting";
+import type { ProviderRegistry } from "@medias/providers";
+import type { DeliverySummary, ReportingService } from "@medias/reporting";
 
 import type { AssetJobProcessor } from "./assets";
 import {

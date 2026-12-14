@@ -1,4 +1,4 @@
-import { StorageService } from "@meltiply/storage";
+import { StorageService } from "@medias/storage";
 import { Effect } from "effect";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -17,7 +17,7 @@ const r2Env = fakeEnv({
   OAUTH_STATE: fakeOAuthStateNamespace({}),
   R2_ACCESS_KEY_ID: "r2-access-key",
   R2_ACCOUNT_ID: "r2-account",
-  R2_BUCKET_NAME: "meltiply-assets",
+  R2_BUCKET_NAME: "medias-assets",
   R2_SECRET_ACCESS_KEY: "r2-secret",
   TOKEN_ENCRYPTION_KEY: "token-key",
 });
@@ -27,7 +27,7 @@ const s3Env = fakeEnv({
   ASSETS: undefined,
   OBJECT_STORAGE_PROVIDER: "s3",
   S3_ACCESS_KEY_ID: "s3-access-key",
-  S3_BUCKET: "meltiply-assets",
+  S3_BUCKET: "medias-assets",
   S3_ENDPOINT: "https://objects.example.test",
   S3_SECRET_ACCESS_KEY: "s3-secret",
 });
@@ -97,13 +97,13 @@ describe("createStorageServiceLiveFromEnv", () => {
 
     const upload = new URL(result.upload);
     expect(upload.origin).toEqual("https://objects.example.test");
-    expect(upload.pathname).toEqual("/meltiply-assets/org-1/asset-1/original");
+    expect(upload.pathname).toEqual("/medias-assets/org-1/asset-1/original");
     expect(result.upload).not.toContain("s3-secret");
     expect(result.metadata?.etag).toEqual("etag-1");
     expect(requests).toEqual([
       {
         method: "HEAD",
-        url: "https://objects.example.test/meltiply-assets/org-1/asset-1/original",
+        url: "https://objects.example.test/medias-assets/org-1/asset-1/original",
       },
     ]);
   });

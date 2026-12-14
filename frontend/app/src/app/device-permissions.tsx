@@ -1,4 +1,4 @@
-import { can, type WorkspaceRole } from "@meltiply/domain";
+import { can, type WorkspaceRole } from "@medias/domain";
 import { CheckCircle2 } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 

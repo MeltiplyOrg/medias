@@ -1,4 +1,4 @@
--- meltiply-release-phase: expand
+-- medias-release-phase: expand
 -- Better Auth JWT plugin key storage: one row per managed signing key pair.
 --
 -- The 001 baseline is immutable once applied, so the JWT plugin's table lands

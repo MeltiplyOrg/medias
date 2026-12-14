@@ -28,7 +28,7 @@ const minimalSetupPermissionGroups = JSON.stringify([
 
 export const CLOUDFLARE_MINIMAL_TOKEN_URL =
   `https://dash.cloudflare.com/?to=/:account/api-tokens&permissionGroupKeys=${encodeURIComponent(minimalSetupPermissionGroups)}` +
-  `&name=${encodeURIComponent("Meltiply Self-Host Setup")}`;
+  `&name=${encodeURIComponent("Medias Self-Host Setup")}`;
 
 const MINIMAL_TOKEN_PERMISSIONS = [
   "Zone -> Zone -> Read",
@@ -95,7 +95,7 @@ export async function ensureTunnel(
   client,
   { accountId, existingTunnelId, hostname, serviceUrl = "http://127.0.0.1:8081", tunnelName },
 ) {
-  const name = tunnelName || `meltiply-${hostname.replace(/[^a-z0-9-]+/gi, "-").toLowerCase()}`;
+  const name = tunnelName || `medias-${hostname.replace(/[^a-z0-9-]+/gi, "-").toLowerCase()}`;
   let tunnel;
   if (existingTunnelId) {
     tunnel = await client.getTunnel(accountId, existingTunnelId);
@@ -212,7 +212,7 @@ export async function ensureRootEmailProtection(client, { accountId, email, host
     allowPolicy = await client.createReusablePolicy(accountId, {
       decision: "allow",
       include: allowInclude,
-      name: `Meltiply Allow (${emails.join(", ")})`,
+      name: `Medias Allow (${emails.join(", ")})`,
     });
   }
   let denyPolicy = policies.find(isDenyEveryonePolicy);
@@ -220,7 +220,7 @@ export async function ensureRootEmailProtection(client, { accountId, email, host
     denyPolicy = await client.createReusablePolicy(accountId, {
       decision: "deny",
       include: [{ everyone: {} }],
-      name: "Meltiply Default Deny",
+      name: "Medias Default Deny",
     });
   }
   const desiredPolicies = [
@@ -241,7 +241,7 @@ export async function ensureRootEmailProtection(client, { accountId, email, host
     const app = await client.updateAccessApp(accountId, existing.id, {
       destinations: existing.destinations ?? [{ type: "public", uri: hostname }],
       domain: existing.domain || hostname,
-      name: existing.name || `Meltiply Dashboard (${hostname})`,
+      name: existing.name || `Medias Dashboard (${hostname})`,
       policies: desiredPolicies,
       session_duration: existing.session_duration || "168h",
       type: "self_hosted",
@@ -251,7 +251,7 @@ export async function ensureRootEmailProtection(client, { accountId, email, host
   const app = await client.createAccessApp(accountId, {
     destinations: [{ type: "public", uri: hostname }],
     domain: hostname,
-    name: `Meltiply Dashboard (${hostname})`,
+    name: `Medias Dashboard (${hostname})`,
     policies: desiredPolicies,
     session_duration: "168h",
     type: "self_hosted",
@@ -277,7 +277,7 @@ export async function ensureZoneHardening(client, { hostname, zoneId }) {
   }
 
   let rateLimitAction = "skipped";
-  const description = `Meltiply auth brute-force guard (${hostname})`;
+  const description = `Medias auth brute-force guard (${hostname})`;
   const expression = `(http.host eq "${hostname}" and starts_with(http.request.uri.path, "/api/auth/"))`;
   try {
     const ruleset = await client.getRateLimitRuleset(zoneId);
@@ -572,7 +572,7 @@ function usageText() {
     "Options:",
     "  --inspect                 Inspect account, zone, tunnel, DNS, Access apps, and token scopes",
     "  --apply                   Provision/reconcile Tunnel, DNS, Access bypass, and .env.selfhost",
-    "  --app-url <url>           Public base URL (for example https://dev.meltiply.com)",
+    "  --app-url <url>           Public base URL (for example https://dev.medias.meltiply.com)",
     "  --tunnel-name <name>      Custom Cloudflare Tunnel name",
     "  --protect-email <emails>  Lock down dashboard root in Zero Trust (comma-separated emails)",
     "  --harden-zone             Enable Always HTTPS, TLS 1.2+, and /api/auth/ rate limiting",
