@@ -60,7 +60,7 @@ function seed(service: SocialPlatform) {
     name: "Medias provider contract tests",
     redirect_uris: [redirectUri(service)],
   };
-  const config = { oauth_clients: [client], publish_processing_ms: 120, strict_scopes: false };
+  const config = { oauth_clients: [client], publish_processing_ms: 120, strict_scopes: true };
   if (service === "tiktok") {
     return {
       tiktok: {
