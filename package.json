@@ -125,6 +125,7 @@
     "alchemy": "2.0.0-beta.88",
     "dependency-cruiser": "18.9.0",
     "effect": "4.2.0",
+    "emulate": "https://github.com/MeltiplyOrg/emulate/releases/download/v0.15.0-social.1/emulate-0.15.0-social.1.tgz",
     "eslint-plugin-react-hooks": "^7.0.1",
     "fast-check": "catalog:",
     "knip": "^6.49.0",

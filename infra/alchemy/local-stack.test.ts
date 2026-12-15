@@ -50,6 +50,7 @@ unitTest("takes ports, origins, and Provider settings from the environment", () 
       ALLOWED_ORIGINS: "http://127.0.0.1:3000, https://app.example.test,",
       TIKTOK_CLIENT_SECRET: "tiktok-test-secret",
       PROVIDER_ORIGIN_TIKTOK_API: "http://127.0.0.1:9000",
+      PROVIDER_ORIGIN_TIKTOK_AUTH: "http://127.0.0.1:9001",
       UNRELATED_SECRET: "never-forwarded",
     },
     "x64",
@@ -60,6 +61,7 @@ unitTest("takes ports, origins, and Provider settings from the environment", () 
   const vars = config.automation.local?.vars ?? {};
   expect(vars.R2_ENDPOINT).toBe("http://127.0.0.1:9911");
   expect(vars).toHaveProperty("PROVIDER_ORIGIN_TIKTOK_API");
+  expect(vars).toHaveProperty("PROVIDER_ORIGIN_TIKTOK_AUTH");
   expect(vars).not.toHaveProperty("UNRELATED_SECRET");
   const secret = vars.TIKTOK_CLIENT_SECRET;
   expect(Redacted.isRedacted(secret)).toBe(true);

@@ -12,6 +12,7 @@ import {
   STANDARD_VIDEO_MIME_TYPES,
 } from "../values";
 
+export const FACEBOOK_AUTH_ORIGIN = "https://www.facebook.com";
 export const FACEBOOK_GRAPH_ORIGIN = "https://graph.facebook.com";
 export const FACEBOOK_UPLOAD_ORIGIN = "https://rupload.facebook.com";
 export const FACEBOOK_IMAGE_TYPES = [

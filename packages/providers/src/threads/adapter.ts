@@ -61,6 +61,7 @@ import {
   threadsGrantedScopes,
 } from "./responses";
 
+export const threadsAuthOrigin = "https://threads.com";
 export const threadsGraphOrigin = "https://graph.threads.com";
 const apiOrigin = threadsGraphOrigin;
 const limits = PROVIDER_LIMITS.threads;
@@ -216,7 +217,7 @@ export function createThreadsAdapter(options: ThreadsAdapterOptions): ProviderAd
 
   return {
     authorizationUrl: (input) =>
-      authorizationCodeUrl("https://threads.com/oauth/authorize", input, redirectUri, {
+      authorizationCodeUrl(`${threadsAuthOrigin}/oauth/authorize`, input, redirectUri, {
         client_id: clientId,
         scope: configuredScopes.join(","),
       }),

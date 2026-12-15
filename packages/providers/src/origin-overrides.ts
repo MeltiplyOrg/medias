@@ -1,22 +1,34 @@
-import { FACEBOOK_GRAPH_ORIGIN, FACEBOOK_UPLOAD_ORIGIN } from "./facebook/types";
-import { instagramApiOrigin, instagramGraphOrigin } from "./instagram/adapter";
-import { threadsGraphOrigin } from "./threads/adapter";
-import { tiktokApiOrigin } from "./tiktok/adapter";
+import type { Platform } from "@medias/domain";
+
+import {
+  FACEBOOK_AUTH_ORIGIN,
+  FACEBOOK_GRAPH_ORIGIN,
+  FACEBOOK_UPLOAD_ORIGIN,
+} from "./facebook/types";
+import { instagramApiOrigin, instagramAuthOrigin, instagramGraphOrigin } from "./instagram/adapter";
+import { threadsAuthOrigin, threadsGraphOrigin } from "./threads/adapter";
+import { tiktokApiOrigin, tiktokAuthOrigin } from "./tiktok/adapter";
 import {
   YOUTUBE_ANALYTICS_ORIGIN,
   YOUTUBE_API_ORIGIN,
+  YOUTUBE_AUTHORIZATION_ORIGIN,
   YOUTUBE_TOKEN_ORIGIN,
 } from "./youtube/types";
 
 const overridableOrigins = {
+  PROVIDER_ORIGIN_FACEBOOK_AUTH: FACEBOOK_AUTH_ORIGIN,
   PROVIDER_ORIGIN_FACEBOOK_GRAPH: FACEBOOK_GRAPH_ORIGIN,
   PROVIDER_ORIGIN_FACEBOOK_UPLOAD: FACEBOOK_UPLOAD_ORIGIN,
   PROVIDER_ORIGIN_INSTAGRAM_API: instagramApiOrigin,
+  PROVIDER_ORIGIN_INSTAGRAM_AUTH: instagramAuthOrigin,
   PROVIDER_ORIGIN_INSTAGRAM_GRAPH: instagramGraphOrigin,
+  PROVIDER_ORIGIN_THREADS_AUTH: threadsAuthOrigin,
   PROVIDER_ORIGIN_THREADS_GRAPH: threadsGraphOrigin,
   PROVIDER_ORIGIN_TIKTOK_API: tiktokApiOrigin,
+  PROVIDER_ORIGIN_TIKTOK_AUTH: tiktokAuthOrigin,
   PROVIDER_ORIGIN_YOUTUBE_ANALYTICS: YOUTUBE_ANALYTICS_ORIGIN,
   PROVIDER_ORIGIN_YOUTUBE_API: YOUTUBE_API_ORIGIN,
+  PROVIDER_ORIGIN_YOUTUBE_AUTH: YOUTUBE_AUTHORIZATION_ORIGIN,
   PROVIDER_ORIGIN_YOUTUBE_TOKEN: YOUTUBE_TOKEN_ORIGIN,
 } as const;
 
@@ -41,6 +53,24 @@ function loopbackOrigin(name: ProviderOriginSetting, value: string): string {
     throw new TypeError(`${name} must be a loopback HTTP origin`);
   }
   return url.origin;
+}
+
+const platformAuthOriginSettings: Readonly<Record<Platform, ProviderOriginSetting>> = {
+  facebook: "PROVIDER_ORIGIN_FACEBOOK_AUTH",
+  instagram: "PROVIDER_ORIGIN_INSTAGRAM_AUTH",
+  threads: "PROVIDER_ORIGIN_THREADS_AUTH",
+  tiktok: "PROVIDER_ORIGIN_TIKTOK_AUTH",
+  youtube: "PROVIDER_ORIGIN_YOUTUBE_AUTH",
+};
+
+/** Returns the validated loopback HTTP override origin for a platform's browser OAuth flow, if configured. */
+export function platformAuthOriginOverride(
+  platform: Platform,
+  environment: Partial<Record<ProviderOriginSetting, string>>,
+): string | undefined {
+  const name = platformAuthOriginSettings[platform];
+  const value = environment[name]?.trim();
+  return value ? loopbackOrigin(name, value) : undefined;
 }
 
 /** Maps each overridden provider origin to its loopback replacement; throws for any other value. */
