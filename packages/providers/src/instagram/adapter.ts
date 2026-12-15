@@ -56,6 +56,7 @@ import {
   singleParameters,
 } from "./publication";
 
+export const instagramAuthorizationOrigin = "https://www.instagram.com";
 export const instagramGraphOrigin = "https://graph.instagram.com";
 export const instagramApiOrigin = "https://api.instagram.com";
 const apiOrigin = instagramGraphOrigin;
@@ -205,7 +206,7 @@ export function createInstagramAdapter(options: InstagramAdapterOptions): Provid
 
   return {
     authorizationUrl: (input) =>
-      authorizationCodeUrl("https://www.instagram.com/oauth/authorize", input, redirectUri, {
+      authorizationCodeUrl(`${instagramAuthorizationOrigin}/oauth/authorize`, input, redirectUri, {
         client_id: clientId,
         force_reauth: "true",
         scope: configuredScopes.join(","),

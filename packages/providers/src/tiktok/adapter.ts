@@ -49,6 +49,7 @@ import {
   tokenBody,
 } from "./responses";
 
+export const tiktokAuthorizationOrigin = "https://www.tiktok.com";
 export const tiktokApiOrigin = "https://open.tiktokapis.com";
 const apiOrigin = tiktokApiOrigin;
 const limits = PROVIDER_LIMITS.tiktok;
@@ -155,7 +156,7 @@ export function createTikTokAdapter(options: TikTokAdapterOptions): ProviderAdap
 
   return {
     authorizationUrl: (input) =>
-      authorizationCodeUrl("https://www.tiktok.com/v2/auth/authorize/", input, redirectUri, {
+      authorizationCodeUrl(`${tiktokAuthorizationOrigin}/v2/auth/authorize/`, input, redirectUri, {
         client_key: clientId,
         disable_auto_auth: "1",
         scope: requestedScopes.join(","),
