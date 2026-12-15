@@ -120,9 +120,15 @@ describe("exactRedirectUri", () => {
 describe("providerIdentifier", () => {
   it.each([
     ["a padded identifier", " a.b_c:d-1 ", "a.b_c:d-1"],
+    ["a leading base64url dash", "-dQw4w9WgXcQ", "-dQw4w9WgXcQ"],
+    ["a leading base64url underscore", "_dQw4w9WgXcQ", "_dQw4w9WgXcQ"],
     ["255 characters", "a".repeat(255), "a".repeat(255)],
     ["256 characters", "a".repeat(256), undefined],
+    ["an empty string", "", undefined],
+    ["whitespace", " ", undefined],
+    ["internal whitespace", "a b", undefined],
     ["a leading dot", ".a", undefined],
+    ["dot traversal", "..", undefined],
     ["a slash", "a/b", undefined],
     ["a number", 7, undefined],
   ])("%s", (_example, value, identifier) => {

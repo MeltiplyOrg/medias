@@ -21,12 +21,17 @@ describe("providerOriginOverrides", () => {
 
   it("every setting", () => {
     const environment = {
+      PROVIDER_ORIGIN_FACEBOOK_AUTH: "http://localhost:10",
       PROVIDER_ORIGIN_FACEBOOK_GRAPH: "http://localhost:1",
       PROVIDER_ORIGIN_FACEBOOK_UPLOAD: "http://localhost:2",
+      PROVIDER_ORIGIN_INSTAGRAM_AUTH: "http://localhost:11",
       PROVIDER_ORIGIN_INSTAGRAM_API: "http://localhost:3",
       PROVIDER_ORIGIN_INSTAGRAM_GRAPH: "http://localhost:4",
+      PROVIDER_ORIGIN_THREADS_AUTH: "http://localhost:12",
       PROVIDER_ORIGIN_THREADS_GRAPH: "http://localhost:5",
+      PROVIDER_ORIGIN_TIKTOK_AUTH: "http://localhost:13",
       PROVIDER_ORIGIN_TIKTOK_API: "http://localhost:6",
+      PROVIDER_ORIGIN_YOUTUBE_AUTH: "http://localhost:14",
       PROVIDER_ORIGIN_YOUTUBE_ANALYTICS: "http://localhost:7",
       PROVIDER_ORIGIN_YOUTUBE_API: "http://localhost:8",
       PROVIDER_ORIGIN_YOUTUBE_TOKEN: " http://127.0.0.1:9/ ",
@@ -34,12 +39,17 @@ describe("providerOriginOverrides", () => {
 
     expect(providerOriginOverrides(environment)).toEqual(
       new Map([
+        ["https://www.facebook.com", "http://localhost:10"],
         ["https://graph.facebook.com", "http://localhost:1"],
         ["https://rupload.facebook.com", "http://localhost:2"],
+        ["https://www.instagram.com", "http://localhost:11"],
         ["https://api.instagram.com", "http://localhost:3"],
         ["https://graph.instagram.com", "http://localhost:4"],
+        ["https://threads.com", "http://localhost:12"],
         ["https://graph.threads.com", "http://localhost:5"],
+        ["https://www.tiktok.com", "http://localhost:13"],
         ["https://open.tiktokapis.com", "http://localhost:6"],
+        ["https://accounts.google.com", "http://localhost:14"],
         ["https://youtubeanalytics.googleapis.com", "http://localhost:7"],
         ["https://www.googleapis.com", "http://localhost:8"],
         ["https://oauth2.googleapis.com", "http://127.0.0.1:9"],

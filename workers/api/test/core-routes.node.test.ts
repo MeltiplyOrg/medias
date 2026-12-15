@@ -235,7 +235,7 @@ const bearerHeaders = {
   Authorization: "Bearer test-only.jwt",
 };
 
-function oauthRegistry() {
+function oauthRegistry(authorizationTarget?: string) {
   const authorizationUrl = vi.fn(
     ({
       codeChallenge,
@@ -246,6 +246,7 @@ function oauthRegistry() {
       redirectUri: string;
       state: string;
     }) => {
+      if (authorizationTarget) return authorizationTarget;
       const target = new URL("https://provider.example/authorize");
       target.searchParams.set("code_challenge", codeChallenge);
       target.searchParams.set("code_challenge_method", "S256");
@@ -2301,6 +2302,64 @@ describe("core API routes", () => {
       codeChallenge: expectedChallenge,
       redirectUri: "http://localhost:3000/api/v1/platforms/threads/callback",
       state,
+    });
+  });
+
+  function connectWithAuthorizationUrl(url: string, extraEnv: Record<string, string> = {}) {
+    const { registry } = oauthRegistry(url);
+    const app = authenticatedApp(service({ platformCapabilities: () => registry.capabilities() }), {
+      brandProfileService: brandProfileService(),
+      providerRegistry: registry,
+    });
+    return app.request(
+      "/api/v1/platforms/threads/connect",
+      { headers: bearerHeaders },
+      {
+        ...env,
+        ...extraEnv,
+        OAUTH_STATE: fakeOAuthStateNamespace({ create: vi.fn(), consume: vi.fn() }),
+      },
+    );
+  }
+
+  it("rejects a loopback authorization URL without a matching override", async () => {
+    const response = await connectWithAuthorizationUrl("http://127.0.0.1:4910/oauth/authorize");
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "provider_unavailable" },
+    });
+  });
+
+  it("accepts a loopback authorization URL only for the configured auth override", async () => {
+    const override = "http://127.0.0.1:4910";
+    const response = await connectWithAuthorizationUrl(`${override}/oauth/authorize`, {
+      PROVIDER_ORIGIN_THREADS_AUTH: override,
+    });
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("Location")).toBe(`${override}/oauth/authorize`);
+  });
+
+  it("rejects a loopback authorization URL for a different override", async () => {
+    const response = await connectWithAuthorizationUrl("http://127.0.0.1:4911/oauth/authorize", {
+      PROVIDER_ORIGIN_THREADS_AUTH: "http://127.0.0.1:4910",
+    });
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "provider_unavailable" },
+    });
+  });
+
+  it("rejects a loopback authorization URL matched only by another platform", async () => {
+    const response = await connectWithAuthorizationUrl("http://127.0.0.1:4910/oauth/authorize", {
+      PROVIDER_ORIGIN_FACEBOOK_AUTH: "http://127.0.0.1:4910",
+    });
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "provider_unavailable" },
     });
   });
 

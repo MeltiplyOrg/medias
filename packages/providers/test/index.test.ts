@@ -379,6 +379,24 @@ describe("createProviderRegistryFromEnvironment", () => {
     expect(new URL(url).searchParams.get("redirect_uri")).toEqual(redirectUri);
   });
 
+  it.each(PLATFORM_IDS)("the %s authorization origin override", (platform) => {
+    const setting = `PROVIDER_ORIGIN_${platform.toUpperCase()}_AUTH`;
+    const override = "http://127.0.0.1:4910";
+    const registry = createProviderRegistryFromEnvironment({
+      APP_URL,
+      ...environments[platform],
+      [setting]: override,
+    });
+
+    const url = registry.get(platform)!.authorizationUrl!({
+      codeChallenge: "a".repeat(43),
+      redirectUri: `https://app.example.com/api/v1/platforms/${platform}/callback`,
+      state: "state",
+    });
+
+    expect(new URL(url).origin).toEqual(override);
+  });
+
   it.each(PLATFORM_IDS)("an accepted %s without credentials", (platform) => {
     const environment = { APP_URL, [`${platform.toUpperCase()}_LIVE_ACCEPTED`]: "true" };
 

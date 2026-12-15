@@ -13,6 +13,7 @@ import type { ProviderFetch } from "./http";
 import { createInstagramAdapter } from "./instagram/adapter";
 import { PROVIDER_LIMITS } from "./limits";
 import {
+  overriddenUrl,
   providerOriginOverrides,
   providerOriginSettings,
   redirectingFetch,
@@ -83,6 +84,18 @@ function wrapWithMetadata<A extends unknown[], R extends { metadata?: ProviderOp
     context.metadata = undefined;
     const result = await handler(context, ...args);
     return context.metadata ? { ...result, metadata: context.metadata } : result;
+  };
+}
+
+function withAuthorizationOriginOverrides(
+  adapter: ProviderAdapter,
+  overrides: ReadonlyMap<string, string>,
+): ProviderAdapter {
+  if (!adapter.authorizationUrl || overrides.size === 0) return adapter;
+  const authorizationUrl = adapter.authorizationUrl;
+  return {
+    ...adapter,
+    authorizationUrl: (input) => overriddenUrl(authorizationUrl(input), overrides),
   };
 }
 
@@ -345,59 +358,75 @@ export function createProviderRegistryFromEnvironment(
   if (facebookAccepted && facebookClientId && facebookClientSecret) {
     registry.register(
       "facebook",
-      createFacebookAdapter({
-        clientId: facebookClientId,
-        clientSecret: facebookClientSecret,
-        redirectUri: `${publicUrl.origin}${oauthCallbackPath("facebook")}`,
-        ...commonOptions,
-      }),
+      withAuthorizationOriginOverrides(
+        createFacebookAdapter({
+          clientId: facebookClientId,
+          clientSecret: facebookClientSecret,
+          redirectUri: `${publicUrl.origin}${oauthCallbackPath("facebook")}`,
+          ...commonOptions,
+        }),
+        overrides,
+      ),
     );
   }
   if (instagramAccepted && instagramClientId && instagramClientSecret) {
     registry.register(
       "instagram",
-      createInstagramAdapter({
-        clientId: instagramClientId,
-        clientSecret: instagramClientSecret,
-        engagementEnabled: instagramEngagementAccepted,
-        redirectUri: `${publicUrl.origin}${oauthCallbackPath("instagram")}`,
-        ...commonOptions,
-      }),
+      withAuthorizationOriginOverrides(
+        createInstagramAdapter({
+          clientId: instagramClientId,
+          clientSecret: instagramClientSecret,
+          engagementEnabled: instagramEngagementAccepted,
+          redirectUri: `${publicUrl.origin}${oauthCallbackPath("instagram")}`,
+          ...commonOptions,
+        }),
+        overrides,
+      ),
     );
   }
   if (threadsAccepted && threadsClientId && threadsClientSecret) {
     registry.register(
       "threads",
-      createThreadsAdapter({
-        clientId: threadsClientId,
-        clientSecret: threadsClientSecret,
-        engagementEnabled: threadsEngagementAccepted,
-        redirectUri: `${publicUrl.origin}${oauthCallbackPath("threads")}`,
-        ...commonOptions,
-      }),
+      withAuthorizationOriginOverrides(
+        createThreadsAdapter({
+          clientId: threadsClientId,
+          clientSecret: threadsClientSecret,
+          engagementEnabled: threadsEngagementAccepted,
+          redirectUri: `${publicUrl.origin}${oauthCallbackPath("threads")}`,
+          ...commonOptions,
+        }),
+        overrides,
+      ),
     );
   }
   if (tiktokAccepted && tiktokClientKey && tiktokClientSecret) {
     registry.register(
       "tiktok",
-      createTikTokAdapter({
-        clientId: tiktokClientKey,
-        clientSecret: tiktokClientSecret,
-        mediaUrlPrefix: tiktokMediaUrlPrefix || `${publicUrl.origin}${PROVIDER_MEDIA_ROUTE_PREFIX}`,
-        redirectUri: `${publicUrl.origin}${oauthCallbackPath("tiktok")}`,
-        ...commonOptions,
-      }),
+      withAuthorizationOriginOverrides(
+        createTikTokAdapter({
+          clientId: tiktokClientKey,
+          clientSecret: tiktokClientSecret,
+          mediaUrlPrefix:
+            tiktokMediaUrlPrefix || `${publicUrl.origin}${PROVIDER_MEDIA_ROUTE_PREFIX}`,
+          redirectUri: `${publicUrl.origin}${oauthCallbackPath("tiktok")}`,
+          ...commonOptions,
+        }),
+        overrides,
+      ),
     );
   }
   if (youtubeAccepted && youtubeClientId && youtubeClientSecret) {
     registry.register(
       "youtube",
-      createYouTubeAdapter({
-        clientId: youtubeClientId,
-        clientSecret: youtubeClientSecret,
-        redirectUri: `${publicUrl.origin}${oauthCallbackPath("youtube")}`,
-        ...commonOptions,
-      }),
+      withAuthorizationOriginOverrides(
+        createYouTubeAdapter({
+          clientId: youtubeClientId,
+          clientSecret: youtubeClientSecret,
+          redirectUri: `${publicUrl.origin}${oauthCallbackPath("youtube")}`,
+          ...commonOptions,
+        }),
+        overrides,
+      ),
     );
   }
   return registry;

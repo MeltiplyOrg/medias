@@ -5,6 +5,8 @@ import { errorDiagnostic, log } from "@medias/observability";
 import {
   createProviderServiceLive,
   failureDiagnostic,
+  providerAuthorizationOrigins,
+  providerOriginOverrides,
   ProviderAdapterError,
   ProviderService,
   type OAuthConnection,
@@ -305,7 +307,14 @@ export function registerPlatformRoutes(
           state,
         }),
       );
-      if (authorizationUrl.protocol !== "https:") {
+      const authorizationOverride = providerOriginOverrides(c.env).get(
+        providerAuthorizationOrigins[selected],
+      );
+      const allowedLoopback =
+        authorizationOverride !== undefined &&
+        authorizationUrl.protocol === "http:" &&
+        authorizationUrl.origin === authorizationOverride;
+      if (authorizationUrl.protocol !== "https:" && !allowedLoopback) {
         return yield* Effect.fail(
           new CoreApiError(
             503,

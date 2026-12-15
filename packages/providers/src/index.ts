@@ -18,7 +18,11 @@ export {
   type ProviderHttpResponseType,
 } from "./http";
 export { createInstagramAdapter, type InstagramAdapterOptions } from "./instagram/adapter";
-export type { ProviderOriginSetting } from "./origin-overrides";
+export {
+  providerAuthorizationOrigins,
+  providerOriginOverrides,
+  type ProviderOriginSetting,
+} from "./origin-overrides";
 export { extractRateLimitBudget, type RateLimitBudget } from "./rate-limit";
 export {
   cachedProviderRegistryFromEnvironment,
