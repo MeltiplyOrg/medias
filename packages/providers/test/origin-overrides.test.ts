@@ -3,6 +3,7 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   cachedProviderRegistryFromEnvironment,
   createProviderRegistryFromEnvironment,
+  platformAuthOriginOverride,
   type ProviderRegistryEnvironment,
 } from "../src";
 import { overriddenUrl, providerOriginOverrides, redirectingFetch } from "../src/origin-overrides";
@@ -21,30 +22,56 @@ describe("providerOriginOverrides", () => {
 
   it("every setting", () => {
     const environment = {
+      PROVIDER_ORIGIN_FACEBOOK_AUTH: "http://localhost:10",
       PROVIDER_ORIGIN_FACEBOOK_GRAPH: "http://localhost:1",
       PROVIDER_ORIGIN_FACEBOOK_UPLOAD: "http://localhost:2",
       PROVIDER_ORIGIN_INSTAGRAM_API: "http://localhost:3",
+      PROVIDER_ORIGIN_INSTAGRAM_AUTH: "http://localhost:11",
       PROVIDER_ORIGIN_INSTAGRAM_GRAPH: "http://localhost:4",
+      PROVIDER_ORIGIN_THREADS_AUTH: "http://localhost:12",
       PROVIDER_ORIGIN_THREADS_GRAPH: "http://localhost:5",
       PROVIDER_ORIGIN_TIKTOK_API: "http://localhost:6",
+      PROVIDER_ORIGIN_TIKTOK_AUTH: "http://localhost:13",
       PROVIDER_ORIGIN_YOUTUBE_ANALYTICS: "http://localhost:7",
       PROVIDER_ORIGIN_YOUTUBE_API: "http://localhost:8",
+      PROVIDER_ORIGIN_YOUTUBE_AUTH: "http://localhost:14",
       PROVIDER_ORIGIN_YOUTUBE_TOKEN: " http://127.0.0.1:9/ ",
     };
 
     expect(providerOriginOverrides(environment)).toEqual(
       new Map([
+        ["https://www.facebook.com", "http://localhost:10"],
         ["https://graph.facebook.com", "http://localhost:1"],
         ["https://rupload.facebook.com", "http://localhost:2"],
         ["https://api.instagram.com", "http://localhost:3"],
+        ["https://www.instagram.com", "http://localhost:11"],
         ["https://graph.instagram.com", "http://localhost:4"],
+        ["https://threads.com", "http://localhost:12"],
         ["https://graph.threads.com", "http://localhost:5"],
         ["https://open.tiktokapis.com", "http://localhost:6"],
+        ["https://www.tiktok.com", "http://localhost:13"],
         ["https://youtubeanalytics.googleapis.com", "http://localhost:7"],
         ["https://www.googleapis.com", "http://localhost:8"],
+        ["https://accounts.google.com", "http://localhost:14"],
         ["https://oauth2.googleapis.com", "http://127.0.0.1:9"],
       ]),
     );
+  });
+
+  it("reads platform authorization overrides and validates them as loopback HTTP origins", () => {
+    expect(platformAuthOriginOverride("tiktok", {})).toBeUndefined();
+    expect(
+      platformAuthOriginOverride("tiktok", {
+        PROVIDER_ORIGIN_TIKTOK_AUTH: " http://127.0.0.1:4021/ ",
+      }),
+    ).toBe("http://127.0.0.1:4021");
+    expect(
+      thrownBy(() =>
+        platformAuthOriginOverride("youtube", {
+          PROVIDER_ORIGIN_YOUTUBE_AUTH: "https://127.0.0.1:4022",
+        }),
+      ),
+    ).toEqual(new TypeError("PROVIDER_ORIGIN_YOUTUBE_AUTH must be a loopback HTTP origin"));
   });
 
   it.each([
@@ -125,6 +152,73 @@ describe("createProviderRegistryFromEnvironment origin settings", () => {
     expect(await revokedAt({ PROVIDER_ORIGIN_TIKTOK_API: FAKE })).toEqual([
       `${FAKE}/v2/oauth/revoke/`,
     ]);
+  });
+
+  it("rewrites authorizationUrl origins for all 5 platforms only when configured", () => {
+    const allAccepted: ProviderRegistryEnvironment = {
+      APP_URL: "https://medias.meltiply.com",
+      FACEBOOK_CLIENT_ID: "fb-id",
+      FACEBOOK_CLIENT_SECRET: "fb-secret",
+      FACEBOOK_LIVE_ACCEPTED: "true",
+      INSTAGRAM_CLIENT_ID: "ig-id",
+      INSTAGRAM_CLIENT_SECRET: "ig-secret",
+      INSTAGRAM_LIVE_ACCEPTED: "true",
+      THREADS_CLIENT_ID: "th-id",
+      THREADS_CLIENT_SECRET: "th-secret",
+      THREADS_LIVE_ACCEPTED: "true",
+      TIKTOK_CLIENT_KEY: "tt-key",
+      TIKTOK_CLIENT_SECRET: "tt-secret",
+      TIKTOK_LIVE_ACCEPTED: "true",
+      YOUTUBE_LIVE_ACCEPTED: "true",
+      YOUTUBE_SHORTS_CLIENT_ID: "yt-id",
+      YOUTUBE_SHORTS_CLIENT_SECRET: "yt-secret",
+    };
+    const authInput = (platform: string) => ({
+      codeChallenge: "a".repeat(43),
+      redirectUri: `https://medias.meltiply.com/api/v1/platforms/${platform}/callback`,
+      state: "state-1234567890",
+    });
+
+    const prod = createProviderRegistryFromEnvironment(allAccepted);
+    expect(new URL(prod.get("facebook")!.authorizationUrl!(authInput("facebook"))).origin).toBe(
+      "https://www.facebook.com",
+    );
+    expect(new URL(prod.get("instagram")!.authorizationUrl!(authInput("instagram"))).origin).toBe(
+      "https://www.instagram.com",
+    );
+    expect(new URL(prod.get("threads")!.authorizationUrl!(authInput("threads"))).origin).toBe(
+      "https://threads.com",
+    );
+    expect(new URL(prod.get("tiktok")!.authorizationUrl!(authInput("tiktok"))).origin).toBe(
+      "https://www.tiktok.com",
+    );
+    expect(new URL(prod.get("youtube")!.authorizationUrl!(authInput("youtube"))).origin).toBe(
+      "https://accounts.google.com",
+    );
+
+    const emulated = createProviderRegistryFromEnvironment({
+      ...allAccepted,
+      PROVIDER_ORIGIN_FACEBOOK_AUTH: "http://127.0.0.1:4101",
+      PROVIDER_ORIGIN_INSTAGRAM_AUTH: "http://127.0.0.1:4102",
+      PROVIDER_ORIGIN_THREADS_AUTH: "http://127.0.0.1:4103",
+      PROVIDER_ORIGIN_TIKTOK_AUTH: "http://127.0.0.1:4104",
+      PROVIDER_ORIGIN_YOUTUBE_AUTH: "http://127.0.0.1:4105",
+    });
+    expect(new URL(emulated.get("facebook")!.authorizationUrl!(authInput("facebook"))).origin).toBe(
+      "http://127.0.0.1:4101",
+    );
+    expect(
+      new URL(emulated.get("instagram")!.authorizationUrl!(authInput("instagram"))).origin,
+    ).toBe("http://127.0.0.1:4102");
+    expect(new URL(emulated.get("threads")!.authorizationUrl!(authInput("threads"))).origin).toBe(
+      "http://127.0.0.1:4103",
+    );
+    expect(new URL(emulated.get("tiktok")!.authorizationUrl!(authInput("tiktok"))).origin).toBe(
+      "http://127.0.0.1:4104",
+    );
+    expect(new URL(emulated.get("youtube")!.authorizationUrl!(authInput("youtube"))).origin).toBe(
+      "http://127.0.0.1:4105",
+    );
   });
 });
 

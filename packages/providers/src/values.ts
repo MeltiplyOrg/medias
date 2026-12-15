@@ -5,7 +5,7 @@ export { codePointLength };
 export const STANDARD_VIDEO_MIME_TYPES: readonly string[] = ["video/mp4", "video/quicktime"];
 
 const controlCharactersPattern = /[\u0000-\u001f\u007f]/;
-const providerIdentifierPattern = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,254}$/;
+const providerIdentifierPattern = /^[A-Za-z0-9_-][A-Za-z0-9._:-]{0,254}$/;
 const lineBreakPattern = /\r?\n/;
 const maxCursorChars = 2_048;
 const idempotencyKeyMaxChars = 255;

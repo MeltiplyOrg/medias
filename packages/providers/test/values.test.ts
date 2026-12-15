@@ -120,10 +120,15 @@ describe("exactRedirectUri", () => {
 describe("providerIdentifier", () => {
   it.each([
     ["a padded identifier", " a.b_c:d-1 ", "a.b_c:d-1"],
+    ["a leading hyphen base64url YouTube ID", "-AbCdEf1234", "-AbCdEf1234"],
+    ["a leading underscore base64url YouTube ID", "_XyZ0123456", "_XyZ0123456"],
     ["255 characters", "a".repeat(255), "a".repeat(255)],
     ["256 characters", "a".repeat(256), undefined],
     ["a leading dot", ".a", undefined],
+    ["path traversal", "..", undefined],
+    ["a leading colon", ":a", undefined],
     ["a slash", "a/b", undefined],
+    ["internal whitespace", "a b", undefined],
     ["a number", 7, undefined],
   ])("%s", (_example, value, identifier) => {
     expect(providerIdentifier(value)).toEqual(identifier);

@@ -5,6 +5,7 @@ import { errorDiagnostic, log } from "@medias/observability";
 import {
   createProviderServiceLive,
   failureDiagnostic,
+  platformAuthOriginOverride,
   ProviderAdapterError,
   ProviderService,
   type OAuthConnection,
@@ -138,6 +139,16 @@ function oauthCallbackUrl(env: ApiWorkerEnv, provider: Platform): string {
     throw new CoreApiError(503, "service_unavailable", "The public API URL is not secure.");
   }
   return new URL(oauthCallbackPath(provider), origin).toString();
+}
+
+function isAllowedAuthorizationUrl(platform: Platform, url: URL, env: ApiWorkerEnv): boolean {
+  if (url.protocol === "https:") return true;
+  if (url.protocol !== "http:" || url.username || url.password) return false;
+  try {
+    return platformAuthOriginOverride(platform, env) === url.origin;
+  } catch {
+    return false;
+  }
 }
 
 function frontendRedirect(
@@ -305,7 +316,7 @@ export function registerPlatformRoutes(
           state,
         }),
       );
-      if (authorizationUrl.protocol !== "https:") {
+      if (!isAllowedAuthorizationUrl(selected, authorizationUrl, c.env)) {
         return yield* Effect.fail(
           new CoreApiError(
             503,

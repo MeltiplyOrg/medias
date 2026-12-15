@@ -375,6 +375,55 @@ describe("Platform and Channel HTTP contract", () => {
           authorization_url: expect.stringMatching(/^https:\/\/provider\.example\/authorize\?/),
         });
       });
+
+      it("allows a loopback HTTP authorization URL only when matched by PROVIDER_ORIGIN_<PLATFORM>_AUTH", async () => {
+        const loopbackRegistry = new ProviderRegistry();
+        loopbackRegistry.register("threads", {
+          authorizationUrl: ({ redirectUri, state }) =>
+            `http://127.0.0.1:4103/oauth/authorize?redirect_uri=${encodeURIComponent(redirectUri)}&state=${state}`,
+          capability: { ...capabilities[4]!, publish: false },
+          exchangeAuthorizationCode: async () => {
+            throw new Error("unused");
+          },
+          transferModes: [],
+        });
+
+        const unconfigured = await send({
+          dependencies: { providerRegistry: loopbackRegistry },
+          env: bindings,
+          path: "/api/v1/platforms/threads/connect",
+        });
+        expect(unconfigured.status).toBe(503);
+
+        const wrongPlatform = await send({
+          dependencies: { providerRegistry: loopbackRegistry },
+          env: { ...bindings, PROVIDER_ORIGIN_TIKTOK_AUTH: "http://127.0.0.1:4103" },
+          path: "/api/v1/platforms/threads/connect",
+        });
+        expect(wrongPlatform.status).toBe(503);
+
+        const wrongOrigin = await send({
+          dependencies: { providerRegistry: loopbackRegistry },
+          env: { ...bindings, PROVIDER_ORIGIN_THREADS_AUTH: "http://127.0.0.1:4199" },
+          path: "/api/v1/platforms/threads/connect",
+        });
+        expect(wrongOrigin.status).toBe(503);
+
+        const invalidOverride = await send({
+          dependencies: { providerRegistry: loopbackRegistry },
+          env: { ...bindings, PROVIDER_ORIGIN_THREADS_AUTH: "http://evil.example" },
+          path: "/api/v1/platforms/threads/connect",
+        });
+        expect(invalidOverride.status).toBe(503);
+
+        const allowed = await send({
+          dependencies: { providerRegistry: loopbackRegistry },
+          env: { ...bindings, PROVIDER_ORIGIN_THREADS_AUTH: "http://127.0.0.1:4103" },
+          path: "/api/v1/platforms/threads/connect",
+        });
+        expect(allowed.status).toBe(307);
+        expect(new URL(allowed.headers.get("Location")!).origin).toBe("http://127.0.0.1:4103");
+      });
     });
   });
 

@@ -13,6 +13,7 @@ import type { ProviderFetch } from "./http";
 import { createInstagramAdapter } from "./instagram/adapter";
 import { PROVIDER_LIMITS } from "./limits";
 import {
+  overriddenUrl,
   providerOriginOverrides,
   providerOriginSettings,
   redirectingFetch,
@@ -341,9 +342,21 @@ export function createProviderRegistryFromEnvironment(
       ? {}
       : { timeoutMilliseconds: options.timeoutMilliseconds }),
   };
+  const register = (platform: Platform, adapter: ProviderAdapter): void => {
+    const { authorizationUrl } = adapter;
+    registry.register(
+      platform,
+      overrides.size > 0 && authorizationUrl
+        ? {
+            ...adapter,
+            authorizationUrl: (input) => overriddenUrl(authorizationUrl(input), overrides),
+          }
+        : adapter,
+    );
+  };
 
   if (facebookAccepted && facebookClientId && facebookClientSecret) {
-    registry.register(
+    register(
       "facebook",
       createFacebookAdapter({
         clientId: facebookClientId,
@@ -354,7 +367,7 @@ export function createProviderRegistryFromEnvironment(
     );
   }
   if (instagramAccepted && instagramClientId && instagramClientSecret) {
-    registry.register(
+    register(
       "instagram",
       createInstagramAdapter({
         clientId: instagramClientId,
@@ -366,7 +379,7 @@ export function createProviderRegistryFromEnvironment(
     );
   }
   if (threadsAccepted && threadsClientId && threadsClientSecret) {
-    registry.register(
+    register(
       "threads",
       createThreadsAdapter({
         clientId: threadsClientId,
@@ -378,7 +391,7 @@ export function createProviderRegistryFromEnvironment(
     );
   }
   if (tiktokAccepted && tiktokClientKey && tiktokClientSecret) {
-    registry.register(
+    register(
       "tiktok",
       createTikTokAdapter({
         clientId: tiktokClientKey,
@@ -390,7 +403,7 @@ export function createProviderRegistryFromEnvironment(
     );
   }
   if (youtubeAccepted && youtubeClientId && youtubeClientSecret) {
-    registry.register(
+    register(
       "youtube",
       createYouTubeAdapter({
         clientId: youtubeClientId,

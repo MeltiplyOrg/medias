@@ -29,6 +29,7 @@ import {
   oauthMalformed,
 } from "./responses";
 import {
+  FACEBOOK_AUTH_ORIGIN,
   FACEBOOK_BUSINESS_DISCOVERY_SCOPE,
   FACEBOOK_CONFIGURED_SCOPES,
   FACEBOOK_PUBLISHING_SCOPES,
@@ -53,7 +54,7 @@ export function createFacebookOAuth(
 ) {
   const { clientId, clientSecret, http, now, redirectUri } = runtime;
   const tokenUrl = graphUrl("oauth/access_token").toString();
-  const authorizationEndpoint = `https://www.facebook.com/${META_GRAPH_API_VERSION}/dialog/oauth`;
+  const authorizationEndpoint = `${FACEBOOK_AUTH_ORIGIN}/${META_GRAPH_API_VERSION}/dialog/oauth`;
 
   const getGraph = async (context: ProviderRequestContext, accessToken: string, url: URL) =>
     (
