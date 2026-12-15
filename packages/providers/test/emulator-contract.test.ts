@@ -75,11 +75,11 @@ function seed(service: SocialPlatform) {
 
 function decodeHtml(value: string) {
   return value
-    .replaceAll("&amp;", "&")
     .replaceAll("&quot;", '"')
     .replaceAll("&#x27;", "'")
     .replaceAll("&lt;", "<")
-    .replaceAll("&gt;", ">");
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
 }
 
 function hiddenInputs(form: string) {
