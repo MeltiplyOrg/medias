@@ -8,6 +8,8 @@ service_pids=()
 cleanup_pids=()
 cleanup_started=0
 tunnel_log_dir="$repo_root/.alchemy/logs"
+emulate_env_file="$repo_root/.alchemy/emulate.env"
+emulate_enabled=0
 tunnel_mode="none"
 declare -A tunnel_urls=()
 stack_lock="$repo_root/.alchemy/dev.lock"
@@ -211,6 +213,50 @@ this container off leaves one tunnel and two CNAMEs behind per branch.
 LEAK
 }
 
+start_emulators() {
+  if [[ "${MEDIAS_DEV_EMULATE:-0}" != "1" ]]; then
+    return 0
+  fi
+  if [[ -n "${tunnel_urls[app]+published}" ]]; then
+    printf 'Local social-media emulators require loopback app URLs and cannot run with a public tunnel.\n' >&2
+    printf 'Run `MEDIAS_DEV_TUNNEL=0 make dev-emulate` instead.\n' >&2
+    return 1
+  fi
+  local log="$tunnel_log_dir/emulate.log"
+  mkdir -p "$tunnel_log_dir"
+  rm -f "$emulate_env_file"
+  : >"$log"
+
+  printf 'Starting local social-media emulators (APP_URL=%s)...\n' "$APP_URL"
+  setsid node "$repo_root/scripts/cloudflare-local/emulate.mjs" \
+    --write-env "$emulate_env_file" >"$log" 2>&1 9>&- &
+  local pid=$!
+  service_pids+=("$pid")
+
+  local ready=0
+  for _ in $(seq 1 300); do
+    if [[ -s "$emulate_env_file" ]]; then
+      ready=1
+      break
+    fi
+    if ! kill -0 "$pid" 2>/dev/null; then
+      break
+    fi
+    sleep 0.1
+  done
+  if ((ready == 0)); then
+    printf 'Local social-media emulators did not become ready.\n' >&2
+    cat "$log" >&2 2>/dev/null || true
+    return 1
+  fi
+
+  set -a
+  # shellcheck disable=SC1090
+  source "$emulate_env_file"
+  set +a
+  emulate_enabled=1
+}
+
 print_stack_summary() {
   if [[ -n "${tunnel_urls[app]+published}" ]]; then
     if [[ "$tunnel_mode" == "named" ]]; then
@@ -225,6 +271,14 @@ print_stack_summary() {
   fi
   printf 'Local stack: app=%s api=%s public=%s (docs at /docs/)\n' \
     "$local_frontend_origin" "$local_api_origin" "$local_public_origin"
+  if ((emulate_enabled)); then
+    printf 'Social emulators: facebook=%s instagram=%s threads=%s tiktok=%s youtube=%s\n' \
+      "${PROVIDER_ORIGIN_FACEBOOK_AUTH:-}" \
+      "${PROVIDER_ORIGIN_INSTAGRAM_AUTH:-}" \
+      "${PROVIDER_ORIGIN_THREADS_AUTH:-}" \
+      "${PROVIDER_ORIGIN_TIKTOK_AUTH:-}" \
+      "${PROVIDER_ORIGIN_YOUTUBE_AUTH:-}"
+  fi
 }
 
 terminate_service_group() {
@@ -246,7 +300,7 @@ cleanup() {
     wait "$pid" >/dev/null 2>&1 || true
   done
   if ((owns_stack)); then
-    rm -f "$stack_owner"
+    rm -f "$stack_owner" "$emulate_env_file"
   fi
 
   return "$exit_status"
@@ -271,6 +325,9 @@ fi
 if [[ -n "${tunnel_urls[app]+published}" ]]; then
   (probe_tunnel "${tunnel_urls[app]}") 9>&- &
   cleanup_pids+=("$!")
+fi
+if ! start_emulators; then
+  exit 1
 fi
 print_stack_summary
 

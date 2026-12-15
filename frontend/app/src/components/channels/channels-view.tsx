@@ -10,7 +10,12 @@ import {
   useStartPlatformOAuth,
 } from "@/lib/queries";
 import { usePathname, useSearchParams } from "@/lib/navigation";
-import { CONNECTION_STATUSES, oauthOutcomeMessage, platformDisplayName } from "@/lib/platforms";
+import {
+  CONNECTION_STATUSES,
+  isAllowedOAuthAuthorizationUrl,
+  oauthOutcomeMessage,
+  platformDisplayName,
+} from "@/lib/platforms";
 import { platformAccountName, platformAccountUnavailableReason } from "@/lib/platform-accounts";
 import { Trans, useI18n } from "@/lib/i18n";
 import { userFacingErrorMessage } from "@/lib/frontend-errors";
@@ -455,7 +460,7 @@ export function ChannelsView() {
     try {
       const result = await oauthMutation.mutateAsync({ platform: platformId });
       const authorizationUrl = new URL(result.authorization_url);
-      if (authorizationUrl.protocol !== "https:") {
+      if (!isAllowedOAuthAuthorizationUrl(authorizationUrl, new URL(window.location.href))) {
         throw new Error("The provider returned an unsafe authorization URL.");
       }
       window.location.assign(authorizationUrl.toString());

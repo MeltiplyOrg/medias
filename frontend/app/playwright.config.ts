@@ -13,6 +13,7 @@ const publicPreview = process.env.MEDIAS_E2E_START_PUBLIC === "1";
 const publicOrigin = "http://127.0.0.1:4321";
 const acceptanceMode =
   process.env.MEDIAS_E2E_PUBLICATION === "1" || process.env.MEDIAS_E2E_ACCEPTANCE === "1";
+const emulateMode = process.env.MEDIAS_E2E_EMULATE === "1";
 
 if (stagingBaseUrl && !stagingStorageState) {
   throw new Error("STAGING_E2E_STORAGE_STATE is required when STAGING_E2E_BASE_URL is set.");
@@ -50,6 +51,7 @@ const localProjects = [
       "**/workspace-design.spec.ts",
       "**/analytics.spec.ts",
       "**/performance.spec.ts",
+      "**/provider-emulate.spec.ts",
     ],
     grepInvert: controlledComposerPatterns,
     use: { ...devices["Desktop Chrome"] },
@@ -84,6 +86,14 @@ const acceptanceProjects = [
   {
     name: "onboarding",
     testMatch: "**/onboarding-reporting.spec.ts",
+    use: { ...devices["Desktop Chrome"] },
+  },
+];
+const emulateProjects = [
+  {
+    name: "emulate",
+    testMatch: "**/provider-emulate.spec.ts",
+    timeout: 120_000,
     use: { ...devices["Desktop Chrome"] },
   },
 ];
@@ -127,7 +137,13 @@ export default defineConfig({
     screenshot: "only-on-failure",
     trace: "retain-on-failure",
   },
-  projects: stagingBaseUrl ? stagingProjects : acceptanceMode ? acceptanceProjects : localProjects,
+  projects: stagingBaseUrl
+    ? stagingProjects
+    : emulateMode
+      ? emulateProjects
+      : acceptanceMode
+        ? acceptanceProjects
+        : localProjects,
   webServer: remoteE2eBaseUrl
     ? undefined
     : [
@@ -138,6 +154,7 @@ export default defineConfig({
             ...process.env,
             ALLOWED_ORIGINS: frontendOrigin,
             APP_URL: frontendOrigin,
+            ...(emulateMode ? { MEDIAS_DEV_EMULATE: "1" } : {}),
           },
           reuseExistingServer: reuseExistingServers,
           gracefulShutdown: { signal: "SIGTERM", timeout: 5_000 },

@@ -1,4 +1,5 @@
 import { isPlatform, type Platform } from "@medias/domain";
+import { isLoopbackUrl } from "../../../shared/loopback-url";
 import { reportUnknownContractValue } from "./frontend-telemetry";
 import { translate, type Language } from "./i18n";
 import type { ConnectionStatus } from "@/types";
@@ -82,4 +83,15 @@ export function oauthOutcomeMessage(
     );
   }
   return translate(language, message, { platform: oauthPlatformDisplayName(provider, language) });
+}
+
+export function isAllowedOAuthAuthorizationUrl(authorizationUrl: URL, currentUrl: URL): boolean {
+  if (authorizationUrl.protocol === "https:") {
+    return true;
+  }
+  return (
+    authorizationUrl.protocol === "http:" &&
+    isLoopbackUrl(currentUrl) &&
+    isLoopbackUrl(authorizationUrl)
+  );
 }
