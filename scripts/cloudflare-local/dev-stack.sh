@@ -70,5 +70,67 @@ arguments=(dev --stage "dev_${stage_owner:-local}" --env-file /dev/null --no-inp
 if [[ "$scope" != "full" ]]; then
   arguments+=(--exclude FrontendApp --exclude PublicSite)
 fi
+
+if [[ "${MEDIAS_DEV_EMULATE:-0}" == "1" && -z "${PROVIDER_ORIGIN_TIKTOK_AUTH:-}" ]]; then
+  emulate_log_dir="$repo_root/.alchemy/logs"
+  emulate_env_file="$repo_root/.alchemy/dev-stack-emulate.$$.env"
+  emulate_log="$emulate_log_dir/dev-stack-emulate.log"
+  mkdir -p "$emulate_log_dir"
+  rm -f "$emulate_env_file"
+  : >"$emulate_log"
+
+  setsid node "$repo_root/scripts/cloudflare-local/emulate.mjs" \
+    --write-env "$emulate_env_file" >"$emulate_log" 2>&1 &
+  emulate_pid=$!
+  alchemy_pid=""
+  cleanup_emulated_stack() {
+    local status=$?
+    trap - EXIT INT TERM
+    if [[ -n "$alchemy_pid" ]]; then
+      kill -TERM "$alchemy_pid" >/dev/null 2>&1 || true
+      wait "$alchemy_pid" >/dev/null 2>&1 || true
+    fi
+    kill -TERM -- "-$emulate_pid" >/dev/null 2>&1 || kill -TERM "$emulate_pid" >/dev/null 2>&1 || true
+    wait "$emulate_pid" >/dev/null 2>&1 || true
+    rm -f "$emulate_env_file"
+    exit "$status"
+  }
+  trap cleanup_emulated_stack EXIT
+  trap 'cleanup_emulated_stack' INT TERM
+
+  emulate_ready=0
+  for _ in $(seq 1 300); do
+    if [[ -s "$emulate_env_file" ]]; then
+      emulate_ready=1
+      break
+    fi
+    if ! kill -0 "$emulate_pid" 2>/dev/null; then
+      break
+    fi
+    sleep 0.1
+  done
+  if ((emulate_ready == 0)); then
+    printf 'Local social-media emulators did not become ready.\n' >&2
+    cat "$emulate_log" >&2 2>/dev/null || true
+    exit 1
+  fi
+
+  set -a
+  # shellcheck disable=SC1090
+  source "$emulate_env_file"
+  set +a
+  printf 'Social emulators: facebook=%s instagram=%s threads=%s tiktok=%s youtube=%s\n' \
+    "${PROVIDER_ORIGIN_FACEBOOK_AUTH:-}" \
+    "${PROVIDER_ORIGIN_INSTAGRAM_AUTH:-}" \
+    "${PROVIDER_ORIGIN_THREADS_AUTH:-}" \
+    "${PROVIDER_ORIGIN_TIKTOK_AUTH:-}" \
+    "${PROVIDER_ORIGIN_YOUTUBE_AUTH:-}"
+  printf 'Local backend using http://%s:%s\n' "$MEDIAS_API_HOST" "$MEDIAS_API_PORT"
+  "$repo_root/node_modules/.bin/alchemy" "${arguments[@]}" alchemy.dev.run.ts &
+  alchemy_pid=$!
+  wait "$alchemy_pid"
+  exit $?
+fi
+
 printf 'Local backend using http://%s:%s\n' "$MEDIAS_API_HOST" "$MEDIAS_API_PORT"
 exec "$repo_root/node_modules/.bin/alchemy" "${arguments[@]}" alchemy.dev.run.ts

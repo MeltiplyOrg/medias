@@ -6,7 +6,7 @@ FRONTEND_DIR := frontend/app
 PUBLIC_SITE_DIR := frontend/public
 CLOUDFLARE_LOCAL_DIR := scripts/cloudflare-local
 
-.PHONY: help setup install doctor dev test build check frontend-boot public-boot frontend-build public-build frontend-preview frontend-test-e2e frontend-e2e-install frontend-e2e-host-deps frontend-lighthouse
+.PHONY: help setup install doctor dev dev-emulate test build check frontend-boot public-boot frontend-build public-build frontend-preview frontend-test-e2e frontend-e2e-install frontend-e2e-host-deps frontend-lighthouse
 
 help: ## Show daily workflows; use `bun run` for package and operational commands
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z0-9_.-]+:.*## / {printf "  %-24s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -22,6 +22,9 @@ doctor: ## Diagnose tools, environment, and live services
 
 dev: ## Start PostgreSQL, Workers, app, and site; public tunnels are opt-in
 	@BUN="$(BUN)" ./$(CLOUDFLARE_LOCAL_DIR)/dev.sh
+
+dev-emulate: ## Start the local stack with all 5 social-media emulators enabled
+	@MEDIAS_DEV_EMULATE=1 BUN="$(BUN)" ./$(CLOUDFLARE_LOCAL_DIR)/dev.sh
 
 test: ## Run workspace unit tests
 	@$(BUN) run test

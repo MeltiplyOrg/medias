@@ -56,6 +56,8 @@ cp "$repo_root/scripts/cloudflare-local/tunnel-config.sh" \
   "$fixture/scripts/cloudflare-local/tunnel-config.sh"
 cp "$repo_root/scripts/cloudflare-local/tunnel-hostname.mjs" \
   "$fixture/scripts/cloudflare-local/tunnel-hostname.mjs"
+cp "$repo_root/scripts/cloudflare-local/emulate.mjs" \
+  "$fixture/scripts/cloudflare-local/emulate.mjs"
 chmod +x "$fixture/scripts/cloudflare-local/"*.sh
 
 cat >"$fixture/.env" <<'EOF'
@@ -72,6 +74,58 @@ cat >"$fixture/bin/node" <<EOF
 set -euo pipefail
 if [[ "\${1:-}" == *quick-tunnel-url.mjs || "\${1:-}" == *tunnel-hostname.mjs ]]; then
   exec "$real_node" "\$@"
+fi
+if [[ "\${1:-}" == *emulate.mjs ]]; then
+  printf 'emulate %s APP_URL=%s\n' "\$*" "\${APP_URL:-}" >>"\${COMMAND_LOG:?}"
+  env_file=""
+  previous=""
+  for argument in "\$@"; do
+    if [[ "\$previous" == "--write-env" ]]; then
+      env_file=\$argument
+    fi
+    previous=\$argument
+  done
+  base="\${MEDIAS_EMULATE_PORT_BASE:-4110}"
+  mkdir -p "\$(dirname "\$env_file")"
+  cat >"\$env_file" <<EMULATE_ENV
+export FACEBOOK_CLIENT_ID='facebook-local-app'
+export FACEBOOK_CLIENT_SECRET='facebook-local-secret'
+export FACEBOOK_LIVE_ACCEPTED='true'
+export INSTAGRAM_CLIENT_ID='instagram-local-app'
+export INSTAGRAM_CLIENT_SECRET='instagram-local-secret'
+export INSTAGRAM_ENGAGEMENT_LIVE_ACCEPTED='true'
+export INSTAGRAM_LIVE_ACCEPTED='true'
+export PROVIDER_ORIGIN_FACEBOOK_AUTH="http://127.0.0.1:\$((base + 0))"
+export PROVIDER_ORIGIN_FACEBOOK_GRAPH="http://127.0.0.1:\$((base + 0))"
+export PROVIDER_ORIGIN_FACEBOOK_UPLOAD="http://127.0.0.1:\$((base + 0))"
+export PROVIDER_ORIGIN_INSTAGRAM_API="http://127.0.0.1:\$((base + 1))"
+export PROVIDER_ORIGIN_INSTAGRAM_AUTH="http://127.0.0.1:\$((base + 1))"
+export PROVIDER_ORIGIN_INSTAGRAM_GRAPH="http://127.0.0.1:\$((base + 1))"
+export PROVIDER_ORIGIN_THREADS_AUTH="http://127.0.0.1:\$((base + 2))"
+export PROVIDER_ORIGIN_THREADS_GRAPH="http://127.0.0.1:\$((base + 2))"
+export PROVIDER_ORIGIN_TIKTOK_API="http://127.0.0.1:\$((base + 3))"
+export PROVIDER_ORIGIN_TIKTOK_AUTH="http://127.0.0.1:\$((base + 3))"
+export PROVIDER_ORIGIN_YOUTUBE_ANALYTICS="http://127.0.0.1:\$((base + 4))"
+export PROVIDER_ORIGIN_YOUTUBE_API="http://127.0.0.1:\$((base + 4))"
+export PROVIDER_ORIGIN_YOUTUBE_AUTH="http://127.0.0.1:\$((base + 4))"
+export PROVIDER_ORIGIN_YOUTUBE_TOKEN="http://127.0.0.1:\$((base + 4))"
+export THREADS_CLIENT_ID='threads-local-app'
+export THREADS_CLIENT_SECRET='threads-local-secret'
+export THREADS_ENGAGEMENT_LIVE_ACCEPTED='true'
+export THREADS_LIVE_ACCEPTED='true'
+export TIKTOK_CLIENT_KEY='tiktok-local-app'
+export TIKTOK_CLIENT_SECRET='tiktok-local-secret'
+export TIKTOK_LIVE_ACCEPTED='true'
+export TIKTOK_MEDIA_URL_PREFIX='https://media.medias.local/m/'
+export YOUTUBE_LIVE_ACCEPTED='true'
+export YOUTUBE_SHORTS_CLIENT_ID='youtube-local-app.apps.googleusercontent.com'
+export YOUTUBE_SHORTS_CLIENT_SECRET='youtube-local-secret'
+EMULATE_ENV
+  printf '%s\n' "\$\$" >"\${MEDIAS_DEV_FIXTURE:?}/emulate.pid"
+  trap 'exit 0' TERM
+  while :; do
+    sleep 1
+  done
 fi
 if [[ "\${1:-}" == "-e" ]]; then
   if grep -q 'resolve4' <<<"\${2:-}"; then
@@ -165,6 +219,7 @@ set -euo pipefail
   printf 'ALLOWED_ORIGINS=%s\n' "${ALLOWED_ORIGINS:-}"
   printf 'APP_URL=%s\n' "${APP_URL:-}"
   printf 'PUBLIC_SITE_URL=%s\n' "${PUBLIC_SITE_URL:-}"
+  env | grep -E '^(PROVIDER_ORIGIN_[A-Z0-9_]+|FACEBOOK_LIVE_ACCEPTED|INSTAGRAM_LIVE_ACCEPTED|INSTAGRAM_ENGAGEMENT_LIVE_ACCEPTED|THREADS_LIVE_ACCEPTED|THREADS_ENGAGEMENT_LIVE_ACCEPTED|TIKTOK_LIVE_ACCEPTED|TIKTOK_MEDIA_URL_PREFIX|YOUTUBE_LIVE_ACCEPTED)=' | sort || true
 } >"$MEDIAS_DEV_FIXTURE/stack.env"
 sleep 60 &
 printf '%s\n' "$!" >"$MEDIAS_DEV_FIXTURE/service.pid"
@@ -366,6 +421,83 @@ expect_contains "$log_file" "Dev tunnel disabled" opt-out-notice
 expect_contains "$fixture/stack.env" "APP_URL=http://127.0.0.1:9912" local-app-origin
 expect_contains "$fixture/stack.env" \
   "ALLOWED_ORIGINS=http://127.0.0.1:9912" local-allowed-origins
+if grep -q '^PROVIDER_ORIGIN_' "$fixture/stack.env"; then
+  fail "plain dev.sh unexpectedly exported PROVIDER_ORIGIN_* with MEDIAS_DEV_EMULATE=0"
+fi
+[[ ! -e "$fixture/emulate.pid" ]] || fail "plain dev.sh unexpectedly launched emulate.mjs"
+
+reset_run_state
+: >"$COMMAND_LOG"
+log_file="$fixture/dev-emulate.log"
+set +e
+(
+  cd "$fixture"
+  PATH="$LAUNCHER_PATH" \
+    MEDIAS_API_PORT=9911 \
+    MEDIAS_FRONTEND_PORT=9912 \
+    PUBLIC_SITE_DEV_PORT=9913 \
+    MEDIAS_DEV_TUNNEL=0 \
+    MEDIAS_DEV_EMULATE=1 \
+    MEDIAS_EMULATE_PORT_BASE=4210 \
+    MEDIAS_DEV_FIXTURE="$fixture" \
+    "$fixture/scripts/cloudflare-local/dev.sh" >"$log_file" 2>&1
+)
+status=$?
+set -e
+[[ "$status" == "17" ]] || fail "expected backend exit 17 with MEDIAS_DEV_EMULATE=1, got $status"
+expect_contains "$COMMAND_LOG" "emulate.mjs" emulate-launcher-started
+expect_contains "$COMMAND_LOG" "APP_URL=http://127.0.0.1:9912" emulate-launcher-app-url
+expect_contains "$log_file" \
+  "Social emulators: facebook=http://127.0.0.1:4210 instagram=http://127.0.0.1:4211 threads=http://127.0.0.1:4212 tiktok=http://127.0.0.1:4213 youtube=http://127.0.0.1:4214" \
+  emulate-summary
+for expected_var in \
+  "PROVIDER_ORIGIN_FACEBOOK_AUTH=http://127.0.0.1:4210" \
+  "PROVIDER_ORIGIN_FACEBOOK_GRAPH=http://127.0.0.1:4210" \
+  "PROVIDER_ORIGIN_FACEBOOK_UPLOAD=http://127.0.0.1:4210" \
+  "PROVIDER_ORIGIN_INSTAGRAM_API=http://127.0.0.1:4211" \
+  "PROVIDER_ORIGIN_INSTAGRAM_AUTH=http://127.0.0.1:4211" \
+  "PROVIDER_ORIGIN_INSTAGRAM_GRAPH=http://127.0.0.1:4211" \
+  "PROVIDER_ORIGIN_THREADS_AUTH=http://127.0.0.1:4212" \
+  "PROVIDER_ORIGIN_THREADS_GRAPH=http://127.0.0.1:4212" \
+  "PROVIDER_ORIGIN_TIKTOK_API=http://127.0.0.1:4213" \
+  "PROVIDER_ORIGIN_TIKTOK_AUTH=http://127.0.0.1:4213" \
+  "PROVIDER_ORIGIN_YOUTUBE_ANALYTICS=http://127.0.0.1:4214" \
+  "PROVIDER_ORIGIN_YOUTUBE_API=http://127.0.0.1:4214" \
+  "PROVIDER_ORIGIN_YOUTUBE_AUTH=http://127.0.0.1:4214" \
+  "PROVIDER_ORIGIN_YOUTUBE_TOKEN=http://127.0.0.1:4214" \
+  "FACEBOOK_LIVE_ACCEPTED=true" \
+  "INSTAGRAM_LIVE_ACCEPTED=true" \
+  "INSTAGRAM_ENGAGEMENT_LIVE_ACCEPTED=true" \
+  "THREADS_LIVE_ACCEPTED=true" \
+  "THREADS_ENGAGEMENT_LIVE_ACCEPTED=true" \
+  "TIKTOK_LIVE_ACCEPTED=true" \
+  "YOUTUBE_LIVE_ACCEPTED=true"; do
+  expect_contains "$fixture/stack.env" "$expected_var" "emulate-env-$expected_var"
+done
+read -r emulate_pid <"$fixture/emulate.pid"
+! kill -0 "$emulate_pid" 2>/dev/null || fail "emulate process $emulate_pid survived stack exit"
+
+reset_run_state
+: >"$COMMAND_LOG"
+log_file="$fixture/dev-emulate-tunnel.log"
+set +e
+(
+  cd "$fixture"
+  PATH="$LAUNCHER_PATH" \
+    MEDIAS_API_PORT=9911 \
+    MEDIAS_FRONTEND_PORT=9912 \
+    PUBLIC_SITE_DEV_PORT=9913 \
+    MEDIAS_DEV_TUNNEL=1 \
+    MEDIAS_DEV_TUNNEL_MODE=quick \
+    MEDIAS_DEV_EMULATE=1 \
+    MEDIAS_DEV_FIXTURE="$fixture" \
+    "$fixture/scripts/cloudflare-local/dev.sh" >"$log_file" 2>&1
+)
+status=$?
+set -e
+[[ "$status" == "1" ]] || fail "expected exit 1 for MEDIAS_DEV_EMULATE=1 with tunnel, got $status"
+expect_contains "$log_file" "MEDIAS_DEV_TUNNEL=0 make dev-emulate" emulate-tunnel-hint
+[[ ! -e "$fixture/emulate.pid" ]] || fail "emulate.mjs started despite active tunnel"
 
 cat >"$fixture/bin/cloudflared" <<'EOF'
 #!/usr/bin/env bash

@@ -106,6 +106,7 @@ if command -v pgrep >/dev/null 2>&1; then
   kill_repo_processes "$kill_anchor/.*node_modules/.*alchemy"
   kill_repo_processes "$kill_anchor/.*workerd"
   kill_repo_processes "$kill_anchor/.*/dev-stack.sh"
+  kill_repo_processes "$kill_anchor/scripts/cloudflare-local/emulate.mjs"
   kill_repo_processes "/tmp/medias-k6-backend"
   kill_repo_processes "cloudflared .*--url http://127\.0\.0\.1:(${frontend_port}|${api_port}|${public_port})([^0-9]|$)"
 fi

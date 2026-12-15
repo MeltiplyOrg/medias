@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import { loadLanguage } from "./i18n";
-import { oauthOutcomeMessage, platformDisplayName } from "./platforms";
+import {
+  isAllowedOAuthAuthorizationUrl,
+  oauthOutcomeMessage,
+  platformDisplayName,
+} from "./platforms";
 
 describe("platformDisplayName", () => {
   it.each([
@@ -81,5 +85,49 @@ describe("oauthOutcomeMessage", () => {
 
     expect(message).toEqual("El proveedor se conectó correctamente.");
     expect(message).not.toContain("not-a-real-provider");
+  });
+});
+
+describe("isAllowedOAuthAuthorizationUrl", () => {
+  it("allows https authorization URLs from any app origin", () => {
+    expect(
+      isAllowedOAuthAuthorizationUrl(
+        new URL("https://accounts.google.com/o/oauth2/v2/auth"),
+        new URL("https://medias.meltiply.com/channels"),
+      ),
+    ).toBe(true);
+  });
+
+  it("allows loopback http authorization URLs only when the app itself is on loopback", () => {
+    expect(
+      isAllowedOAuthAuthorizationUrl(
+        new URL("http://127.0.0.1:4113/v2/auth/authorize/"),
+        new URL("http://127.0.0.1:3000/channels"),
+      ),
+    ).toBe(true);
+    expect(
+      isAllowedOAuthAuthorizationUrl(
+        new URL("http://localhost:4113/v2/auth/authorize/"),
+        new URL("http://localhost:3000/channels"),
+      ),
+    ).toBe(true);
+  });
+
+  it.each([
+    [
+      "remote http URL from loopback app",
+      "http://example.com/oauth/authorize",
+      "http://127.0.0.1:3000/channels",
+    ],
+    [
+      "loopback http URL from production app",
+      "http://127.0.0.1:4113/v2/auth/authorize/",
+      "https://medias.meltiply.com/channels",
+    ],
+    ["javascript URL from loopback app", "javascript:alert(1)", "http://127.0.0.1:3000/channels"],
+  ])("rejects %s", (_label, authorizationUrl, currentUrl) => {
+    expect(isAllowedOAuthAuthorizationUrl(new URL(authorizationUrl), new URL(currentUrl))).toBe(
+      false,
+    );
   });
 });

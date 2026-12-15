@@ -10,6 +10,7 @@
         "alchemy.credentials.run.ts",
         "scripts/cloudflare-local/postgres-endpoint.mjs",
         "scripts/cloudflare-local/complete-env.mjs",
+        "scripts/cloudflare-local/emulate.mjs",
         "lint/boundaries-plugin.d.mts",
         "lint/codebase-plugin.d.mts",
         "lint/astro-ui-contract.d.mts",
@@ -81,11 +82,7 @@
       "project": ["*.ts", "*.mjs"]
     }
   },
-  "ignoreDependencies": [
-    "cloudflare",
-    "@swc/core",
-    "oxlint-plugin-effect"
-  ],
+  "ignoreDependencies": ["cloudflare", "@swc/core", "oxlint-plugin-effect"],
   "ignoreBinaries": ["osv-scanner"],
   "ignoreIssues": {
     "packages/database/src/generated/schema.ts": ["types"],
