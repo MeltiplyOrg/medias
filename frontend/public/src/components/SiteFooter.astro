@@ -21,10 +21,18 @@ const { signInUrl } = Astro.props;
   <nav aria-label="Footer navigation">
     <a href="#product">Product</a>
     <a href="#features">Why Medias</a>
-    <a href={withBase("/docs/")}>Docs</a>
-    <a href={withBase("/docs/terms")}>Terms</a>
-    <a href={withBase("/docs/privacy")}>Privacy</a>
-    <a href={withBase("/docs/cookies")}>Cookies</a>
+    <a href={withBase("/docs/")}>
+      Docs
+    </a>
+    <a href={withBase("/docs/terms")}>
+      Terms
+    </a>
+    <a href={withBase("/docs/privacy")}>
+      Privacy
+    </a>
+    <a href={withBase("/docs/cookies")}>
+      Cookies
+    </a>
     <a href={signInUrl}>
       Log in <Icon name="arrow" />
     </a>
