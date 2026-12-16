@@ -986,7 +986,7 @@ test("returns OAuth failures to Channels as actionable feedback", async ({ page 
   await openIsolatedOwnerWorkspace(page);
 
   await page.goto("/channels?oauth=provider_error&provider=threads");
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Threads connection could not be completed because the provider rejected the exchange.",
   );
 

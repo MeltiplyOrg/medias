@@ -85,6 +85,10 @@ export default class SelfhostAutomation extends WorkerEntrypoint<AutomationEnv> 
     );
   }
 
+  async queue(batch: MessageBatch<unknown>) {
+    await this.#handler.queue(batch, { ...this.env }, this.ctx);
+  }
+
   async deliver(queue: string, rows: Delivery[], metrics: MessageBatchMetrics) {
     const explicitAcks: string[] = [];
     const retryMessages: { msgId: string; delaySeconds?: number }[] = [];
@@ -115,21 +119,17 @@ export default class SelfhostAutomation extends WorkerEntrypoint<AutomationEnv> 
     }));
     let outcome = "ok";
     try {
-      await this.#handler.queue(
-        {
-          queue,
-          messages,
-          metadata: { metrics },
-          ackAll: () => {
-            if (!retryBatch.retry) ackAll = true;
-          },
-          retryAll: (options?: { delaySeconds?: number }) => {
-            if (!ackAll) retryBatch = { retry: true, ...options };
-          },
+      await this.queue({
+        queue,
+        messages,
+        metadata: { metrics },
+        ackAll: () => {
+          if (!retryBatch.retry) ackAll = true;
         },
-        { ...this.env },
-        this.ctx,
-      );
+        retryAll: (options?: { delaySeconds?: number }) => {
+          if (!ackAll) retryBatch = { retry: true, ...options };
+        },
+      });
     } catch {
       outcome = "exception";
     }

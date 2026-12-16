@@ -268,6 +268,16 @@ describe("dialog family on UI SDK behaviors", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(opener).toHaveFocus();
     expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+
+    // Reopen, move focus outside onto the background workspace control, and confirm
+    // Escape still closes the non-modal side dialog and returns focus to the opener.
+    fireEvent.click(opener);
+    await screen.findByRole("dialog", { name: "Post inspector" });
+    background.focus();
+    expect(background).toHaveFocus();
+    fireEvent.keyDown(background, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(opener).toHaveFocus();
   });
 
   it("renders NavigationDialogContent with accessible title, close button, and axe-core clean markup", async () => {

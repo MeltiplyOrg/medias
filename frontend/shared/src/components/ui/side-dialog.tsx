@@ -55,6 +55,29 @@ export function SideDialog({
   const hasDescription = description !== undefined && description !== null && description !== false;
   const hasBreadcrumb = breadcrumb !== undefined && breadcrumb !== null;
 
+  React.useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      // Only handle Escape when focus moved outside the non-modal side dialog
+      // and no modal dialog, alert dialog, menu, or listbox is layered above.
+      if (
+        document.querySelector(
+          '[role="dialog"][aria-modal="true"], [role="alertdialog"], [role="menu"], [role="listbox"]',
+        )
+      ) {
+        return;
+      }
+      event.preventDefault();
+      onOpenChange(false);
+      if (typeof finalFocus === "function") {
+        finalFocus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onOpenChange, finalFocus]);
+
   return (
     <DialogRoot
       open={open}
