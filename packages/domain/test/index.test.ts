@@ -197,10 +197,12 @@ describe("domain primitives and guards", () => {
     expect(isDevelopmentEnvironment({ ENVIRONMENT: "production" })).toBe(false);
     expect(isDevelopmentEnvironment(undefined)).toBe(false);
     expect(isRequestScopedDatabasePool({ ENVIRONMENT: "local" })).toBe(true);
+    expect(isRequestScopedDatabasePool({ ENVIRONMENT: "staging" })).toBe(true);
+    expect(isRequestScopedDatabasePool({ ENVIRONMENT: "production" })).toBe(true);
     expect(
-      isRequestScopedDatabasePool({ DATABASE_POOL_MODE: "request", ENVIRONMENT: "production" }),
+      isRequestScopedDatabasePool({ DATABASE_POOL_MODE: "request", ENVIRONMENT: "test" }),
     ).toBe(true);
-    expect(isRequestScopedDatabasePool({ ENVIRONMENT: "production" })).toBe(false);
+    expect(isRequestScopedDatabasePool({ ENVIRONMENT: "test" })).toBe(false);
     expect(isLoopbackHostname("localhost")).toBe(true);
     expect(isLoopbackHostname("sub.localhost")).toBe(true);
     expect(isLoopbackHostname("127.0.0.1")).toBe(true);

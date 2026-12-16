@@ -63,9 +63,9 @@ export function createHyperdrivePool(
 }
 
 /**
- * Resolver that reuses one pool per isolate and connection string, except in `local` or
- * `DATABASE_POOL_MODE=request` runs, where each call gets a fresh pool whose clients close on
- * release so no socket outlives the request.
+ * Resolver that returns a fresh `maxUses: 1` pool per call in Cloudflare Workers and other
+ * workerd runtimes so no Hyperdrive TCP socket outlives a request; only `ENVIRONMENT=test`
+ * (without `DATABASE_POOL_MODE=request`) reuses one pool per isolate and connection string.
  */
 export function createHyperdrivePoolCache(
   label: string,

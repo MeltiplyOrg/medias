@@ -315,6 +315,7 @@ export const managedRuntimePlainVars = (
   ENVIRONMENT: stage.stage,
   VERSION: config.version,
   APP_URL: config.appUrl,
+  DATABASE_POOL_MODE: "request",
   DEPLOYMENT_CATEGORY: "managed",
   DEPLOYMENT_MODE: config.deploymentMode ?? "selfhost",
   LOG_SAMPLE_RATE: "0.1",

@@ -204,6 +204,7 @@ harness.test.provider(
       }
 
       expect(env.ENVIRONMENT).toBe("dev_openbot");
+      expect(env.DATABASE_POOL_MODE).toBe("request");
       expect(env.DEPLOYMENT_CATEGORY).toBe("managed");
       expect(env.LOG_SAMPLE_RATE).toBe("0.1");
       expect(env.MAIL_FROM_ADDRESS).toBe("noreply@staging.medias.meltiply.com");

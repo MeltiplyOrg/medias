@@ -156,6 +156,7 @@ harness.test.provider(
       expect(env.ACCESS_TEAM_DOMAIN).toBe("https://medias.cloudflareaccess.com");
       expect(env.OPERATOR_HOSTNAME).toBe("ops.staging.medias.meltiply.com");
       expect(env.ENVIRONMENT).toBe("dev_openbot");
+      expect(env.DATABASE_POOL_MODE).toBe("request");
       expect(env.DEPLOYMENT_CATEGORY).toBe("managed");
       expect(env.DEPLOYMENT_MODE).toBe("selfhost");
       expect(env.LOG_SAMPLE_RATE).toBe("0.1");

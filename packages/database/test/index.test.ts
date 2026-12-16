@@ -235,7 +235,7 @@ describe("withAuthenticatedTransactionEffect", () => {
 
 const binding = { connectionString: "postgres://user:pass@127.0.0.1:5432/medias_a" };
 const rotated = { connectionString: "postgres://user:pass@127.0.0.1:5432/medias_b" };
-const production = { ENVIRONMENT: "production" };
+const testEnv = { ENVIRONMENT: "test" };
 const settings = (pool: ReturnType<typeof createHyperdrivePool>) => {
   const { connectionString, connectionTimeoutMillis, idleTimeoutMillis, max, maxUses } =
     pool.options;
@@ -276,7 +276,7 @@ describe("createHyperdrivePoolCache", () => {
   it("no binding", () => {
     const resolve = createHyperdrivePoolCache("system");
 
-    expect(() => resolve(undefined, production)).toThrow(
+    expect(() => resolve(undefined, testEnv)).toThrow(
       new Error("system Hyperdrive binding is unavailable"),
     );
   });
@@ -284,23 +284,25 @@ describe("createHyperdrivePoolCache", () => {
   it("the same connection string twice", () => {
     const resolve = createHyperdrivePoolCache("system");
 
-    const first = resolve(binding, production);
+    const first = resolve(binding, testEnv);
 
-    expect(resolve(binding, production)).toBe(first);
+    expect(resolve(binding, testEnv)).toBe(first);
   });
 
   it("a rotated connection string", () => {
     const resolve = createHyperdrivePoolCache("system");
-    resolve(binding, production);
+    resolve(binding, testEnv);
 
-    const pool = resolve(rotated, production);
+    const pool = resolve(rotated, testEnv);
 
     expect(settings(pool)).toEqual({ ...defaults, connectionString: rotated.connectionString });
   });
 
   it.each([
     ["a local run", { ENVIRONMENT: "local" }],
-    ["request pool mode", { ENVIRONMENT: "production", DATABASE_POOL_MODE: "request" }],
+    ["staging", { ENVIRONMENT: "staging" }],
+    ["production", { ENVIRONMENT: "production" }],
+    ["request pool mode", { ENVIRONMENT: "test", DATABASE_POOL_MODE: "request" }],
   ])("%s", (_example, env) => {
     const resolve = createHyperdrivePoolCache("system");
     const first = resolve(binding, env);
@@ -313,10 +315,10 @@ describe("createHyperdrivePoolCache", () => {
 
   it("a request-owned pool beside the cached one", () => {
     const resolve = createHyperdrivePoolCache("system");
-    const cached = resolve(binding, production);
+    const cached = resolve(binding, testEnv);
 
-    resolve(binding, { ENVIRONMENT: "local" });
+    resolve(binding, { ENVIRONMENT: "staging" });
 
-    expect(resolve(binding, production)).toBe(cached);
+    expect(resolve(binding, testEnv)).toBe(cached);
   });
 });
