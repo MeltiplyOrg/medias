@@ -52,7 +52,7 @@ test("Alchemy release input is canonical, slim, and rejects legacy or malformed 
   assert.throws(() => spec({ app_url: "https://user:pw@staging.medias.meltiply.com" }), /app_url/);
 });
 
-test("input builder derives release id and restore expiry", () => {
+test("input builder derives release id and whole-second restore expiry", () => {
   const input = buildAlchemyReleaseInput({
     appUrl: "https://medias.meltiply.com",
     deploymentMode: "update",
@@ -60,7 +60,7 @@ test("input builder derives release id and restore expiry", () => {
     gitSha: sha,
     neonBranchId: "br-prod",
     neonProjectId: "prod-project",
-    now: () => Date.parse("2026-01-01T00:00:00.000Z"),
+    now: () => Date.parse("2026-01-01T00:00:00.741Z"),
   });
   assert.equal(input.release_id, `production-${sha.slice(0, 12)}`);
   assert.equal(input.restore_point_expires_at, "2026-01-15T00:00:00.000Z");

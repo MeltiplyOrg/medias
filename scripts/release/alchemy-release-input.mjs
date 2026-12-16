@@ -85,6 +85,7 @@ export function buildAlchemyReleaseInput({
   neonProjectId,
   now = () => Date.now(),
 }) {
+  const wholeSecondNowMs = Math.floor(now() / 1000) * 1000;
   return validateAlchemyReleaseSpec({
     app_url: appUrl,
     deployment_mode: deploymentMode,
@@ -93,7 +94,7 @@ export function buildAlchemyReleaseInput({
     neon_branch_id: neonBranchId,
     neon_project_id: neonProjectId,
     release_id: `${environment}-${gitSha.slice(0, 12)}`,
-    restore_point_expires_at: new Date(now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
+    restore_point_expires_at: new Date(wholeSecondNowMs + 14 * 24 * 60 * 60 * 1000).toISOString(),
     schema_version: 2,
   });
 }
