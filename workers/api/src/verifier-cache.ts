@@ -1,7 +1,10 @@
 import {
   createCloudflareAccessTokenVerifier,
   createRemoteJwtVerifier,
+  verifyLocalJwksJwt,
   type AccessTokenVerifier,
+  type JSONWebKeySet,
+  type JwtIdentity,
   type JwtVerifier,
 } from "@medias/auth";
 
@@ -14,6 +17,19 @@ let accessVerifier:
 let allowedOrigins: { raw: string; values: ReadonlySet<string> } | undefined;
 
 let jwtVerifier: { configured: string; jwksOverride: string; value: JwtVerifier } | undefined;
+
+const localJwksTtlMilliseconds = 300_000;
+const localJwksRefreshCooldownMilliseconds = 30_000;
+
+// Caches only plain JSON JWKS payloads across requests — never request bindings, pools, or closures.
+let localJwksCache:
+  | {
+      readonly expiresAt: number;
+      readonly fetchedAt: number;
+      readonly jwks: JSONWebKeySet;
+      readonly key: string;
+    }
+  | undefined;
 
 function split(value: string | undefined): string[] | undefined {
   const parts = value
@@ -73,4 +89,40 @@ export function jwtVerifierFor(env: ApiWorkerEnv): JwtVerifier {
   const verifier = createRemoteJwtVerifier({ audience: origin, issuer: origin }, jwksUrl);
   jwtVerifier = { configured, jwksOverride, value: verifier };
   return verifier;
+}
+
+// Verifies a self-issued Better Auth JWT against JWKS loaded in-process so Cloudflare Workers
+// never performs a same-zone fetch() back to its own custom domain.
+export async function verifyInProcessJwt(
+  env: ApiWorkerEnv,
+  cacheScope: string,
+  loadJwks: (origin: string) => Promise<JSONWebKeySet>,
+  token: string,
+  now = Date.now(),
+): Promise<JwtIdentity> {
+  const configured = env.APP_URL?.trim();
+  if (!configured) {
+    throw new Error("Better Auth JWT verifier configuration is unavailable");
+  }
+  const origin = new URL(configured).origin;
+  const key = `${origin}\u0000${cacheScope}`;
+  const config = { audience: origin, issuer: origin };
+  const cached = localJwksCache;
+  if (cached && cached.key === key && now < cached.expiresAt) {
+    const outcome = await verifyLocalJwksJwt(config, cached.jwks, token);
+    if (outcome.status === "verified") return outcome.identity;
+    if (now - cached.fetchedAt < localJwksRefreshCooldownMilliseconds) {
+      throw outcome.error;
+    }
+  }
+  const jwks = await loadJwks(origin);
+  localJwksCache = {
+    expiresAt: now + localJwksTtlMilliseconds,
+    fetchedAt: now,
+    jwks,
+    key,
+  };
+  const verified = await verifyLocalJwksJwt(config, jwks, token);
+  if (verified.status === "verified") return verified.identity;
+  throw verified.error;
 }
