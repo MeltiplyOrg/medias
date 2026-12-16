@@ -181,6 +181,9 @@ jobs:
         run: bun run setup --skip-dependencies --skip-image-pull
       - name: Exercise versioned contract release artifacts and public health
         run: |
+          trap 'git checkout -- packages/contracts' EXIT
+          bun run contract:release:prepare
+          bun run contract:bundle
           bun run contract:release:artifacts
           node packages/contracts/scripts/contract-smoke.mjs
       - name: Exercise every provider connection through real state and persistence
@@ -705,22 +708,31 @@ jobs:
           bun run setup --skip-dependencies --skip-image-pull
           bun run --cwd frontend/app --no-install playwright install --with-deps chromium
           bun run --cwd frontend/app build:production
-      - name: Start real device authorization stack
+      - name: Exercise device authorization consent and CLI provenance
         env:
           APP_URL: http://127.0.0.1:3000
           ALLOWED_ORIGINS: http://127.0.0.1:3000
           MEDIAS_DEV_CONTAINERS: "false"
+          MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
+          MEDIAS_E2E_API_BASE_URL: http://127.0.0.1:8787
+          MEDIAS_E2E_REUSE_SERVERS: "1"
         run: |
           bash scripts/cloudflare-local/database.sh reset
           mkdir -p artifacts/device-auth
           setsid ./scripts/cloudflare-local/dev-stack.sh backend >artifacts/device-auth/backend.log 2>&1 &
-          echo $! > "$RUNNER_TEMP/device-backend.pid"
+          backend_pid=$!
           setsid bun run --cwd frontend/app --no-install vp preview --host 127.0.0.1 --port 3000 --strictPort >artifacts/device-auth/frontend.log 2>&1 &
-          echo $! > "$RUNNER_TEMP/device-frontend.pid"
+          frontend_pid=$!
+          cleanup_device_stack() {
+            rm -f "$RUNNER_TEMP/device-auth-smoke.mjs"
+            kill -TERM -- "-$frontend_pid" 2>/dev/null || kill -TERM "$frontend_pid" 2>/dev/null || true
+            kill -TERM -- "-$backend_pid" 2>/dev/null || kill -TERM "$backend_pid" 2>/dev/null || true
+          }
+          trap cleanup_device_stack EXIT
           backend_ready=false
           for _ in $(seq 1 180); do
             if curl --fail --silent --max-time 2 http://127.0.0.1:8787/api/v1/health >/dev/null 2>&1; then backend_ready=true; break; fi
-            if ! kill -0 "$(cat "$RUNNER_TEMP/device-backend.pid")" 2>/dev/null; then break; fi
+            if ! kill -0 "$backend_pid" 2>/dev/null; then break; fi
             sleep 1
           done
           if [ "$backend_ready" != true ]; then
@@ -730,21 +742,14 @@ jobs:
           frontend_ready=false
           for _ in $(seq 1 120); do
             if curl --fail --silent --max-time 2 http://127.0.0.1:3000/ >/dev/null 2>&1; then frontend_ready=true; break; fi
-            if ! kill -0 "$(cat "$RUNNER_TEMP/device-frontend.pid")" 2>/dev/null; then break; fi
+            if ! kill -0 "$frontend_pid" 2>/dev/null; then break; fi
             sleep 1
           done
           if [ "$frontend_ready" != true ]; then
             cat artifacts/device-auth/frontend.log >&2
             exit 1
           fi
-      - name: Exercise device consent and CLI browser independence
-        env:
-          MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
-          MEDIAS_E2E_API_BASE_URL: http://127.0.0.1:8787
-          MEDIAS_E2E_REUSE_SERVERS: "1"
-        run: bun run --cwd frontend/app test:e2e e2e/device-consent.spec.ts --project chromium
-      - name: Exercise the CLI device protocol against the running installation
-        run: |
+          bun run --cwd frontend/app test:e2e e2e/device-consent.spec.ts --project chromium
           cat > "$RUNNER_TEMP/device-auth-smoke.mjs" <<'NODE'
           import assert from "node:assert/strict";
           import { readFile } from "node:fs/promises";
@@ -932,20 +937,6 @@ jobs:
           );
           NODE
           node "$RUNNER_TEMP/device-auth-smoke.mjs"
-          rm -f "$RUNNER_TEMP/device-auth-smoke.mjs"
-      - name: Stop device authorization stack
-        if: always()
-        run: |
-          if [ -f "$RUNNER_TEMP/device-frontend.pid" ]; then
-            pid="$(cat "$RUNNER_TEMP/device-frontend.pid")"
-            kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
-            rm -f "$RUNNER_TEMP/device-frontend.pid"
-          fi
-          if [ -f "$RUNNER_TEMP/device-backend.pid" ]; then
-            pid="$(cat "$RUNNER_TEMP/device-backend.pid")"
-            kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
-            rm -f "$RUNNER_TEMP/device-backend.pid"
-          fi
       - name: Observe cold, warm, concurrent, and lifecycle cache behavior in workerd
         env:
           API_BASE_URL: http://127.0.0.1:8787
