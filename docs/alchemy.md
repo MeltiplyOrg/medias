@@ -134,13 +134,12 @@ while DLQs always remain pullable with `deliveryPaused: false`. Staging and prod
 
 Every DLQ has an `http_pull` consumer with `batchSize: 100`, `retryDelay: 60`, and
 `visibilityTimeoutMs: 300000`. When `attachConsumers` is enabled, every workload queue receives a
-`worker` consumer with the workload's exact batch, concurrency, retry, wait, retry-delay,
-visibility, and dead-letter-queue settings. The consumer provider is the custom
-`Medias.Queues.Consumer` resource in `infra/alchemy/queue-consumer.ts`: it uses the distilled
-Cloudflare queues API so pull consumers and worker `visibilityTimeoutMs` are represented, performs
-idempotent conflict discovery and deletion, and has a local in-memory mode for offline tests.
-For `analytics`, `comments`, and `token-refresh`, visibility must remain greater than the 60000 ms
-provider attempt lease, matching the shared workload precondition.
+`worker` consumer with the workload's exact batch, concurrency, retry, wait, retry-delay, and
+dead-letter-queue settings (Cloudflare rejects `visibility_timeout_ms` on `worker` consumers). The
+consumer provider is the custom `Medias.Queues.Consumer` resource in
+`infra/alchemy/queue-consumer.ts`: it uses the distilled Cloudflare queues API so both `http_pull`
+and `worker` consumers are represented, performs idempotent conflict discovery and deletion, and has
+a local in-memory mode for offline tests.
 
 ## Automation Worker
 

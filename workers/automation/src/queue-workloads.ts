@@ -6,48 +6,26 @@ export type WorkloadSettings = {
   readonly maxRetries: number;
   readonly maxWaitTimeMs: number;
   readonly retryDelay: number;
-  readonly visibilityTimeoutMs: number;
 };
 
 const defaults = {
   maxWaitTimeMs: 5000,
   retryDelay: 5,
-  visibilityTimeoutMs: 30000,
 } as const;
 
 const workloads = {
-  analytics: { batchSize: 10, maxConcurrency: 3, maxRetries: 3, visibilityTimeoutMs: 120000 },
+  analytics: { batchSize: 10, maxConcurrency: 3, maxRetries: 3 },
   "asset-processing": { batchSize: 5, maxConcurrency: 4, maxRetries: 3 },
   "channel-revocation": { batchSize: 10, maxConcurrency: 3, maxRetries: 3 },
-  comments: { batchSize: 10, maxConcurrency: 3, maxRetries: 3, visibilityTimeoutMs: 120000 },
+  comments: { batchSize: 10, maxConcurrency: 3, maxRetries: 3 },
   notifications: { batchSize: 10, maxConcurrency: 2, maxRetries: 5 },
-  "publish-facebook": {
-    batchSize: 5,
-    maxConcurrency: 1,
-    maxRetries: 5,
-    visibilityTimeoutMs: 300000,
-  },
-  "publish-instagram": {
-    batchSize: 5,
-    maxConcurrency: 1,
-    maxRetries: 5,
-    visibilityTimeoutMs: 300000,
-  },
-  "publish-threads": {
-    batchSize: 5,
-    maxConcurrency: 1,
-    maxRetries: 5,
-    visibilityTimeoutMs: 300000,
-  },
-  "publish-tiktok": { batchSize: 5, maxConcurrency: 1, maxRetries: 5, visibilityTimeoutMs: 300000 },
-  "publish-youtube": {
-    batchSize: 5,
-    maxConcurrency: 1,
-    maxRetries: 5,
-    visibilityTimeoutMs: 300000,
-  },
+  "publish-facebook": { batchSize: 5, maxConcurrency: 1, maxRetries: 5 },
+  "publish-instagram": { batchSize: 5, maxConcurrency: 1, maxRetries: 5 },
+  "publish-threads": { batchSize: 5, maxConcurrency: 1, maxRetries: 5 },
+  "publish-tiktok": { batchSize: 5, maxConcurrency: 1, maxRetries: 5 },
+  "publish-youtube": { batchSize: 5, maxConcurrency: 1, maxRetries: 5 },
   replies: { batchSize: 10, maxConcurrency: 3, maxRetries: 3 },
-  "token-refresh": { batchSize: 10, maxConcurrency: 2, maxRetries: 3, visibilityTimeoutMs: 120000 },
+  "token-refresh": { batchSize: 10, maxConcurrency: 2, maxRetries: 3 },
 } as const;
 
 export type WorkloadName = keyof typeof workloads;

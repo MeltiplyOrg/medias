@@ -145,6 +145,9 @@ const validateProps = (props: QueueConsumerProps) => {
   if (props.type === "worker" && !props.scriptName) {
     throw new TypeError("worker queue consumers require scriptName");
   }
+  if (props.type === "worker" && props.settings?.visibilityTimeoutMs !== undefined) {
+    throw new TypeError("worker queue consumers cannot have visibilityTimeoutMs");
+  }
   if (props.type === "http_pull" && (props.scriptName || props.deadLetterQueue)) {
     throw new TypeError("http_pull queue consumers cannot have scriptName or deadLetterQueue");
   }
@@ -388,10 +391,28 @@ const localQueueConsumerProviderService = {
   delete: () => Effect.void,
 };
 
+const bindQueueConsumerApi = (
+  service: typeof queueConsumerProviderService,
+  api: typeof QueueConsumerApi.Service,
+) => ({
+  stables: service.stables,
+  diff: service.diff,
+  read: (input: ReadInput) =>
+    service.read(input).pipe(Effect.provideService(QueueConsumerApi, api)),
+  reconcile: (input: ReconcileInput) =>
+    service.reconcile(input).pipe(Effect.provideService(QueueConsumerApi, api)),
+  delete: (input: DeleteInput) =>
+    service.delete(input).pipe(Effect.provideService(QueueConsumerApi, api)),
+});
+
 export const QueueConsumerProvider = ProviderLayer.dual(QueueConsumer, {
   local: () => Provider.succeed(QueueConsumer, localQueueConsumerProviderService),
   live: () =>
-    Provider.succeed(QueueConsumer, queueConsumerProviderService).pipe(
-      Layer.provide(QueueConsumerApiLive),
-    ),
+    Provider.effect(
+      QueueConsumer,
+      Effect.gen(function* () {
+        const api = yield* QueueConsumerApi;
+        return bindQueueConsumerApi(queueConsumerProviderService, api);
+      }),
+    ).pipe(Layer.provide(QueueConsumerApiLive)),
 });

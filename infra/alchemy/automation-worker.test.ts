@@ -388,7 +388,7 @@ harness.test.provider(
 );
 
 harness.test.provider(
-  "automation worker event source attaches all 12 custom QueueConsumers with visibilityTimeoutMs when dev is false",
+  "automation worker event source attaches all 12 custom QueueConsumers without visibilityTimeoutMs when dev is false",
   (stack) =>
     Effect.gen(function* () {
       const plan = yield* planForTest(
