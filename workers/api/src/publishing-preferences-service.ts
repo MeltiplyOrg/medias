@@ -41,7 +41,9 @@ export interface PublishingPreferencesApiService {
   >;
 }
 
-function validVersionPrecondition(expectedUpdatedAt: string | undefined): expectedUpdatedAt is string {
+function validVersionPrecondition(
+  expectedUpdatedAt: string | undefined,
+): expectedUpdatedAt is string {
   return expectedUpdatedAt !== undefined && isRfc3339(expectedUpdatedAt);
 }
 

@@ -48,29 +48,17 @@ const toc: TOCItemType[] = headings.map((heading) => ({
     page={{ toc }}
   >
     <h1 class="docs-title font-semibold text-3xl">{page.data.title}</h1>
-    <p class="docs-description text-lg text-fd-muted-foreground mb-8">
-      {page.data.description}
-    </p>
+    <p class="docs-description text-lg text-fd-muted-foreground mb-8">{page.data.description}</p>
     <div class="docs-prose prose flex-1">
-      <Content
-        components={{ ...defaultMdxComponents, ...docsHeadingComponents }}
-      />
+      <Content components={{ ...defaultMdxComponents, ...docsHeadingComponents }} />
     </div>
     <footer class="docs-agent-metadata">
       AI agents: use{" "}
-      <a
-        href={withBase("/llms.txt")}
-        class="underline underline-offset-4"
-        data-astro-reload
-      >
+      <a href={withBase("/llms.txt")} class="underline underline-offset-4" data-astro-reload>
         llms.txt
       </a>{" "}
       for the guide index, or read{" "}
-      <a
-        href={markdownPath}
-        class="underline underline-offset-4"
-        data-astro-reload
-      >
+      <a href={markdownPath} class="underline underline-offset-4" data-astro-reload>
         this page as Markdown
       </a>
       .

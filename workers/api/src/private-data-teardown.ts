@@ -94,11 +94,7 @@ function revokeOAuthForOrg(
   env: ApiWorkerEnv,
   dependencies: RunnerDependencies,
   attemptCount: number,
-): Effect.Effect<
-  void,
-  DeletionStepFailure | DatabaseError,
-  Database | ProviderService
-> {
+): Effect.Effect<void, DeletionStepFailure | DatabaseError, Database | ProviderService> {
   return Effect.gen(function* () {
     const accounts = yield* withSystemTransactionEffect((client) =>
       client.query<RevocablePlatformAccountRow>(
@@ -228,4 +224,3 @@ export function teardownWorkspaceExternals(
     yield* purgeMediaForOrg(jobId, orgId);
   });
 }
-

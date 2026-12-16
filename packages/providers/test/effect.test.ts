@@ -192,11 +192,13 @@ const onService = (
   Effect.flatMap(ProviderService, (service) => operation.run(service, context)).pipe(
     Effect.provideContext(
       Effect.runSync(
-        Effect.scoped(Layer.build(
-          createProviderServiceLive({
-            get: (platform) => (platform === "facebook" ? source : undefined),
-          }),
-        )),
+        Effect.scoped(
+          Layer.build(
+            createProviderServiceLive({
+              get: (platform) => (platform === "facebook" ? source : undefined),
+            }),
+          ),
+        ),
       ),
     ),
   );

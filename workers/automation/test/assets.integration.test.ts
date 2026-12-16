@@ -8,11 +8,7 @@ import {
   ProviderRegistry,
 } from "@medias/providers";
 import type { EffectTransactionClient, Queryable } from "@medias/database";
-import {
-  analyticsTerminalAgeSeconds,
-  COMMUNITY_LIMITS,
-  mediaUploadMaximum,
-} from "@medias/domain";
+import { analyticsTerminalAgeSeconds, COMMUNITY_LIMITS, mediaUploadMaximum } from "@medias/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type * as Domain from "@medias/domain";
 
@@ -4809,7 +4805,9 @@ describeIntegration("Automation jobs with PostgreSQL", () => {
         );
       });
 
-      const result = await Effect.runPromise(reconcileDueUsageEffect(env, { batchLimit: 100, now }));
+      const result = await Effect.runPromise(
+        reconcileDueUsageEffect(env, { batchLimit: 100, now }),
+      );
       expect(result.failed).toBe(0);
       expect(result.reconciled).toBeGreaterThanOrEqual(1);
 

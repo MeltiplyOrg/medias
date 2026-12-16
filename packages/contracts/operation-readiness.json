@@ -125,66 +125,66 @@
       "evidenceAndGate": "Worker/RLS implementation and local tests exist; preview conformance remains."
     },
     "listMyWorkspaces": {
-    "state": "specified",
-    "evidenceAndGate": "Unified workspace model implementation; hosted database and browser acceptance required."
-  },
-  "searchOperatorUsers": {
-    "state": "specified",
-    "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
-  },
-  "inspectOperatorUser": {
-    "state": "specified",
-    "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
-  },
-  "searchOperatorWorkspaces": {
-    "state": "specified",
-    "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
-  },
-  "inspectOperatorWorkspace": {
-    "state": "specified",
-    "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
-  },
-  "banOperatorUser": {
-    "state": "specified",
-    "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
-  },
-  "unbanOperatorUser": {
-    "state": "specified",
-    "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
-  },
-  "suspendOperatorWorkspace": {
-    "state": "specified",
-    "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
-  },
-  "unsuspendOperatorWorkspace": {
-    "state": "specified",
-    "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
-  },
-  "setOperatorPublishingFrozen": {
-    "state": "specified",
-    "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
-  },
-  "setOperatorWorkspaceOverrides": {
-    "state": "specified",
-    "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
-  },
-  "listOperatorAuditEntries": {
-    "state": "specified",
-    "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
-  },
-  "impersonateOperatorUser": {
-    "state": "specified",
-    "evidenceAndGate": "Operator impersonation implementation (#312); hosted database and browser acceptance required."
-  },
-  "getImpersonationStatus": {
-    "state": "specified",
-    "evidenceAndGate": "Operator impersonation implementation (#312); hosted database and browser acceptance required."
-  },
-  "endImpersonation": {
-    "state": "specified",
-    "evidenceAndGate": "Operator impersonation implementation (#312); hosted database and browser acceptance required."
-  },
-  "listWorkspaceMembers": {
+      "state": "specified",
+      "evidenceAndGate": "Unified workspace model implementation; hosted database and browser acceptance required."
+    },
+    "searchOperatorUsers": {
+      "state": "specified",
+      "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
+    },
+    "inspectOperatorUser": {
+      "state": "specified",
+      "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
+    },
+    "searchOperatorWorkspaces": {
+      "state": "specified",
+      "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
+    },
+    "inspectOperatorWorkspace": {
+      "state": "specified",
+      "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
+    },
+    "banOperatorUser": {
+      "state": "specified",
+      "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
+    },
+    "unbanOperatorUser": {
+      "state": "specified",
+      "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
+    },
+    "suspendOperatorWorkspace": {
+      "state": "specified",
+      "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
+    },
+    "unsuspendOperatorWorkspace": {
+      "state": "specified",
+      "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
+    },
+    "setOperatorPublishingFrozen": {
+      "state": "specified",
+      "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
+    },
+    "setOperatorWorkspaceOverrides": {
+      "state": "specified",
+      "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
+    },
+    "listOperatorAuditEntries": {
+      "state": "specified",
+      "evidenceAndGate": "Operator management implementation (#309); hosted database and browser acceptance required."
+    },
+    "impersonateOperatorUser": {
+      "state": "specified",
+      "evidenceAndGate": "Operator impersonation implementation (#312); hosted database and browser acceptance required."
+    },
+    "getImpersonationStatus": {
+      "state": "specified",
+      "evidenceAndGate": "Operator impersonation implementation (#312); hosted database and browser acceptance required."
+    },
+    "endImpersonation": {
+      "state": "specified",
+      "evidenceAndGate": "Operator impersonation implementation (#312); hosted database and browser acceptance required."
+    },
+    "listWorkspaceMembers": {
       "state": "specified",
       "evidenceAndGate": "Multi-user Workspace implementation; hosted database and browser acceptance required."
     },

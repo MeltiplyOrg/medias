@@ -4,13 +4,7 @@ import { resolvePlatformIconSpec } from "@medias/ui/platform-icons";
 import { withBase } from "../lib/base";
 
 interface Props {
-  name:
-    | keyof typeof interfaceIcons
-    | "instagram"
-    | "facebook"
-    | "threads"
-    | "tiktok"
-    | "youtube";
+  name: keyof typeof interfaceIcons | "instagram" | "facebook" | "threads" | "tiktok" | "youtube";
   class?: string;
 }
 

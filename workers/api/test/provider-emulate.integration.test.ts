@@ -392,9 +392,12 @@ describe("API Worker PostgreSQL + emulate OAuth lifecycle across all 5 platforms
 
       let revokedStatus: number | null = null;
       if (platform === "tiktok") {
-        const revokedCheck = await fetch(`${activeHarness().urls.tiktok}/v2/user/info/?fields=open_id`, {
-          headers: { Authorization: `Bearer ${decryptedAccessToken}` },
-        });
+        const revokedCheck = await fetch(
+          `${activeHarness().urls.tiktok}/v2/user/info/?fields=open_id`,
+          {
+            headers: { Authorization: `Bearer ${decryptedAccessToken}` },
+          },
+        );
         revokedStatus = revokedCheck.status;
       }
       expect(revokedStatus).toBe(platform === "tiktok" ? 401 : null);
