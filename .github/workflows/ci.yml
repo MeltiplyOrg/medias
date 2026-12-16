@@ -445,6 +445,7 @@ jobs:
         run: |
           bun run setup --skip-dependencies --skip-image-pull
           bash scripts/cloudflare-local/database.sh reset
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           bun run --cwd frontend/app --no-install playwright install --with-deps chromium
           bun run --cwd frontend/app test:e2e e2e/provider-emulate.spec.ts --project emulate --trace on --retries 0
       - name: Stop owned local services
@@ -474,6 +475,7 @@ jobs:
       - name: Prepare database and Chromium
         run: |
           bun run setup --skip-dependencies --skip-image-pull
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           bun run --cwd frontend/app --no-install playwright install --with-deps chromium
       - name: Smoke development stylesheet and self-hosted fonts
         run: |
@@ -580,6 +582,7 @@ jobs:
       - name: Prepare publishing acceptance
         run: |
           bun run setup --skip-dependencies --skip-image-pull
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           bun run --cwd frontend/app --no-install playwright install --with-deps chromium
       - name: Exercise full publishing lifecycle
         env:
@@ -643,6 +646,7 @@ jobs:
       - name: Prepare workspace acceptance
         run: |
           bun run setup --skip-dependencies --skip-image-pull
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           bun run --cwd frontend/app --no-install playwright install --with-deps chromium
           bun run --cwd frontend/public build
       - name: Exercise redesigned workspace, analytics, and public pages
@@ -708,6 +712,7 @@ jobs:
           APP_URL: http://127.0.0.1:3000
         run: |
           bun run setup --skip-dependencies --skip-image-pull
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
           bun run --cwd frontend/app --no-install playwright install --with-deps chromium
           bun run --cwd frontend/app build:production
       - name: Exercise device authorization consent and CLI provenance

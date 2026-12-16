@@ -358,10 +358,10 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     .filter({ hasText: "Studio Instagram" })
     .getByRole("cell")
     .nth(4);
-  await expect(
-    connectionCell.getByRole("button", { name: "Connected", exact: true }),
-  ).toBeVisible();
-  await expect(connectionCell).toHaveText("");
+  const connectionButton = connectionCell.getByRole("button", { name: "Connected", exact: true });
+  await expect(connectionButton).toBeVisible();
+  await expect(connectionButton).toHaveText("");
+  await expect.poll(async () => (await connectionCell.innerText()).trim()).toBe("");
   await page.screenshot({
     animations: "disabled",
     path: testInfo.outputPath("channels-desktop.png"),
