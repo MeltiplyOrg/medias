@@ -339,20 +339,39 @@ async function captionsInReadingOrder(
   page: Page | Locator,
   captions: readonly string[],
 ): Promise<string[]> {
+  const root = "goto" in page ? page.locator("body") : page;
   let placed: { caption: string; box: { x: number; y: number } | null }[] = [];
   await expect
     .poll(
       async () => {
-        placed = await Promise.all(
-          captions.map(async (caption) => ({
-            box: await page
-              .getByText(caption, { exact: true })
-              .filter({ visible: true })
-              .first()
-              .boundingBox(),
+        placed = await root.evaluate((container, expectedCaptions) => {
+          const wanted = new Set(expectedCaptions);
+          const boxes = new Map<string, { x: number; y: number }>();
+          const walker = document.createTreeWalker(container, NodeFilter.SHOW_ELEMENT);
+          let node: Node | null = walker.currentNode;
+          while (node) {
+            if (node instanceof HTMLElement && node.children.length === 0) {
+              const text = node.textContent?.trim() ?? "";
+              if (wanted.has(text) && !boxes.has(text)) {
+                const style = getComputedStyle(node);
+                const rect = node.getBoundingClientRect();
+                if (
+                  style.visibility !== "hidden" &&
+                  style.display !== "none" &&
+                  rect.width > 0 &&
+                  rect.height > 0
+                ) {
+                  boxes.set(text, { x: rect.x, y: rect.y });
+                }
+              }
+            }
+            node = walker.nextNode();
+          }
+          return expectedCaptions.map((caption) => ({
+            box: boxes.get(caption) ?? null,
             caption,
-          })),
-        );
+          }));
+        }, captions);
         return placed.every((entry) => entry.box !== null);
       },
       { timeout: 30_000 },

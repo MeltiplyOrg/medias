@@ -151,7 +151,7 @@ export function TopToolbarFilters({
         onToggle={(event) => setOpen(event.currentTarget.open)}
         onKeyDown={(event) => {
           if (event.key !== "Escape") return;
-          if (document.querySelector(OPEN_POPUP_SELECTOR)) return;
+          if (event.defaultPrevented || document.querySelector(OPEN_POPUP_SELECTOR)) return;
           close();
           event.currentTarget.querySelector("summary")?.focus();
         }}

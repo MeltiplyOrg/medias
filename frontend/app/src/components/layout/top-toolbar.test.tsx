@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { writeCookieConsent } from "@medias/ui/cookie-consent";
+import { FilterChecklist } from "@medias/ui/dropdown-menu";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   TopToolbarFilterChip,
@@ -71,5 +72,55 @@ describe("collection toolbar interactions", () => {
     expect(onClear).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: "Clear all" }));
     expect(onReset).toHaveBeenCalledOnce();
+  });
+
+  it("keeps the filter panel open when Escape closes a nested filter menu", async () => {
+    render(
+      <I18nProvider>
+        <TopToolbarFilters
+          activeCount={0}
+          onClearAll={vi.fn()}
+          fields={[
+            {
+              id: "status",
+              label: "Post status",
+              active: true,
+              onClear: vi.fn(),
+              control: (
+                <FilterChecklist
+                  label="Post status"
+                  value={[]}
+                  onValueChange={vi.fn()}
+                  options={[
+                    { value: "draft", label: "Drafts" },
+                    { value: "published", label: "Published" },
+                  ]}
+                  trigger={<button type="button">All statuses</button>}
+                />
+              ),
+            },
+          ]}
+        />
+      </I18nProvider>,
+    );
+
+    const filterSummary = screen.getByText("Filter").closest("summary");
+    expect(filterSummary).not.toBeNull();
+    fireEvent.click(filterSummary!);
+    const panel = screen.getByRole("group", { name: "Filters" });
+    expect(panel).toHaveAttribute("data-state", "open");
+
+    fireEvent.click(screen.getByRole("button", { name: "All statuses" }));
+    const menu = await screen.findByRole("menu", { name: "Post status" });
+    expect(menu).toBeVisible();
+
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await vi.waitFor(() => expect(screen.queryByRole("menu", { name: "Post status" })).toBeNull());
+    expect(panel).toHaveAttribute("data-state", "open");
+    expect(filterSummary!.parentElement).toHaveAttribute("open");
+
+    fireEvent.keyDown(panel, { key: "Escape" });
+    expect(panel).toHaveAttribute("data-state", "closed");
+    await vi.waitFor(() => expect(filterSummary!.parentElement).not.toHaveAttribute("open"));
   });
 });
