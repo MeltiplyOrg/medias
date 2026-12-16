@@ -891,3 +891,20 @@ test("pull request stages are canonical positive pr stages", () => {
     assert.throws(() => validatePullRequestStage(invalid), /pr-<positive integer>/);
   }
 });
+
+test("alchemy release workflow uploads hidden .release artifacts with include-hidden-files enabled", async () => {
+  const workflow = await readFile(
+    new URL("../../.github/workflows/alchemy-release.yml", import.meta.url),
+    "utf8",
+  );
+  const uploadBlocks = workflow.split(/(?=^ {6}- uses: actions\/upload-artifact@)/m).slice(1);
+  assert.equal(uploadBlocks.length, 2);
+  for (const block of uploadBlocks) {
+    assert.match(block, /^ {10}path: \.release\/\s*$/m);
+    assert.match(block, /^ {10}include-hidden-files: true\s*$/m);
+  }
+  assert.match(
+    workflow,
+    /^ {6}- uses: actions\/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8\.0\.2\s*$/m,
+  );
+});

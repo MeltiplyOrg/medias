@@ -136,6 +136,7 @@ jobs:
         with:
           name: alchemy-release-plan-${{ inputs.environment }}-${{ inputs.percentage }}-${{ github.run_id }}
           path: .release/
+          include-hidden-files: true
           retention-days: 30
           if-no-files-found: error
 
@@ -149,7 +150,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/install-workspace
-      - uses: actions/download-artifact@e95c52a2363a4be5a7fddb5c7341b7d4df418534 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: alchemy-release-plan-${{ inputs.environment }}-${{ inputs.percentage }}-${{ github.run_id }}
           path: .release
@@ -213,5 +214,6 @@ jobs:
         with:
           name: alchemy-release-evidence-${{ inputs.environment }}-${{ inputs.percentage }}-${{ github.run_id }}
           path: .release/
+          include-hidden-files: true
           retention-days: 90
           if-no-files-found: error
