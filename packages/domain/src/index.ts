@@ -359,5 +359,5 @@ export function isRequestScopedDatabasePool(env: {
   readonly DATABASE_POOL_MODE?: string;
   readonly ENVIRONMENT?: string;
 }): boolean {
-  return env.ENVIRONMENT === "local" || env.DATABASE_POOL_MODE === "request";
+  return env.DATABASE_POOL_MODE === "request" || env.ENVIRONMENT !== "test";
 }
