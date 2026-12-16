@@ -92,7 +92,7 @@ test("cacheable signed provider-media responses bypass upstream on repeat hits",
   expect(await first.text()).toBe("video-bytes");
   await harness.flush();
 
-  const encodedPathUrl = url.replace("video.mp4", "%76%69%64%65%6f%2e%6d%70%34");
+  const encodedPathUrl = url.replaceAll("video.mp4", "%76%69%64%65%6f%2e%6d%70%34");
   const second = await providerMediaCacheSnippetFetch(
     new Request(`${encodedPathUrl}&ignored=cache-key`, {
       headers: { "X-Request-ID": "edge-client-request" },
