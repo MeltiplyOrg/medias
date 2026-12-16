@@ -124,6 +124,7 @@ function mockGetSessionSequence(entries: Array<{ email: string; userId: string }
 
 afterEach(() => {
   cleanup();
+  sessionServer.resetHandlers();
   localStorage.clear();
   document.cookie = "medias-consent=; Path=/; Max-Age=0";
   sessionUserState.email = "user@example.com";
@@ -632,17 +633,21 @@ describe("Better Auth JWT session lifecycle", () => {
   });
 
   it("clears a pending workspace handoff when an active session expires", async () => {
-    const getSessionMock = vi
-      .spyOn(authClient, "getSession")
-      .mockResolvedValueOnce({
-        session: { expiresAt: futureSessionExpiry, id: "session-1", userId: "user-1" },
-        user: { email: "user@example.com", id: "user-1" },
-      })
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        session: { expiresAt: futureSessionExpiry, id: "session-2", userId: "user-1" },
-        user: { email: "user@example.com", id: "user-1" },
-      });
+    let sessionRequests = 0;
+    sessionServer.use(
+      http.get("http://localhost:8787/api/auth/get-session", () => {
+        sessionRequests += 1;
+        if (sessionRequests === 2) return HttpResponse.json(null);
+        return HttpResponse.json({
+          session: {
+            expiresAt: futureSessionExpiry.toISOString(),
+            id: `session-${sessionRequests}`,
+            userId: "user-1",
+          },
+          user: { email: "user@example.com", id: "user-1" },
+        });
+      }),
+    );
 
     const first = render(
       <AppAuthProvider>
@@ -668,7 +673,7 @@ describe("Better Auth JWT session lifecycle", () => {
     await waitFor(() =>
       expect(screen.getByLabelText("primary")).toHaveTextContent("user@example.com:personal"),
     );
-    expect(getSessionMock).toHaveBeenCalledTimes(3);
+    expect(sessionRequests).toBe(3);
   });
 
   it("RequireAuth renders children when signed in", async () => {
