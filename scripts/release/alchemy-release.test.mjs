@@ -548,6 +548,51 @@ test("fresh plan revalidation accepts the reviewed digest and rejects drift", as
   }
 });
 
+test("plan and revalidation produce identical digests despite changing timestamps, durations, and stderr warnings", async () => {
+  const outDir = await mkdtemp(path.join(tmpdir(), "alchemy-plan-canonical-"));
+  let attempt = 0;
+  const runCommand = async (command, args) => {
+    if (command === "git" && args[0] === "rev-parse") return { stdout: `${sha}\n`, stderr: "" };
+    if (command === "git" && args[0] === "status") return { stdout: "", stderr: "" };
+    attempt += 1;
+    const second = attempt === 1 ? "10.3s" : "12.9s";
+    const ts = attempt === 1 ? "22:58:35.559" : "22:59:11.004";
+    return {
+      stdout: [
+        `[${ts}] INFO: Plan · staging`,
+        `[${ts}] INFO: Plan ready (${second})`,
+        `[${ts}] INFO: Plan: 59 to create, 102 binding changes`,
+        `[${ts}] INFO: `,
+        `[${ts}] INFO: [Assets] create`,
+        "",
+      ].join("\n"),
+      stderr: `(node:${1000 + attempt}) Warning: SECURITY WARNING\n• Refreshing Cloudflare State Store credentials\n`,
+    };
+  };
+  try {
+    const bootstrapSpec = spec({ deployment_mode: "bootstrap" });
+    const planned = await runAlchemyPlan({
+      outDir,
+      repoRoot: process.cwd(),
+      runCommand,
+      spec: bootstrapSpec,
+    });
+    const revalidated = await revalidateAlchemyPlan({
+      outDir,
+      planDigest: planned.plan_digest,
+      repoRoot: process.cwd(),
+      runCommand,
+      spec: bootstrapSpec,
+    });
+    assert.equal(revalidated.status, "matched");
+    assert.equal(revalidated.fresh_plan_digest, planned.plan_digest);
+    const savedPlan = await readFile(path.join(outDir, "alchemy-plan.txt"), "utf8");
+    assert.equal(savedPlan, "Plan: 59 to create, 102 binding changes\n\n[Assets] create\n");
+  } finally {
+    await rm(outDir, { recursive: true, force: true });
+  }
+});
+
 const stageControlScript = new URL("./pr-stage-control.sh", import.meta.url).pathname;
 
 async function withStageControlHarness(runTests) {
