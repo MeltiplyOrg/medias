@@ -91,6 +91,14 @@ async function main() {
     console.log(JSON.stringify(await runAlchemyPlan({ outDir, repoRoot, spec })));
     return;
   }
+  if (command === "smoke") {
+    console.log(
+      JSON.stringify(
+        await smokeAlchemyRelease({ outDir, percentage: optionalPercentage(values), spec }),
+      ),
+    );
+    return;
+  }
   const planDigest = required(values, "plan-digest");
   if (command === "approve") {
     if (!booleans.has("apply"))
@@ -122,14 +130,6 @@ async function main() {
           repoRoot,
           spec,
         }),
-      ),
-    );
-    return;
-  }
-  if (command === "smoke") {
-    console.log(
-      JSON.stringify(
-        await smokeAlchemyRelease({ outDir, percentage: optionalPercentage(values), spec }),
       ),
     );
     return;

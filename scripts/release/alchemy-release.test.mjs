@@ -908,3 +908,30 @@ test("alchemy release workflow uploads hidden .release artifacts with include-hi
     /^ {6}- uses: actions\/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8\.0\.2\s*$/m,
   );
 });
+
+test("release.mjs smoke subcommand does not require --plan-digest", async () => {
+  const outDir = await mkdtemp(path.join(tmpdir(), "alchemy-smoke-cli-"));
+  try {
+    const inputPath = path.join(outDir, "release-input.json");
+    await writeFile(inputPath, `${JSON.stringify(spec(), null, 2)}\n`, "utf8");
+    const result = spawnSync(
+      process.execPath,
+      [
+        path.resolve("scripts/release/release.mjs"),
+        "smoke",
+        "--input",
+        inputPath,
+        "--out-dir",
+        outDir,
+        "--percentage",
+        "99",
+      ],
+      { encoding: "utf8" },
+    );
+    assert.notEqual(result.status, 0);
+    assert.doesNotMatch(result.stderr, /--plan-digest is required/);
+    assert.match(result.stderr, /--percentage must be 5, 25, 50, or 100/);
+  } finally {
+    await rm(outDir, { recursive: true, force: true });
+  }
+});
