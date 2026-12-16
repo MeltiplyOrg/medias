@@ -1,6 +1,14 @@
 import type { DBAdapterInstance, GenericEndpointContext } from "better-auth";
-import { createRemoteJWKSet, jwtVerify, type JWTVerifyGetKey } from "jose";
+import {
+  createLocalJWKSet,
+  createRemoteJWKSet,
+  errors,
+  jwtVerify,
+  type JSONWebKeySet,
+  type JWTVerifyGetKey,
+} from "jose";
 import type { Pool } from "pg";
+import { z } from "zod";
 
 import {
   authMailLinkExpirySeconds,
@@ -78,6 +86,42 @@ export function createJwtVerifier(config: JwtVerifierConfig, getKey: JWTVerifyGe
     const { payload } = await jwtVerify(token, getKey, { audience, issuer });
     return jwtClaims(payload);
   };
+}
+
+export type { JSONWebKeySet };
+
+const jwksSchema = z.object({
+  keys: z.array(z.looseObject({ kty: z.string().min(1) })).min(1),
+});
+
+export async function parseJsonWebKeySetResponse(response: Response): Promise<JSONWebKeySet> {
+  if (!response.ok) {
+    throw new Error(`Better Auth JWKS request failed with status ${response.status}`);
+  }
+  const parsed = jwksSchema.safeParse(await response.json());
+  if (!parsed.success) {
+    throw new TypeError("JWKS payload must contain at least one JWK");
+  }
+  return parsed.data;
+}
+
+export async function verifyLocalJwksJwt(
+  config: JwtVerifierConfig,
+  jwks: JSONWebKeySet,
+  token: string,
+): Promise<
+  | { readonly identity: JwtIdentity; readonly status: "verified" }
+  | { readonly error: Error; readonly status: "key_not_found" }
+> {
+  try {
+    const identity = await createJwtVerifier(config, createLocalJWKSet(jwks))(token);
+    return { identity, status: "verified" };
+  } catch (error) {
+    if (error instanceof errors.JWKSNoMatchingKey) {
+      return { error, status: "key_not_found" };
+    }
+    throw error;
+  }
 }
 
 export function createRemoteJwtVerifier(config: JwtVerifierConfig, jwksUrl: URL): JwtVerifier {

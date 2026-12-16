@@ -8,6 +8,8 @@ import {
   createCloudflareAccessTokenVerifier,
   createJwtVerifier,
   createRemoteJwtVerifier,
+  parseJsonWebKeySetResponse,
+  verifyLocalJwksJwt,
 } from "../src";
 
 const jwtConfig = { audience: "medias-api", issuer: "https://api.example.test/api/auth" };
@@ -146,6 +148,32 @@ describe("createRemoteJwtVerifier", () => {
 
     await expect(verify(await jwt({}))).rejects.toThrow(
       "Expected 200 OK from the JSON Web Key Set HTTP response",
+    );
+  });
+});
+
+describe("verifyLocalJwksJwt", () => {
+  it("parses JWKS responses, verifies matching keys, and reports unknown kids", async () => {
+    const jwks = await parseJsonWebKeySetResponse(Response.json({ keys: [jwtJwk] }));
+    expect(await verifyLocalJwksJwt(jwtConfig, jwks, await jwt({}))).toEqual({
+      identity,
+      status: "verified",
+    });
+
+    const wrongKidToken = await new SignJWT({ email: identity.email, name: identity.name })
+      .setProtectedHeader({ alg: "EdDSA", kid: "missing-kid" })
+      .setSubject(identity.subject)
+      .setIssuer(jwtConfig.issuer)
+      .setAudience(jwtConfig.audience)
+      .setIssuedAt()
+      .setExpirationTime("5m")
+      .sign(jwtKey);
+    expect((await verifyLocalJwksJwt(jwtConfig, jwks, wrongKidToken)).status).toBe("key_not_found");
+    await expect(parseJsonWebKeySetResponse(Response.json({ keys: [] }))).rejects.toThrow(
+      TypeError,
+    );
+    await expect(parseJsonWebKeySetResponse(new Response("down", { status: 503 }))).rejects.toThrow(
+      /status 503/,
     );
   });
 });

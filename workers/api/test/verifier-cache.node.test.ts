@@ -2,7 +2,12 @@ import { Buffer } from "node:buffer";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import type { ApiRuntimeEnv } from "../src/bindings";
-import { accessVerifierFor, allowedOriginsFor, jwtVerifierFor } from "../src/verifier-cache";
+import {
+  accessVerifierFor,
+  allowedOriginsFor,
+  jwtVerifierFor,
+  verifyInProcessJwt,
+} from "../src/verifier-cache";
 
 function env(overrides: Partial<ApiRuntimeEnv> = {}): ApiRuntimeEnv {
   return {
@@ -60,6 +65,7 @@ describe("jwtVerifierFor", () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
 
@@ -117,5 +123,74 @@ describe("jwtVerifierFor", () => {
     const verify = jwtVerifierFor(env({ APP_URL: origin, BETTER_AUTH_JWKS_URL: jwksUrl }));
 
     await expect(verify(await signToken(overrides))).rejects.toThrow();
+  });
+
+  it("verifies self-issued JWTs in-process without calling fetch and refreshes after cooldown on key rotation", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+
+    const rotatedKeys = await crypto.subtle.generateKey("Ed25519", true, ["sign", "verify"]);
+    const rotatedPublicKey = await crypto.subtle.exportKey("jwk", rotatedKeys.publicKey);
+    const signWith = async (pair: CryptoKeyPair, kid: string) => {
+      const header = Buffer.from(JSON.stringify({ alg: "EdDSA", kid })).toString("base64url");
+      const payload = Buffer.from(
+        JSON.stringify({
+          aud: origin,
+          email: "owner@example.test",
+          exp: Math.floor(Date.now() / 1000) + 60,
+          iss: origin,
+          sid: "active-session",
+          sub: "owner",
+        }),
+      ).toString("base64url");
+      const signed = `${header}.${payload}`;
+      const signature = await crypto.subtle.sign(
+        "Ed25519",
+        pair.privateKey,
+        new TextEncoder().encode(signed),
+      );
+      return `${signed}.${Buffer.from(signature).toString("base64url")}`;
+    };
+
+    let loads = 0;
+    let currentJwks = { keys: [{ ...publicKey, alg: "EdDSA", kid: "key-1" }] };
+    const loadJwks = async () => {
+      loads += 1;
+      return currentJwks;
+    };
+
+    const appEnv = env({ APP_URL: origin });
+    const t0 = 1_700_000_000_000;
+    const token1 = await signWith(keys, "key-1");
+
+    expect(await verifyInProcessJwt(appEnv, "scope-a", loadJwks, token1, t0)).toEqual({
+      email: "owner@example.test",
+      sessionId: "active-session",
+      subject: "owner",
+    });
+    expect(await verifyInProcessJwt(appEnv, "scope-a", loadJwks, token1, t0 + 1_000)).toEqual({
+      email: "owner@example.test",
+      sessionId: "active-session",
+      subject: "owner",
+    });
+    expect(loads).toBe(1);
+    expect(fetchSpy).not.toHaveBeenCalled();
+
+    const token2 = await signWith(rotatedKeys, "key-2");
+    currentJwks = { keys: [{ ...rotatedPublicKey, alg: "EdDSA", kid: "key-2" }] };
+
+    // Within cooldown window, an unknown kid does not trigger a DB reload.
+    await expect(
+      verifyInProcessJwt(appEnv, "scope-a", loadJwks, token2, t0 + 5_000),
+    ).rejects.toThrow();
+    expect(loads).toBe(1);
+
+    // After the 30s cooldown, key rotation reloads JWKS and verifies cleanly.
+    expect(await verifyInProcessJwt(appEnv, "scope-a", loadJwks, token2, t0 + 35_000)).toEqual({
+      email: "owner@example.test",
+      sessionId: "active-session",
+      subject: "owner",
+    });
+    expect(loads).toBe(2);
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 });

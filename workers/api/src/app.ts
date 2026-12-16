@@ -3,6 +3,7 @@ import {
   type BetterAuthInstance,
   bearerToken,
   type JwtIdentity,
+  parseJsonWebKeySetResponse,
   type SessionClaims,
 } from "@medias/auth";
 import { CONTRACT_VERSION } from "@medias/contracts";
@@ -50,7 +51,12 @@ import { registerCoreRoutes, type CoreRouteDependencies } from "./core-routes";
 import { lazyAuthenticatedPoolFor, lazySystemPoolFor } from "./database-module";
 import type { ApiWorkerEnv } from "./env";
 import { readinessComponents, type ReadinessComponent } from "./readiness";
-import { accessVerifierFor, allowedOriginsFor, jwtVerifierFor } from "./verifier-cache";
+import {
+  accessVerifierFor,
+  allowedOriginsFor,
+  jwtVerifierFor,
+  verifyInProcessJwt,
+} from "./verifier-cache";
 import { flowExplorerEnabled, flowRecorderFor, registerFlowRoutes } from "./flow-observability";
 import { registerInstallationRoutes } from "./installation-routes";
 import { registerOnboardingRoutes } from "./onboarding";
@@ -467,7 +473,26 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
     if (dependencies.verifyJwtToken) return dependencies.verifyJwtToken(c.env, token);
     let identity: JwtIdentity;
     try {
-      identity = await jwtVerifierFor(c.env)(token);
+      if (c.env.BETTER_AUTH_JWKS_URL?.trim()) {
+        identity = await jwtVerifierFor(c.env)(token);
+      } else {
+        const database = Services.get(c.var.bindings, Database);
+        identity = await verifyInProcessJwt(
+          c.env,
+          database.system?.connectionString ?? "",
+          async (origin) => {
+            const auth = await resolveBetterAuth(c.env, c.var.bindings);
+            const response = await auth.handler(
+              new Request(`${origin}/api/auth/jwks`, {
+                headers: { Accept: "application/json" },
+                method: "GET",
+              }),
+            );
+            return parseJsonWebKeySetResponse(response);
+          },
+          token,
+        );
+      }
     } catch {
       throw new CoreApiError(401, "authentication_required", "Authentication is required.");
     }
