@@ -28,30 +28,29 @@ function resetCounters() {
 }
 
 function countingBucket(bucket) {
-  return new Proxy(bucket, {
-    get(target, property, receiver) {
-      if (property === "get") {
-        return async (...args) => {
-          objectReads += 1;
-          assert.equal(args[0], key);
-          const object = await target.get(...args);
-          if (!object) return null;
-          return {
-            arrayBuffer: () => object.arrayBuffer(),
-            body: new Blob([await object.arrayBuffer()]).stream(),
-            checksums: object.checksums,
-            etag: object.etag,
-            httpMetadata: object.httpMetadata,
-            key: object.key,
-            size: object.size,
-            uploaded: object.uploaded,
-          };
-        };
-      }
-      const value = Reflect.get(target, property, receiver);
-      return typeof value === "function" ? value.bind(target) : value;
+  return {
+    createMultipartUpload: (...args) => bucket.createMultipartUpload(...args),
+    delete: (...args) => bucket.delete(...args),
+    get: async (...args) => {
+      objectReads += 1;
+      assert.equal(args[0], key);
+      const object = await bucket.get(...args);
+      if (!object) return null;
+      return {
+        arrayBuffer: () => object.arrayBuffer(),
+        body: new Blob([await object.arrayBuffer()]).stream(),
+        checksums: object.checksums,
+        etag: object.etag,
+        httpMetadata: object.httpMetadata,
+        key: object.key,
+        size: object.size,
+        uploaded: object.uploaded,
+      };
     },
-  });
+    head: (...args) => bucket.head(...args),
+    put: (...args) => bucket.put(...args),
+    resumeMultipartUpload: (...args) => bucket.resumeMultipartUpload(...args),
+  };
 }
 
 const env = {

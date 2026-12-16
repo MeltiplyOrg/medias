@@ -176,9 +176,12 @@ test("expired, ranged, failed, and oversized responses always reach upstream unc
 
 test("generated Snippet module is executable and scoped to provider-media GETs", async () => {
   expect(new Blob([providerMediaCacheSnippetCode]).size).toBeLessThan(32 * 1024);
-  const module = (await import(
-    `data:text/javascript;base64,${Buffer.from(providerMediaCacheSnippetCode).toString("base64")}`
-  )) as { default?: { fetch?: unknown } };
+  const bytes = new TextEncoder().encode(providerMediaCacheSnippetCode);
+  let binary = "";
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  const module = (await import(`data:text/javascript;base64,${btoa(binary)}`)) as {
+    default?: { fetch?: unknown };
+  };
   expect(typeof module.default?.fetch).toBe("function");
   expect(providerMediaCacheSnippetExpression("staging.medias.meltiply.com")).toBe(
     '(http.host eq "staging.medias.meltiply.com" and starts_with(http.request.uri.path, "/api/v1/provider-media/") and http.request.method eq "GET")',

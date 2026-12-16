@@ -291,11 +291,13 @@ harness.test.provider(
   "provider-media cache Snippet deploys and destroys through the zone API",
   (stack) =>
     Effect.gen(function* () {
-      const output = yield* stack.deploy(
-        providerMediaCacheSnippetResources(
-          staging,
-          { ...securityConfig, providerMediaCacheSnippet: true },
-          "staging.medias.meltiply.com",
+      const output = yield* Effect.orDie(
+        stack.deploy(
+          providerMediaCacheSnippetResources(
+            staging,
+            { ...securityConfig, providerMediaCacheSnippet: true },
+            "staging.medias.meltiply.com",
+          ),
         ),
       );
       try {
@@ -321,7 +323,7 @@ harness.test.provider(
           zoneId,
         });
       } finally {
-        yield* stack.destroy();
+        yield* Effect.orDie(stack.destroy());
       }
     }),
   { timeout: 30_000 },

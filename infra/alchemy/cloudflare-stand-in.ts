@@ -1,4 +1,5 @@
 import * as Schema from "effect/Schema";
+import { z } from "zod";
 
 const workerNamePattern = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const scriptRoutePattern = /\/workers\/scripts\/([^/]+)(\/[^/]+)?$/;
@@ -38,6 +39,21 @@ type SnippetRuleWire = {
   readonly description?: string;
   readonly enabled?: boolean;
 };
+
+const SnippetRulesUpload = z.object({
+  rules: z.array(z.record(z.string(), z.unknown())).optional(),
+});
+
+const SnippetMetadata = z.looseObject({
+  main_module: z.string().optional(),
+  mainModule: z.string().optional(),
+});
+
+function requiredCapture(match: RegExpExecArray, index: number): string {
+  const value = match[index];
+  if (value === undefined) throw new Error("Cloudflare stand-in route capture is unavailable");
+  return value;
+}
 
 type Handler = (script: ScriptRequest) => Promise<Response> | Response;
 
@@ -143,13 +159,14 @@ export function cloudflareStandIn() {
       pathname,
     );
     if (snippetRulesPath) {
-      const zone = snippetRulesPath[1]!;
+      const zone = requiredCapture(snippetRulesPath, 1);
       if (request.method === "GET") {
         const rules = snippetRules.get(zone);
         return rules === undefined ? fail(404, 10001, "snippet rules not found") : succeed(rules);
       }
       if (request.method === "PUT") {
-        const body = (await request.json()) as { rules?: Record<string, unknown>[] };
+        const payload: unknown = await request.json();
+        const body = SnippetRulesUpload.parse(payload);
         const rules = (Array.isArray(body.rules) ? body.rules : []).map((rule, index) => ({
           id: typeof rule.id === "string" ? rule.id : `snippet-rule-${index + 1}`,
           expression: String(rule.expression),
@@ -173,8 +190,10 @@ export function cloudflareStandIn() {
     );
     if (snippetsPath) {
       const [, zoneCapture, name] = snippetsPath;
-      const zone = zoneCapture!;
-      const zoneSnippets = snippets.get(zone) ?? new Map();
+      if (zoneCapture === undefined)
+        throw new Error("Cloudflare stand-in zone capture is unavailable");
+      const zone = zoneCapture;
+      const zoneSnippets = snippets.get(zone) ?? new Map<string, StoredSnippet>();
       snippets.set(zone, zoneSnippets);
       const wireSnippet = (snippet: StoredSnippet): SnippetWire => ({
         created_on: snippet.created_on,
@@ -193,9 +212,8 @@ export function cloudflareStandIn() {
         const metadataValue = form.get("metadata");
         const metadataText =
           typeof metadataValue === "string" ? metadataValue : await metadataValue?.text();
-        const metadata = metadataText
-          ? (JSON.parse(metadataText) as { main_module?: unknown; mainModule?: unknown })
-          : undefined;
+        const parsedMetadata: unknown = metadataText ? JSON.parse(metadataText) : undefined;
+        const metadata = metadataText ? SnippetMetadata.parse(parsedMetadata) : undefined;
         const mainModule =
           typeof metadata?.main_module === "string"
             ? metadata.main_module

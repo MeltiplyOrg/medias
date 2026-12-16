@@ -57,7 +57,12 @@ export async function providerMediaCacheSnippetFetch(
   canonical.searchParams.set("expires", expires);
   canonical.searchParams.set("signature", signature);
   const cacheKey = canonical.toString();
-  const cache = (caches as unknown as { default: Cache }).default;
+  type EdgeCacheStorage = CacheStorage & { default: Cache };
+  const isEdgeCacheStorage = (value: CacheStorage): value is EdgeCacheStorage => "default" in value;
+  if (!isEdgeCacheStorage(caches)) {
+    return passThrough();
+  }
+  const cache = caches.default;
   let cached: Response | undefined;
   try {
     cached = await cache.match(cacheKey);
