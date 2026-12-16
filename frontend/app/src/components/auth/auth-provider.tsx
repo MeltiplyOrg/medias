@@ -52,10 +52,9 @@ export function handoffWorkspaceSelection(userId: string, workspaceId: string): 
 }
 
 function consumeWorkspaceHandoff(userId: string): string | null {
-  if (pendingWorkspaceHandoff?.userId !== userId) return null;
-  const { workspaceId } = pendingWorkspaceHandoff;
+  const handoff = pendingWorkspaceHandoff;
   pendingWorkspaceHandoff = null;
-  return workspaceId;
+  return handoff?.userId === userId ? handoff.workspaceId : null;
 }
 
 function selectedWorkspaceStorageKey(userId: string): string {
@@ -63,9 +62,9 @@ function selectedWorkspaceStorageKey(userId: string): string {
 }
 
 function readSelectedWorkspaceId(userId: string): string | null {
-  return (
-    readFunctionalStorage(selectedWorkspaceStorageKey(userId)) ?? consumeWorkspaceHandoff(userId)
-  );
+  const stored = readFunctionalStorage(selectedWorkspaceStorageKey(userId));
+  const handedOff = consumeWorkspaceHandoff(userId);
+  return handedOff ?? stored;
 }
 
 function persistSelectedWorkspaceId(userId: string, workspaceId: string | null): void {
@@ -147,6 +146,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
         const nextUserId = nextUser?.id ?? null;
         if (nextUserId !== userIdRef.current) {
           clearSettingsDrafts();
+          if (userIdRef.current !== null) pendingWorkspaceHandoff = null;
           if (!principalChanged && userIdRef.current !== null) resetPrivateCache(result);
           userIdRef.current = nextUserId;
           const restoredSelection = readRestoredSelection(nextUserId);
@@ -194,6 +194,9 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
     (nextWorkspaceId: string | null) => {
       if (workspaceIdRef.current !== nextWorkspaceId && userIdRef.current !== null) {
         resetPrivateCache(queryClient ? getAuthSessionSnapshot(queryClient) : null);
+      }
+      if (pendingWorkspaceHandoff && pendingWorkspaceHandoff.workspaceId !== nextWorkspaceId) {
+        pendingWorkspaceHandoff = null;
       }
       workspaceIdRef.current = nextWorkspaceId;
       setWorkspaceIdState(nextWorkspaceId);

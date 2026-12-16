@@ -20,7 +20,12 @@ import {
   settingsDraftKey,
 } from "@/lib/settings-drafts";
 
-import { AppAuthProvider, RequireAuth, useMediasAuth } from "./auth-provider";
+import {
+  AppAuthProvider,
+  RequireAuth,
+  handoffWorkspaceSelection,
+  useMediasAuth,
+} from "./auth-provider";
 
 vi.mock("@/components/layout/runtime-status", () => ({ RuntimeStatus: () => null }));
 
@@ -35,7 +40,12 @@ function SessionConsumer({ name }: { name: string }) {
 
 function WorkspaceSelector() {
   const { setWorkspaceId } = useMediasAuth();
-  return <button onClick={() => setWorkspaceId("ws-1")}>select-workspace</button>;
+  return (
+    <>
+      <button onClick={() => setWorkspaceId("ws-1")}>select-workspace</button>
+      <button onClick={() => setWorkspaceId(null)}>select-personal</button>
+    </>
+  );
 }
 
 function CacheReadProbe({
@@ -585,6 +595,80 @@ describe("Better Auth JWT session lifecycle", () => {
       staleRead.resolve(session);
     });
     expect(screen.getByLabelText("primary")).toHaveTextContent("signed-out");
+  });
+
+  it("consumes a workspace handoff even when functional storage already has it", async () => {
+    writeCookieConsent({ functional: true });
+    localStorage.setItem("medias.selected-workspace.user-1", "ws-1");
+    handoffWorkspaceSelection("user-1", "ws-1");
+
+    const first = render(
+      <AppAuthProvider>
+        <SessionConsumer name="primary" />
+        <WorkspaceSelector />
+      </AppAuthProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("primary")).toHaveTextContent("user@example.com:ws-1"),
+    );
+
+    act(() => {
+      screen.getByText("select-personal").click();
+    });
+    await waitFor(() =>
+      expect(screen.getByLabelText("primary")).toHaveTextContent("user@example.com:personal"),
+    );
+    expect(localStorage.getItem("medias.selected-workspace.user-1")).toBeNull();
+    first.unmount();
+
+    render(
+      <AppAuthProvider>
+        <SessionConsumer name="primary" />
+      </AppAuthProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("primary")).toHaveTextContent("user@example.com:personal"),
+    );
+  });
+
+  it("clears a pending workspace handoff when an active session expires", async () => {
+    const getSessionMock = vi
+      .spyOn(authClient, "getSession")
+      .mockResolvedValueOnce({
+        session: { expiresAt: futureSessionExpiry, id: "session-1", userId: "user-1" },
+        user: { email: "user@example.com", id: "user-1" },
+      })
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({
+        session: { expiresAt: futureSessionExpiry, id: "session-2", userId: "user-1" },
+        user: { email: "user@example.com", id: "user-1" },
+      });
+
+    const first = render(
+      <AppAuthProvider>
+        <SessionConsumer name="primary" />
+      </AppAuthProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("primary")).toHaveTextContent("user@example.com:personal"),
+    );
+
+    handoffWorkspaceSelection("user-1", "ws-1");
+    await act(async () => {
+      window.dispatchEvent(new CustomEvent(authSessionRefreshedEvent));
+    });
+    await waitFor(() => expect(screen.getByLabelText("primary")).toHaveTextContent("signed-out"));
+    first.unmount();
+
+    render(
+      <AppAuthProvider>
+        <SessionConsumer name="primary" />
+      </AppAuthProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("primary")).toHaveTextContent("user@example.com:personal"),
+    );
+    expect(getSessionMock).toHaveBeenCalledTimes(3);
   });
 
   it("RequireAuth renders children when signed in", async () => {

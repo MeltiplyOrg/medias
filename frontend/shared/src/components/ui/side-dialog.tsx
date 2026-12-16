@@ -20,6 +20,7 @@ const BLOCKING_OVERLAY_SELECTOR = [
   '[role="menu"][data-state="open"]:not([hidden])',
   '[role="listbox"][data-state="open"]:not([hidden])',
   '[data-slot="popover-content"][data-state="open"]:not([hidden])',
+  '[data-menu-surface][data-state="open"]:not([hidden])',
 ].join(", ");
 
 export interface SideDialogProps {
@@ -66,7 +67,7 @@ export function SideDialog({
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
-      // Yield Escape to any open modal dialog, alert dialog, menu, listbox, or popover above this drawer.
+      // Yield Escape to any open modal dialog, alert dialog, menu surface, listbox, or popover above this drawer.
       if (document.querySelector(BLOCKING_OVERLAY_SELECTOR)) return;
       event.preventDefault();
       event.stopPropagation();
