@@ -25,16 +25,10 @@ const appUrl = process.env.APP_URL?.trim() || "https://medias.meltiply.com";
       document.addEventListener("astro:before-swap", (event) => {
         const currentRoot = document.documentElement;
         const nextRoot = event.newDocument.documentElement;
-        const pagePreference = currentRoot.getAttribute(
-          themePreferenceAttribute,
-        );
-        if (pagePreference === null)
-          nextRoot.removeAttribute(themePreferenceAttribute);
+        const pagePreference = currentRoot.getAttribute(themePreferenceAttribute);
+        if (pagePreference === null) nextRoot.removeAttribute(themePreferenceAttribute);
         else nextRoot.setAttribute(themePreferenceAttribute, pagePreference);
-        nextRoot.classList.toggle(
-          "dark",
-          currentRoot.classList.contains("dark"),
-        );
+        nextRoot.classList.toggle("dark", currentRoot.classList.contains("dark"));
         nextRoot.setAttribute(
           "data-palette",
           currentRoot.classList.contains("dark") ? "dark" : "light",
@@ -57,11 +51,7 @@ const appUrl = process.env.APP_URL?.trim() || "https://medias.meltiply.com";
     <link rel="canonical" href={canonicalUrl} />
     {markdownPath && (
       <>
-        <link
-          rel="alternate"
-          type="text/markdown"
-          href={new URL(markdownPath, Astro.site)}
-        />
+        <link rel="alternate" type="text/markdown" href={new URL(markdownPath, Astro.site)} />
         <link
           rel="describedby"
           type="text/plain"

@@ -204,10 +204,16 @@ async function seedUser(installationOwner = false): Promise<SeededUser> {
 
 async function seedWorkspace(
   owner: SeededUser,
-  options: { readonly personal?: boolean; readonly role?: string; readonly withContent?: boolean } = {},
+  options: {
+    readonly personal?: boolean;
+    readonly role?: string;
+    readonly withContent?: boolean;
+  } = {},
 ): Promise<SeededWorkspace> {
   const id = crypto.randomUUID();
-  const slug = options.personal ? `workspace-${owner.id.replaceAll("-", "")}` : `ws-${id.slice(0, 8)}`;
+  const slug = options.personal
+    ? `workspace-${owner.id.replaceAll("-", "")}`
+    : `ws-${id.slice(0, 8)}`;
   const brandProfileId = crypto.randomUUID();
   const assetId = crypto.randomUUID();
   const platformAccountId = crypto.randomUUID();
@@ -219,14 +225,16 @@ async function seedWorkspace(
     if (options.personal) {
       await client.query("DELETE FROM organizations WHERE slug = $1", [slug]);
     }
-    await client.query(
-      "INSERT INTO organizations (id, name, slug) VALUES ($1, $2, $3)",
-      [id, `Workspace ${slug}`, slug],
-    );
-    await client.query(
-      "INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, $3)",
-      [id, owner.id, role],
-    );
+    await client.query("INSERT INTO organizations (id, name, slug) VALUES ($1, $2, $3)", [
+      id,
+      `Workspace ${slug}`,
+      slug,
+    ]);
+    await client.query("INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, $3)", [
+      id,
+      owner.id,
+      role,
+    ]);
     await client.query(
       "INSERT INTO brand_profiles (id, org_id, name, color) VALUES ($1, $2, $3, '#1d4ed8')",
       [brandProfileId, id, `Brand ${slug}`],
@@ -243,7 +251,14 @@ async function seedWorkspace(
         `INSERT INTO platform_accounts
            (id, org_id, brand_profile_id, platform, platform_user_id, display_name, access_token, refresh_token, scopes)
          VALUES ($1, $2, $3, 'threads', $6, 'Creator', $4, $5, ARRAY['publish'])`,
-        [platformAccountId, id, brandProfileId, encrypted, encrypted, `threads-user-${id.slice(0, 12)}`],
+        [
+          platformAccountId,
+          id,
+          brandProfileId,
+          encrypted,
+          encrypted,
+          `threads-user-${id.slice(0, 12)}`,
+        ],
       );
       await client.query(
         `INSERT INTO assets (id, org_id, brand_profile_id, title, mime_type, file_size)
@@ -290,14 +305,18 @@ async function withInstallationOwner(run: (owner: SeededUser) => Promise<void>):
     const existing = await client.query<{ id: string }>(
       "SELECT id FROM users WHERE installation_owner = TRUE LIMIT 1",
     );
-    await client.query("UPDATE users SET installation_owner = FALSE WHERE installation_owner = TRUE");
+    await client.query(
+      "UPDATE users SET installation_owner = FALSE WHERE installation_owner = TRUE",
+    );
     return existing.rows[0]?.id ?? null;
   });
   try {
     await run(await seedUser(true));
   } finally {
     await systemTransaction(async (client) => {
-      await client.query("UPDATE users SET installation_owner = FALSE WHERE installation_owner = TRUE");
+      await client.query(
+        "UPDATE users SET installation_owner = FALSE WHERE installation_owner = TRUE",
+      );
       if (previousOwnerId !== null) {
         await client.query("UPDATE users SET installation_owner = TRUE WHERE id = $1", [
           previousOwnerId,
@@ -353,7 +372,6 @@ async function api(
   };
 }
 
-
 const deletionJobBodySchema = z
   .object({
     last_error_code: z.string().nullable().optional(),
@@ -375,9 +393,11 @@ const workspaceExportBodySchema = z
   .object({
     assets: z.array(z.unknown()),
     distributions: z.array(z.unknown()),
-    entitlements: z.object({
-      limits: z.object({ connected_accounts: z.number() }).passthrough(),
-    }).passthrough(),
+    entitlements: z
+      .object({
+        limits: z.object({ connected_accounts: z.number() }).passthrough(),
+      })
+      .passthrough(),
     members: z.array(z.unknown()),
     platform_accounts: z.array(z.record(z.string(), z.unknown())),
     posts: z.array(z.unknown()),
@@ -385,10 +405,7 @@ const workspaceExportBodySchema = z
   })
   .passthrough();
 
-async function pollJob(
-  path: string,
-  env: ApiRuntimeEnv,
-): Promise<Awaited<ReturnType<typeof api>>> {
+async function pollJob(path: string, env: ApiRuntimeEnv): Promise<Awaited<ReturnType<typeof api>>> {
   for (let attempt = 0; attempt < 300; attempt += 1) {
     const result = await api(path, env);
     const status = deletionJobBodySchema.parse(result.body).status;
@@ -448,18 +465,22 @@ describe("workspace data export and deletion with PostgreSQL", () => {
     expect(workspaceExportBodySchema.parse(exported.body).workspace.slug).toBe(workspace.slug);
     expect(workspaceExportBodySchema.parse(exported.body).members).toHaveLength(1);
     expect(workspaceExportBodySchema.parse(exported.body).platform_accounts).toHaveLength(1);
-    expect(workspaceExportBodySchema.parse(exported.body).platform_accounts[0]).not.toHaveProperty("access_token");
+    expect(workspaceExportBodySchema.parse(exported.body).platform_accounts[0]).not.toHaveProperty(
+      "access_token",
+    );
     expect(workspaceExportBodySchema.parse(exported.body).posts).toHaveLength(1);
     expect(workspaceExportBodySchema.parse(exported.body).distributions).toHaveLength(1);
     expect(workspaceExportBodySchema.parse(exported.body).assets).toHaveLength(1);
-    expect(workspaceExportBodySchema.parse(exported.body).entitlements.limits.connected_accounts).toBe(2);
+    expect(
+      workspaceExportBodySchema.parse(exported.body).entitlements.limits.connected_accounts,
+    ).toBe(2);
 
     const viewer = await seedUser();
     await systemTransaction(async (client) => {
-      await client.query("INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'viewer')", [
-        workspace.id,
-        viewer.id,
-      ]);
+      await client.query(
+        "INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'viewer')",
+        [workspace.id, viewer.id],
+      );
     });
     currentActor = actorFor(viewer, workspace, { role: "viewer" });
     const forbidden = await api(`/api/v1/workspaces/${workspace.id}/export`, cloudEnv);
@@ -499,11 +520,25 @@ describe("workspace data export and deletion with PostgreSQL", () => {
     expect(revokedTokens).toContain("threads-access-token-plain");
     expect(deletedKeys).toContain(workspace.objectKey);
     expect(deletedKeys).toContain(workspace.thumbKey);
-    expect(await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [workspace.id])).toBe(0);
-    expect(await rowCount("SELECT COUNT(*)::int AS count FROM posts WHERE org_id = $1", [workspace.id])).toBe(0);
-    expect(await rowCount("SELECT COUNT(*)::int AS count FROM distributions WHERE org_id = $1", [workspace.id])).toBe(0);
-    expect(await rowCount("SELECT COUNT(*)::int AS count FROM users WHERE id = $1", [owner.id])).toBe(1);
-    expect(await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [other.id])).toBe(1);
+    expect(
+      await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [
+        workspace.id,
+      ]),
+    ).toBe(0);
+    expect(
+      await rowCount("SELECT COUNT(*)::int AS count FROM posts WHERE org_id = $1", [workspace.id]),
+    ).toBe(0);
+    expect(
+      await rowCount("SELECT COUNT(*)::int AS count FROM distributions WHERE org_id = $1", [
+        workspace.id,
+      ]),
+    ).toBe(0);
+    expect(
+      await rowCount("SELECT COUNT(*)::int AS count FROM users WHERE id = $1", [owner.id]),
+    ).toBe(1);
+    expect(
+      await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [other.id]),
+    ).toBe(1);
     expect(
       await rowCount(
         "SELECT COUNT(*)::int AS count FROM deletion_receipts WHERE scope = 'workspace' AND org_id = $1",
@@ -527,7 +562,11 @@ describe("workspace data export and deletion with PostgreSQL", () => {
     const failed = await pollJob(`/api/v1/workspaces/${workspace.id}/deletion`, cloudEnv);
     expect(deletionJobBodySchema.parse(failed.body).status).toBe("failed");
     expect(deletionJobBodySchema.parse(failed.body).last_error_code).toBe("media_purge_failed");
-    expect(await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [workspace.id])).toBe(1);
+    expect(
+      await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [
+        workspace.id,
+      ]),
+    ).toBe(1);
     expect(polarCalls.filter((call) => call.method === "DELETE")).toHaveLength(1);
 
     storageShouldFail = false;
@@ -537,9 +576,16 @@ describe("workspace data export and deletion with PostgreSQL", () => {
     });
     expect(retried.status).toBe(202);
     const finished = await pollJob(`/api/v1/workspaces/${workspace.id}/deletion`, cloudEnv);
-    expect(deletionJobBodySchema.parse(finished.body).status, JSON.stringify(deletionJobBodySchema.parse(finished.body))).toBe("completed");
+    expect(
+      deletionJobBodySchema.parse(finished.body).status,
+      JSON.stringify(deletionJobBodySchema.parse(finished.body)),
+    ).toBe("completed");
     expect(polarCalls.filter((call) => call.method === "DELETE")).toHaveLength(1);
-    expect(await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [workspace.id])).toBe(0);
+    expect(
+      await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [
+        workspace.id,
+      ]),
+    ).toBe(0);
   });
 
   it("retries OAuth revocation before deleting rows", async () => {
@@ -556,7 +602,11 @@ describe("workspace data export and deletion with PostgreSQL", () => {
     const failed = await pollJob(`/api/v1/workspaces/${workspace.id}/deletion`, cloudEnv);
     expect(deletionJobBodySchema.parse(failed.body).status).toBe("failed");
     expect(deletionJobBodySchema.parse(failed.body).last_error_code).toBe("oauth_revoke_failed");
-    expect(await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [workspace.id])).toBe(1);
+    expect(
+      await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [
+        workspace.id,
+      ]),
+    ).toBe(1);
     expect(deletedKeys).toHaveLength(0);
 
     revokeShouldFail = false;
@@ -614,10 +664,10 @@ describe("workspace data export and deletion with PostgreSQL", () => {
     const personal = await seedWorkspace(owner, { personal: true, withContent: true });
     const shared = await seedWorkspace(otherMember, {});
     await systemTransaction(async (client) => {
-      await client.query("INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'editor')", [
-        shared.id,
-        owner.id,
-      ]);
+      await client.query(
+        "INSERT INTO org_members (org_id, user_id, role) VALUES ($1, $2, 'editor')",
+        [shared.id, owner.id],
+      );
     });
     currentActor = actorFor(owner, personal);
 
@@ -631,16 +681,30 @@ describe("workspace data export and deletion with PostgreSQL", () => {
     const finished = await pollJob("/api/v1/users/me/deletion", cloudEnv);
     expect(deletionJobBodySchema.parse(finished.body).status).toBe("completed");
 
-    expect(await rowCount("SELECT COUNT(*)::int AS count FROM users WHERE id = $1", [owner.id])).toBe(0);
-    expect(await rowCount('SELECT COUNT(*)::int AS count FROM "user" WHERE id = $1', [owner.authId])).toBe(0);
-    expect(await rowCount('SELECT COUNT(*)::int AS count FROM "session" WHERE "userId" = $1', [owner.authId])).toBe(0);
-    expect(await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [personal.id])).toBe(0);
-    expect(await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [shared.id])).toBe(1);
     expect(
-      await rowCount("SELECT COUNT(*)::int AS count FROM org_members WHERE org_id = $1 AND user_id = $2", [
-        shared.id,
-        owner.id,
+      await rowCount("SELECT COUNT(*)::int AS count FROM users WHERE id = $1", [owner.id]),
+    ).toBe(0);
+    expect(
+      await rowCount('SELECT COUNT(*)::int AS count FROM "user" WHERE id = $1', [owner.authId]),
+    ).toBe(0);
+    expect(
+      await rowCount('SELECT COUNT(*)::int AS count FROM "session" WHERE "userId" = $1', [
+        owner.authId,
       ]),
+    ).toBe(0);
+    expect(
+      await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [
+        personal.id,
+      ]),
+    ).toBe(0);
+    expect(
+      await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [shared.id]),
+    ).toBe(1);
+    expect(
+      await rowCount(
+        "SELECT COUNT(*)::int AS count FROM org_members WHERE org_id = $1 AND user_id = $2",
+        [shared.id, owner.id],
+      ),
     ).toBe(0);
     expect(polarCalls.filter((call) => call.method === "DELETE")).toHaveLength(1);
     expect(deletedKeys).toContain(personal.objectKey);
@@ -685,7 +749,11 @@ describe("workspace data export and deletion with PostgreSQL", () => {
 
     expect(result.status).toBe(409);
     expect(deletionJobBodySchema.parse(result.body).error?.code).toBe("sole_workspace_admin");
-    expect(await rowCount("SELECT COUNT(*)::int AS count FROM org_members WHERE org_id = $1", [shared.id])).toBe(2);
+    expect(
+      await rowCount("SELECT COUNT(*)::int AS count FROM org_members WHERE org_id = $1", [
+        shared.id,
+      ]),
+    ).toBe(2);
   });
 
   it("refuses account deletion while other people are in the personal workspace", async () => {
@@ -703,7 +771,11 @@ describe("workspace data export and deletion with PostgreSQL", () => {
 
     expect(result.status).toBe(409);
     expect(deletionJobBodySchema.parse(result.body).error?.code).toBe("personal_workspace_shared");
-    expect(await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [personal.id])).toBe(1);
+    expect(
+      await rowCount("SELECT COUNT(*)::int AS count FROM organizations WHERE id = $1", [
+        personal.id,
+      ]),
+    ).toBe(1);
     expect(deletedKeys).toHaveLength(0);
   });
 
@@ -720,7 +792,12 @@ describe("workspace data export and deletion with PostgreSQL", () => {
       const finished = await pollJob(`/api/v1/workspaces/${workspace.id}/deletion`, selfhostEnv);
 
       expect(deletionJobBodySchema.parse(finished.body).status).toBe("completed");
-      expect(await rowCount("SELECT COUNT(*)::int AS count FROM users WHERE id = $1 AND installation_owner", [owner.id])).toBe(1);
+      expect(
+        await rowCount(
+          "SELECT COUNT(*)::int AS count FROM users WHERE id = $1 AND installation_owner",
+          [owner.id],
+        ),
+      ).toBe(1);
     });
   });
 
@@ -754,7 +831,9 @@ describe("workspace data export and deletion with PostgreSQL", () => {
         method: "POST",
       });
       expect(result.status).toBe(409);
-      expect(deletionJobBodySchema.parse(result.body).error?.code).toBe("installation_owner_account");
+      expect(deletionJobBodySchema.parse(result.body).error?.code).toBe(
+        "installation_owner_account",
+      );
     });
   });
 });

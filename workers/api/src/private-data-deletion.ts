@@ -46,12 +46,7 @@ export const deletionJobColumns = `id, scope, org_id, requested_by_user_id, stat
   (status = 'running' AND lease_expires_at < now())
     OR (status = 'pending' AND updated_at < now() - interval '1 minute') AS stalled`;
 
-
-
-function markJobFailed(
-  jobId: string,
-  code: string,
-): Effect.Effect<void, DatabaseError, Database> {
+function markJobFailed(jobId: string, code: string): Effect.Effect<void, DatabaseError, Database> {
   return withSystemTransactionEffect((client) =>
     client
       .query(
@@ -64,9 +59,7 @@ function markJobFailed(
   );
 }
 
-function claimJob(
-  jobId: string,
-): Effect.Effect<DeletionJobRow | null, DatabaseError, Database> {
+function claimJob(jobId: string): Effect.Effect<DeletionJobRow | null, DatabaseError, Database> {
   return withSystemTransactionEffect((client) =>
     Effect.gen(function* () {
       const result = yield* client.query<DeletionJobRow>(
@@ -287,7 +280,13 @@ export function executeDeletionJob(
       if (orgId === null) {
         return yield* Effect.fail(new DeletionStepFailure("deletion_failed"));
       }
-      yield* teardownWorkspaceExternals(claimed.id, orgId, env, dependencies, claimed.attempt_count);
+      yield* teardownWorkspaceExternals(
+        claimed.id,
+        orgId,
+        env,
+        dependencies,
+        claimed.attempt_count,
+      );
       yield* finalizeWorkspaceDeletion(claimed);
     } else {
       yield* executeAccountDeletion(claimed, env, dependencies);
@@ -299,4 +298,3 @@ export function executeDeletionJob(
     ),
   );
 }
-

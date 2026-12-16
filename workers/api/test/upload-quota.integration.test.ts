@@ -51,10 +51,7 @@ import { authenticatedPoolFor, systemPoolFor, withSystemTransactionEffect } from
 import type { ApiRuntimeEnv, ApiWorkerEnvironment } from "../src/bindings";
 import { createPostApiService } from "../src/post-service";
 import { processAssetMediaMessage } from "../../automation/src/asset-workflow-runtime";
-import {
-  createAssetJobProcessor,
-  type AssetJobProcessor,
-} from "../../automation/src/assets";
+import { createAssetJobProcessor, type AssetJobProcessor } from "../../automation/src/assets";
 import type { AutomationEnv } from "../../automation/src/env";
 import type { NativeProcessorJob } from "../../automation/src/native-processor";
 import type { OutboxMessage } from "../../automation/src/messages";
@@ -491,8 +488,7 @@ const assetProcessor: AssetJobProcessor = {
     message.topic === "asset.deletion.requested"
       ? createAssetJobProcessor(assetProcessorEnv, automationObjectStore).process(message)
       : processAssetMediaMessage(assetProcessorEnv, automationObjectStore, message),
-  runMaintenance: createAssetJobProcessor(assetProcessorEnv, automationObjectStore)
-    .runMaintenance,
+  runMaintenance: createAssetJobProcessor(assetProcessorEnv, automationObjectStore).runMaintenance,
 };
 
 interface Studio {

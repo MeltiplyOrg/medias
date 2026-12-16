@@ -161,12 +161,10 @@ function rateLimitParkSeconds(
     );
     const budget = result.rows[0];
     if (!budget) return null;
-    if (
-      !(
-        (budget.remaining !== null && budget.remaining < rateLimitRemainingThreshold) ||
-        (budget.percent_used !== null && budget.percent_used >= rateLimitPercentThreshold)
-      )
-    ) {
+    if (!(
+      (budget.remaining !== null && budget.remaining < rateLimitRemainingThreshold) ||
+      (budget.percent_used !== null && budget.percent_used >= rateLimitPercentThreshold)
+    )) {
       return null;
     }
     const resetsAt = budget.resets_at === null ? Number.NaN : new Date(budget.resets_at).getTime();

@@ -22,7 +22,8 @@ test("release environment captures storage and zone-security values for the inst
   const config = mediasStackConfigFromEnv({
     MEDIAS_ALLOWED_ORIGINS: "https://example.com, https://app.example.com",
     MEDIAS_APP_URL: "https://staging.medias.meltiply.com",
-    MEDIAS_PROTECTED_APP_HOSTNAMES: "staging=staging.medias.meltiply.com,production=medias.meltiply.com",
+    MEDIAS_PROTECTED_APP_HOSTNAMES:
+      "staging=staging.medias.meltiply.com,production=medias.meltiply.com",
     MEDIAS_R2_JURISDICTION: "eu",
     MEDIAS_R2_LOCATION_HINT: "weur",
     MEDIAS_RATE_LIMIT_REQUESTS_PER_MINUTE: "240",
@@ -35,7 +36,10 @@ test("release environment captures storage and zone-security values for the inst
     locationHint: "weur",
   });
   expect(config.edge).toMatchObject({
-    protectedAppHostnames: { production: "medias.meltiply.com", staging: "staging.medias.meltiply.com" },
+    protectedAppHostnames: {
+      production: "medias.meltiply.com",
+      staging: "staging.medias.meltiply.com",
+    },
     rateLimitRequestsPerMinute: 240,
     operatorAccess: { tags: ["environment:staging", "service:operator"] },
   });
@@ -56,16 +60,16 @@ test("release environment rejects malformed install values", () => {
       MEDIAS_PROTECTED_APP_HOSTNAMES: "staging=a.com,staging=b.com",
     }),
   ).toThrow("MEDIAS_PROTECTED_APP_HOSTNAMES");
-  expect(() =>
-    mediasStackConfigFromEnv({ MEDIAS_RATE_LIMIT_REQUESTS_PER_MINUTE: "0" }),
-  ).toThrow("MEDIAS_RATE_LIMIT_REQUESTS_PER_MINUTE");
+  expect(() => mediasStackConfigFromEnv({ MEDIAS_RATE_LIMIT_REQUESTS_PER_MINUTE: "0" })).toThrow(
+    "MEDIAS_RATE_LIMIT_REQUESTS_PER_MINUTE",
+  );
 });
 
 test("release environment carries the deployment mode and rejects malformed values", () => {
   expect(mediasStackConfigFromEnv({}).api.deploymentMode).toBe("selfhost");
-  expect(
-    mediasStackConfigFromEnv({ MEDIAS_DEPLOYMENT_MODE: "cloud" }).api.deploymentMode,
-  ).toBe("cloud");
+  expect(mediasStackConfigFromEnv({ MEDIAS_DEPLOYMENT_MODE: "cloud" }).api.deploymentMode).toBe(
+    "cloud",
+  );
   expect(() => mediasStackConfigFromEnv({ MEDIAS_DEPLOYMENT_MODE: "saas" })).toThrow(
     "MEDIAS_DEPLOYMENT_MODE must be selfhost or cloud",
   );
