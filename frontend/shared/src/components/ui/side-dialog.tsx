@@ -14,6 +14,13 @@ import { cn } from "@medias/ui/utils";
 import { renderOpenDiv } from "../primitives/state-render";
 
 const BLOCKED_DISMISS_REASONS = new Set<string>(["outside-press", "focus-out"]);
+const BLOCKING_OVERLAY_SELECTOR = [
+  '[role="dialog"][aria-modal="true"][data-state="open"]:not([hidden])',
+  '[role="alertdialog"][data-state="open"]:not([hidden])',
+  '[role="menu"][data-state="open"]:not([hidden])',
+  '[role="listbox"][data-state="open"]:not([hidden])',
+  '[data-slot="popover-content"][data-state="open"]:not([hidden])',
+].join(", ");
 
 export interface SideDialogProps {
   open: boolean;
@@ -58,21 +65,16 @@ export function SideDialog({
   React.useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || event.defaultPrevented) return;
-      // Only handle Escape when no open modal dialog, alert dialog, menu, or listbox is layered above.
-      if (
-        document.querySelector(
-          '[role="dialog"][aria-modal="true"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [role="listbox"][data-state="open"]',
-        )
-      ) {
-        return;
-      }
+      if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
+      // Yield Escape to any open modal dialog, alert dialog, menu, listbox, or popover above this drawer.
+      if (document.querySelector(BLOCKING_OVERLAY_SELECTOR)) return;
       event.preventDefault();
+      event.stopPropagation();
       onOpenChange(false);
       restoreOpenerFocus();
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [open, onOpenChange, restoreOpenerFocus]);
 
   return (

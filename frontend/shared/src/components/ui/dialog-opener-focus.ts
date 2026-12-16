@@ -84,6 +84,20 @@ function resolveOpenAutoFocus(
   return resolveRequestedInitialFocus(requested, content, preferCloseOnAuto);
 }
 
+function focusCapturedOpener(openerRef: React.RefObject<HTMLElement | null>): HTMLElement | null {
+  const opener = openerRef.current;
+  if (!opener?.isConnected) {
+    openerRef.current = null;
+    return null;
+  }
+  opener.focus({ preventScroll: true });
+  if (document.activeElement === opener) {
+    openerRef.current = null;
+    return opener;
+  }
+  return null;
+}
+
 interface UseDialogOpenerFocusOptions {
   defaultInitialFocus?: DialogInitialFocus;
   preferCloseOnAuto?: boolean;
@@ -116,13 +130,7 @@ export function useDialogOpenerFocus({
   const hasOpenAutoFocus = onOpenAutoFocus !== undefined;
   const hasCloseAutoFocus = onCloseAutoFocus !== undefined;
 
-  const restoreOpenerFocus = React.useCallback(() => {
-    const opener = openerRef.current;
-    openerRef.current = null;
-    if (!opener?.isConnected) return false;
-    opener.focus({ preventScroll: true });
-    return true;
-  }, []);
+  const restoreOpenerFocus = React.useCallback(() => focusCapturedOpener(openerRef), []);
 
   const captureOpener = React.useCallback(
     (node: HTMLElement | null) => {
@@ -166,7 +174,7 @@ export function useDialogOpenerFocus({
   const resolvedFinalFocus = React.useMemo<DialogFinalFocus>(() => {
     if (finalFocus !== undefined) return finalFocus;
     if (hasCloseAutoFocus) return "none";
-    return () => (restoreOpenerFocus() ? null : undefined);
+    return () => restoreOpenerFocus() ?? undefined;
   }, [finalFocus, hasCloseAutoFocus, restoreOpenerFocus]);
 
   return {

@@ -43,9 +43,20 @@ export interface MediasAuthContextValue {
 
 const MediasAuthContext = createContext<MediasAuthContextValue | null>(null);
 
-// In-memory selection for SPA route transitions that mount a fresh AuthBoundary
-// before functional storage consent is granted (never written to disk/cookies).
-const volatileSelectedWorkspaceByUser = new Map<string, string | null>();
+// One-shot workspace handoff for SPA transitions that mount a fresh AuthBoundary
+// (e.g. invitation acceptance -> /posts) before functional storage consent is granted.
+let pendingWorkspaceHandoff: { userId: string; workspaceId: string } | null = null;
+
+export function handoffWorkspaceSelection(userId: string, workspaceId: string): void {
+  pendingWorkspaceHandoff = { userId, workspaceId };
+}
+
+function consumeWorkspaceHandoff(userId: string): string | null {
+  if (pendingWorkspaceHandoff?.userId !== userId) return null;
+  const { workspaceId } = pendingWorkspaceHandoff;
+  pendingWorkspaceHandoff = null;
+  return workspaceId;
+}
 
 function selectedWorkspaceStorageKey(userId: string): string {
   return `medias.selected-workspace.${userId}`;
@@ -53,15 +64,11 @@ function selectedWorkspaceStorageKey(userId: string): string {
 
 function readSelectedWorkspaceId(userId: string): string | null {
   return (
-    readFunctionalStorage(selectedWorkspaceStorageKey(userId)) ??
-    volatileSelectedWorkspaceByUser.get(userId) ??
-    null
+    readFunctionalStorage(selectedWorkspaceStorageKey(userId)) ?? consumeWorkspaceHandoff(userId)
   );
 }
 
 function persistSelectedWorkspaceId(userId: string, workspaceId: string | null): void {
-  if (workspaceId === null) volatileSelectedWorkspaceByUser.delete(userId);
-  else volatileSelectedWorkspaceByUser.set(userId, workspaceId);
   writeFunctionalStorage(selectedWorkspaceStorageKey(userId), workspaceId);
 }
 
@@ -113,7 +120,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
     clearSettingsDrafts();
     const trackedPrincipalCleared = queryClient ? clearAuthSessionPrincipal(queryClient) : false;
     if (!trackedPrincipalCleared && userIdRef.current !== null) resetPrivateCache(null);
-    if (userIdRef.current !== null) volatileSelectedWorkspaceByUser.delete(userIdRef.current);
+    pendingWorkspaceHandoff = null;
     userIdRef.current = null;
     workspaceIdRef.current = null;
     setUser(null);

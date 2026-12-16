@@ -365,9 +365,9 @@ test("prompts from the sidebar, command palette, and browser Back without recove
 }) => {
   await openIsolatedOwnerWorkspace(page);
   const navigation = page.getByRole("complementary");
-  await navigation.getByRole("button", { name: "Channels", exact: true }).click();
+  await navigation.getByRole("link", { name: "Channels", exact: true }).click();
   await expect(page).toHaveURL(/\/channels(?:\?|$)/);
-  await navigation.getByRole("button", { name: "Posts", exact: true }).click();
+  await navigation.getByRole("link", { name: "Posts", exact: true }).click();
   await expect(page).toHaveURL(/\/posts(?:\?|$)/);
   await makeFunctionalConsentUndecided(page);
   await openComposer(page);
@@ -381,7 +381,7 @@ test("prompts from the sidebar, command palette, and browser Back without recove
   ).toBeVisible();
   const leaveDialog = page.getByRole("alertdialog", { name: "Save this Post before leaving?" });
 
-  await page.getByRole("button", { name: "Queues", exact: true }).first().click();
+  await navigation.getByRole("link", { name: "Queues", exact: true }).first().click();
   await expect(leaveDialog).toBeVisible();
   await leaveDialog.getByRole("button", { name: "Keep editing", exact: true }).click();
   await expect(composerTextarea(page)).toHaveValue(caption);
@@ -1192,10 +1192,14 @@ test("keeps the composer operable on a narrow screen with the keyboard", async (
 test("has no Media navigation and treats /media as an unknown route", async ({ page }) => {
   await openIsolatedOwnerWorkspace(page);
 
+  await expect(page.getByRole("link", { name: /media library/i })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /media library/i })).toHaveCount(0);
   await page.goto("/media");
-  await expect(page).toHaveURL(/\/posts(?:\?|$)/, { timeout: 30_000 });
-  await waitForWorkspace(page);
+  await expect(page).toHaveURL(/\/media(?:\?|$)/, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Page not found", exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByRole("link", { name: "Go to Posts", exact: true })).toBeVisible();
 });
 
 test("previews a camera-codec QuickTime upload as playable video and downloads the original MOV", async ({
