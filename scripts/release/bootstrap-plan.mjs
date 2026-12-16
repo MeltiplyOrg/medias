@@ -10,15 +10,33 @@
 // renderer's "N tasks" segment — is rejected as unrecognized.
 const actions = ["create", "update", "adopted", "replace", "delete", "orphaned"];
 const ansiPattern = /\x1B\[[0-9;?]*[A-Za-z]/g;
+const alchemyLogPrefixPattern =
+  /^\[\d{2}:\d{2}:\d{2}\.\d{3}\]\s+(?:TRACE|DEBUG|INFO|WARN|ERROR|FATAL): ?/;
+
+// Alchemy's non-interactive LoggingCli prefixes every presented line with a
+// wall-clock timestamp and severity (`[HH:MM:SS.mmm] INFO: `) and prints
+// variable-duration planning progress lines (`Plan ready (10.3s)`) ahead of
+// the deterministic `Plan:` block. Strip formatting and progress headers so
+// both bootstrap gating and plan-digest revalidation operate on the exact
+// reviewed plan body.
+export function canonicalizePlanOutput(planOutput) {
+  if (!planOutput) return "";
+  const lines = planOutput
+    .replace(ansiPattern, "")
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) => line.replace(alchemyLogPrefixPattern, ""));
+  const planIndex = lines.findIndex((line) => line.startsWith("Plan:"));
+  return (planIndex === -1 ? lines : lines.slice(planIndex)).join("\n");
+}
 
 export function summarizePlanCounts(planOutput) {
   if (!planOutput || planOutput.trim() === "") {
     throw new TypeError("bootstrap plan output is empty");
   }
-  const lines = planOutput
-    .replace(ansiPattern, "")
+  const lines = canonicalizePlanOutput(planOutput)
     .split("\n")
-    .filter((entry) => entry.trim().startsWith("Plan:"));
+    .filter((entry) => entry.startsWith("Plan:"));
   if (lines.length === 0) {
     throw new TypeError("bootstrap plan output has no Plan summary line");
   }

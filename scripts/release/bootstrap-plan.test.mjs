@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { assertBootstrapPlanCreatesOnly, summarizePlanCounts } from "./bootstrap-plan.mjs";
+import {
+  assertBootstrapPlanCreatesOnly,
+  canonicalizePlanOutput,
+  summarizePlanCounts,
+} from "./bootstrap-plan.mjs";
 
 test("bootstrap plan gate accepts a creates-only plan and strips ANSI colors", () => {
   const colored = "\x1B[1mPlan:\x1B[22m \x1B[35m47 to create\x1B[39m\n";
@@ -62,4 +66,36 @@ test("bootstrap plan gate fails closed on empty, ambiguous, or malformed summari
     () => assertBootstrapPlanCreatesOnly("Plan: 0 to create, 0 to update\n"),
     /creates nothing/,
   );
+});
+
+test("canonicalizePlanOutput strips Alchemy timestamps, ANSI codes, and pre-plan progress lines", () => {
+  const raw = [
+    "[22:58:25.231] INFO: Plan · staging",
+    "[22:58:35.517] INFO: Plan ready (10.3s)",
+    "[22:58:35.559] INFO: \x1B[1mPlan:\x1B[22m \x1B[35m59 to create\x1B[39m, \x1B[36m102 binding changes\x1B[39m",
+    "[22:58:35.559] INFO: ",
+    "[22:58:35.559] INFO: [AnalyticsDlq] create",
+    "[22:58:35.560] INFO:   properties:",
+    "[22:58:35.560] INFO:     description: Plan: indented property does not match summary",
+  ].join("\n");
+
+  const canonical = canonicalizePlanOutput(raw);
+  assert.equal(
+    canonical,
+    [
+      "Plan: 59 to create, 102 binding changes",
+      "",
+      "[AnalyticsDlq] create",
+      "  properties:",
+      "    description: Plan: indented property does not match summary",
+    ].join("\n"),
+  );
+  assert.deepEqual(assertBootstrapPlanCreatesOnly(raw), {
+    adopted: 0,
+    create: 59,
+    delete: 0,
+    orphaned: 0,
+    replace: 0,
+    update: 0,
+  });
 });
