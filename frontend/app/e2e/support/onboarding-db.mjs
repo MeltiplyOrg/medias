@@ -16,7 +16,9 @@ try {
        FROM organizations o
        JOIN org_members om ON om.org_id = o.id
        JOIN users u ON u.id = om.user_id AND u.installation_owner
-       ORDER BY om.created_at ASC, o.id ASC
+       ORDER BY om.created_at ASC,
+                (o.slug = 'workspace-' || replace(u.id::text, '-', '')) DESC,
+                o.id ASC
        LIMIT 1
        ON CONFLICT (org_id) DO UPDATE
          SET completed_at = NULL, workspace_named = TRUE,
