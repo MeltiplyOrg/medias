@@ -58,7 +58,10 @@ for (const route of protectedRoutes) {
 for (const route of retiredRoutes) {
   test(`retired route ${route} follows unknown-route behaviour`, async ({ page }) => {
     await page.goto(route);
-    await expect(page).toHaveURL(/\/sign-in(?:[/?]|$)/, { timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Page not found", exact: true })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByRole("link", { name: "Go to Posts", exact: true })).toBeVisible();
   });
 }
 

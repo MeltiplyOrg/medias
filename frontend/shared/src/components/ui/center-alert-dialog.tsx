@@ -38,12 +38,16 @@ type AlertDialogOverlayProps = Omit<
 };
 
 const AlertDialogOverlay = React.forwardRef<HTMLDivElement, AlertDialogOverlayProps>(
-  ({ className, ...props }, ref) => (
+  ({ className, onMouseDown, ...props }, ref) => (
     <AlertDialogBackdropPrimitive
       ref={ref}
       render={renderOpenDiv}
       data-dialog-backdrop=""
       className={cn(dialogChrome.backdrop, "m-0 size-full", className)}
+      onMouseDown={(event) => {
+        event.preventDefault();
+        onMouseDown?.(event);
+      }}
       {...props}
     />
   ),

@@ -41,7 +41,7 @@ export function SideDialog({
   closeLabel = "Close",
 }: SideDialogProps): React.ReactElement {
   const contentRef = React.useRef<HTMLDivElement | null>(null);
-  const { captureOpener, initialFocus, finalFocus } = useDialogOpenerFocus({
+  const { captureOpener, initialFocus, finalFocus, restoreOpenerFocus } = useDialogOpenerFocus({
     defaultInitialFocus: "content",
     contentRef,
   });
@@ -59,24 +59,21 @@ export function SideDialog({
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
-      // Only handle Escape when focus moved outside the non-modal side dialog
-      // and no modal dialog, alert dialog, menu, or listbox is layered above.
+      // Only handle Escape when no open modal dialog, alert dialog, menu, or listbox is layered above.
       if (
         document.querySelector(
-          '[role="dialog"][aria-modal="true"], [role="alertdialog"], [role="menu"], [role="listbox"]',
+          '[role="dialog"][aria-modal="true"][data-state="open"], [role="alertdialog"][data-state="open"], [role="menu"][data-state="open"], [role="listbox"][data-state="open"]',
         )
       ) {
         return;
       }
       event.preventDefault();
       onOpenChange(false);
-      if (typeof finalFocus === "function") {
-        finalFocus();
-      }
+      restoreOpenerFocus();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, onOpenChange, finalFocus]);
+  }, [open, onOpenChange, restoreOpenerFocus]);
 
   return (
     <DialogRoot

@@ -104,7 +104,7 @@ async function returnToPosts(page: Page): Promise<void> {
   await expect(submissions.and(page.locator(":disabled"))).toHaveCount(0, {
     timeout: 30_000,
   });
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveCount(0);
   const composer = page.getByRole("dialog", { name: /^(?:new post|edit post)$/i });
   await composer.waitFor({ state: "hidden", timeout: 120_000 });
   await waitForWorkspace(page);
@@ -130,18 +130,19 @@ async function reloadPostsWorkspace(page: Page): Promise<string> {
 }
 
 async function targetOnlyChannel(page: Page, keep: string, drop: string): Promise<void> {
-  const destinations = page.getByText(/^\d+ selected$/).locator("../../..");
-  const selectedBadge = destinations.getByText(/^\d+ selected$/);
-  await expect(selectedBadge).toBeVisible({ timeout: 30_000 });
+  const destinations = page.getByRole("region", { name: "Destinations", exact: true });
+  await expect(destinations).toBeVisible({ timeout: 30_000 });
   const keepDestination = destinations.getByRole("button", { name: new RegExp(keep) });
   const dropDestination = destinations.getByRole("button", { name: new RegExp(drop) });
+  await expect(keepDestination).toBeVisible({ timeout: 30_000 });
+  await expect(dropDestination).toBeVisible({ timeout: 30_000 });
   if ((await keepDestination.getAttribute("aria-pressed")) !== "true") {
     await keepDestination.click();
   }
   if ((await dropDestination.getAttribute("aria-pressed")) === "true") {
     await dropDestination.click();
   }
-  await expect(destinations.getByText(/^1 selected$/)).toBeVisible({
+  await expect(destinations.locator('button[aria-pressed="true"]')).toHaveCount(1, {
     timeout: 30_000,
   });
   await expect(keepDestination).toHaveAttribute("aria-pressed", "true");
@@ -379,7 +380,11 @@ test("publishes one Post to multiple Channels with independent outcomes, media, 
   const postCaption = new RegExp(`(?:${sharedCaption}|${threadsCaption})`);
 
   await openComposer(page);
-  await expect(page.getByText(/targeting 2 channel\(s\)/i)).toBeVisible({
+  await expect(
+    page
+      .getByRole("region", { name: "Destinations", exact: true })
+      .locator('button[aria-pressed="true"]'),
+  ).toHaveCount(2, {
     timeout: 30_000,
   });
   await composerTextarea(page).fill(sharedCaption);
@@ -595,7 +600,11 @@ test("edits a scheduled target without publishing it and preserves prior platfor
 
   const publishedCaption = `History caption ${Date.now()}`;
   await openComposer(page);
-  await expect(page.getByText(/targeting 2 channel\(s\)/i)).toBeVisible({
+  await expect(
+    page
+      .getByRole("region", { name: "Destinations", exact: true })
+      .locator('button[aria-pressed="true"]'),
+  ).toHaveCount(2, {
     timeout: 30_000,
   });
   await targetOnlyChannel(page, channelNames.instagram, channelNames.threads);

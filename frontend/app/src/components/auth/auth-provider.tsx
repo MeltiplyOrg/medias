@@ -43,15 +43,25 @@ export interface MediasAuthContextValue {
 
 const MediasAuthContext = createContext<MediasAuthContextValue | null>(null);
 
+// In-memory selection for SPA route transitions that mount a fresh AuthBoundary
+// before functional storage consent is granted (never written to disk/cookies).
+const volatileSelectedWorkspaceByUser = new Map<string, string | null>();
+
 function selectedWorkspaceStorageKey(userId: string): string {
   return `medias.selected-workspace.${userId}`;
 }
 
 function readSelectedWorkspaceId(userId: string): string | null {
-  return readFunctionalStorage(selectedWorkspaceStorageKey(userId));
+  return (
+    readFunctionalStorage(selectedWorkspaceStorageKey(userId)) ??
+    volatileSelectedWorkspaceByUser.get(userId) ??
+    null
+  );
 }
 
 function persistSelectedWorkspaceId(userId: string, workspaceId: string | null): void {
+  if (workspaceId === null) volatileSelectedWorkspaceByUser.delete(userId);
+  else volatileSelectedWorkspaceByUser.set(userId, workspaceId);
   writeFunctionalStorage(selectedWorkspaceStorageKey(userId), workspaceId);
 }
 
@@ -103,6 +113,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
     clearSettingsDrafts();
     const trackedPrincipalCleared = queryClient ? clearAuthSessionPrincipal(queryClient) : false;
     if (!trackedPrincipalCleared && userIdRef.current !== null) resetPrivateCache(null);
+    if (userIdRef.current !== null) volatileSelectedWorkspaceByUser.delete(userIdRef.current);
     userIdRef.current = null;
     workspaceIdRef.current = null;
     setUser(null);

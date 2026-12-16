@@ -991,7 +991,7 @@ test("returns OAuth failures to Channels as actionable feedback", async ({ page 
   );
 
   await page.goto("/channels?oauth=state_invalid&provider=threads");
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Threads connection expired or could not be verified. Start again when the provider is available.",
   );
   await expect(page.locator(".tst-title", { hasText: "connected successfully" })).toHaveCount(0);

@@ -376,7 +376,7 @@ export function createQueueHandler(
     if (provider && env.PUBLISH_BATCH_CONCURRENCY === "2") {
       const { consumePublishPartitions, partitionPublishBatch } = await import("./publish-batch");
       const partitions = await runDirectProgram(env, partitionPublishBatch(env, batch.messages));
-      await consumePublishPartitions(partitions, consume);
+      await consumePublishPartitions(partitions, consume, 2);
     } else {
       for (const message of batch.messages) await consume(message);
     }

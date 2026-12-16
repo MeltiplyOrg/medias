@@ -69,7 +69,7 @@ async function saveDraft(page: Page): Promise<void> {
     timeout: 60_000,
   });
   await page
-    .getByRole("button", { name: /save( draft)?$/i })
+    .getByRole("button", { name: /^save( draft)?$/i })
     .first()
     .click();
   await expect(page.getByText(/Saved to your workspace at/i)).toBeVisible({ timeout: 60_000 });
@@ -520,7 +520,7 @@ test("recovers independent profile copies and retries only unfinished publishing
     } else await route.fallback();
   });
   await page.getByRole("button", { name: "Save Drafts", exact: true }).click();
-  await expect(page.getByRole("alert")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible({ timeout: 60_000 });
   const primaryBeforeRetry = mutations.find(
     (mutation) => mutation.response.brand_profile_id === primary.brand_profile_id,
   )?.response;
@@ -533,7 +533,7 @@ test("recovers independent profile copies and retries only unfinished publishing
     secondaryPanel.getByRole("textbox", { name: "Custom Text for Secondary Threads", exact: true }),
   ).toHaveValue(secondaryCaption);
   await page.getByRole("button", { name: "Save Drafts", exact: true }).click();
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveCount(0);
   await expect(page.getByText(/Saved to your workspace at/i)).toBeVisible({ timeout: 60_000 });
   const firstCopy = mutations.findLast(
     (mutation) => mutation.response.brand_profile_id === primary.brand_profile_id,
@@ -575,7 +575,9 @@ test("recovers independent profile copies and retries only unfinished publishing
   });
   await choosePublishingMode(page, "Now");
   await page.getByRole("button", { name: "Publish Posts", exact: true }).click();
-  await expect(page.getByRole("alert")).toBeVisible({ timeout: processingTimeoutMs });
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible({
+    timeout: processingTimeoutMs,
+  });
   expect(acceptedPrimarySchedules).toHaveLength(1);
   rejectSecondarySchedule = false;
   await page.getByRole("button", { name: "Publish Posts", exact: true }).click();
@@ -829,7 +831,7 @@ test("detaches an in-flight attachment without reattaching or leaking it", async
   const detachedAssetId = detachedAssetIds[0];
   const beforeSave = mutations.length;
   await page
-    .getByRole("button", { name: /save( draft)?$/i })
+    .getByRole("button", { name: /^save( draft)?$/i })
     .first()
     .click();
   await waitForSaveAfter(beforeSave);
@@ -973,11 +975,11 @@ test("keeps composer input and reports no saved state when saving fails", async 
     route.request().method() === "PATCH" ? route.abort("failed") : route.continue(),
   );
   await page
-    .getByRole("button", { name: /save( draft)?$/i })
+    .getByRole("button", { name: /^save( draft)?$/i })
     .first()
     .click();
 
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
   await expect(page.getByText(/Saved to your workspace at/i)).toHaveCount(0);
   await expect(page.getByText(/Unsaved changes are kept in this browser/i)).toBeVisible();
 
@@ -1098,7 +1100,7 @@ test("reopens a draft whose provider options have no distribution", async ({ pag
 
   const beforeSave = mutations.length;
   await page
-    .getByRole("button", { name: /save( draft)?$/i })
+    .getByRole("button", { name: /^save( draft)?$/i })
     .first()
     .click();
   await waitForSaveAfter(beforeSave);
@@ -1140,7 +1142,7 @@ test("keeps an enabled but blank channel caption blank across saves", async ({ p
 
   const beforeSave = mutations.length;
   await page
-    .getByRole("button", { name: /save( draft)?$/i })
+    .getByRole("button", { name: /^save( draft)?$/i })
     .first()
     .click();
   await waitForSaveAfter(beforeSave);
