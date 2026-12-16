@@ -42,6 +42,26 @@ describe("consumePublishPartitions", () => {
     expect([...started].sort()).toEqual(["a1", "b1", "c1", "d1", "e1"]);
   });
 
+  it("caps concurrent account partitions to an explicit worker bound", async () => {
+    const gate = signal();
+    const twoStarted = signal();
+    const started: string[] = [];
+    const consuming = consumePublishPartitions(
+      [["a1"], ["b1"], ["c1"], ["d1"]].map((partition) => partition.map(message)),
+      async (item) => {
+        started.push(item.id);
+        if (started.length === 2) twoStarted.mark();
+        await gate.promise;
+      },
+      2,
+    );
+    await twoStarted.promise;
+    expect([...started].sort()).toEqual(["a1", "b1"]);
+    gate.mark();
+    await consuming;
+    expect([...started].sort()).toEqual(["a1", "b1", "c1", "d1"]);
+  });
+
   it("keeps messages within one account partition strictly sequential", async () => {
     const gate = signal();
     const bothStarted = signal();

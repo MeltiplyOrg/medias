@@ -54,13 +54,15 @@ const PUBLISH_PARTITION_WORKERS = 4;
 export async function consumePublishPartitions(
   partitions: readonly (readonly Message<unknown>[])[],
   consume: (message: Message<unknown>) => Promise<void>,
+  maxWorkers: number = PUBLISH_PARTITION_WORKERS,
 ) {
   let next = 0;
   const failures: unknown[] = [];
+  const workerCount = Math.max(1, Math.min(maxWorkers, partitions.length));
   await Promise.all(
     // Partitions are per-platform-account and independent; messages inside a
     // partition stay serial, so per-account ordering is preserved.
-    Array.from({ length: Math.min(PUBLISH_PARTITION_WORKERS, partitions.length) }, async () => {
+    Array.from({ length: partitions.length === 0 ? 0 : workerCount }, async () => {
       for (;;) {
         const partition = partitions[next++];
         if (!partition) return;

@@ -12,15 +12,26 @@ async function openSeededAccount(browser: Browser, email: string) {
   return { context, page };
 }
 
-async function openAdministration(page: import("@playwright/test").Page) {
-  await page.goto("/settings");
+async function switchWorkspace(page: import("@playwright/test").Page, workspaceName: string) {
+  const trigger = page.getByRole("button", { name: "Switch workspace", exact: true });
+  await expect(trigger).toBeVisible({ timeout: 30_000 });
+  if ((await trigger.textContent())?.includes(workspaceName)) return;
+  await trigger.click();
+  await page.getByRole("menuitem", { name: new RegExp(workspaceName) }).click();
+  await expect(trigger).toContainText(workspaceName, { timeout: 30_000 });
+  await waitForWorkspace(page);
+}
+
+async function openAdministration(page: import("@playwright/test").Page, workspaceName?: string) {
+  if (workspaceName) await switchWorkspace(page, workspaceName);
+  await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Administration", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Administration" })).toBeVisible();
 }
 
 test("limits installation lifecycle controls to the Installation Owner", async ({ browser }) => {
   const admin = await openSeededAccount(browser, "beta@medias.local");
-  await openAdministration(admin.page);
+  await openAdministration(admin.page, "Alpha Creator's workspace");
   await expect(admin.page.getByText("gamma@medias.local")).toBeVisible();
   await expect(admin.page.getByText("epsilon@medias.local")).toBeVisible();
   await expect(admin.page.getByText("Suspended", { exact: true })).toBeVisible();

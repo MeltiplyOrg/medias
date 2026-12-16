@@ -89,6 +89,7 @@ try {
   );
   const identity = owner.rows[0];
   assert.ok(identity, "Disposable database must have its real Installation Owner");
+  const workspaceId = identity.org_id;
   await pool.query("CREATE EXTENSION IF NOT EXISTS pg_stat_statements");
   await pool.query(
     "INSERT INTO brand_profiles (id, org_id, name, color) VALUES ($1, $2, 'Requirements smoke', '#1d4ed8')",
@@ -160,7 +161,11 @@ try {
     const response = await fetch(
       `${origin}/api/v1/platforms/${accountId}/publishing-requirements`,
       {
-        headers: { authorization: "Bearer controlled-requirements-smoke", "X-Request-ID": id },
+        headers: {
+          authorization: "Bearer controlled-requirements-smoke",
+          "X-Request-ID": id,
+          "X-Workspace-ID": workspaceId,
+        },
         signal: signal
           ? AbortSignal.any([signal, AbortSignal.timeout(20_000)])
           : AbortSignal.timeout(20_000),

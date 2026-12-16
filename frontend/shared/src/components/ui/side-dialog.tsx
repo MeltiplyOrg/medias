@@ -14,6 +14,14 @@ import { cn } from "@medias/ui/utils";
 import { renderOpenDiv } from "../primitives/state-render";
 
 const BLOCKED_DISMISS_REASONS = new Set<string>(["outside-press", "focus-out"]);
+const BLOCKING_OVERLAY_SELECTOR = [
+  '[role="dialog"][aria-modal="true"][data-state="open"]:not([hidden])',
+  '[role="alertdialog"][data-state="open"]:not([hidden])',
+  '[role="menu"][data-state="open"]:not([hidden])',
+  '[role="listbox"][data-state="open"]:not([hidden])',
+  '[data-slot="popover-content"][data-state="open"]:not([hidden])',
+  '[data-menu-surface][data-state="open"]:not([hidden])',
+].join(", ");
 
 export interface SideDialogProps {
   open: boolean;
@@ -41,7 +49,7 @@ export function SideDialog({
   closeLabel = "Close",
 }: SideDialogProps): React.ReactElement {
   const contentRef = React.useRef<HTMLDivElement | null>(null);
-  const { captureOpener, initialFocus, finalFocus } = useDialogOpenerFocus({
+  const { captureOpener, initialFocus, finalFocus, restoreOpenerFocus } = useDialogOpenerFocus({
     defaultInitialFocus: "content",
     contentRef,
   });
@@ -54,6 +62,21 @@ export function SideDialog({
   );
   const hasDescription = description !== undefined && description !== null && description !== false;
   const hasBreadcrumb = breadcrumb !== undefined && breadcrumb !== null;
+
+  React.useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.isComposing || event.defaultPrevented) return;
+      // Yield Escape to any open modal dialog, alert dialog, menu surface, listbox, or popover above this drawer.
+      if (document.querySelector(BLOCKING_OVERLAY_SELECTOR)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      onOpenChange(false);
+      restoreOpenerFocus();
+    };
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => window.removeEventListener("keydown", onKeyDown, true);
+  }, [open, onOpenChange, restoreOpenerFocus]);
 
   return (
     <DialogRoot

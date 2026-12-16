@@ -6,7 +6,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { ArrowRight, MailCheck, ShieldCheck } from "lucide-react";
 
 import { AuthBoundary } from "@/components/auth/auth-boundary";
-import { useMediasAuth } from "@/components/auth/auth-provider";
+import { handoffWorkspaceSelection, useMediasAuth } from "@/components/auth/auth-provider";
 import { AppProviders } from "@/app/providers";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useInvitationPreview } from "@/lib/queries";
@@ -39,7 +39,7 @@ function InvitationAcceptance(): React.ReactElement {
   const queryClient = useContext(QueryClientContext);
   const [params] = useSearchParamsState();
   const token = params.get("token");
-  const { isSignedIn, refreshSession, setWorkspaceId } = useMediasAuth();
+  const { isSignedIn, refreshSession, setWorkspaceId, user } = useMediasAuth();
   const scope = useSessionScope();
   const preview = useInvitationPreview(token);
   const accept = useAcceptWorkspaceInvitation(scope);
@@ -68,6 +68,7 @@ function InvitationAcceptance(): React.ReactElement {
         }
       },
       onSuccess: (result) => {
+        if (user?.id) handoffWorkspaceSelection(user.id, result.workspace.id);
         setWorkspaceId(result.workspace.id);
         if (queryClient) clearQueryCacheForCredentialTransition(queryClient);
         setAccepted(true);
@@ -84,6 +85,7 @@ function InvitationAcceptance(): React.ReactElement {
     setWorkspaceId,
     t,
     token,
+    user?.id,
   ]);
 
   const submit = async (event: React.FormEvent) => {

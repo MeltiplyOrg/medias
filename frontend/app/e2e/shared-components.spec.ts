@@ -585,7 +585,7 @@ test("persists the implemented interface language across a reload", async ({ pag
     page.getByRole("heading", { name: "Schnittstellensprache", exact: true }),
   ).toBeVisible();
   await expect(
-    page.locator("aside").getByRole("button", { name: "Beiträge", exact: true }),
+    page.locator("aside").getByRole("link", { name: "Beiträge", exact: true }),
   ).toBeVisible();
 
   await page.reload();
@@ -594,7 +594,7 @@ test("persists the implemented interface language across a reload", async ({ pag
     page.getByRole("heading", { name: "Schnittstellensprache", exact: true }),
   ).toBeVisible();
   await expect(
-    page.locator("aside").getByRole("button", { name: "Beiträge", exact: true }),
+    page.locator("aside").getByRole("link", { name: "Beiträge", exact: true }),
   ).toBeVisible();
 
   await page

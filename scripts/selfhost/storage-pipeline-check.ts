@@ -8,7 +8,7 @@ import { createObjectStoreFromEnv, type ObjectStorageEnv } from "../../packages/
 import { createApiApp } from "../../workers/api/src/app";
 import { authenticatedPoolFor, systemPoolFor } from "../../workers/api/src/database";
 import type { ApiPlatformBindings, ApiRuntimeEnv } from "../../workers/api/src/bindings";
-import { createAssetJobProcessor } from "../../workers/automation/src/assets";
+import { processAssetMediaMessage } from "../../workers/automation/src/asset-workflow-runtime";
 import { systemPoolFor as automationPoolFor } from "../../workers/automation/src/database";
 import type { AutomationEnv } from "../../workers/automation/src/env";
 import { runRetention } from "../../workers/automation/src/retention";
@@ -194,10 +194,10 @@ try {
         [upload.asset.id],
       );
       const event = eventSchema.parse(armed.rows[0]);
-      const processor = createAssetJobProcessor(automationEnv);
+      const store = createObjectStoreFromEnv(storageEnv);
       assert.equal(
         await Effect.runPromise(
-          processor.process({
+          processAssetMediaMessage(automationEnv, store, {
             type: "outbox.event",
             version: 1,
             topic: "asset.processing.requested",
@@ -263,7 +263,6 @@ try {
       );
       const retention = await Effect.runPromise(runRetention(automationEnv));
       assert.equal(retention.errors, 0);
-      const store = createObjectStoreFromEnv(storageEnv);
       for (const { r2_key } of keys) assert.equal(await store.head(r2_key), null);
       const purged = await pool.query("SELECT id FROM brand_profiles WHERE id = $1", [profile.id]);
       assert.equal(purged.rowCount, 0);

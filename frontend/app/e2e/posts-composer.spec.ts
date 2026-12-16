@@ -69,7 +69,7 @@ async function saveDraft(page: Page): Promise<void> {
     timeout: 60_000,
   });
   await page
-    .getByRole("button", { name: /save( draft)?$/i })
+    .getByRole("button", { name: /^save( draft)?$/i })
     .first()
     .click();
   await expect(page.getByText(/Saved to your workspace at/i)).toBeVisible({ timeout: 60_000 });
@@ -365,9 +365,9 @@ test("prompts from the sidebar, command palette, and browser Back without recove
 }) => {
   await openIsolatedOwnerWorkspace(page);
   const navigation = page.getByRole("complementary");
-  await navigation.getByRole("button", { name: "Channels", exact: true }).click();
+  await navigation.getByRole("link", { name: "Channels", exact: true }).click();
   await expect(page).toHaveURL(/\/channels(?:\?|$)/);
-  await navigation.getByRole("button", { name: "Posts", exact: true }).click();
+  await navigation.getByRole("link", { name: "Posts", exact: true }).click();
   await expect(page).toHaveURL(/\/posts(?:\?|$)/);
   await makeFunctionalConsentUndecided(page);
   await openComposer(page);
@@ -381,17 +381,17 @@ test("prompts from the sidebar, command palette, and browser Back without recove
   ).toBeVisible();
   const leaveDialog = page.getByRole("alertdialog", { name: "Save this Post before leaving?" });
 
-  await page.getByRole("button", { name: "Queues", exact: true }).first().click();
+  await navigation.getByRole("link", { name: "Queues", exact: true }).first().click();
   await expect(leaveDialog).toBeVisible();
   await leaveDialog.getByRole("button", { name: "Keep editing", exact: true }).click();
   await expect(composerTextarea(page)).toHaveValue(caption);
   await expect(page).toHaveURL(/\/posts(?:\?|$)/);
 
   await page.keyboard.press("Control+K");
-  await page.getByRole("textbox", { name: "Search pages and Brand Profiles" }).fill("Queues");
+  await page.getByRole("combobox", { name: "Search pages and Brand Profiles" }).fill("Queues");
   await page
     .getByRole("dialog", { name: "Search and jump to" })
-    .getByRole("button", { name: "Queues", exact: true })
+    .getByRole("option", { name: "Queues", exact: true })
     .click();
   await expect(leaveDialog).toBeVisible();
   await leaveDialog.getByRole("button", { name: "Keep editing", exact: true }).click();
@@ -520,7 +520,7 @@ test("recovers independent profile copies and retries only unfinished publishing
     } else await route.fallback();
   });
   await page.getByRole("button", { name: "Save Drafts", exact: true }).click();
-  await expect(page.getByRole("alert")).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible({ timeout: 60_000 });
   const primaryBeforeRetry = mutations.find(
     (mutation) => mutation.response.brand_profile_id === primary.brand_profile_id,
   )?.response;
@@ -533,7 +533,7 @@ test("recovers independent profile copies and retries only unfinished publishing
     secondaryPanel.getByRole("textbox", { name: "Custom Text for Secondary Threads", exact: true }),
   ).toHaveValue(secondaryCaption);
   await page.getByRole("button", { name: "Save Drafts", exact: true }).click();
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(page.getByRole("dialog").getByRole("alert")).toHaveCount(0);
   await expect(page.getByText(/Saved to your workspace at/i)).toBeVisible({ timeout: 60_000 });
   const firstCopy = mutations.findLast(
     (mutation) => mutation.response.brand_profile_id === primary.brand_profile_id,
@@ -575,7 +575,9 @@ test("recovers independent profile copies and retries only unfinished publishing
   });
   await choosePublishingMode(page, "Now");
   await page.getByRole("button", { name: "Publish Posts", exact: true }).click();
-  await expect(page.getByRole("alert")).toBeVisible({ timeout: processingTimeoutMs });
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible({
+    timeout: processingTimeoutMs,
+  });
   expect(acceptedPrimarySchedules).toHaveLength(1);
   rejectSecondarySchedule = false;
   await page.getByRole("button", { name: "Publish Posts", exact: true }).click();
@@ -829,7 +831,7 @@ test("detaches an in-flight attachment without reattaching or leaking it", async
   const detachedAssetId = detachedAssetIds[0];
   const beforeSave = mutations.length;
   await page
-    .getByRole("button", { name: /save( draft)?$/i })
+    .getByRole("button", { name: /^save( draft)?$/i })
     .first()
     .click();
   await waitForSaveAfter(beforeSave);
@@ -973,11 +975,11 @@ test("keeps composer input and reports no saved state when saving fails", async 
     route.request().method() === "PATCH" ? route.abort("failed") : route.continue(),
   );
   await page
-    .getByRole("button", { name: /save( draft)?$/i })
+    .getByRole("button", { name: /^save( draft)?$/i })
     .first()
     .click();
 
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("dialog").getByRole("alert")).toBeVisible();
   await expect(page.getByText(/Saved to your workspace at/i)).toHaveCount(0);
   await expect(page.getByText(/Unsaved changes are kept in this browser/i)).toBeVisible();
 
@@ -1098,7 +1100,7 @@ test("reopens a draft whose provider options have no distribution", async ({ pag
 
   const beforeSave = mutations.length;
   await page
-    .getByRole("button", { name: /save( draft)?$/i })
+    .getByRole("button", { name: /^save( draft)?$/i })
     .first()
     .click();
   await waitForSaveAfter(beforeSave);
@@ -1140,7 +1142,7 @@ test("keeps an enabled but blank channel caption blank across saves", async ({ p
 
   const beforeSave = mutations.length;
   await page
-    .getByRole("button", { name: /save( draft)?$/i })
+    .getByRole("button", { name: /^save( draft)?$/i })
     .first()
     .click();
   await waitForSaveAfter(beforeSave);
@@ -1190,10 +1192,14 @@ test("keeps the composer operable on a narrow screen with the keyboard", async (
 test("has no Media navigation and treats /media as an unknown route", async ({ page }) => {
   await openIsolatedOwnerWorkspace(page);
 
+  await expect(page.getByRole("link", { name: /media library/i })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /media library/i })).toHaveCount(0);
   await page.goto("/media");
-  await expect(page).toHaveURL(/\/posts(?:\?|$)/, { timeout: 30_000 });
-  await waitForWorkspace(page);
+  await expect(page).toHaveURL(/\/media(?:\?|$)/, { timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Page not found", exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(page.getByRole("link", { name: "Go to Posts", exact: true })).toBeVisible();
 });
 
 test("previews a camera-codec QuickTime upload as playable video and downloads the original MOV", async ({

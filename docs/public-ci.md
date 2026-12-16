@@ -9,13 +9,30 @@ commit hashes.
 - `changes`: select application and image lanes from changed paths.
 - `baseline`: vendored agent-skill guard, full-history secret scan, documentation
   checks, routing regressions; always runs.
-- `frontend-fast`: app formatting, types, bindings, lint, coverage, production build,
-  public-site checks.
+- `frontend-fast`: app formatting, types, bindings, lint, production dependency audit,
+  coverage, production build, public-site checks, and changed-file React diagnostics.
 - `cloudflare-fast`: contracts, package/Worker types, tests and builds,
   `check:fast` (Worker bindings, types, strict lint, dead code, formatting, spelling,
   documentation), PostgreSQL integration.
 - `cloudflare-tooling`: Node tooling suites, shell lifecycle and release regressions,
   supply-chain/SBOM policy, costs.
+- `cloudflare-runtime-checks`: versioned contract release artifact and HTTP health smoke,
+  provider OAuth connection state/persistence check, workerd queue capacity check,
+  native media processor restart/replay smoke, local topology smoke, and k6 load smoke.
+- `managed-release-smoke`: credentials-free staging/production preflight smoke plus
+  fresh PostgreSQL role gates, migrations, and installed RLS checks.
+- `object-storage-smoke`: live MinIO S3-compatible storage checks plus end-to-end R2/S3
+  provider switching through PostgreSQL and the native media processor.
+- `emulate-browser`: Chromium OAuth consent and publishing end-to-end tests against the
+  local social-media emulators.
+- `browser-e2e-core`: development stylesheet and self-hosted Geist font smoke, core
+  Chromium Playwright journeys, and production Lighthouse performance check.
+- `browser-e2e-publishing`: acceptance Playwright suites for publication lifecycle,
+  publishing queues, and composer save/recovery regressions.
+- `browser-e2e-workspace`: acceptance Playwright suites for redesigned workspace,
+  analytics, public pages, and first-run onboarding/opt-in reporting.
+- `browser-e2e-auth-and-cache`: device authorization consent and CLI provenance smoke,
+  plus cold/warm/concurrent/lifecycle workerd cache behavior with `pg_stat_statements`.
 - `frontend-performance`: production publishing journey budgets and a browser check
   that saves and reloads publishing preferences, including multiple email recipients.
   Traces and JSON reports are retained.
@@ -56,32 +73,31 @@ when modeling a monthly rollover, use a fresh service cache per cold observation
 distinguish policy rejection from unrelated auth or server failures. Tests of signed
 capability expiry must not let it outlive the persisted write hold.
 
-## Manual lanes
+## Runtime and browser acceptance lanes
 
-[`extended.yml`](../.github/workflows/extended.yml) exposes manually selected lanes.
-The `lint-guardrails` lane isolates lint diagnostics and focused regressions from
-runtime acceptance. `composer-guardrails` runs the full application gate followed
-by composer save and recovery acceptance. All lanes run on GitHub-hosted machines without deployment
-secrets. A passing `ci-gate` does not imply a manual lane ran.
+All acceptance, storage, caching, device authorization, emulator, load, and managed
+release smoke lanes run automatically inside [`ci.yml`](../.github/workflows/ci.yml)
+when routed by `changes` (or unconditionally on manual `workflow_dispatch`), and every
+selected lane is required by `ci-gate`. All jobs run on GitHub-hosted machines without
+deployment secrets.
 
-Lanes use the real API, storage, processor, transport, and consumer with controlled
-external Provider responses; they do not certify live credentials, platform audit, or
-public posting. Playwright retries a failed test twice under `CI` unless the lane
-command overrides it, so treat a retried pass as flaky rather than clean; traces and
-screenshots are retained in the lane artifact before the next journey.
+Browser and runtime lanes use the real API, storage, processor, transport, and consumer
+with controlled external Provider responses or local emulators; they do not certify live
+credentials, platform audit, or public posting. Playwright retries a failed test twice
+under `CI` unless the job overrides `--retries 0`, so treat a retried pass as flaky
+rather than clean; traces and screenshots are retained in job artifacts.
 
-`managed-release` runs the full application, infrastructure, release, staging, and
-documentation checks. It smokes credentials-free preflight and reviewed frontend
-bundles for staging and production, plus role gates, migrations, and installed RLS
-on fresh PostgreSQL. It validates the [managed runbook](alchemy-release.md),
-not live Cloudflare/Neon resources, email delivery, or external Provider approval.
+`managed-release-smoke` validates credentials-free preflight for staging and production
+plus role gates, migrations, and installed RLS on fresh PostgreSQL. It validates the
+[managed runbook](alchemy-release.md), not live Cloudflare/Neon resources, email
+delivery, or external Provider approval.
 
 The local Alchemy runtime fires no cron triggers locally, so the acceptance API exposes a fixture-only
 route that invokes the Automation Worker's scheduled dispatcher through its existing
 service binding; stored due times are unchanged and no future clock is injected.
 
-`versioned-contract` runs the full application gate plus contract artifact and
-production-entry HTTP health smoke. The
+`cloudflare-runtime-checks` runs the versioned contract artifact and production-entry
+HTTP health smoke. The
 [contract release workflow](../.github/workflows/contract-release.yml) prepares
 branch preview artifacts without publishing; protected `contract-v*` tag pushes
 on default-branch history alone can publish. See the
@@ -138,7 +154,7 @@ paths, and prefixed values; different credentials in the same files still fail.
 Standard GitHub-hosted runners are
 [free for public repositories](https://docs.github.com/en/billing/concepts/product-billing/github-actions);
 larger runners and artifact/cache storage are not. These workflows use standard
-runners, and extended lanes keep diagnostic artifacts for seven days.
+runners, and diagnostic artifacts are retained for seven days.
 
 Require `ci-gate` in branch protection. Do not require conditional lane statuses:
 deliberately unselected jobs skip. Only a completed hosted run proves the gate passed.

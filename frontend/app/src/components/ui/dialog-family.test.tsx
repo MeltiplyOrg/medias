@@ -268,6 +268,86 @@ describe("dialog family on UI SDK behaviors", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(opener).toHaveFocus();
     expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
+
+    // Reopen, move focus outside onto the background workspace control, and confirm
+    // Escape still closes the non-modal side dialog and returns focus to the opener.
+    fireEvent.click(opener);
+    await screen.findByRole("dialog", { name: "Post inspector" });
+    background.focus();
+    expect(background).toHaveFocus();
+    fireEvent.keyDown(background, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(opener).toHaveFocus();
+  });
+
+  it("restores nested CenterAlertDialog opener focus after backdrop click and Escape even when parent was inert", async () => {
+    function NestedAlertHarness() {
+      const [editorOpen, setEditorOpen] = React.useState(false);
+      const [confirmOpen, setConfirmOpen] = React.useState(false);
+      return (
+        <>
+          <Button type="button" onClick={() => setEditorOpen(true)}>
+            Edit profile
+          </Button>
+          <CenterDialog open={editorOpen} onOpenChange={setEditorOpen}>
+            <CenterDialogContent>
+              <CenterDialogHeader>
+                <CenterDialogTitle>Update Brand Profile</CenterDialogTitle>
+                <CenterDialogDescription>Edit or remove this profile.</CenterDialogDescription>
+              </CenterDialogHeader>
+              <CenterDialogFooter>
+                <Button type="button" onClick={() => setConfirmOpen(true)}>
+                  Delete profile
+                </Button>
+              </CenterDialogFooter>
+              <CenterAlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
+                <CenterAlertDialogContent>
+                  <CenterAlertDialogHeader>
+                    <CenterAlertDialogTitle>Delete Brand Profile</CenterAlertDialogTitle>
+                    <CenterAlertDialogDescription>Permanent action.</CenterAlertDialogDescription>
+                  </CenterAlertDialogHeader>
+                  <CenterAlertDialogFooter>
+                    <CenterAlertDialogCancel>Cancel</CenterAlertDialogCancel>
+                    <CenterAlertDialogAction>Confirm</CenterAlertDialogAction>
+                  </CenterAlertDialogFooter>
+                </CenterAlertDialogContent>
+              </CenterAlertDialog>
+            </CenterDialogContent>
+          </CenterDialog>
+        </>
+      );
+    }
+
+    render(<NestedAlertHarness />);
+    const editTrigger = screen.getByRole("button", { name: "Edit profile" });
+    editTrigger.focus();
+    fireEvent.click(editTrigger);
+
+    const editor = await screen.findByRole("dialog", { name: "Update Brand Profile" });
+    const deleteTrigger = screen.getByRole("button", { name: "Delete profile" });
+    deleteTrigger.focus();
+    fireEvent.click(deleteTrigger);
+
+    const confirmation = await screen.findByRole("alertdialog", { name: "Delete Brand Profile" });
+    const cancel = screen.getByRole("button", { name: "Cancel" });
+    await waitFor(() => expect(cancel).toHaveFocus());
+
+    const backdrops = document.querySelectorAll("[data-dialog-backdrop]");
+    const alertBackdrop = backdrops[backdrops.length - 1];
+    if (!(alertBackdrop instanceof HTMLElement)) throw new Error("alert backdrop missing");
+    fireEvent.mouseDown(alertBackdrop, { button: 0 });
+    fireEvent.click(alertBackdrop);
+    expect(confirmation).toBeInTheDocument();
+    expect(cancel).toHaveFocus();
+
+    fireEvent.keyDown(confirmation, { key: "Escape" });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("alertdialog", { name: "Delete Brand Profile" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(editor).toBeInTheDocument();
+    await waitFor(() => expect(deleteTrigger).toHaveFocus());
   });
 
   it("renders NavigationDialogContent with accessible title, close button, and axe-core clean markup", async () => {

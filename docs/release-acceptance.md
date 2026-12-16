@@ -34,19 +34,16 @@ These checks supplement live acceptance; controlled Provider responses do not pr
 real credentials, app review, external mail delivery, or actual publication.
 
 - [ ] The candidate's `ci-gate` passes with every applicable application and image lane
-      selected. A docs-only routed pass is not an application release gate.
-- [ ] The full application gate passes on the candidate (`cloudflare-full`, or an
-      applicable extended lane that includes `bun run cloudflare:check`).
-- [ ] `frontend-full` and `frontend-ui` pass for browser journeys and actual-surface
-      coverage under `frontend/app/e2e/`.
-- [ ] `publishing-flow`, `publishing-browser`, and `publishing-queues` pass for durable
-      publication, browser behavior, and weekly allocation.
-- [ ] `device-authorization`, `object-storage`, and the applicable portable-caching
-      lanes pass for the exposed device, storage, and self-hosted paths.
-- [ ] Applicable performance lanes pass; inspect traces and reports, not only job
-      status. Explain retried passes before accepting them as release evidence.
-- [ ] `versioned-contract` passes. For managed releases, `managed-release` also passes;
-      for image releases, both native architecture build/smoke jobs pass for the exact
+      selected (`frontend-fast`, `cloudflare-fast`, `cloudflare-tooling`,
+      `cloudflare-runtime-checks`, `managed-release-smoke`, `object-storage-smoke`,
+      `emulate-browser`, `browser-e2e-core`, `browser-e2e-publishing`,
+      `browser-e2e-workspace`, `browser-e2e-auth-and-cache`, `frontend-performance`,
+      `slop-gate`, and `selfhost-images`). A docs-only routed pass is not an application
+      release gate.
+- [ ] Inspect Playwright traces, Lighthouse output, and k6/performance artifacts from
+      the candidate run, not only job status. Explain retried passes before accepting
+      them as release evidence.
+- [ ] For image releases, both native architecture build/smoke jobs pass for the exact
       artifacts being published. These results do not replace the target drills below.
 
 ## Installation, onboarding, and authentication

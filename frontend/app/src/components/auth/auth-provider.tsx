@@ -43,12 +43,28 @@ export interface MediasAuthContextValue {
 
 const MediasAuthContext = createContext<MediasAuthContextValue | null>(null);
 
+// One-shot workspace handoff for SPA transitions that mount a fresh AuthBoundary
+// (e.g. invitation acceptance -> /posts) before functional storage consent is granted.
+let pendingWorkspaceHandoff: { userId: string; workspaceId: string } | null = null;
+
+export function handoffWorkspaceSelection(userId: string, workspaceId: string): void {
+  pendingWorkspaceHandoff = { userId, workspaceId };
+}
+
+function consumeWorkspaceHandoff(userId: string): string | null {
+  const handoff = pendingWorkspaceHandoff;
+  pendingWorkspaceHandoff = null;
+  return handoff?.userId === userId ? handoff.workspaceId : null;
+}
+
 function selectedWorkspaceStorageKey(userId: string): string {
   return `medias.selected-workspace.${userId}`;
 }
 
 function readSelectedWorkspaceId(userId: string): string | null {
-  return readFunctionalStorage(selectedWorkspaceStorageKey(userId));
+  const stored = readFunctionalStorage(selectedWorkspaceStorageKey(userId));
+  const handedOff = consumeWorkspaceHandoff(userId);
+  return handedOff ?? stored;
 }
 
 function persistSelectedWorkspaceId(userId: string, workspaceId: string | null): void {
@@ -103,6 +119,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
     clearSettingsDrafts();
     const trackedPrincipalCleared = queryClient ? clearAuthSessionPrincipal(queryClient) : false;
     if (!trackedPrincipalCleared && userIdRef.current !== null) resetPrivateCache(null);
+    pendingWorkspaceHandoff = null;
     userIdRef.current = null;
     workspaceIdRef.current = null;
     setUser(null);
@@ -129,6 +146,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
         const nextUserId = nextUser?.id ?? null;
         if (nextUserId !== userIdRef.current) {
           clearSettingsDrafts();
+          if (userIdRef.current !== null) pendingWorkspaceHandoff = null;
           if (!principalChanged && userIdRef.current !== null) resetPrivateCache(result);
           userIdRef.current = nextUserId;
           const restoredSelection = readRestoredSelection(nextUserId);
@@ -176,6 +194,9 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
     (nextWorkspaceId: string | null) => {
       if (workspaceIdRef.current !== nextWorkspaceId && userIdRef.current !== null) {
         resetPrivateCache(queryClient ? getAuthSessionSnapshot(queryClient) : null);
+      }
+      if (pendingWorkspaceHandoff && pendingWorkspaceHandoff.workspaceId !== nextWorkspaceId) {
+        pendingWorkspaceHandoff = null;
       }
       workspaceIdRef.current = nextWorkspaceId;
       setWorkspaceIdState(nextWorkspaceId);

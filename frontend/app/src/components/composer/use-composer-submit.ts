@@ -71,7 +71,7 @@ function submitRequest(
     files: attachments.filesRef.current,
     sharedContent: content.sharedContent,
     postId: identity.postId,
-    expectedRevision: identity.revision,
+    expectedRevision: identity.revisionRef.current ?? identity.revision,
     workspaceId,
     queueId: schedule.selectedQueueId,
     scheduledAt: () => wallClockToInstant(schedule.scheduleDate, schedule.timeZone),
@@ -193,13 +193,13 @@ export function useComposerSubmit(
     const brandProfileId = identity.ownerProfileId;
     if (errors.length > 0 || brandProfileId === null) return false;
     const effects = submitEffects();
-    const request = submitRequest(state, channels, type, brandProfileId, scope.workspaceId);
     const needsCopies =
       targets.selectedProfileIds.length !== 1 || targets.selectedProfileIds[0] !== brandProfileId;
 
     outcome.setIsSubmitting(true);
     try {
       await attachments.ownershipSyncRef.current;
+      const request = submitRequest(state, channels, type, brandProfileId, scope.workspaceId);
       outcome.setErrorMessage(null);
       if (type !== "queue" && (needsCopies || outcome.profileCopiesRef.current.size > 0)) {
         return await submitProfileCopies(request, effects, type);

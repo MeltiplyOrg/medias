@@ -36,12 +36,12 @@ test("reaches the real API health endpoint", async ({ request }) => {
 
 test("redirects the root path to sign-in without a session", async ({ page }) => {
   await page.goto("/");
-  await expect(page).toHaveURL(/\/sign-in(?:\/|$)/, { timeout: 30_000 });
+  await expect(page).toHaveURL(/\/sign-in(?:[/?]|$)/, { timeout: 30_000 });
 });
 
 test("keeps public registration closed after the owner exists", async ({ page }) => {
   await page.goto("/sign-up");
-  await expect(page).toHaveURL(/\/sign-in(?:\/|$)/);
+  await expect(page).toHaveURL(/\/sign-in(?:[/?]|$)/);
   await expect(page.getByLabel(/email address/i)).toBeVisible();
   await expect(page.getByLabel(/^password$/i)).toBeVisible();
   await expect(page.getByLabel(/setup secret/i)).toHaveCount(0);
@@ -51,14 +51,17 @@ test("keeps public registration closed after the owner exists", async ({ page })
 for (const route of protectedRoutes) {
   test(`redirects ${route} to sign-in without a session`, async ({ page }) => {
     await page.goto(route);
-    await expect(page).toHaveURL(/\/sign-in(?:\/|$)/, { timeout: 30_000 });
+    await expect(page).toHaveURL(/\/sign-in(?:[/?]|$)/, { timeout: 30_000 });
   });
 }
 
 for (const route of retiredRoutes) {
   test(`retired route ${route} follows unknown-route behaviour`, async ({ page }) => {
     await page.goto(route);
-    await expect(page).toHaveURL(/\/sign-in(?:\/|$)/, { timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Page not found", exact: true })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByRole("link", { name: "Go to Posts", exact: true })).toBeVisible();
   });
 }
 

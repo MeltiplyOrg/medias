@@ -321,13 +321,13 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     .getByRole("button", { name: "Search and jump to", exact: true });
   await searchTrigger.click();
   const search = page.getByRole("dialog", { name: "Search and jump to", exact: true });
-  await expect(search.getByRole("textbox")).toBeFocused();
-  await search.getByRole("textbox").fill("nothing-matches-this-query");
+  await expect(search.getByRole("combobox")).toBeFocused();
+  await search.getByRole("combobox").fill("nothing-matches-this-query");
   await expect(search.getByRole("status")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(searchTrigger).toBeFocused();
   await page.keyboard.press("Control+k");
-  await search.getByRole("textbox").fill(workspace.profileName);
+  await search.getByRole("combobox").fill(workspace.profileName);
   await search.getByRole("option", { name: workspace.profileName, exact: true }).click();
   await expect(
     page.getByRole("button", { name: `Clear ${workspace.profileName} filter`, exact: true }),
@@ -339,7 +339,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     page.locator("aside").getByRole("button", { name: "Search and jump to", exact: true }),
   ).toHaveCount(0);
   await page.keyboard.press("Control+k");
-  await search.getByRole("textbox").fill("Channels");
+  await search.getByRole("combobox").fill("Channels");
   await search.getByRole("option", { name: "Channels", exact: true }).click();
   await expect(page).toHaveURL(/\/channels(?:\?|$)/);
   await expect(page.getByRole("heading", { name: "Channels", exact: true })).toBeVisible();
@@ -358,10 +358,10 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     .filter({ hasText: "Studio Instagram" })
     .getByRole("cell")
     .nth(4);
-  await expect(
-    connectionCell.getByRole("button", { name: "Connected", exact: true }),
-  ).toBeVisible();
-  await expect(connectionCell).toHaveText("");
+  const connectionButton = connectionCell.getByRole("button", { name: "Connected", exact: true });
+  await expect(connectionButton).toBeVisible();
+  await expect(connectionButton).toHaveText("");
+  await expect.poll(async () => (await connectionCell.innerText()).trim()).toBe("");
   await page.screenshot({
     animations: "disabled",
     path: testInfo.outputPath("channels-desktop.png"),
@@ -986,12 +986,12 @@ test("returns OAuth failures to Channels as actionable feedback", async ({ page 
   await openIsolatedOwnerWorkspace(page);
 
   await page.goto("/channels?oauth=provider_error&provider=threads");
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Threads connection could not be completed because the provider rejected the exchange.",
   );
 
   await page.goto("/channels?oauth=state_invalid&provider=threads");
-  await expect(page.getByRole("alert")).toContainText(
+  await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Threads connection expired or could not be verified. Start again when the provider is available.",
   );
   await expect(page.locator(".tst-title", { hasText: "connected successfully" })).toHaveCount(0);

@@ -50,6 +50,7 @@ const localProjects = [
       "**/publishing-queues.spec.ts",
       "**/workspace-design.spec.ts",
       "**/analytics.spec.ts",
+      "**/onboarding-reporting.spec.ts",
       "**/performance.spec.ts",
       "**/provider-emulate.spec.ts",
     ],

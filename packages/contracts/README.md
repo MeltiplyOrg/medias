@@ -136,9 +136,8 @@ the same preparation and artifact/runtime smoke on contract branch pushes. It
 uploads `contract-release-preparation` containing a patch to apply and commit when
 preparing remotely; it never pushes a bot commit or uses a publishing credential
 on those refs. Its `contract-release-artifacts` output is a preview, not a GitHub
-Release. Manual dispatch repeats the same non-publishing path. The
-`versioned-contract` lane in [Extended checks](../../.github/workflows/extended.yml)
-runs the full application gate plus this artifact/HTTP smoke.
+Release. Manual dispatch repeats the same non-publishing path. The `cloudflare-runtime-checks` job in [CI](../../.github/workflows/ci.yml)
+runs the contract artifact and HTTP smoke automatically on every backend change.
 
 After the prepared source is merged, create `contract-v<info.version>` at that
 merged commit. Publication requires a **protected tag** and ancestry on the default
