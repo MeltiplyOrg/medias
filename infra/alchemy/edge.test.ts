@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, expect, spyOn, test } from "bun:test";
 import * as Test from "@alchemy.run/test/Bun";
 import { inMemoryState } from "alchemy";
+import { isPropExpr } from "alchemy/Output";
 import * as Effect from "effect/Effect";
 
 import {
@@ -11,18 +12,20 @@ import {
   operatorAccessSettings,
   protectedAppHostnames,
   protectedHostExpression,
+  providerMediaCacheSnippetResources,
   rateLimitExpression,
   rateLimitRequestsPerMinute,
   zoneSecurityResources,
   type EdgeConfig,
 } from "./edge";
+import { providerMediaCacheSnippetCode } from "./provider-media-cache-snippet";
 import { parseStageName } from "./stages";
 
 process.env.CLOUDFLARE_API_TOKEN ??= "edge-test-token";
 process.env.CLOUDFLARE_ACCOUNT_ID ??= "00000000000000000000000000000000";
 import { cloudflareStandIn } from "./cloudflare-stand-in";
 import { mediasProviders } from "./stack";
-import { planForTest, propsOf } from "./test-support/plan-test";
+import { planForTest, propsOf, resourceFqn } from "./test-support/plan-test";
 
 const stageName = "dev_openbot";
 const harness = Test.make({
@@ -232,6 +235,94 @@ harness.test.provider(
       );
       expect(plan.resources["ZoneRateLimitRuleset"]).toBeUndefined();
       expect(plan.resources["ZoneManagedWafRuleset"]).toBeUndefined();
+    }),
+  { timeout: 30_000 },
+);
+
+harness.test.provider(
+  "zone owner declares the provider-media cache Snippet only when enabled",
+  (stack) =>
+    Effect.gen(function* () {
+      const plan = yield* planForTest(
+        stack,
+        zoneSecurityResources(
+          staging,
+          { ...securityConfig, providerMediaCacheSnippet: true },
+          "staging.medias.meltiply.com",
+        ),
+      );
+      const snippet = propsOf(plan.resources["ProviderMediaCacheSnippet"]);
+      expect(snippet).toMatchObject({
+        name: "medias_provider_media_cache",
+        zoneId,
+      });
+      expect(snippet.mainModule).toBeUndefined();
+      expect(String(snippet.code)).toContain(
+        "export default { fetch: providerMediaCacheSnippetFetch }",
+      );
+      const rules = propsOf(plan.resources["ProviderMediaCacheSnippetRules"]);
+      expect(rules.zoneId).toBe(zoneId);
+      expect(rules.rules).toMatchObject([
+        {
+          expression:
+            '(http.host eq "staging.medias.meltiply.com" and starts_with(http.request.uri.path, "/api/v1/provider-media/") and http.request.method eq "GET")',
+          enabled: true,
+          description: "Cache validated provider-media responses before Worker execution.",
+        },
+      ]);
+      const snippetName = (rules.rules as { snippetName: unknown }[])[0]?.snippetName;
+      expect(isPropExpr(snippetName)).toBe(true);
+      if (isPropExpr(snippetName)) {
+        expect(snippetName.identifier).toBe("name");
+        expect(resourceFqn(snippetName.expr)).toBe("ProviderMediaCacheSnippet");
+      }
+
+      const disabled = yield* planForTest(
+        stack,
+        zoneSecurityResources(staging, securityConfig, "staging.medias.meltiply.com"),
+      );
+      expect(disabled.resources["ProviderMediaCacheSnippet"]).toBeUndefined();
+      expect(disabled.resources["ProviderMediaCacheSnippetRules"]).toBeUndefined();
+    }),
+  { timeout: 30_000 },
+);
+
+harness.test.provider(
+  "provider-media cache Snippet deploys and destroys through the zone API",
+  (stack) =>
+    Effect.gen(function* () {
+      const output = yield* stack.deploy(
+        providerMediaCacheSnippetResources(
+          staging,
+          { ...securityConfig, providerMediaCacheSnippet: true },
+          "staging.medias.meltiply.com",
+        ),
+      );
+      try {
+        expect(output?.snippet).toMatchObject({
+          mainModule: "snippet.js",
+          name: "medias_provider_media_cache",
+          zoneId,
+        });
+        expect(standIn.snippets.get(zoneId)?.get("medias_provider_media_cache")).toMatchObject({
+          code: providerMediaCacheSnippetCode,
+          mainModule: "snippet.js",
+        });
+        expect(output?.rules).toMatchObject({
+          rules: [
+            {
+              description: "Cache validated provider-media responses before Worker execution.",
+              enabled: true,
+              expression:
+                '(http.host eq "staging.medias.meltiply.com" and starts_with(http.request.uri.path, "/api/v1/provider-media/") and http.request.method eq "GET")',
+              snippetName: "medias_provider_media_cache",
+            },
+          ],
+          zoneId,
+        });
+      } finally {
+        yield* stack.destroy();
+      }
     }),
   { timeout: 30_000 },
 );

@@ -153,6 +153,10 @@ export function mediasStackConfigFromEnv(env: NodeJS.ProcessEnv = process.env): 
   }
   const protectedAppHostnames = protectedAppHostnamesFromEnv(env.MEDIAS_PROTECTED_APP_HOSTNAMES);
   const rateLimitRequestsPerMinute = rateLimitFromEnv(env.MEDIAS_RATE_LIMIT_REQUESTS_PER_MINUTE);
+  const providerMediaCacheSnippet = booleanEnv(
+    env.MEDIAS_PROVIDER_MEDIA_CACHE_SNIPPET,
+    "MEDIAS_PROVIDER_MEDIA_CACHE_SNIPPET",
+  );
   return {
     ...defaultMediasStackConfig,
     storage: {
@@ -200,6 +204,7 @@ export function mediasStackConfigFromEnv(env: NodeJS.ProcessEnv = process.env): 
         : {}),
       ...(protectedAppHostnames === undefined ? {} : { protectedAppHostnames }),
       ...(rateLimitRequestsPerMinute === undefined ? {} : { rateLimitRequestsPerMinute }),
+      ...(providerMediaCacheSnippet === undefined ? {} : { providerMediaCacheSnippet }),
       operatorAccess: {
         enabled:
           booleanEnv(env.MEDIAS_OPERATOR_ACCESS_ENABLED, "MEDIAS_OPERATOR_ACCESS_ENABLED") ?? false,
