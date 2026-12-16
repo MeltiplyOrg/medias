@@ -388,10 +388,10 @@ test("prompts from the sidebar, command palette, and browser Back without recove
   await expect(page).toHaveURL(/\/posts(?:\?|$)/);
 
   await page.keyboard.press("Control+K");
-  await page.getByRole("textbox", { name: "Search pages and Brand Profiles" }).fill("Queues");
+  await page.getByRole("combobox", { name: "Search pages and Brand Profiles" }).fill("Queues");
   await page
     .getByRole("dialog", { name: "Search and jump to" })
-    .getByRole("button", { name: "Queues", exact: true })
+    .getByRole("option", { name: "Queues", exact: true })
     .click();
   await expect(leaveDialog).toBeVisible();
   await leaveDialog.getByRole("button", { name: "Keep editing", exact: true }).click();

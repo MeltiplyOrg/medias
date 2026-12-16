@@ -321,13 +321,13 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     .getByRole("button", { name: "Search and jump to", exact: true });
   await searchTrigger.click();
   const search = page.getByRole("dialog", { name: "Search and jump to", exact: true });
-  await expect(search.getByRole("textbox")).toBeFocused();
-  await search.getByRole("textbox").fill("nothing-matches-this-query");
+  await expect(search.getByRole("combobox")).toBeFocused();
+  await search.getByRole("combobox").fill("nothing-matches-this-query");
   await expect(search.getByRole("status")).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(searchTrigger).toBeFocused();
   await page.keyboard.press("Control+k");
-  await search.getByRole("textbox").fill(workspace.profileName);
+  await search.getByRole("combobox").fill(workspace.profileName);
   await search.getByRole("option", { name: workspace.profileName, exact: true }).click();
   await expect(
     page.getByRole("button", { name: `Clear ${workspace.profileName} filter`, exact: true }),
@@ -339,7 +339,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     page.locator("aside").getByRole("button", { name: "Search and jump to", exact: true }),
   ).toHaveCount(0);
   await page.keyboard.press("Control+k");
-  await search.getByRole("textbox").fill("Channels");
+  await search.getByRole("combobox").fill("Channels");
   await search.getByRole("option", { name: "Channels", exact: true }).click();
   await expect(page).toHaveURL(/\/channels(?:\?|$)/);
   await expect(page.getByRole("heading", { name: "Channels", exact: true })).toBeVisible();
