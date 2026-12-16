@@ -1,6 +1,10 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Effect from "effect/Effect";
 
+import {
+  providerMediaCacheSnippetCode,
+  providerMediaCacheSnippetExpression,
+} from "./provider-media-cache-snippet";
 import type { ParsedStage } from "./stages";
 
 export type OperatorAccessConfig = {
@@ -18,12 +22,14 @@ export type EdgeConfig = {
   readonly protectedAppHostnames?: Readonly<Record<string, string>>;
   readonly managedWafRulesetId?: string;
   readonly rateLimitRequestsPerMinute?: number;
+  readonly providerMediaCacheSnippet?: boolean;
   readonly operatorAccess?: OperatorAccessConfig;
 };
 
 export const defaultEdgeConfig = {
   attachCustomDomains: false,
   rateLimitRequestsPerMinute: 120,
+  providerMediaCacheSnippet: false,
   operatorAccess: { enabled: false },
 } satisfies EdgeConfig;
 
@@ -131,6 +137,39 @@ const titleEnvironment = (stage: string) =>
     .map((part) => `${part.slice(0, 1).toUpperCase()}${part.slice(1)}`)
     .join(" ");
 
+export function providerMediaCacheSnippetResources(
+  stage: ParsedStage,
+  config: EdgeConfig,
+  appHostname: string,
+) {
+  return Effect.gen(function* () {
+    if (
+      config.providerMediaCacheSnippet !== true ||
+      !managesZoneSecurity(stage, config) ||
+      config.zoneId === undefined
+    ) {
+      return undefined;
+    }
+    const snippet = yield* Cloudflare.Snippets.Snippet("ProviderMediaCacheSnippet", {
+      zoneId: config.zoneId,
+      name: "medias_provider_media_cache",
+      code: providerMediaCacheSnippetCode,
+    });
+    const rules = yield* Cloudflare.Snippets.SnippetRules("ProviderMediaCacheSnippetRules", {
+      zoneId: config.zoneId,
+      rules: [
+        {
+          snippetName: snippet.name,
+          expression: providerMediaCacheSnippetExpression(appHostname),
+          enabled: true,
+          description: "Cache validated provider-media responses before Worker execution.",
+        },
+      ],
+    });
+    return { rules, snippet };
+  });
+}
+
 export function operatorAccessResources(
   stage: ParsedStage,
   config: OperatorAccessConfig | undefined,
@@ -212,6 +251,11 @@ export function zoneSecurityResources(stage: ParsedStage, config: EdgeConfig, ap
           ],
         })
       : undefined;
-    return { hostnames, managedWaf, owner, rateLimit };
+    const providerMediaCache = yield* providerMediaCacheSnippetResources(
+      stage,
+      config,
+      appHostname,
+    );
+    return { hostnames, managedWaf, owner, providerMediaCache, rateLimit };
   });
 }

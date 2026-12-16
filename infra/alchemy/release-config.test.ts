@@ -27,6 +27,7 @@ test("release environment captures storage and zone-security values for the inst
     MEDIAS_R2_JURISDICTION: "eu",
     MEDIAS_R2_LOCATION_HINT: "weur",
     MEDIAS_RATE_LIMIT_REQUESTS_PER_MINUTE: "240",
+    MEDIAS_PROVIDER_MEDIA_CACHE_SNIPPET: "true",
     MEDIAS_OPERATOR_ACCESS_TAGS: "environment:staging,service:operator",
   });
   expect(config.storage).toMatchObject({
@@ -41,6 +42,7 @@ test("release environment captures storage and zone-security values for the inst
       staging: "staging.medias.meltiply.com",
     },
     rateLimitRequestsPerMinute: 240,
+    providerMediaCacheSnippet: true,
     operatorAccess: { tags: ["environment:staging", "service:operator"] },
   });
 });
@@ -63,6 +65,9 @@ test("release environment rejects malformed install values", () => {
   expect(() => mediasStackConfigFromEnv({ MEDIAS_RATE_LIMIT_REQUESTS_PER_MINUTE: "0" })).toThrow(
     "MEDIAS_RATE_LIMIT_REQUESTS_PER_MINUTE",
   );
+  expect(() => mediasStackConfigFromEnv({ MEDIAS_PROVIDER_MEDIA_CACHE_SNIPPET: "yes" })).toThrow(
+    "MEDIAS_PROVIDER_MEDIA_CACHE_SNIPPET",
+  );
 });
 
 test("release environment carries the deployment mode and rejects malformed values", () => {
@@ -79,6 +84,7 @@ test("release environment defaults inherit the stack and rejects malformed value
   const defaults = mediasStackConfigFromEnv({});
   expect(defaults.api.rolloutTraffic).toBeUndefined();
   expect(defaults.edge.attachCustomDomains).toBe(false);
+  expect(defaults.edge.providerMediaCacheSnippet).toBe(false);
   expect(() => mediasStackConfigFromEnv({ MEDIAS_API_ROLLOUT_PERCENTAGE: "12.5" })).toThrow(
     "MEDIAS_API_ROLLOUT_PERCENTAGE",
   );

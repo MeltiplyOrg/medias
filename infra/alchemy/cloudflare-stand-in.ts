@@ -1,4 +1,5 @@
 import * as Schema from "effect/Schema";
+import { z } from "zod";
 
 const workerNamePattern = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 const scriptRoutePattern = /\/workers\/scripts\/([^/]+)(\/[^/]+)?$/;
@@ -19,6 +20,41 @@ const AssetsUploadSession = Schema.Struct({
 
 type ScriptRequest = { readonly name: string; readonly request: Request };
 
+type SnippetWire = {
+  readonly created_on: string;
+  readonly modified_on?: string;
+  readonly snippet_name: string;
+};
+
+type StoredSnippet = SnippetWire & {
+  readonly code: string;
+  readonly mainModule: string;
+};
+
+type SnippetRuleWire = {
+  readonly id: string;
+  readonly expression: string;
+  readonly last_updated: string;
+  readonly snippet_name: string;
+  readonly description?: string;
+  readonly enabled?: boolean;
+};
+
+const SnippetRulesUpload = z.object({
+  rules: z.array(z.record(z.string(), z.unknown())).optional(),
+});
+
+const SnippetMetadata = z.looseObject({
+  main_module: z.string().optional(),
+  mainModule: z.string().optional(),
+});
+
+function requiredCapture(match: RegExpExecArray, index: number): string {
+  const value = match[index];
+  if (value === undefined) throw new Error("Cloudflare stand-in route capture is unavailable");
+  return value;
+}
+
 type Handler = (script: ScriptRequest) => Promise<Response> | Response;
 
 const succeed = (result: unknown) =>
@@ -36,6 +72,8 @@ export function cloudflareStandIn() {
   const manifests = new Map<string, (typeof AssetsUploadSession.Type)["manifest"]>();
   const assetContents = new Map<string, string>();
   const subdomains = new Map<string, typeof Subdomain.Type>();
+  const snippets = new Map<string, Map<string, StoredSnippet>>();
+  const snippetRules = new Map<string, SnippetRuleWire[]>();
   const unhandled: string[] = [];
 
   const routes = new Map<string, Handler>([
@@ -117,6 +155,99 @@ export function cloudflareStandIn() {
     if (pathname.endsWith("/access/policies") || pathname.endsWith("/access/apps")) {
       return succeed([]);
     }
+    const snippetRulesPath = /^\/client\/v4\/zones\/([a-f0-9]{32})\/snippets\/snippet_rules$/.exec(
+      pathname,
+    );
+    if (snippetRulesPath) {
+      const zone = requiredCapture(snippetRulesPath, 1);
+      if (request.method === "GET") {
+        const rules = snippetRules.get(zone);
+        return rules === undefined ? fail(404, 10001, "snippet rules not found") : succeed(rules);
+      }
+      if (request.method === "PUT") {
+        const payload: unknown = await request.json();
+        const body = SnippetRulesUpload.parse(payload);
+        const rules = (Array.isArray(body.rules) ? body.rules : []).map((rule, index) => ({
+          id: typeof rule.id === "string" ? rule.id : `snippet-rule-${index + 1}`,
+          expression: String(rule.expression),
+          last_updated:
+            typeof rule.last_updated === "string" ? rule.last_updated : "2026-01-01T00:00:00Z",
+          snippet_name: String(rule.snippet_name),
+          ...(rule.description === undefined ? {} : { description: String(rule.description) }),
+          ...(rule.enabled === undefined ? {} : { enabled: rule.enabled === true }),
+        }));
+        snippetRules.set(zone, rules);
+        return succeed(rules);
+      }
+      if (request.method === "DELETE") {
+        const rules = snippetRules.get(zone) ?? [];
+        snippetRules.delete(zone);
+        return succeed(rules);
+      }
+    }
+    const snippetsPath = /^\/client\/v4\/zones\/([a-f0-9]{32})\/snippets(?:\/([^/]+))?$/.exec(
+      pathname,
+    );
+    if (snippetsPath) {
+      const [, zoneCapture, name] = snippetsPath;
+      if (zoneCapture === undefined)
+        throw new Error("Cloudflare stand-in zone capture is unavailable");
+      const zone = zoneCapture;
+      const zoneSnippets = snippets.get(zone) ?? new Map<string, StoredSnippet>();
+      snippets.set(zone, zoneSnippets);
+      const wireSnippet = (snippet: StoredSnippet): SnippetWire => ({
+        created_on: snippet.created_on,
+        modified_on: snippet.modified_on,
+        snippet_name: snippet.snippet_name,
+      });
+      if (name === undefined && request.method === "GET") {
+        return succeed([...zoneSnippets.values()].map(wireSnippet));
+      }
+      if (name !== undefined && request.method === "GET") {
+        const snippet = zoneSnippets.get(name);
+        return snippet ? succeed(wireSnippet(snippet)) : fail(404, 10002, "snippet not found");
+      }
+      if (name !== undefined && request.method === "PUT") {
+        const form = await request.formData();
+        const metadataValue = form.get("metadata");
+        const metadataText =
+          typeof metadataValue === "string" ? metadataValue : await metadataValue?.text();
+        const parsedMetadata: unknown = metadataText ? JSON.parse(metadataText) : undefined;
+        const metadata = metadataText ? SnippetMetadata.parse(parsedMetadata) : undefined;
+        const mainModule =
+          typeof metadata?.main_module === "string"
+            ? metadata.main_module
+            : typeof metadata?.mainModule === "string"
+              ? metadata.mainModule
+              : undefined;
+        const file = mainModule === undefined ? undefined : form.get(mainModule);
+        if (mainModule === undefined || typeof file === "string" || !file) {
+          return fail(400, 10003, "snippet upload must include metadata and its main module");
+        }
+        const snippet = {
+          code: await file.text(),
+          created_on: zoneSnippets.get(name)?.created_on ?? "2026-01-01T00:00:00Z",
+          mainModule,
+          modified_on: "2026-01-01T00:00:00Z",
+          snippet_name: name,
+        };
+        zoneSnippets.set(name, snippet);
+        return succeed(wireSnippet(snippet));
+      }
+      if (name !== undefined && request.method === "DELETE") {
+        if (!zoneSnippets.delete(name)) return fail(404, 10002, "snippet not found");
+        return succeed({});
+      }
+    }
+    if (pathname === "/client/v4/zones" && request.method === "GET") {
+      return succeed([
+        {
+          id: "0".repeat(32),
+          name: "medias.meltiply.com",
+          account: { id: process.env.CLOUDFLARE_ACCOUNT_ID ?? "0".repeat(32), name: "Medias" },
+        },
+      ]);
+    }
     const zonePhase = /\/zones\/([a-f0-9]{32})\/rulesets\/phases\/([^/]+)(?:\/entrypoint)?$/.exec(
       pathname,
     );
@@ -167,7 +298,7 @@ export function cloudflareStandIn() {
     if (pathname.endsWith("/workers/assets/upload")) return storeAssets(request);
     if (pathname.endsWith("/workers/subdomain")) return succeed({ subdomain: "stand-in" });
     unhandled.push(`${request.method} ${pathname}`);
-    return fail(501, 0, "The Cloudflare stand-in does not implement this route");
+    return fail(501, 0, `The Cloudflare stand-in does not implement ${request.method} ${pathname}`);
   };
 
   const fetch: typeof globalThis.fetch = Object.assign(
@@ -184,5 +315,5 @@ export function cloudflareStandIn() {
       ]),
     );
 
-  return { fetch, uploads, uploadedNames, assets, subdomains, unhandled };
+  return { fetch, uploads, uploadedNames, assets, subdomains, snippets, unhandled };
 }

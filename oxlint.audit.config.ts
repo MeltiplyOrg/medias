@@ -117,6 +117,11 @@ export default {
       },
     },
     {
+      files: ["infra/alchemy/edge.test.ts"],
+      // @alchemy.run/test declares scratch deploy/destroy errors as any.
+      rules: { "effecttsgo/any-unknown-in-error-context": "off" },
+    },
+    {
       files: ["workers/automation/src/queue-event-source.ts"],
       rules: { "effecttsgo/any-unknown-in-error-context": "off" },
     },

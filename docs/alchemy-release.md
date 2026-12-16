@@ -95,6 +95,7 @@ contains it.
 | `TOKEN_ENCRYPTION_KEY` | secret | yes | `openssl rand -base64 32` |
 | `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secret | yes | Cloudflare dashboard, R2 API token (S3 credentials) |
 | `MEDIAS_MANAGE_ZONE_SECURITY=false` | variable | recommended first install | On the Free zone plan the managed-WAF ruleset may be unavailable; leave `MEDIAS_MANAGED_WAF_RULESET_ID` unset until the plan is confirmed, then revisit |
+| `MEDIAS_PROVIDER_MEDIA_CACHE_SNIPPET` | variable | optional | `true` deploys the provider-media edge-cache Snippet and replaces the zone's Snippet rule list; it requires a paid zone plan and a proxied custom domain |
 | All other `MEDIAS_*`, provider `*_LIVE_ACCEPTED`/`*_CLIENT_ID`, `S3_*`, PostHog names | variable/secret | optional | See `optionalVariables`/`optionalSecrets` in `scripts/release/load-environment.mjs`; provider client secrets are required only when the matching `*_LIVE_ACCEPTED` flag is `true` |
 
 A solo maintainer approves their own run: the person who dispatches the
