@@ -94,8 +94,20 @@ export async function activeBrandProfileName(page: Page, profileName?: string): 
     const menu = page.getByRole("menu", { name: "Brand Profile", exact: true });
     const option = menu.getByRole("menuitemcheckbox", { name, exact: true });
     await expect(option).toBeVisible({ timeout: 30_000 });
-    await menu.getByRole("menuitemcheckbox", { name: "All Brand Profiles", exact: true }).click();
-    await option.click();
+    if ((await option.getAttribute("aria-checked")) !== "true") {
+      await option.click();
+    }
+    for (const item of await menu.getByRole("menuitemcheckbox").all()) {
+      const itemLabel = (await item.textContent())?.trim();
+      if (
+        itemLabel &&
+        itemLabel !== name &&
+        itemLabel !== "All Brand Profiles" &&
+        (await item.getAttribute("aria-checked")) === "true"
+      ) {
+        await item.click();
+      }
+    }
     await expect(option).toBeChecked();
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();

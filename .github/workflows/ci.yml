@@ -704,6 +704,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/install-workspace
       - name: Prepare database, Chromium, and production bundle
+        env:
+          APP_URL: http://127.0.0.1:3000
         run: |
           bun run setup --skip-dependencies --skip-image-pull
           bun run --cwd frontend/app --no-install playwright install --with-deps chromium
