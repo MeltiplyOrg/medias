@@ -71,33 +71,24 @@ test("queue and DLQ names cover the twelve workloads in both stages", () => {
 
 test("workload consumer settings match the workload table", () => {
   const expected = {
-    analytics: [10, 3, 3, 120000],
-    "asset-processing": [5, 4, 3, 30000],
-    "channel-revocation": [10, 3, 3, 30000],
-    comments: [10, 3, 3, 120000],
-    notifications: [10, 2, 5, 30000],
-    "publish-facebook": [5, 1, 5, 300000],
-    "publish-instagram": [5, 1, 5, 300000],
-    "publish-threads": [5, 1, 5, 300000],
-    "publish-tiktok": [5, 1, 5, 300000],
-    "publish-youtube": [5, 1, 5, 300000],
-    replies: [10, 3, 3, 30000],
-    "token-refresh": [10, 2, 3, 120000],
-  } as const satisfies Record<
-    (typeof workloadNames)[number],
-    readonly [number, number, number, number]
-  >;
+    analytics: [10, 3, 3],
+    "asset-processing": [5, 4, 3],
+    "channel-revocation": [10, 3, 3],
+    comments: [10, 3, 3],
+    notifications: [10, 2, 5],
+    "publish-facebook": [5, 1, 5],
+    "publish-instagram": [5, 1, 5],
+    "publish-threads": [5, 1, 5],
+    "publish-tiktok": [5, 1, 5],
+    "publish-youtube": [5, 1, 5],
+    replies: [10, 3, 3],
+    "token-refresh": [10, 2, 3],
+  } as const satisfies Record<(typeof workloadNames)[number], readonly [number, number, number]>;
   for (const workload of workloadNames) {
     const settings = workloadSettings(workload);
-    expect(
-      [
-        settings.batchSize,
-        settings.maxConcurrency,
-        settings.maxRetries,
-        settings.visibilityTimeoutMs,
-      ],
-      workload,
-    ).toEqual([...expected[workload]]);
+    expect([settings.batchSize, settings.maxConcurrency, settings.maxRetries], workload).toEqual([
+      ...expected[workload],
+    ]);
     expect(settings.maxWaitTimeMs).toBe(5000);
     expect(settings.retryDelay).toBe(5);
   }

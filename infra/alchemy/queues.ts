@@ -22,14 +22,6 @@ export const queueName = (workload: SharedWorkloadName, stage: ParsedStage) =>
   workloadQueueName(workload, stage.stage);
 export const dlqName = (workload: SharedWorkloadName, stage: ParsedStage) =>
   `${queueName(workload, stage)}-dlq`;
-const requiresLongVisibility = (name: string) =>
-  name === "analytics" || name === "comments" || name === "token-refresh";
-
-export function assertWorkloadVisibility(name: string, settings: WorkloadSettings) {
-  if (requiresLongVisibility(name) && settings.visibilityTimeoutMs <= 60000) {
-    throw new TypeError(`${name} visibilityTimeoutMs must be greater than 60000`);
-  }
-}
 
 function assertValidWorkloadSettings(name: string, settings: WorkloadSettings) {
   const ranges: Array<[number, number, number, string]> = [
@@ -38,14 +30,12 @@ function assertValidWorkloadSettings(name: string, settings: WorkloadSettings) {
     [settings.maxRetries, 1, 100, "maxRetries"],
     [settings.maxWaitTimeMs, 0, 60000, "maxWaitTimeMs"],
     [settings.retryDelay, 0, 43200, "retryDelay"],
-    [settings.visibilityTimeoutMs, 1000, 43200000, "visibilityTimeoutMs"],
   ];
   for (const [value, minimum, maximum, label] of ranges) {
     if (!Number.isSafeInteger(value) || value < minimum || value > maximum) {
       throw new TypeError(`${name} ${label} must be an integer from ${minimum} to ${maximum}`);
     }
   }
-  assertWorkloadVisibility(name, settings);
 }
 
 export type QueueTopologyConfig = {

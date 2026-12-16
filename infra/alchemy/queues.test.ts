@@ -1,7 +1,6 @@
 import { expect, test } from "bun:test";
 
 import {
-  assertWorkloadVisibility,
   dlqName,
   queueName,
   workloadNames,
@@ -18,7 +17,6 @@ const expected: Record<WorkloadName, WorkloadSettings> = {
     maxRetries: 3,
     maxWaitTimeMs: 5000,
     retryDelay: 5,
-    visibilityTimeoutMs: 120000,
   },
   "asset-processing": {
     batchSize: 5,
@@ -26,7 +24,6 @@ const expected: Record<WorkloadName, WorkloadSettings> = {
     maxRetries: 3,
     maxWaitTimeMs: 5000,
     retryDelay: 5,
-    visibilityTimeoutMs: 30000,
   },
   "channel-revocation": {
     batchSize: 10,
@@ -34,7 +31,6 @@ const expected: Record<WorkloadName, WorkloadSettings> = {
     maxRetries: 3,
     maxWaitTimeMs: 5000,
     retryDelay: 5,
-    visibilityTimeoutMs: 30000,
   },
   comments: {
     batchSize: 10,
@@ -42,7 +38,6 @@ const expected: Record<WorkloadName, WorkloadSettings> = {
     maxRetries: 3,
     maxWaitTimeMs: 5000,
     retryDelay: 5,
-    visibilityTimeoutMs: 120000,
   },
   notifications: {
     batchSize: 10,
@@ -50,7 +45,6 @@ const expected: Record<WorkloadName, WorkloadSettings> = {
     maxRetries: 5,
     maxWaitTimeMs: 5000,
     retryDelay: 5,
-    visibilityTimeoutMs: 30000,
   },
   "publish-facebook": {
     batchSize: 5,
@@ -58,7 +52,6 @@ const expected: Record<WorkloadName, WorkloadSettings> = {
     maxRetries: 5,
     maxWaitTimeMs: 5000,
     retryDelay: 5,
-    visibilityTimeoutMs: 300000,
   },
   "publish-instagram": {
     batchSize: 5,
@@ -66,7 +59,6 @@ const expected: Record<WorkloadName, WorkloadSettings> = {
     maxRetries: 5,
     maxWaitTimeMs: 5000,
     retryDelay: 5,
-    visibilityTimeoutMs: 300000,
   },
   "publish-threads": {
     batchSize: 5,
@@ -74,7 +66,6 @@ const expected: Record<WorkloadName, WorkloadSettings> = {
     maxRetries: 5,
     maxWaitTimeMs: 5000,
     retryDelay: 5,
-    visibilityTimeoutMs: 300000,
   },
   "publish-tiktok": {
     batchSize: 5,
@@ -82,7 +73,6 @@ const expected: Record<WorkloadName, WorkloadSettings> = {
     maxRetries: 5,
     maxWaitTimeMs: 5000,
     retryDelay: 5,
-    visibilityTimeoutMs: 300000,
   },
   "publish-youtube": {
     batchSize: 5,
@@ -90,7 +80,6 @@ const expected: Record<WorkloadName, WorkloadSettings> = {
     maxRetries: 5,
     maxWaitTimeMs: 5000,
     retryDelay: 5,
-    visibilityTimeoutMs: 300000,
   },
   replies: {
     batchSize: 10,
@@ -98,7 +87,6 @@ const expected: Record<WorkloadName, WorkloadSettings> = {
     maxRetries: 3,
     maxWaitTimeMs: 5000,
     retryDelay: 5,
-    visibilityTimeoutMs: 30000,
   },
   "token-refresh": {
     batchSize: 10,
@@ -106,7 +94,6 @@ const expected: Record<WorkloadName, WorkloadSettings> = {
     maxRetries: 3,
     maxWaitTimeMs: 5000,
     retryDelay: 5,
-    visibilityTimeoutMs: 120000,
   },
 };
 
@@ -136,15 +123,4 @@ test("queue and DLQ names match the established naming conventions", () => {
     expect(queueName("analytics", stage)).toBe(`medias-analytics-${stageName}`);
     expect(dlqName("analytics", stage)).toBe(`medias-analytics-${stageName}-dlq`);
   }
-});
-
-test("provider-attempt lease guard rejects unsafe visibility only for provider sync workloads", () => {
-  for (const workload of ["analytics", "comments", "token-refresh"] as const) {
-    expect(() =>
-      assertWorkloadVisibility(workload, { ...expected[workload], visibilityTimeoutMs: 60000 }),
-    ).toThrowError(/greater than 60000/);
-  }
-  expect(() =>
-    assertWorkloadVisibility("replies", { ...expected.replies, visibilityTimeoutMs: 30000 }),
-  ).not.toThrow();
 });

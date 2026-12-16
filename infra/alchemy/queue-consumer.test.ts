@@ -1,14 +1,21 @@
 import { expect, test } from "bun:test";
 import type * as queues from "@distilled.cloud/cloudflare/queues";
+import { Credentials } from "@distilled.cloud/cloudflare/Credentials";
 import { CloudflareEnvironment } from "@alchemy.run/cloudflare";
+import { AlchemyContext } from "alchemy";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
+import * as HttpClient from "effect/http/HttpClient";
+import * as HttpClientResponse from "effect/http/HttpClientResponse";
+import * as Layer from "effect/Layer";
 import * as Redacted from "effect/Redacted";
 import * as Schedule from "effect/Schedule";
 import { noopSession } from "alchemy/Report";
 
 import {
+  QueueConsumer,
   QueueConsumerApi,
+  QueueConsumerProvider,
   createQueueConsumerProviderService,
   queueConsumerProviderService,
   type QueueConsumerAttributes,
@@ -29,7 +36,6 @@ const workerProps: QueueConsumerProps = {
     maxRetries: 3,
     maxWaitTimeMs: 5000,
     retryDelay: 5,
-    visibilityTimeoutMs: 120000,
   },
 };
 
@@ -110,7 +116,7 @@ const attributesFor = (props: QueueConsumerProps, consumerId: string): QueueCons
   settings: props.settings,
 });
 
-test("worker consumer reconcile creates then updates with dead-letter and visibility settings", async () => {
+test("worker consumer reconcile creates then updates with dead-letter and worker settings", async () => {
   const calls: string[] = [];
   const updates: queues.UpdateConsumerRequest[] = [];
   const fake = api({
@@ -429,4 +435,163 @@ test("diff updates changed settings and replaces queue or consumer type changes"
     }),
   );
   expect(replaced).toEqual({ action: "replace", deleteFirst: true });
+});
+
+test("worker consumer rejects visibilityTimeoutMs which Cloudflare only allows on http_pull", async () => {
+  const exit = await Effect.runPromise(
+    queueConsumerProviderService
+      .reconcile({
+        ...lifecycle,
+        news: {
+          ...workerProps,
+          settings: { ...workerProps.settings, visibilityTimeoutMs: 120000 },
+        },
+        olds: undefined,
+        output: undefined,
+      })
+      .pipe(
+        Effect.exit,
+        Effect.provideService(QueueConsumerApi, api()),
+        Effect.provideService(CloudflareEnvironment, credentials),
+      ),
+  );
+  expect(Exit.isFailure(exit)).toBe(true);
+  expect(String(exit)).toContain("worker queue consumers cannot have visibilityTimeoutMs");
+});
+
+test("QueueConsumerProvider live variant binds QueueConsumerApi without requiring it in apply context", async () => {
+  const requests: Array<{ method: string; url: string; body: unknown }> = [];
+  const mockHttp = HttpClient.make((request) =>
+    Effect.sync(() => {
+      const bodyText =
+        request.body._tag === "Uint8Array"
+          ? new TextDecoder().decode(request.body.body)
+          : undefined;
+      requests.push({
+        method: request.method,
+        url: request.url,
+        body: bodyText ? JSON.parse(bodyText) : undefined,
+      });
+      if (request.method === "GET" && request.url.endsWith("/consumers")) {
+        return HttpClientResponse.fromWeb(
+          request,
+          new Response(JSON.stringify({ success: true, errors: [], messages: [], result: [] }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
+      }
+      if (request.method === "DELETE") {
+        return HttpClientResponse.fromWeb(
+          request,
+          new Response(JSON.stringify({ success: true, errors: [], messages: [], result: {} }), {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          }),
+        );
+      }
+      if (request.method === "GET") {
+        return HttpClientResponse.fromWeb(
+          request,
+          new Response(
+            JSON.stringify({
+              success: false,
+              errors: [{ code: 11009, message: "consumer not found" }],
+              messages: [],
+              result: null,
+            }),
+            {
+              status: 404,
+              headers: { "content-type": "application/json" },
+            },
+          ),
+        );
+      }
+      return HttpClientResponse.fromWeb(
+        request,
+        new Response(
+          JSON.stringify({
+            success: true,
+            errors: [],
+            messages: [],
+            result: {
+              consumer_id: "live-consumer-1",
+              type: "worker",
+              script_name: workerProps.scriptName,
+              dead_letter_queue: workerProps.deadLetterQueue,
+              settings: {
+                batch_size: workerProps.settings?.batchSize,
+                max_concurrency: workerProps.settings?.maxConcurrency,
+                max_retries: workerProps.settings?.maxRetries,
+                max_wait_time_ms: workerProps.settings?.maxWaitTimeMs,
+                retry_delay: workerProps.settings?.retryDelay,
+              },
+            },
+          }),
+          {
+            status: 200,
+            headers: { "content-type": "application/json" },
+          },
+        ),
+      );
+    }),
+  );
+
+  const liveCredentials = Effect.succeed({
+    type: "apiToken" as const,
+    apiToken: Redacted.make("test-token"),
+    accountId,
+    apiBaseUrl: "https://api.cloudflare.com/client/v4",
+  });
+
+  const providerLayer = QueueConsumerProvider.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        Layer.succeed(AlchemyContext, { dev: false } as unknown as AlchemyContext["Service"]),
+        Layer.succeed(CloudflareEnvironment, credentials),
+        Layer.succeed(Credentials, liveCredentials),
+        Layer.succeed(HttpClient.HttpClient, mockHttp),
+      ),
+    ),
+  );
+
+  const result = await Effect.runPromise(
+    Effect.gen(function* () {
+      const dual = yield* QueueConsumer.Provider;
+      const live = yield* dual.modes!.live;
+      const readEmpty = yield* live.read!({ ...base, olds: workerProps, output: undefined });
+      const created = yield* live.reconcile({
+        ...lifecycle,
+        news: workerProps,
+        olds: undefined,
+        output: undefined,
+      });
+      yield* live.delete({
+        ...lifecycle,
+        olds: workerProps,
+        output: created,
+      });
+      return { readEmpty, created };
+    }).pipe(
+      Effect.provide(providerLayer),
+      // Deliberately omit QueueConsumerApi from call-time context to mirror Alchemy Apply.
+      Effect.provideService(CloudflareEnvironment, credentials),
+    ),
+  );
+
+  expect(result.readEmpty).toBeUndefined();
+  expect(result.created).toEqual(attributesFor(workerProps, "live-consumer-1"));
+  const postRequest = requests.find((entry) => entry.method === "POST");
+  expect(postRequest?.body).toEqual({
+    script_name: workerProps.scriptName,
+    type: "worker",
+    dead_letter_queue: workerProps.deadLetterQueue,
+    settings: {
+      batch_size: 10,
+      max_concurrency: 3,
+      max_retries: 3,
+      max_wait_time_ms: 5000,
+      retry_delay: 5,
+    },
+  });
 });
