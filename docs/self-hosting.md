@@ -266,8 +266,8 @@ Provider selection changes where new requests go; it does not migrate existing
 objects. Copy all retained object keys to the new bucket before switching both
 Workers, and retain the old endpoint until previously issued signed URLs expire.
 
-The hosted `object-storage` lane in the
-[extended workflow](../.github/workflows/extended.yml) verifies switching through
+The hosted `object-storage-smoke` job in
+[CI](../.github/workflows/ci.yml) verifies switching through
 the application lifecycle with a disposable PostgreSQL database, real native
 media processing, R2, and MinIO. `bun run storage:s3:check` checks signatures
 against the bundled gateway locally; that gateway does not support server-side

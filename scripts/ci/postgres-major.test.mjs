@@ -10,7 +10,7 @@ const sources = [
   "scripts/selfhost/Dockerfile",
   "scripts/cloudflare-local/compose.yml",
   "scripts/cloudflare-local/teardown.test.sh",
-  ".github/workflows/extended.yml",
+  ".github/workflows/ci.yml",
 ].map((path) => [path, readFileSync(resolve(root, path), "utf8")]);
 
 // https://developers.cloudflare.com/hyperdrive/reference/supported-databases-and-features/
