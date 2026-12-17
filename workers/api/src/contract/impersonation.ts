@@ -68,6 +68,7 @@ export const getImpersonationStatus = defineQuery({
   params: noInput,
   query: noInput,
   status: 200,
+  noStore: "private",
   success: { description: "Impersonation status.", schema: ImpersonationStatus },
   errors: [401, 403],
 });

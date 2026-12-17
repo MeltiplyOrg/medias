@@ -67,6 +67,7 @@ export const listOperatorAuditEntries = defineQuery({
   params: noInput,
   query: operatorAuditQuery,
   status: 200,
+  noStore: "private",
   success: { description: "Audit entries.", schema: OperatorAuditListResponse },
   errors: [401, 403],
 });

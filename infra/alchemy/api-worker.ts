@@ -21,8 +21,10 @@ import { oauthStateDurableObject } from "./state-worker";
 import type { ParsedStage } from "./stages";
 import {
   apiWorkersDev,
+  mediasSmartPlacement,
   mediasWorkerCompatibility,
-  mediasWorkerObservability,
+  mediasWorkerObservabilityFor,
+  mediasWorkersCache,
 } from "./worker-defaults";
 
 type ApiPlatformResources = {
@@ -187,7 +189,9 @@ export function apiWorkerResource(
       name: apiWorkerName(stage),
       main: config.local?.main ?? new URL("../../workers/api/src/alchemy.ts", import.meta.url).href,
       compatibility: mediasWorkerCompatibility,
-      observability: mediasWorkerObservability,
+      observability: mediasWorkerObservabilityFor(stage),
+      placement: mediasSmartPlacement,
+      cache: mediasWorkersCache,
       workersDev: apiWorkersDev(stage),
       ...localDevServer(config.local),
       ...(config.localDevMode === "external" ? { dev: { mode: "external" as const } } : {}),

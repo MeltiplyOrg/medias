@@ -239,8 +239,9 @@ test(
       },
       observability: {
         enabled: true,
+        issues: { enabled: true },
         logs: { enabled: true, head_sampling_rate: 1, invocation_logs: true, persist: true },
-        traces: { enabled: true, head_sampling_rate: 0.1, persist: true },
+        traces: { enabled: true, head_sampling_rate: 1, persist: true },
       },
     });
     expect([...standIn.assets(output.app).keys()]).toContain("/index.html");
@@ -254,7 +255,18 @@ test(
     expect(site?.main_module).toBeUndefined();
     expect(site).toMatchObject({
       compatibility_date: "2026-11-29",
-      assets: { config: { not_found_handling: "404-page" } },
+      assets: {
+        config: {
+          not_found_handling: "404-page",
+          _headers: readFileSync("frontend/public/public/_headers", "utf8"),
+        },
+      },
+      observability: {
+        enabled: true,
+        issues: { enabled: true },
+        logs: { enabled: true, head_sampling_rate: 1, invocation_logs: true, persist: true },
+        traces: { enabled: true, head_sampling_rate: 1, persist: true },
+      },
     });
     expect([...standIn.assets(output.site).keys()]).toEqual(
       expect.arrayContaining(["/index.html", "/404.html", "/docs/index.html"]),

@@ -284,6 +284,7 @@ describe("workspace lifecycle routes", () => {
       const link = tokenFrom(sent[0]!);
       try {
         const preview = await request(`/api/v1/workspace-invitations/${link}`, { method: "GET" });
+        expect(preview.headers.get("Cache-Control")).toBe("private, no-store");
         expect(jsonBody.parse(await preview.json())).toMatchObject({ email, status: "pending" });
         await database((query) =>
           query(
@@ -302,6 +303,7 @@ describe("workspace lifecycle routes", () => {
         const previewExpired = await request(`/api/v1/workspace-invitations/${link}`, {
           method: "GET",
         });
+        expect(previewExpired.headers.get("Cache-Control")).toBe("private, no-store");
         expect(jsonBody.parse(await previewExpired.json())).toMatchObject({ status: "expired" });
         await database((query) =>
           query(

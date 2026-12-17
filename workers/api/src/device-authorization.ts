@@ -40,9 +40,14 @@ export function deviceVerificationUri(env: ApiWorkerEnv): string {
 }
 
 export function noStore(response: Response): Response {
-  response.headers.set("Cache-Control", "no-store");
-  response.headers.set("Pragma", "no-cache");
-  return response;
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", "no-store");
+  headers.set("Pragma", "no-cache");
+  return new Response(response.body, {
+    headers,
+    status: response.status,
+    statusText: response.statusText,
+  });
 }
 
 function deviceErrorResponse(status: number, error: string, description: string): Response {

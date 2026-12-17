@@ -159,6 +159,13 @@ harness.test.provider(
       expect(props.crons).toBeUndefined();
       expect(cronBindingExpressions(automationNode)).toEqual(["0 * * * *", "0 0 * * *"]);
       expect(props.limits).toEqual({ cpuMs: 300000 });
+      expect(props.placement).toEqual({ mode: "smart" });
+      expect(props.observability).toEqual({
+        enabled: true,
+        issues: { enabled: true },
+        logs: { enabled: true, headSamplingRate: 1, invocationLogs: true, persist: true },
+        traces: { enabled: true, headSamplingRate: 1, persist: true },
+      });
       expect(props.dev).toEqual({ mode: "external" });
       const env = props.env;
       expect(env).toBeDefined();
@@ -206,7 +213,7 @@ harness.test.provider(
       expect(env.ENVIRONMENT).toBe("dev_openbot");
       expect(env.DATABASE_POOL_MODE).toBe("request");
       expect(env.DEPLOYMENT_CATEGORY).toBe("managed");
-      expect(env.LOG_SAMPLE_RATE).toBe("0.1");
+      expect(env.LOG_SAMPLE_RATE).toBe("1");
       expect(env.MAIL_FROM_ADDRESS).toBe("noreply@staging.medias.meltiply.com");
       expect(env.MAIL_FROM_NAME).toBe("Medias");
       expect(env.R2_BUCKET_NAME).toBeDefined();

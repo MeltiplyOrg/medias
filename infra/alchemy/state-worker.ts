@@ -8,7 +8,7 @@ import type { ParsedStage } from "./stages";
 import {
   ephemeralWorkersDev,
   mediasWorkerCompatibility,
-  mediasWorkerObservability,
+  mediasWorkerObservabilityFor,
 } from "./worker-defaults";
 
 export const oauthStateClassName = "OAuthStateCoordinator";
@@ -32,7 +32,7 @@ export function stateWorkerResource(stage: ParsedStage) {
       ...worker.Props,
       name: stateWorkerName(stage),
       compatibility: mediasWorkerCompatibility,
-      observability: mediasWorkerObservability,
+      observability: mediasWorkerObservabilityFor(stage),
       workersDev: ephemeralWorkersDev(stage),
       env: {
         OAUTH_STATE: oauthStateDurableObject(),

@@ -68,7 +68,13 @@ import { Effect, Context as Services, type Layer } from "effect";
 
 import { CurrentUserService, createCurrentUserServiceLive } from "./effect/services/current-user";
 import { runWorkerEffect } from "./effect/runtime";
-import { entityTagMatches, errorResponse, jsonResponse } from "./responses";
+import {
+  entityTagMatches,
+  errorResponse,
+  jsonResponse,
+  withCacheControl,
+  withDefaultCacheControl,
+} from "./responses";
 import { sha256Hex } from "./crypto";
 
 const invitationPathPattern = /^\/api\/v1\/workspace-invitations\/[^/]+$/;
@@ -326,6 +332,10 @@ async function normalizeBetterAuthResponse(
   response: Response,
 ): Promise<Response> {
   let normalized = response;
+  const isPublicJwks =
+    c.req.path === "/api/auth/jwks" &&
+    (c.req.method === "GET" || c.req.method === "HEAD") &&
+    normalized.ok;
   if (normalized.status === 404) {
     const body = await normalized.arrayBuffer();
     if (body.byteLength === 0) {
@@ -337,11 +347,7 @@ async function normalizeBetterAuthResponse(
         statusText: normalized.statusText,
       });
     }
-  } else if (
-    c.req.path === "/api/auth/jwks" &&
-    (c.req.method === "GET" || c.req.method === "HEAD") &&
-    normalized.ok
-  ) {
+  } else if (isPublicJwks) {
     const body = await normalized.text();
     const headers = new Headers(normalized.headers);
     if (!headers.has("Cache-Control")) headers.set("Cache-Control", "public, max-age=300");
@@ -355,6 +361,12 @@ async function normalizeBetterAuthResponse(
       status: normalized.status,
       statusText: normalized.statusText,
     });
+  }
+  if (
+    !isPublicJwks &&
+    !normalized.headers.get("Cache-Control")?.toLowerCase().includes("no-store")
+  ) {
+    normalized = withCacheControl(normalized, "private, no-store");
   }
   return c.req.method === "HEAD" ? withoutBody(normalized) : normalized;
 }
@@ -516,6 +528,10 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
     dependencies.verifyAccessToken ??
     ((env: ApiWorkerEnv, token: string) => accessVerifierFor(env)(token));
   app.use("*", async (c, next) => {
+    await next();
+    c.res = withDefaultCacheControl(c.res, "private, no-store");
+  });
+  app.use("*", async (c, next) => {
     const forwardedOrigin = c.req.raw.headers.get(forwardedOriginHeader);
     if (forwardedOrigin) {
       const headers = new Headers(c.req.raw.headers);
@@ -610,6 +626,7 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
       );
     }
     await next();
+    c.res = withCacheControl(c.res, "private, no-store");
   });
 
   app.all("/api/auth/*", async (c) => {

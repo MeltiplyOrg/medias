@@ -1133,6 +1133,7 @@ describe("core API routes", () => {
     );
     expect(initial.status).toBe(200);
     expect(initial.headers.get("Content-Type")).toContain("application/json");
+    expect(initial.headers.get("Cache-Control")).toBe("private, no-cache");
     const etag = initial.headers.get("ETag");
     expect(etag).toMatch(/^"[0-9a-f]{64}"$/);
     await expect(initial.json()).resolves.toEqual(post);
@@ -1149,6 +1150,7 @@ describe("core API routes", () => {
       env,
     );
     expect(unchanged.status).toBe(304);
+    expect(unchanged.headers.get("Cache-Control")).toBe("private, no-cache");
     expect(unchanged.headers.get("ETag")).toBe(etag);
     expect(await unchanged.text()).toBe("");
     expect(getPost).toHaveBeenCalledTimes(2);
@@ -1189,6 +1191,7 @@ describe("core API routes", () => {
     );
     expect(initial.status).toBe(200);
     expect(initial.headers.get("Content-Type")).toContain("application/json");
+    expect(initial.headers.get("Cache-Control")).toBe("private, no-cache");
     const etag = initial.headers.get("ETag");
     expect(etag).toMatch(/^"[0-9a-f]{64}"$/);
     await expect(initial.json()).resolves.toEqual(distribution);

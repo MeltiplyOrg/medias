@@ -134,6 +134,14 @@ harness.test.provider(
       const props = propsOf(apiNode);
       expect(props.name).toBe(apiWorkerName(parseStageName(stageName)));
       expect(props.limits).toEqual({ cpuMs: 30000 });
+      expect(props.placement).toEqual({ mode: "smart" });
+      expect(props.cache).toEqual({ enabled: true });
+      expect(props.observability).toEqual({
+        enabled: true,
+        issues: { enabled: true },
+        logs: { enabled: true, headSamplingRate: 1, invocationLogs: true, persist: true },
+        traces: { enabled: true, headSamplingRate: 1, persist: true },
+      });
       const env = props.env;
       if (env === undefined) throw new TypeError("api worker env is missing");
 
@@ -159,7 +167,7 @@ harness.test.provider(
       expect(env.DATABASE_POOL_MODE).toBe("request");
       expect(env.DEPLOYMENT_CATEGORY).toBe("managed");
       expect(env.DEPLOYMENT_MODE).toBe("selfhost");
-      expect(env.LOG_SAMPLE_RATE).toBe("0.1");
+      expect(env.LOG_SAMPLE_RATE).toBe("1");
       for (const key of [
         "AUTH_SETUP_SECRET",
         "BETTER_AUTH_SECRET",
