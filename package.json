@@ -59,7 +59,7 @@
     "audit:new:slop": "node scripts/ci/slop-ratchet.mjs slop",
     "audit:deps": "depcruise -c lint/audit/dependency-cruiser.mjs packages workers scripts frontend/app frontend/shared alchemy.run.ts alchemy.dev.run.ts infra && depcruise -c lint/audit/dependency-cruiser.public.mjs frontend/public",
     "audit:slop": "DO_NOT_TRACK=1 AISLOP_NO_TELEMETRY=1 aislop ci --human .",
-    "format-check:cloudflare": "vp fmt packages workers scripts/ci/*.mjs scripts/ci/*.json scripts/i18n/*.mjs scripts/infra/*.mjs scripts/infra/*.json scripts/release/*.mjs package.json tsconfig.base.json .github/workflows/ci.yml .github/workflows/selfhost.yml .github/workflows/selfhost-ci.yml .github/actions/install-workspace/action.yml scripts/selfhost compose.selfhost.yml docs/public-ci.md alchemy.run.ts alchemy.dev.run.ts infra/alchemy docs/alchemy.md --check",
+    "format-check:cloudflare": "vp fmt packages workers scripts/ci/*.mjs scripts/ci/*.json scripts/i18n/*.mjs scripts/infra/*.mjs scripts/infra/*.json scripts/release/*.mjs package.json tsconfig.base.json .github/workflows/alchemy-release.yml .github/workflows/ci.yml .github/workflows/selfhost.yml .github/workflows/selfhost-prepare.yml .github/workflows/selfhost-ci.yml .github/actions/install-workspace/action.yml scripts/selfhost compose.selfhost.yml docs/public-ci.md alchemy.run.ts alchemy.dev.run.ts infra/alchemy docs/alchemy.md --check",
     "type-check": "vp run --cache -r --concurrency-limit 1 type-check && bun run alchemy:type-check",
     "test": "vp run -r --concurrency-limit 1 test",
     "test:integration": "node scripts/ci/test-integration.mjs",

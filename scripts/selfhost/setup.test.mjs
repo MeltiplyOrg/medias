@@ -63,6 +63,7 @@ test("ci tls ingress uses unprivileged loopback host ports", async () => {
     resolve(import.meta.dirname, "../../.github/workflows/selfhost-ci.yml"),
     "utf8",
   );
+  assert.ok(compose.includes("ports: !override"));
   assert.ok(compose.includes('"127.0.0.1:18443:443"'));
   assert.ok(compose.includes('"127.0.0.1:18443:443/udp"'));
   assert.ok(workflow.includes("https://localhost:18443/api/v1/ready"));

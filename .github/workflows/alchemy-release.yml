@@ -18,7 +18,14 @@ on:
         description: API rollout percentage
         required: true
         type: choice
+        default: "100"
         options: ["5", "25", "50", "100"]
+      bump:
+        description: Next version bump when starting a new release series
+        required: true
+        type: choice
+        default: patch
+        options: [patch, minor, major]
 permissions:
   actions: read
   contents: read
@@ -76,15 +83,49 @@ jobs:
   protection:
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      release_tag: ${{ steps.version.outputs.release_tag }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/install-workspace
-      - name: Verify required reviewers protect the release environment
+      - name: Verify default branch and required reviewers protect the release environment
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: node scripts/release/github-environment.mjs verify-protection "${{ inputs.environment }}"
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/master" ]; then
+            echo "Alchemy release must run from refs/heads/master (got $GITHUB_REF)" >&2
+            exit 1
+          fi
+          node scripts/release/github-environment.mjs verify-protection "${{ inputs.environment }}"
+      - name: Resolve next release version tag
+        id: version
+        run: |
+          result="$(node scripts/release/release-version.mjs resolve \
+            --environment "${{ inputs.environment }}" \
+            --bump "${{ inputs.bump }}")"
+          release_tag="$(printf '%s' "$result" | node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).tag')"
+          prerelease="$(printf '%s' "$result" | node -p 'JSON.parse(require("node:fs").readFileSync(0,"utf8")).prerelease')"
+          {
+            echo "release_tag=$release_tag"
+            echo "prerelease=$prerelease"
+          } >> "$GITHUB_OUTPUT"
+          printf '## Planned release version\n\n- Environment: `%s`\n- Tag: `%s`\n- Pre-release: `%s`\n- Publish tag & self-host images: `%s`\n' \
+            "${{ inputs.environment }}" \
+            "$release_tag" \
+            "$prerelease" \
+            "${{ inputs.percentage == '100' }}" >> "$GITHUB_STEP_SUMMARY"
+
+  selfhost-build:
+    name: Build and verify self-hosted release
+    needs: protection
+    if: inputs.percentage == '100'
+    uses: ./.github/workflows/selfhost-prepare.yml
+    with:
+      fail-on-vulnerabilities: true
 
   plan:
     needs: protection
@@ -217,3 +258,19 @@ jobs:
           include-hidden-files: true
           retention-days: 90
           if-no-files-found: error
+
+  selfhost-publish:
+    name: Tag and publish self-hosted release
+    needs: [protection, release, selfhost-build]
+    if: inputs.percentage == '100'
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+      packages: write
+    uses: ./.github/workflows/selfhost.yml
+    with:
+      create-github-release: true
+      mode: publish-only
+      prerelease: ${{ needs.protection.outputs.prerelease == 'true' }}
+      tag: ${{ needs.protection.outputs.release_tag }}

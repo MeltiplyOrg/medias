@@ -417,13 +417,18 @@ PRs skip them.
 - `ghcr.io/meltiplyorg/medias-processor`
 
 Ordinary CI never publishes images, and its required `ci-gate` fails if image
-builds or smoke checks fail. The separate
-[release workflow](../.github/workflows/selfhost.yml) reuses the same
-[image verification workflow](../.github/workflows/selfhost-ci.yml).
-A published GitHub release, or a manually dispatched release workflow with
-`publish=true` and an explicit image tag, publishes only after verification passes
-on both architectures. Publication uses the exact verified image artifacts,
-without rebuilding. The release tag and `sha-<full-commit>` are multi-architecture
+builds or smoke checks fail. The
+[Alchemy release workflow](../.github/workflows/alchemy-release.yml) runs
+[self-hosted preparation](../.github/workflows/selfhost-prepare.yml) in parallel
+with managed staging or production deployment, then invokes the
+[release workflow](../.github/workflows/selfhost.yml) after cloud smoke passes
+to tag, sign, attest, and publish both the GitHub release and GHCR images
+(`vX.Y.Z-beta.N` pre-releases from staging; stable `vX.Y.Z` + `latest` from
+production). A directly published GitHub release, or a manually dispatched
+release workflow with `publish=true` and an explicit image tag, also reuses the
+same [image verification workflow](../.github/workflows/selfhost-ci.yml) and
+publishes only after verification passes on both architectures. Publication uses
+the exact verified image artifacts, without rebuilding. The release tag and `sha-<full-commit>` are multi-architecture
 manifests; Docker selects the native image automatically. Non-prerelease releases
 also update `latest`. Architecture-specific commit tags retain the `-amd64` or
 `-arm64` suffix. Images include source/revision labels; the runtime carries dependency
