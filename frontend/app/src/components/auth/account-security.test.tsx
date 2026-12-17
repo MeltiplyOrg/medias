@@ -333,7 +333,7 @@ it("blocks key submission with zero permissions and maps issuance API errors", a
   server.use(
     http.post("*/api/v1/api-keys", () => {
       const next = responses[attempts++];
-      return HttpResponse.json(next!.body, { status: next!.status });
+      return HttpResponse.json(next.body, { status: next.status });
     }),
   );
 
