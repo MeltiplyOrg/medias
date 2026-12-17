@@ -374,6 +374,7 @@ function tenantRequest(
   path: string,
   authorization: string,
   init: { body?: string; headers?: Record<string, string>; method?: string } = {},
+  requestEnv: ApiRuntimeEnv = env,
 ): Promise<Response> {
   return Promise.resolve(
     app.request(
@@ -389,7 +390,7 @@ function tenantRequest(
         },
         method: init.method ?? "GET",
       },
-      env,
+      requestEnv,
     ),
   );
 }
@@ -579,7 +580,10 @@ describe("personal API keys", () => {
     return { id, secret, authorization: "Bearer " + secret };
   }
   afterEach(async () => {
-    await pool.query("DELETE FROM member_api_keys WHERE user_id = $1", [securityInternalUserId]);
+    await pool.query("DELETE FROM member_api_keys WHERE user_id = ANY($1::uuid[])", [
+      [securityInternalUserId, unverifiedInternalUserId],
+    ]);
+    await pool.query(`UPDATE "user" SET banned = FALSE WHERE id = $1`, [securityAuthUserId]);
     await createDedicatedAccount({
       authUserId: securityAuthUserId,
       email: securityEmail,
@@ -795,6 +799,7 @@ describe("personal API keys", () => {
     for (const change of [
       'UPDATE "user" SET "twoFactorEnabled" = true WHERE id=$1',
       'UPDATE "user" SET "emailVerified" = false WHERE id=$1',
+      `UPDATE "user" SET email = 'changed-security@medias.local' WHERE id=$1`,
       'UPDATE "account" SET password = NULL WHERE "userId"=$1',
       "UPDATE users SET suspended_at = now() WHERE auth_user_id=$1",
     ]) {
@@ -813,6 +818,430 @@ describe("personal API keys", () => {
       });
       expect((await tenantRequest("/api/v1/users/me", key.authorization)).status).toBe(401);
     }
+  });
+
+  it("executes scoped brand-profile and post CRUD with idempotency, upload-session scope pass, and cross-key read-back", async () => {
+    await pool.query("UPDATE org_members SET role = 'admin' WHERE user_id = $1", [
+      securityInternalUserId,
+    ]);
+    const jwt = await web();
+    const writer = await create(jwt, {
+      permissions: ["brand-profile:manage", "brand-profile:read", "content:read", "content:write"],
+    });
+    const reader = await create(jwt, { permissions: ["content:read"] });
+    let createdProfileId: string | undefined;
+
+    try {
+      expect(
+        (await tenantRequest("/api/v1/users/me", reader.authorization, { method: "HEAD" })).status,
+      ).toBe(200);
+      expect(
+        (
+          await tenantRequest("/api/v1/users/me", reader.authorization, {
+            headers: { "X-Workspace-ID": ` ${sharedOrganizationId.toUpperCase()} ` },
+          })
+        ).status,
+      ).toBe(200);
+
+      const profileKey = `api-key-bp-${crypto.randomUUID()}`;
+      const profilePayload = JSON.stringify({
+        color: "#1d4ed8",
+        name: `API Key Brand ${crypto.randomUUID().slice(0, 8)}`,
+      });
+      const firstProfile = await tenantRequest("/api/v1/brand-profiles", writer.authorization, {
+        body: profilePayload,
+        headers: { "Idempotency-Key": profileKey },
+        method: "POST",
+      });
+      expect(firstProfile.status).toBe(201);
+      createdProfileId = stringField(recordOf(await firstProfile.json()), "id");
+
+      const replayedProfile = await tenantRequest("/api/v1/brand-profiles", writer.authorization, {
+        body: profilePayload,
+        headers: { "Idempotency-Key": profileKey },
+        method: "POST",
+      });
+      expect(replayedProfile.status).toBe(201);
+      expect(stringField(recordOf(await replayedProfile.json()), "id")).toBe(createdProfileId);
+
+      const postKey = `api-key-post-${crypto.randomUUID()}`;
+      const createdPost = await tenantRequest("/api/v1/posts", writer.authorization, {
+        body: JSON.stringify({
+          brand_profile_id: createdProfileId,
+          default_text: "Draft created with an API key",
+        }),
+        headers: { "Idempotency-Key": postKey },
+        method: "POST",
+      });
+      expect(createdPost.status).toBe(201);
+      const postId = stringField(recordOf(await createdPost.json()), "id");
+
+      const updatedPost = await tenantRequest(`/api/v1/posts/${postId}`, writer.authorization, {
+        body: JSON.stringify({
+          brand_profile_id: createdProfileId,
+          default_text: "Draft updated with an API key",
+        }),
+        headers: { "Idempotency-Key": `api-key-patch-${crypto.randomUUID()}` },
+        method: "PATCH",
+      });
+      expect(updatedPost.status).toBe(200);
+
+      const readPost = await tenantRequest(`/api/v1/posts/${postId}`, reader.authorization);
+      expect(readPost.status).toBe(200);
+      expect(stringField(recordOf(await readPost.json()), "default_text")).toBe(
+        "Draft updated with an API key",
+      );
+
+      const listPosts = await tenantRequest("/api/v1/posts", reader.authorization);
+      expect(listPosts.status).toBe(200);
+      expect(await listPosts.text()).toContain(postId);
+
+      const fakeSession = `/api/v1/asset-upload-sessions/${crypto.randomUUID()}`;
+      expect((await tenantRequest(fakeSession, reader.authorization)).status).toBe(403);
+      expect((await tenantRequest(fakeSession, writer.authorization)).status).toBe(404);
+
+      const deletedDraft = await tenantRequest(`/api/v1/posts/${postId}`, writer.authorization, {
+        body: JSON.stringify({ brand_profile_id: createdProfileId }),
+        headers: { "Idempotency-Key": `api-key-del-${crypto.randomUUID()}` },
+        method: "DELETE",
+      });
+      expect(deletedDraft.status).toBe(200);
+      expect((await tenantRequest(`/api/v1/posts/${postId}`, reader.authorization)).status).toBe(
+        404,
+      );
+    } finally {
+      if (createdProfileId) {
+        await pool.query("DELETE FROM brand_profiles WHERE id = $1", [createdProfileId]);
+      }
+    }
+  });
+
+  it("enforces content:delete-published before an admin API key can delete a published post", async () => {
+    await pool.query("UPDATE org_members SET role = 'admin' WHERE user_id = $1", [
+      securityInternalUserId,
+    ]);
+    const jwt = await web();
+    const writeOnly = await create(jwt, { permissions: ["content:read", "content:write"] });
+    const withPublishedDelete = await create(jwt, {
+      permissions: ["content:read", "content:write", "content:delete-published"],
+    });
+    let postId: string | undefined;
+
+    try {
+      const created = await tenantRequest("/api/v1/posts", writeOnly.authorization, {
+        body: JSON.stringify({
+          brand_profile_id: seededProfileId,
+          default_text: "Published post guarded by content:delete-published",
+        }),
+        headers: { "Idempotency-Key": `api-key-pub-${crypto.randomUUID()}` },
+        method: "POST",
+      });
+      expect(created.status).toBe(201);
+      postId = stringField(recordOf(await created.json()), "id");
+
+      await pool.query(
+        `INSERT INTO distributions (
+           id, org_id, brand_profile_id, post_id, platform_account_id, platform, status,
+           published_at, platform_post_id, attempt_count, last_attempt_at
+         )
+         VALUES ($1, $2, $3, $4, 'e0000000-0000-4000-8000-000000000001', 'youtube', 'published',
+                 now(), 'api-key-pub-video', 1, now())`,
+        [crypto.randomUUID(), sharedOrganizationId, seededProfileId, postId],
+      );
+
+      const denied = await tenantRequest(`/api/v1/posts/${postId}`, writeOnly.authorization, {
+        body: JSON.stringify({ brand_profile_id: seededProfileId }),
+        headers: { "Idempotency-Key": `api-key-pub-deny-${crypto.randomUUID()}` },
+        method: "DELETE",
+      });
+      expect(denied.status).toBe(403);
+      expect(await denied.text()).toContain("insufficient_api_key_scope");
+
+      const allowed = await tenantRequest(
+        `/api/v1/posts/${postId}`,
+        withPublishedDelete.authorization,
+        {
+          body: JSON.stringify({ brand_profile_id: seededProfileId }),
+          headers: { "Idempotency-Key": `api-key-pub-allow-${crypto.randomUUID()}` },
+          method: "DELETE",
+        },
+      );
+      expect(allowed.status).toBe(200);
+      expect((await tenantRequest(`/api/v1/posts/${postId}`, writeOnly.authorization)).status).toBe(
+        404,
+      );
+      postId = undefined;
+    } finally {
+      if (postId) {
+        await pool.query("DELETE FROM posts WHERE id = $1", [postId]);
+      }
+    }
+  });
+
+  it("enforces role-assignment scopes on invitations and member changes, plus workspace path isolation", async () => {
+    await pool.query("UPDATE org_members SET role = 'admin' WHERE user_id = $1", [
+      securityInternalUserId,
+    ]);
+    await pool.query("UPDATE users SET suspended_at = now() WHERE id = ANY($1::uuid[])", [
+      [suspendedInternalUserId, twoFactorInternalUserId, unverifiedInternalUserId],
+    ]);
+    const jwt = await web();
+    const viewerInviter = await create(jwt, {
+      permissions: ["member:read", "member:invite", "member:assign-viewer"],
+    });
+    const viewerManager = await create(jwt, {
+      permissions: ["member:read", "member:manage", "member:assign-viewer"],
+    });
+    const editorManager = await create(jwt, {
+      permissions: ["member:read", "member:manage", "member:assign-editor"],
+    });
+    const auditReader = await create(jwt, { permissions: ["audit:read"] });
+    const createdInvitationIds: string[] = [];
+
+    const mailEnv: ApiRuntimeEnv = {
+      ...env,
+      MAIL: verifiedMailBinding,
+      MAIL_FROM_ADDRESS: "no-reply@medias.test",
+      MAIL_FROM_NAME: "Medias Test",
+    };
+
+    try {
+      const base = `/api/v1/workspaces/${sharedOrganizationId}`;
+      const viewerInvite = await tenantRequest(
+        `${base}/invitations`,
+        viewerInviter.authorization,
+        {
+          body: JSON.stringify({
+            email: `api-key-viewer-${crypto.randomUUID().slice(0, 8)}@medias.local`,
+            role: "viewer",
+          }),
+          headers: { "Idempotency-Key": `api-key-inv-v-${crypto.randomUUID()}` },
+          method: "POST",
+        },
+        mailEnv,
+      );
+      expect(viewerInvite.status).toBe(201);
+      const viewerInviteId = stringField(recordOf(await viewerInvite.json()), "id");
+      createdInvitationIds.push(viewerInviteId);
+
+      for (const disallowedRole of ["editor", "admin"] as const) {
+        const deniedInvite = await tenantRequest(
+          `${base}/invitations`,
+          viewerInviter.authorization,
+          {
+            body: JSON.stringify({
+              email: `api-key-${disallowedRole}-${crypto.randomUUID().slice(0, 8)}@medias.local`,
+              role: disallowedRole,
+            }),
+            headers: { "Idempotency-Key": `api-key-inv-${disallowedRole}-${crypto.randomUUID()}` },
+            method: "POST",
+          },
+          mailEnv,
+        );
+        expect(deniedInvite.status).toBe(403);
+        expect(await deniedInvite.text()).toContain("insufficient_api_key_scope");
+      }
+
+      const editorInvite = await tenantRequest(
+        `${base}/invitations`,
+        jwt,
+        {
+          body: JSON.stringify({
+            email: `api-key-editor-${crypto.randomUUID().slice(0, 8)}@medias.local`,
+            role: "editor",
+          }),
+          headers: { "Idempotency-Key": `api-key-inv-e-${crypto.randomUUID()}` },
+          method: "POST",
+        },
+        mailEnv,
+      );
+      expect(editorInvite.status).toBe(201);
+      const editorInviteId = stringField(recordOf(await editorInvite.json()), "id");
+      createdInvitationIds.push(editorInviteId);
+
+      const deniedResend = await tenantRequest(
+        `${base}/invitations/${editorInviteId}/resend`,
+        viewerInviter.authorization,
+        {
+          headers: { "Idempotency-Key": `api-key-resend-${crypto.randomUUID()}` },
+          method: "POST",
+        },
+        mailEnv,
+      );
+      expect(deniedResend.status).toBe(403);
+      expect(await deniedResend.text()).toContain("insufficient_api_key_scope");
+
+      const deniedRevoke = await tenantRequest(
+        `${base}/invitations/${editorInviteId}`,
+        viewerInviter.authorization,
+        {
+          headers: { "Idempotency-Key": `api-key-rev-e-${crypto.randomUUID()}` },
+          method: "DELETE",
+        },
+      );
+      expect(deniedRevoke.status).toBe(403);
+      expect(await deniedRevoke.text()).toContain("insufficient_api_key_scope");
+
+      const allowedRevoke = await tenantRequest(
+        `${base}/invitations/${viewerInviteId}`,
+        viewerInviter.authorization,
+        {
+          headers: { "Idempotency-Key": `api-key-rev-v-${crypto.randomUUID()}` },
+          method: "DELETE",
+        },
+      );
+      expect(allowedRevoke.status).toBe(204);
+
+      const memberRoute = `${base}/members/${rateLimitInternalUserId}`;
+      const demote = await tenantRequest(memberRoute, viewerManager.authorization, {
+        body: JSON.stringify({ role: "viewer" }),
+        headers: { "Idempotency-Key": `api-key-demote-${crypto.randomUUID()}` },
+        method: "PATCH",
+      });
+      expect(demote.status).toBe(200);
+
+      const deniedPromote = await tenantRequest(memberRoute, viewerManager.authorization, {
+        body: JSON.stringify({ role: "editor" }),
+        headers: { "Idempotency-Key": `api-key-promote-deny-${crypto.randomUUID()}` },
+        method: "PATCH",
+      });
+      expect(deniedPromote.status).toBe(403);
+      expect(await deniedPromote.text()).toContain("insufficient_api_key_scope");
+
+      const allowedPromote = await tenantRequest(memberRoute, editorManager.authorization, {
+        body: JSON.stringify({ role: "editor" }),
+        headers: { "Idempotency-Key": `api-key-promote-ok-${crypto.randomUUID()}` },
+        method: "PATCH",
+      });
+      expect(allowedPromote.status).toBe(200);
+
+      expect(
+        (
+          await tenantRequest(
+            `/api/v1/workspaces/${sharedOrganizationId.toUpperCase()}/audit`,
+            auditReader.authorization,
+          )
+        ).status,
+      ).toBe(200);
+      const wrongWorkspace = await tenantRequest(
+        `/api/v1/workspaces/${crypto.randomUUID()}/audit`,
+        auditReader.authorization,
+      );
+      expect(wrongWorkspace.status).toBe(403);
+      expect(await wrongWorkspace.text()).toContain("insufficient_api_key_scope");
+    } finally {
+      await pool.query("UPDATE org_members SET role = 'editor' WHERE user_id = $1", [
+        rateLimitInternalUserId,
+      ]);
+      if (createdInvitationIds.length > 0) {
+        await pool.query("DELETE FROM workspace_invitations WHERE id = ANY($1::uuid[])", [
+          createdInvitationIds,
+        ]);
+      }
+    }
+  });
+
+  it("validates inputs, rate-limits password reauth, blocks impersonation, bans, unverified email, and reports key states", async () => {
+    const jwt = await web();
+
+    for (const badName of ["   ", "bad\nname", "a".repeat(101)]) {
+      expect((await issue(jwt, { name: badName })).status, badName).toBe(422);
+    }
+    expect((await tenantRequest(`${path}/not-a-uuid`, jwt, { method: "DELETE" })).status).toBe(404);
+
+    const active = await create(jwt, { permissions: ["content:read", "content:write"] });
+    const expiring = await create(jwt, { permissions: ["content:read"] });
+    const revoking = await create(jwt, { permissions: ["content:read"] });
+
+    for (const malformed of [
+      "Bearer mlt_key_not-a-uuid." + "a".repeat(64),
+      `Bearer mlt_key_${active.id}.short`,
+      `Bearer mlt_key_${active.id.toUpperCase()}.${"a".repeat(64)}`,
+    ]) {
+      expect((await tenantRequest("/api/v1/users/me", malformed)).status, malformed).toBe(401);
+    }
+    expect((await signOutWithBearer(active.secret)).status).toBe(401);
+
+    await pool.query("UPDATE org_members SET role = 'viewer' WHERE user_id = $1", [
+      securityInternalUserId,
+    ]);
+    await pool.query("UPDATE member_api_keys SET expires_at = clock_timestamp() WHERE id = $1", [
+      expiring.id,
+    ]);
+    expect((await tenantRequest(`${path}/${revoking.id}`, jwt, { method: "DELETE" })).status).toBe(
+      204,
+    );
+
+    const listed = recordOf(await (await tenantRequest(path, jwt)).json());
+    const items = listed.items as Array<{
+      effective_permissions: string[];
+      id: string;
+      permissions: string[];
+      state: string;
+    }>;
+    expect(listed.grantable_permissions).not.toContain("content:write");
+    expect(items.find((entry) => entry.id === active.id)).toMatchObject({
+      effective_permissions: ["content:read"],
+      permissions: ["content:read", "content:write"],
+      state: "active",
+    });
+    expect(items.find((entry) => entry.id === expiring.id)).toMatchObject({
+      effective_permissions: [],
+      state: "expired",
+    });
+    expect(items.find((entry) => entry.id === revoking.id)).toMatchObject({
+      effective_permissions: [],
+      state: "revoked",
+    });
+
+    await pool.query("UPDATE org_members SET role = 'editor' WHERE user_id = $1", [
+      securityInternalUserId,
+    ]);
+    await pool.query(`UPDATE "user" SET banned = TRUE WHERE id = $1`, [securityAuthUserId]);
+    expect((await tenantRequest("/api/v1/users/me", active.authorization)).status).toBe(401);
+    await pool.query(`UPDATE "user" SET banned = FALSE WHERE id = $1`, [securityAuthUserId]);
+    expect((await tenantRequest("/api/v1/users/me", active.authorization)).status).toBe(200);
+
+    await pool.query(`UPDATE "session" SET "impersonatedBy" = 'operator-1' WHERE "userId" = $1`, [
+      securityAuthUserId,
+    ]);
+    expect((await tenantRequest(path, jwt)).status).toBe(403);
+    expect((await issue(jwt)).status).toBe(403);
+    expect((await tenantRequest(`${path}/${active.id}`, jwt, { method: "DELETE" })).status).toBe(
+      403,
+    );
+    await pool.query(`UPDATE "session" SET "impersonatedBy" = NULL WHERE "userId" = $1`, [
+      securityAuthUserId,
+    ]);
+
+    expect((await issue(jwt, { current_password: "wrong" })).status).toBe(403);
+    await pool.query(
+      `UPDATE auth_rate_limits SET attempt_count = 30
+       WHERE action = 'api-key-issue' AND subject = $1`,
+      [securityInternalUserId],
+    );
+    const limited = await issue(jwt);
+    expect(limited.status).toBe(429);
+    expect(limited.headers.get("retry-after")).toBeTruthy();
+
+    await pool.query(`UPDATE "user" SET "emailVerified" = FALSE WHERE id = $1`, [
+      unverifiedAuthUserId,
+    ]);
+    const unverifiedJwt = await web(unverifiedEmail);
+    const unverifiedKey = await create(unverifiedJwt);
+    const verificationResponse = await verificationApp.request(
+      `${verificationOrigin}/api/v1/users/me`,
+      {
+        headers: {
+          Authorization: unverifiedKey.authorization,
+          "CF-Connecting-IP": randomIp(),
+          Origin: verificationAppOrigin,
+        },
+      },
+      verificationEnv,
+    );
+    expect(verificationResponse.status).toBe(403);
+    expect(await verificationResponse.text()).toContain("email_verification_required");
   });
 });
 

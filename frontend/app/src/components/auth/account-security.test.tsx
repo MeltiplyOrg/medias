@@ -290,6 +290,223 @@ it("surfaces server 422 validation messages when key creation fails validation",
   expect(sentBodies).toHaveLength(1);
 });
 
+it("blocks key submission with zero permissions and maps issuance API errors", async () => {
+  const responses = [
+    {
+      body: {
+        error: {
+          code: "reauthentication_failed",
+          details: [],
+          message: "Current password is incorrect.",
+          request_id: "req-reauth",
+          retryable: false,
+        },
+      },
+      status: 403,
+    },
+    {
+      body: {
+        error: {
+          code: "api_key_limit",
+          details: [],
+          message: "Revoke an active key before creating another.",
+          request_id: "req-limit",
+          retryable: false,
+        },
+      },
+      status: 409,
+    },
+    {
+      body: {
+        error: {
+          code: "forbidden_role",
+          details: [],
+          message: "Cannot grant the selected permissions.",
+          request_id: "req-role",
+          retryable: false,
+        },
+      },
+      status: 403,
+    },
+  ] as const;
+  let attempts = 0;
+  server.use(
+    http.post("*/api/v1/api-keys", () => {
+      const next = responses[attempts++];
+      return HttpResponse.json(next!.body, { status: next!.status });
+    }),
+  );
+
+  await renderSecurity();
+  fireEvent.click(await screen.findByRole("button", { name: "Create API key" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Create API key" }));
+
+  fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "Deploy key" } });
+  fireEvent.change(dialog.getByLabelText("Current password"), {
+    target: { value: "current-pass" },
+  });
+  fireEvent.click(dialog.getByLabelText("Read content"));
+  fireEvent.click(dialog.getByRole("button", { name: "Create API key" }));
+  expect(await dialog.findByText("Select at least one permission.")).toBeVisible();
+  expect(attempts).toBe(0);
+
+  fireEvent.click(dialog.getByLabelText("Read content"));
+  for (const expectedMessage of [
+    "Incorrect password.",
+    "20 active keys. Revoke a key first.",
+    "Could not create key. Check permissions and try later.",
+  ]) {
+    fireEvent.change(dialog.getByLabelText("Current password"), {
+      target: { value: "current-pass" },
+    });
+    fireEvent.click(dialog.getByRole("button", { name: "Create API key" }));
+    expect(await dialog.findByText(expectedMessage)).toBeVisible();
+    expect(dialog.getByLabelText("Current password")).toHaveValue("");
+  }
+  expect(attempts).toBe(3);
+});
+
+it("clears the revealed API key secret and closes the dialog on pagehide", async () => {
+  const id = "7677371e-8b58-4d80-b8b6-e3fc11225f2c";
+  const issuedSecret = ["mlt", "key", id].join("_") + "." + "b".repeat(64);
+  server.use(
+    http.post("*/api/v1/api-keys", () =>
+      HttpResponse.json(
+        {
+          key: {
+            created_at: "2026-01-01T12:00:00Z",
+            effective_permissions: ["content:read"],
+            expires_at: "2026-12-31T12:00:00Z",
+            id,
+            name: "Ephemeral",
+            permissions: ["content:read"],
+            revoked_at: null,
+            state: "active",
+          },
+          secret: issuedSecret,
+        },
+        { status: 201 },
+      ),
+    ),
+  );
+
+  await renderSecurity();
+  fireEvent.click(await screen.findByRole("button", { name: "Create API key" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Create API key" }));
+  fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "Ephemeral" } });
+  fireEvent.change(dialog.getByLabelText("Current password"), {
+    target: { value: "current-pass" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "Create API key" }));
+  expect(await dialog.findByText(issuedSecret)).toBeVisible();
+
+  window.dispatchEvent(new Event("pagehide"));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Create API key" })).toBeNull());
+  expect(screen.queryByText(issuedSecret)).toBeNull();
+});
+
+it("recovers from list failures, renders all key states, paginates, and handles revoke cancel, failure, and success", async () => {
+  const activeKey = {
+    created_at: "2026-01-01T12:00:00Z",
+    effective_permissions: [] as string[],
+    expires_at: "2026-12-31T12:00:00Z",
+    id: "7677371e-8b58-4d80-b8b6-e3fc11225f21",
+    name: "Downgraded key",
+    permissions: ["content:write"],
+    revoked_at: null,
+    state: "active",
+  };
+  const expiredKey = {
+    created_at: "2025-01-01T12:00:00Z",
+    effective_permissions: [] as string[],
+    expires_at: "2025-04-01T12:00:00Z",
+    id: "7677371e-8b58-4d80-b8b6-e3fc11225f22",
+    name: "Old key",
+    permissions: ["content:read"],
+    revoked_at: null,
+    state: "expired",
+  };
+  const pageTwoKey = {
+    created_at: "2025-06-01T12:00:00Z",
+    effective_permissions: ["content:read"],
+    expires_at: "2026-12-31T12:00:00Z",
+    id: "7677371e-8b58-4d80-b8b6-e3fc11225f23",
+    name: "Page two key",
+    permissions: ["content:read"],
+    revoked_at: null as string | null,
+    state: "active",
+  };
+  let listCalls = 0;
+  let revokeCalls = 0;
+  const requestedOffsets: string[] = [];
+
+  server.use(
+    http.get("*/api/v1/api-keys", ({ request }) => {
+      listCalls += 1;
+      const offset = new URL(request.url).searchParams.get("offset") ?? "0";
+      requestedOffsets.push(offset);
+      if (listCalls === 1) return HttpResponse.json({ message: "boom" }, { status: 500 });
+      if (offset === "20") {
+        return HttpResponse.json({
+          grantable_permissions: ["content:read"],
+          has_more: false,
+          items: [pageTwoKey],
+        });
+      }
+      return HttpResponse.json({
+        grantable_permissions: ["content:read"],
+        has_more: true,
+        items: [activeKey, expiredKey],
+      });
+    }),
+    http.delete("*/api/v1/api-keys/:id", () => {
+      revokeCalls += 1;
+      if (revokeCalls === 1) return HttpResponse.json({ message: "try again" }, { status: 500 });
+      pageTwoKey.state = "revoked";
+      pageTwoKey.effective_permissions = [];
+      pageTwoKey.revoked_at = "2026-06-01T12:00:00Z";
+      return new HttpResponse(null, { status: 204 });
+    }),
+  );
+
+  await renderSecurity();
+  const region = within(screen.getByRole("region", { name: "API keys" }));
+  fireEvent.click(await region.findByRole("button", { name: "Try again" }));
+
+  const activeArticle = (await region.findByText(/Downgraded key · Active/)).closest("article")!;
+  expect(within(activeArticle).getByText("Effective permissions: —")).toBeVisible();
+  expect(within(activeArticle).getByRole("button", { name: "Revoke key" })).toBeVisible();
+
+  const expiredArticle = region.getByText(/Old key · Expired/).closest("article")!;
+  expect(within(expiredArticle).queryByRole("button", { name: "Revoke key" })).toBeNull();
+
+  fireEvent.click(region.getByRole("button", { name: "Next" }));
+  const pageTwoArticle = (await region.findByText(/Page two key · Active/)).closest("article")!;
+  expect(region.getByRole("button", { name: "Previous" })).toBeVisible();
+
+  fireEvent.click(within(pageTwoArticle).getByRole("button", { name: "Revoke key" }));
+  const cancelDialog = within(await screen.findByRole("alertdialog"));
+  fireEvent.click(cancelDialog.getByRole("button", { name: "Cancel" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+  expect(revokeCalls).toBe(0);
+
+  fireEvent.click(within(pageTwoArticle).getByRole("button", { name: "Revoke key" }));
+  const confirmDialog = within(await screen.findByRole("alertdialog"));
+  fireEvent.click(confirmDialog.getByRole("button", { name: "Revoke key" }));
+  expect(await confirmDialog.findByText("Could not revoke key. Try again.")).toBeVisible();
+
+  fireEvent.click(confirmDialog.getByRole("button", { name: "Revoke key" }));
+  await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+  const revokedArticle = (await region.findByText(/Page two key · Revoked/)).closest("article")!;
+  expect(within(revokedArticle).queryByRole("button", { name: "Revoke key" })).toBeNull();
+  expect(requestedOffsets.at(-1)).toBe("20");
+
+  fireEvent.click(region.getByRole("button", { name: "Previous" }));
+  expect(await region.findByText(/Downgraded key · Active/)).toBeVisible();
+  expect(requestedOffsets.at(-1)).toBe("0");
+});
+
 it("keeps the user signed in after canceling authenticator enrollment", async () => {
   const { router } = await renderSecurity();
   await startEnrollment();
