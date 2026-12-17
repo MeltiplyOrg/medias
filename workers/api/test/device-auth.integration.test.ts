@@ -583,6 +583,10 @@ describe("personal API keys", () => {
     await pool.query("DELETE FROM member_api_keys WHERE user_id = ANY($1::uuid[])", [
       [securityInternalUserId, unverifiedInternalUserId],
     ]);
+    await pool.query(
+      "DELETE FROM auth_rate_limits WHERE action = 'api-key-issue' AND subject = $1",
+      [securityInternalUserId],
+    );
     await pool.query(`UPDATE "user" SET banned = FALSE WHERE id = $1`, [securityAuthUserId]);
     await createDedicatedAccount({
       authUserId: securityAuthUserId,
@@ -970,7 +974,6 @@ describe("personal API keys", () => {
       expect((await tenantRequest(`/api/v1/posts/${postId}`, writeOnly.authorization)).status).toBe(
         404,
       );
-      postId = undefined;
     } finally {
       if (postId) {
         await pool.query("DELETE FROM posts WHERE id = $1", [postId]);
@@ -1216,8 +1219,16 @@ describe("personal API keys", () => {
 
     expect((await issue(jwt, { current_password: "wrong" })).status).toBe(403);
     await pool.query(
-      `UPDATE auth_rate_limits SET attempt_count = 30
-       WHERE action = 'api-key-issue' AND subject = $1`,
+      `INSERT INTO auth_rate_limits (action, subject, window_start, attempt_count, expires_at)
+       SELECT 'api-key-issue', $1,
+              date_bin(make_interval(secs => 600), now(), 'epoch') + offset_interval,
+              30,
+              now() + interval '10 minutes' + offset_interval
+       FROM unnest(ARRAY[interval '0 seconds', interval '10 minutes']) AS offset_interval
+       ON CONFLICT (action, subject, window_start) DO UPDATE
+         SET attempt_count = 30,
+             expires_at = GREATEST(auth_rate_limits.expires_at, EXCLUDED.expires_at),
+             updated_at = now()`,
       [securityInternalUserId],
     );
     const limited = await issue(jwt);
