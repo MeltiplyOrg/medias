@@ -38,7 +38,7 @@
     "^workers/"
   ],
   "selfhost": [
-    "^\\.github/workflows/(?:ci|selfhost|selfhost-ci)\\.yml$",
+    "^\\.github/workflows/(?:ci|selfhost|selfhost-prepare|selfhost-ci)\\.yml$",
     "^\\.github/actions/install-workspace/",
     "^\\.dockerignore$",
     "^compose\\.selfhost\\.yml$",

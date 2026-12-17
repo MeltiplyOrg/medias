@@ -1,0 +1,64 @@
+name: Self-hosted release preparation
+
+on:
+  workflow_call:
+    inputs:
+      fail-on-vulnerabilities:
+        description: Fail when lockfiles or images contain release-blocking vulnerabilities
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  images:
+    uses: ./.github/workflows/selfhost-ci.yml
+    with:
+      fail-on-vulnerabilities: ${{ inputs.fail-on-vulnerabilities }}
+
+  cloudflare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      CI: "true"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/install-workspace
+      - name: Check the existing Cloudflare deployment target
+        run: |
+          bun run setup --skip-dependencies --skip-image-pull
+          bun run cloudflare:check
+          bunx --no-install vp fmt scripts/selfhost compose.selfhost.yml .github/workflows/alchemy-release.yml .github/workflows/selfhost.yml .github/workflows/selfhost-prepare.yml .github/workflows/selfhost-ci.yml lint/knip.json README.md docs/self-hosting.md docs/public-ci.md --check
+
+  lockfiles:
+    name: Scan release lockfiles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.18.0"
+      - name: Scan lockfiles for release-blocking vulnerabilities
+        env:
+          RELEASE_PUBLICATION: ${{ inputs.fail-on-vulnerabilities }}
+        run: |
+          ./scripts/ci/install-quality-tool.sh osv-scanner
+          export PATH="$HOME/.local/bin:$PATH"
+          if [ "$RELEASE_PUBLICATION" = true ]; then
+            node scripts/ci/vulnerability-scan.mjs --gate
+          else
+            node scripts/ci/vulnerability-scan.mjs
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: release-lockfile-scan-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/vulnerability-scan/
+          retention-days: 7
+          if-no-files-found: error

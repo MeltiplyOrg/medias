@@ -40,6 +40,20 @@ The protected flow is then:
    reviewed artifact. It then verifies database roles, creates the Neon
    restore point, applies only the required expand/bootstrap migrations,
    deploys through Alchemy, and smokes `/api/v1/health`.
+4. **Parallel self-hosted build and post-smoke tagged publication.** For 100%
+   releases, `protection` also resolves the next version tag via
+   `scripts/release/release-version.mjs` (next `-beta.N` pre-release for
+   `staging`, next stable `vX.Y.Z` for `production`, honoring the optional
+   `bump` input when starting a new release series) and starts the read-only
+   self-hosted image build, vulnerability scans, and Compose smoke checks
+   (`.github/workflows/selfhost-prepare.yml`) in parallel with Alchemy planning
+   and deployment. Only after both the Alchemy smoke check and the self-hosted
+   build succeed does `.github/workflows/selfhost.yml` sign, attest, verify,
+   push the GHCR release tags (`ghcr.io/meltiplyorg/medias-{runtime,database,processor}`),
+   create the Git tag and GitHub release (pre-release for `staging`; stable +
+   `:latest` for `production`), and attach the SBOM and provenance assets.
+   Staging runs stop after the beta release so the operator can verify staging
+   before dispatching a separate `production` run.
 
 The release input contains no credentials or database URLs. All secrets stay
 in GitHub environment secrets. Evidence files are uploaded as artifacts.
@@ -84,19 +98,19 @@ without it.
 stack mints it into the environment. The loader refuses a file that
 contains it.
 
-| Name | Kind | Required first install | How to get it |
-| --- | --- | --- | --- |
-| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID` | variable | yes | Cloudflare dashboard account/zone ids |
-| `MEDIAS_APP_URL` | variable | yes | `https://staging.medias.meltiply.com` |
-| `MEDIAS_NEON_PROJECT_ID`, `MEDIAS_NEON_BRANCH_ID` | variable | yes | Neon console project/branch ids |
-| `MEDIAS_AUTHENTICATED_DATABASE_URL`, `MEDIAS_SYSTEM_DATABASE_URL` | secret | yes | Neon connection strings rebuilt with the `medias_rls` / `medias_system` role passwords above |
-| `NEON_API_KEY` | secret | yes | Neon console, user API key |
-| `BETTER_AUTH_SECRET`, `AUTH_SETUP_SECRET` | secret | yes | `openssl rand -base64 48` each (at least 32 chars enforced) |
-| `TOKEN_ENCRYPTION_KEY` | secret | yes | `openssl rand -base64 32` |
-| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY` | secret | yes | Cloudflare dashboard, R2 API token (S3 credentials) |
-| `MEDIAS_MANAGE_ZONE_SECURITY=false` | variable | recommended first install | On the Free zone plan the managed-WAF ruleset may be unavailable; leave `MEDIAS_MANAGED_WAF_RULESET_ID` unset until the plan is confirmed, then revisit |
-| `MEDIAS_PROVIDER_MEDIA_CACHE_SNIPPET` | variable | optional | `true` deploys the provider-media edge-cache Snippet and replaces the zone's Snippet rule list; it requires a paid zone plan and a proxied custom domain |
-| All other `MEDIAS_*`, provider `*_LIVE_ACCEPTED`/`*_CLIENT_ID`, `S3_*`, PostHog names | variable/secret | optional | See `optionalVariables`/`optionalSecrets` in `scripts/release/load-environment.mjs`; provider client secrets are required only when the matching `*_LIVE_ACCEPTED` flag is `true` |
+| Name                                                                                  | Kind            | Required first install    | How to get it                                                                                                                                                                     |
+| ------------------------------------------------------------------------------------- | --------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_ZONE_ID`                                         | variable        | yes                       | Cloudflare dashboard account/zone ids                                                                                                                                             |
+| `MEDIAS_APP_URL`                                                                      | variable        | yes                       | `https://staging.medias.meltiply.com`                                                                                                                                             |
+| `MEDIAS_NEON_PROJECT_ID`, `MEDIAS_NEON_BRANCH_ID`                                     | variable        | yes                       | Neon console project/branch ids                                                                                                                                                   |
+| `MEDIAS_AUTHENTICATED_DATABASE_URL`, `MEDIAS_SYSTEM_DATABASE_URL`                     | secret          | yes                       | Neon connection strings rebuilt with the `medias_rls` / `medias_system` role passwords above                                                                                      |
+| `NEON_API_KEY`                                                                        | secret          | yes                       | Neon console, user API key                                                                                                                                                        |
+| `BETTER_AUTH_SECRET`, `AUTH_SETUP_SECRET`                                             | secret          | yes                       | `openssl rand -base64 48` each (at least 32 chars enforced)                                                                                                                       |
+| `TOKEN_ENCRYPTION_KEY`                                                                | secret          | yes                       | `openssl rand -base64 32`                                                                                                                                                         |
+| `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`                                            | secret          | yes                       | Cloudflare dashboard, R2 API token (S3 credentials)                                                                                                                               |
+| `MEDIAS_MANAGE_ZONE_SECURITY=false`                                                   | variable        | recommended first install | On the Free zone plan the managed-WAF ruleset may be unavailable; leave `MEDIAS_MANAGED_WAF_RULESET_ID` unset until the plan is confirmed, then revisit                           |
+| `MEDIAS_PROVIDER_MEDIA_CACHE_SNIPPET`                                                 | variable        | optional                  | `true` deploys the provider-media edge-cache Snippet and replaces the zone's Snippet rule list; it requires a paid zone plan and a proxied custom domain                          |
+| All other `MEDIAS_*`, provider `*_LIVE_ACCEPTED`/`*_CLIENT_ID`, `S3_*`, PostHog names | variable/secret | optional                  | See `optionalVariables`/`optionalSecrets` in `scripts/release/load-environment.mjs`; provider client secrets are required only when the matching `*_LIVE_ACCEPTED` flag is `true` |
 
 A solo maintainer approves their own run: the person who dispatches the
 workflow can also approve its environment jobs. Anyone on the reviewer list

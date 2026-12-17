@@ -6,7 +6,9 @@ import { test } from "node:test";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const release = readFileSync(resolve(root, ".github/workflows/selfhost.yml"), "utf8");
+const prepare = readFileSync(resolve(root, ".github/workflows/selfhost-prepare.yml"), "utf8");
 const imageCi = readFileSync(resolve(root, ".github/workflows/selfhost-ci.yml"), "utf8");
+const alchemyRelease = readFileSync(resolve(root, ".github/workflows/alchemy-release.yml"), "utf8");
 const operatorDocs = readFileSync(resolve(root, "docs/self-hosting.md"), "utf8");
 const evidenceVerification = readFileSync(
   resolve(root, "scripts/ci/verify-image-evidence.sh"),
@@ -22,9 +24,52 @@ test("release publication is gated by lockfile and image vulnerability scans", (
   );
   assert.match(
     release,
-    /fail-on-vulnerabilities: \$\{\{ github\.event_name == 'release' \|\| inputs\.publish == true \}\}/u,
+    /uses: \.\/\.github\/workflows\/selfhost-prepare\.yml[\s\S]*fail-on-vulnerabilities: \$\{\{ github\.event_name == 'release' \|\| inputs\.publish == true \|\| inputs\.mode == 'all' \}\}/u,
   );
-  assert.match(release, /node scripts\/ci\/vulnerability-scan\.mjs --gate/u);
+  assert.match(
+    prepare,
+    /uses: \.\/\.github\/workflows\/selfhost-ci\.yml[\s\S]*fail-on-vulnerabilities: \$\{\{ inputs\.fail-on-vulnerabilities \}\}/u,
+  );
+  assert.match(prepare, /node scripts\/ci\/vulnerability-scan\.mjs --gate/u);
+});
+
+test("alchemy release builds self-host artifacts in parallel and tags only after smoke passes", () => {
+  assert.match(
+    alchemyRelease,
+    /selfhost-build:[\s\S]*needs: protection[\s\S]*uses: \.\/\.github\/workflows\/selfhost-prepare\.yml[\s\S]*fail-on-vulnerabilities: true/u,
+  );
+  assert.match(
+    alchemyRelease,
+    /selfhost-publish:[\s\S]*needs: \[protection, release, selfhost-build\][\s\S]*uses: \.\/\.github\/workflows\/selfhost\.yml[\s\S]*create-github-release: true[\s\S]*mode: publish-only/u,
+  );
+  const buildSection = alchemyRelease.match(/  selfhost-build:\n(?:(?: {4}.*)?\n)+/u)?.[0] ?? "";
+  assert.doesNotMatch(buildSection, /permissions:/u);
+  assert.match(
+    release,
+    /Verify release tag is available before publication[\s\S]*Publish release tags only after evidence verification[\s\S]*Create GitHub release and tag after verification[\s\S]*Attach SBOMs and provenance to the GitHub release/u,
+  );
+  assert.doesNotMatch(release, /github\.event_name\s*==\s*'workflow_call'/u);
+  assert.match(
+    release,
+    /concurrency:\n {2}group: selfhost-release-\$\{\{ inputs\.mode && format\('call-\{0\}-\{1\}', github\.run_id, inputs\.tag\) \|\| \(inputs\.publish == true && format\('manual-\{0\}-\{1\}', github\.run_id, inputs\.tag\)\) \|\| format\('\{0\}-\{1\}', github\.event_name, github\.ref\) \}\}\n {2}cancel-in-progress: \$\{\{ github\.event_name == 'workflow_dispatch' && !inputs\.publish && !inputs\.mode \}\}/u,
+  );
+  for (const [job, dependency] of [
+    ["attest-image", "publish"],
+    ["preflight-image", "attest-image"],
+    ["indexes", "preflight-image"],
+    ["attest-index", "indexes"],
+    ["preflight-index", "attest-index"],
+    ["release-tags", "preflight-index"],
+  ]) {
+    assert.match(
+      release,
+      new RegExp(
+        `  ${job}:\\n    name: [^\\n]+\\n    needs: ${dependency}\\n    if: \\$\\{\\{ !cancelled\\(\\) && needs\\.${dependency}\\.result == 'success' \\}\\}`,
+        "u",
+      ),
+      job,
+    );
+  }
 });
 
 test("images and indexes are signed, attested, and verified before release tags", () => {

@@ -3,6 +3,24 @@ name: Self-hosted release images
 on:
   release:
     types: [published]
+  workflow_call:
+    inputs:
+      mode:
+        description: Execution phase (all or publish-only)
+        type: string
+        default: all
+      tag:
+        description: Release tag to publish
+        type: string
+        required: true
+      prerelease:
+        description: Mark the GitHub release as a pre-release and skip updating latest
+        type: boolean
+        default: false
+      create-github-release:
+        description: Create the Git tag and GitHub release after image verification
+        type: boolean
+        default: false
   workflow_dispatch:
     inputs:
       publish:
@@ -18,65 +36,27 @@ permissions:
   contents: read
 
 concurrency:
-  group: selfhost-release-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'release' }}
+  group: selfhost-release-${{ inputs.mode && format('call-{0}-{1}', github.run_id, inputs.tag) || (inputs.publish == true && format('manual-{0}-{1}', github.run_id, inputs.tag)) || format('{0}-{1}', github.event_name, github.ref) }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' && !inputs.publish && !inputs.mode }}
 
 jobs:
-  images:
-    uses: ./.github/workflows/selfhost-ci.yml
+  prepare:
+    if: ${{ inputs.mode != 'publish-only' }}
+    uses: ./.github/workflows/selfhost-prepare.yml
     with:
-      fail-on-vulnerabilities: ${{ github.event_name == 'release' || inputs.publish == true }}
-
-  cloudflare:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
-    env:
-      CI: "true"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/install-workspace
-      - name: Check the existing Cloudflare deployment target
-        run: |
-          bun run setup --skip-dependencies --skip-image-pull
-          bun run cloudflare:check
-          bunx --no-install vp fmt scripts/selfhost compose.selfhost.yml .github/workflows/selfhost.yml .github/workflows/selfhost-ci.yml lint/knip.json README.md docs/self-hosting.md docs/public-ci.md --check
-
-  lockfiles:
-    name: Scan release lockfiles
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: "24.18.0"
-      - name: Scan lockfiles for release-blocking vulnerabilities
-        env:
-          RELEASE_PUBLICATION: ${{ github.event_name == 'release' || inputs.publish == true }}
-        run: |
-          ./scripts/ci/install-quality-tool.sh osv-scanner
-          export PATH="$HOME/.local/bin:$PATH"
-          if [ "$RELEASE_PUBLICATION" = true ]; then
-            node scripts/ci/vulnerability-scan.mjs --gate
-          else
-            node scripts/ci/vulnerability-scan.mjs
-          fi
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
-        with:
-          name: release-lockfile-scan-${{ github.run_id }}-${{ github.run_attempt }}
-          path: artifacts/vulnerability-scan/
-          retention-days: 7
-          if-no-files-found: error
+      fail-on-vulnerabilities: ${{ github.event_name == 'release' || inputs.publish == true || inputs.mode == 'all' }}
 
   publish:
     name: Publish verified image layers (${{ matrix.platform.arch }})
-    needs: [images, cloudflare, lockfiles]
-    if: github.event_name == 'release' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+    needs: prepare
+    if: >-
+      !cancelled() && (
+        (inputs.mode == 'publish-only' && needs.prepare.result == 'skipped') ||
+        (needs.prepare.result == 'success' &&
+          (github.event_name == 'release' ||
+            inputs.publish == true ||
+            inputs.mode == 'all'))
+      )
     runs-on: ${{ matrix.platform.runner }}
     timeout-minutes: 15
     permissions:
@@ -131,6 +111,7 @@ jobs:
   attest-image:
     name: Sign and attest image (${{ matrix.image.component }}, ${{ matrix.platform.arch }})
     needs: publish
+    if: ${{ !cancelled() && needs.publish.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -197,6 +178,7 @@ jobs:
   preflight-image:
     name: Verify image evidence (${{ matrix.image.component }}, ${{ matrix.platform.arch }})
     needs: attest-image
+    if: ${{ !cancelled() && needs.attest-image.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -241,6 +223,7 @@ jobs:
   indexes:
     name: Create verified multi-architecture indexes
     needs: preflight-image
+    if: ${{ !cancelled() && needs.preflight-image.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -287,6 +270,7 @@ jobs:
   attest-index:
     name: Sign and attest image index (${{ matrix.component }})
     needs: indexes
+    if: ${{ !cancelled() && needs.indexes.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -375,6 +359,7 @@ jobs:
   preflight-index:
     name: Verify release evidence (${{ matrix.component }})
     needs: attest-index
+    if: ${{ !cancelled() && needs.attest-index.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -418,6 +403,7 @@ jobs:
   release-tags:
     name: Publish release tags and SBOM assets
     needs: preflight-index
+    if: ${{ !cancelled() && needs.preflight-index.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -439,18 +425,30 @@ jobs:
           pattern: provenance-*-${{ github.run_id }}-${{ github.run_attempt }}
           path: artifacts/release-provenance
           merge-multiple: true
-      - name: Attach SBOMs and provenance to the GitHub release
-        if: github.event_name == 'release'
+      - name: Verify release tag is available before publication
+        if: inputs.create-github-release == true
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
-        run: gh release upload "$RELEASE_TAG" artifacts/release-sboms/*.cdx.json artifacts/release-provenance/*.sigstore.json --clobber
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if ! [[ "$RELEASE_TAG" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-beta\.[1-9][0-9]*)?$ ]]; then
+            echo "Invalid release tag: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          response=$(gh api "repos/$GH_REPO/git/ref/tags/$RELEASE_TAG" 2>&1) && {
+            echo "Release tag $RELEASE_TAG already exists" >&2
+            exit 1
+          }
+          if [[ "$response" != *"404"* ]]; then
+            echo "Failed to verify whether release tag $RELEASE_TAG exists: $response" >&2
+            exit 1
+          fi
       - name: Publish release tags only after evidence verification
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
-          PRERELEASE: ${{ github.event.release.prerelease }}
+          PUBLISH_LATEST: ${{ (github.event_name == 'release' && !github.event.release.prerelease) || (inputs.create-github-release == true && inputs.prerelease != true) }}
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           for component in runtime database processor; do
@@ -458,7 +456,7 @@ jobs:
             image=$(jq -r .image "$metadata")
             signed_digest=$(jq -r .digest "$metadata")
             tags=(--tag "$image:$RELEASE_TAG" --tag "$image:sha-$GITHUB_SHA")
-            if [ "$GITHUB_EVENT_NAME" = release ] && [ "$PRERELEASE" = false ]; then
+            if [ "$PUBLISH_LATEST" = true ]; then
               tags+=(--tag "$image:latest")
             fi
             docker buildx imagetools create "${tags[@]}" "$image@$signed_digest"
@@ -468,3 +466,28 @@ jobs:
               exit 1
             fi
           done
+      - name: Create GitHub release and tag after verification
+        if: inputs.create-github-release == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          args=(
+            release create "$RELEASE_TAG"
+            --target "$GITHUB_SHA"
+            --title "$RELEASE_TAG"
+            --generate-notes
+          )
+          if [ "$PRERELEASE" = true ]; then
+            args+=(--prerelease)
+          fi
+          gh "${args[@]}"
+      - name: Attach SBOMs and provenance to the GitHub release
+        if: github.event_name == 'release' || inputs.create-github-release == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: gh release upload "$RELEASE_TAG" artifacts/release-sboms/*.cdx.json artifacts/release-provenance/*.sigstore.json --clobber
