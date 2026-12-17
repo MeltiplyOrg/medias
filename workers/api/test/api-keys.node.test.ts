@@ -91,90 +91,106 @@ describe("apiKeyScope and apiKeyAllowed", () => {
       createApiApp().routes.map((entry) => `${entry.method.toUpperCase()} ${entry.path}`),
     );
     const methods = ["get", "post", "put", "patch", "delete"] as const;
-    let apiKeyOperationCount = 0;
-    let sessionOnlyOperationCount = 0;
-
-    for (const [openApiPath, pathItem] of Object.entries(openApi.paths)) {
+    const allOperations = Object.entries(openApi.paths).flatMap(([openApiPath, pathItem]) => {
       const route = honoPath(openApiPath);
-      for (const lowerMethod of methods) {
+      return methods.flatMap((lowerMethod) => {
         const operation = pathItem[lowerMethod];
-        if (!operation) continue;
+        if (!operation) return [];
         const method = lowerMethod.toUpperCase();
         const acceptsApiKey = (operation.security ?? []).some((entry) => "apiKeyBearer" in entry);
+        return [{ acceptsApiKey, method, operation, route }];
+      });
+    });
 
-        if (!acceptsApiKey) {
-          sessionOnlyOperationCount += 1;
-          expect(apiKeyScope(method, route), `${method} ${route}`).toBeUndefined();
-          expect(
-            apiKeyAllowed(
-              apiKeyActor(API_KEY_PERMISSIONS),
-              method,
-              route,
-              routeRequest(method, route),
-            ),
-            `session-only route ${method} ${route} must deny API keys`,
-          ).toBe(false);
-          continue;
-        }
+    const sessionOnlyOperations = allOperations.filter((entry) => !entry.acceptsApiKey);
+    const apiKeyOperations = allOperations.filter((entry) => entry.acceptsApiKey);
+    const scopedApiKeyOperations = apiKeyOperations.filter(
+      (entry) => !(entry.method === "GET" && entry.route === "/api/v1/users/me"),
+    );
+    const getScopedApiKeyOperations = scopedApiKeyOperations.filter(
+      (entry) => entry.method === "GET",
+    );
 
-        apiKeyOperationCount += 1;
-        expect(registered.has(`${method} ${route}`), `${method} ${route} registered`).toBe(true);
+    expect(apiKeyOperations.length).toBeGreaterThanOrEqual(60);
+    expect(sessionOnlyOperations.length).toBeGreaterThan(0);
+    expect(getScopedApiKeyOperations.length).toBeGreaterThan(0);
 
-        if (method === "GET" && route === "/api/v1/users/me") {
-          expect(
-            apiKeyAllowed(apiKeyActor(["content:read"]), "GET", route, routeRequest("GET", route)),
-          ).toBe(true);
-          expect(
-            apiKeyAllowed(
-              apiKeyActor(["content:read"]),
-              "HEAD",
-              route,
-              routeRequest("HEAD", route),
-            ),
-          ).toBe(true);
-          expect(
-            apiKeyAllowed(
-              apiKeyActor(API_KEY_PERMISSIONS),
-              "POST",
-              route,
-              routeRequest("POST", route),
-            ),
-          ).toBe(false);
-          continue;
-        }
-
-        const expectedScope = operation["x-api-key-permission"] as WorkspaceCapability | undefined;
-        expect(expectedScope, `${method} ${route} x-api-key-permission`).toBeDefined();
-        expect(apiKeyScope(method, route), `${method} ${route}`).toBe(expectedScope);
-
-        const grantedActor = apiKeyActor([expectedScope!]);
-        const otherScopesActor = apiKeyActor(
-          API_KEY_PERMISSIONS.filter((permission) => permission !== expectedScope),
-        );
-        expect(
-          apiKeyAllowed(grantedActor, method, route, routeRequest(method, route)),
-          `${method} ${route} allows ${expectedScope}`,
-        ).toBe(true);
-        expect(
-          apiKeyAllowed(otherScopesActor, method, route, routeRequest(method, route)),
-          `${method} ${route} denies keys missing ${expectedScope}`,
-        ).toBe(false);
-
-        if (method === "GET") {
-          expect(
-            apiKeyAllowed(grantedActor, "HEAD", route, routeRequest("HEAD", route)),
-            `HEAD ${route} allows ${expectedScope}`,
-          ).toBe(true);
-          expect(
-            apiKeyAllowed(otherScopesActor, "HEAD", route, routeRequest("HEAD", route)),
-            `HEAD ${route} denies keys missing ${expectedScope}`,
-          ).toBe(false);
-        }
-      }
+    for (const { method, route } of sessionOnlyOperations) {
+      expect(apiKeyScope(method, route), `${method} ${route}`).toBeUndefined();
+      expect(
+        apiKeyAllowed(apiKeyActor(API_KEY_PERMISSIONS), method, route, routeRequest(method, route)),
+        `session-only route ${method} ${route} must deny API keys`,
+      ).toBe(false);
     }
 
-    expect(apiKeyOperationCount).toBeGreaterThanOrEqual(60);
-    expect(sessionOnlyOperationCount).toBeGreaterThan(0);
+    for (const { method, route } of apiKeyOperations) {
+      expect(registered.has(`${method} ${route}`), `${method} ${route} registered`).toBe(true);
+    }
+
+    expect(
+      apiKeyOperations.some(
+        (entry) => entry.method === "GET" && entry.route === "/api/v1/users/me",
+      ),
+    ).toBe(true);
+    expect(
+      apiKeyAllowed(
+        apiKeyActor(["content:read"]),
+        "GET",
+        "/api/v1/users/me",
+        routeRequest("GET", "/api/v1/users/me"),
+      ),
+    ).toBe(true);
+    expect(
+      apiKeyAllowed(
+        apiKeyActor(["content:read"]),
+        "HEAD",
+        "/api/v1/users/me",
+        routeRequest("HEAD", "/api/v1/users/me"),
+      ),
+    ).toBe(true);
+    expect(
+      apiKeyAllowed(
+        apiKeyActor(API_KEY_PERMISSIONS),
+        "POST",
+        "/api/v1/users/me",
+        routeRequest("POST", "/api/v1/users/me"),
+      ),
+    ).toBe(false);
+
+    for (const { method, operation, route } of scopedApiKeyOperations) {
+      const expectedScope = operation["x-api-key-permission"] as WorkspaceCapability | undefined;
+      expect(expectedScope, `${method} ${route} x-api-key-permission`).toBeDefined();
+      expect(apiKeyScope(method, route), `${method} ${route}`).toBe(expectedScope);
+
+      const grantedActor = apiKeyActor([expectedScope!]);
+      const otherScopesActor = apiKeyActor(
+        API_KEY_PERMISSIONS.filter((permission) => permission !== expectedScope),
+      );
+      expect(
+        apiKeyAllowed(grantedActor, method, route, routeRequest(method, route)),
+        `${method} ${route} allows ${expectedScope}`,
+      ).toBe(true);
+      expect(
+        apiKeyAllowed(otherScopesActor, method, route, routeRequest(method, route)),
+        `${method} ${route} denies keys missing ${expectedScope}`,
+      ).toBe(false);
+    }
+
+    for (const { operation, route } of getScopedApiKeyOperations) {
+      const expectedScope = operation["x-api-key-permission"] as WorkspaceCapability;
+      const grantedActor = apiKeyActor([expectedScope]);
+      const otherScopesActor = apiKeyActor(
+        API_KEY_PERMISSIONS.filter((permission) => permission !== expectedScope),
+      );
+      expect(
+        apiKeyAllowed(grantedActor, "HEAD", route, routeRequest("HEAD", route)),
+        `HEAD ${route} allows ${expectedScope}`,
+      ).toBe(true);
+      expect(
+        apiKeyAllowed(otherScopesActor, "HEAD", route, routeRequest("HEAD", route)),
+        `HEAD ${route} denies keys missing ${expectedScope}`,
+      ).toBe(false);
+    }
   });
 
   it("enforces case-insensitive workspace binding on both X-Workspace-ID headers and workspace paths", () => {
