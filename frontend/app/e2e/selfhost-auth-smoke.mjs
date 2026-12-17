@@ -67,16 +67,21 @@ async function exerciseApiKeys(page, origin, password) {
     await page.keyboard.press("Enter");
     await dialog.getByRole("button", { name: "Copy", exact: true }).click();
     await expect(dialog.getByRole("status")).toHaveText("Key copied.");
+    const copiedToken = await dialog.evaluate(async (el) => {
+      const value = await navigator.clipboard.readText();
+      await navigator.clipboard.writeText("");
+      if (
+        !value.startsWith("mlt_key_") ||
+        el.querySelector("code")?.textContent !== value ||
+        el.scrollWidth > el.clientWidth
+      ) {
+        return null;
+      }
+      return value;
+    });
     assert.ok(
-      await dialog.evaluate(async (el) => {
-        const value = await navigator.clipboard.readText();
-        await navigator.clipboard.writeText("");
-        return (
-          value.startsWith("mlt_key_") &&
-          el.querySelector("code")?.textContent === value &&
-          el.scrollWidth <= el.clientWidth
-        );
-      }),
+      copiedToken,
+      "Copied API key must match displayed secret without horizontal overflow",
     );
     if (dark) {
       await page.goto(`${origin}/settings?section=account`);
@@ -88,10 +93,51 @@ async function exerciseApiKeys(page, origin, password) {
     await expect(row).toBeVisible();
     if (!dark) await expect(start).toBeFocused();
     await expect(page.getByText(/^mlt_key_/)).toHaveCount(0);
+    const bearerHeaders = { Authorization: `Bearer ${copiedToken}` };
+    const meWithKey = await page.context().request.get(`${origin}/api/v1/users/me`, {
+      headers: bearerHeaders,
+    });
+    assert.equal(meWithKey.status(), 200, "Browser-issued API key must authenticate GET /users/me");
+    const postsWithKey = await page.context().request.get(`${origin}/api/v1/posts`, {
+      headers: bearerHeaders,
+    });
+    assert.equal(
+      postsWithKey.status(),
+      200,
+      "Browser-issued API key must allow granted GET /posts",
+    );
+    const manageKeysWithKey = await page.context().request.get(`${origin}/api/v1/api-keys`, {
+      headers: bearerHeaders,
+    });
+    assert.equal(
+      manageKeysWithKey.status(),
+      403,
+      "Browser-issued API key must be denied on session-only /api/v1/api-keys",
+    );
+    const outOfScopeCreate = await page.context().request.post(`${origin}/api/v1/brand-profiles`, {
+      data: { color: "#1d4ed8", name: "Denied API Key Profile" },
+      headers: {
+        ...bearerHeaders,
+        "Idempotency-Key": `smoke-denied-${randomUUID()}`,
+      },
+    });
+    assert.equal(
+      outOfScopeCreate.status(),
+      403,
+      "Browser-issued API key without brand-profile:manage must be denied on POST /brand-profiles",
+    );
     await row.getByRole("button", { name: "Revoke key" }).click();
     await page.getByRole("alertdialog").getByRole("button", { name: "Revoke key" }).click();
     await expect(row).toContainText("Revoked");
     await expect(start).toBeFocused();
+    const afterUiRevoke = await page.context().request.get(`${origin}/api/v1/posts`, {
+      headers: bearerHeaders,
+    });
+    assert.equal(
+      afterUiRevoke.status(),
+      401,
+      "Browser-issued API key must be rejected immediately after UI revocation",
+    );
   }
   await page.setViewportSize({ width: 1280, height: 900 });
 }

@@ -157,6 +157,9 @@ function workspaceApi(impersonatedBy: string | null) {
 }
 
 const sensitive = [
+  ["GET", "api-keys"],
+  ["POST", "api-keys"],
+  ["DELETE", "api-keys/7677371e-8b58-4d80-b8b6-e3fc11225f2b"],
   ["POST", "users/me/deletion"],
   ["POST", "workspaces/ws-1/deletion"],
   ["POST", "workspaces/ws-1/billing/checkout"],
