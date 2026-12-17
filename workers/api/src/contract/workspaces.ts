@@ -286,6 +286,7 @@ export const getWorkspaceInvitation = defineQuery({
   params: tokenParams,
   query: noInput,
   status: 200,
+  noStore: "private",
   success: { description: "Invitation preview.", schema: InvitationPreview },
   errors: [404, 429],
 });

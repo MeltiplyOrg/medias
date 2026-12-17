@@ -328,10 +328,10 @@ export function authPolicyHandler(
         return deviceTokenRequest(env, database, auth, request);
       }
       const response = await auth.handler(request);
-      if (path.startsWith("/api/auth/device") || path === "/api/auth/get-session") {
-        return noStore(response);
+      if (path === "/api/auth/jwks") {
+        return response;
       }
-      return response;
+      return noStore(response);
     },
     getSession: auth.getSession,
   };

@@ -17,9 +17,13 @@ import {
 import { dnsStageSuffix } from "./dns-stage";
 import {
   ephemeralWorkersDev,
+  mediasSmartPlacement,
   mediasWorkerCompatibility,
   mediasWorkerObservability,
+  mediasWorkerObservabilityFor,
+  mediasWorkersCache,
 } from "./worker-defaults";
+import { defaultManagedWorkerRuntimeConfig, managedRuntimePlainVars } from "./managed-worker";
 
 const { test, deploy, destroy } = Test.make({
   providers: Cloudflare.providers(),
@@ -107,6 +111,32 @@ test(
       headSamplingRate: 0.1,
       persist: true,
     });
+    expect(mediasWorkerObservabilityFor(parseStageName("staging")).issues).toEqual({
+      enabled: true,
+    });
+    expect(mediasWorkerObservabilityFor(parseStageName("staging")).traces).toEqual({
+      enabled: true,
+      headSamplingRate: 1,
+      persist: true,
+    });
+    expect(mediasWorkerObservabilityFor(parseStageName("production")).issues).toEqual({
+      enabled: true,
+    });
+    expect(mediasWorkerObservabilityFor(parseStageName("production")).traces).toEqual({
+      enabled: true,
+      headSamplingRate: 0.1,
+      persist: true,
+    });
+    expect(
+      managedRuntimePlainVars(parseStageName("staging"), defaultManagedWorkerRuntimeConfig)
+        .LOG_SAMPLE_RATE,
+    ).toBe("1");
+    expect(
+      managedRuntimePlainVars(parseStageName("production"), defaultManagedWorkerRuntimeConfig)
+        .LOG_SAMPLE_RATE,
+    ).toBe("0.1");
+    expect(mediasSmartPlacement).toEqual({ mode: "smart" });
+    expect(mediasWorkersCache).toEqual({ enabled: true });
     const hostDo = oauthStateDurableObject();
     expect(hostDo.className).toBe(oauthStateClassName);
     expect(hostDo.storage).toBe("sqlite");

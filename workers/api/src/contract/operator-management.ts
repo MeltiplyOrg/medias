@@ -203,6 +203,7 @@ export const searchOperatorUsers = defineQuery({
   params: noInput,
   query: operatorSearchQuery,
   status: 200,
+  noStore: "private",
   success: { description: "Matching users.", schema: OperatorUserSearchResponse },
   errors: [401, 403],
 });
@@ -218,6 +219,7 @@ export const inspectOperatorUser = defineQuery({
   params: operatorUserParams,
   query: noInput,
   status: 200,
+  noStore: "private",
   success: { description: "User detail.", schema: OperatorUserDetail },
   errors: [401, 403, 404],
 });
@@ -240,6 +242,7 @@ function operatorSearch(input: {
     params: noInput,
     query: operatorSearchQuery,
     status: 200,
+    noStore: "private",
     success: { description: input.successDescription, schema: input.schema },
     errors: [401, 403],
   });
@@ -266,6 +269,7 @@ export const inspectOperatorWorkspace = defineQuery({
   params: workspaceParams,
   query: noInput,
   status: 200,
+  noStore: "private",
   success: { description: "Workspace detail.", schema: OperatorWorkspaceDetail },
   errors: [401, 403, 404],
 });

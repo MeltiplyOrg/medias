@@ -44,6 +44,21 @@ export function entityTagMatches(header: string | undefined, current: string): b
   );
 }
 
+export function withCacheControl(response: Response, value: string): Response {
+  const headers = new Headers(response.headers);
+  headers.set("Cache-Control", value);
+  return new Response(response.body, {
+    headers,
+    status: response.status,
+    statusText: response.statusText,
+  });
+}
+
+export function withDefaultCacheControl(response: Response, value: string): Response {
+  if (response.headers.has("Cache-Control")) return response;
+  return withCacheControl(response, value);
+}
+
 export async function conditionalJsonResponse(
   c: Context<ApiWorkerEnvironment>,
   body: unknown,
@@ -52,11 +67,18 @@ export async function conditionalJsonResponse(
   const requestId = c.get("requestId");
   if (entityTagMatches(c.req.header("If-None-Match"), etag)) {
     return new Response(null, {
-      headers: { ETag: etag, "X-Request-ID": requestId },
+      headers: {
+        "Cache-Control": "private, no-cache",
+        ETag: etag,
+        "X-Request-ID": requestId,
+      },
       status: 304,
     });
   }
-  return jsonResponse(body, 200, requestId, { ETag: etag });
+  return jsonResponse(body, 200, requestId, {
+    "Cache-Control": "private, no-cache",
+    ETag: etag,
+  });
 }
 
 export function errorResponse(
@@ -74,6 +96,10 @@ export function errorResponse(
   }[] = [],
   headers?: HeadersInit,
 ): Response {
+  const responseHeaders = new Headers(headers);
+  if (!responseHeaders.has("Cache-Control")) {
+    responseHeaders.set("Cache-Control", "private, no-store");
+  }
   return jsonResponse(
     {
       error: {
@@ -93,6 +119,6 @@ export function errorResponse(
     },
     status,
     requestId,
-    headers,
+    responseHeaders,
   );
 }

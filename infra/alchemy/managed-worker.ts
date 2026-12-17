@@ -318,7 +318,7 @@ export const managedRuntimePlainVars = (
   DATABASE_POOL_MODE: "request",
   DEPLOYMENT_CATEGORY: "managed",
   DEPLOYMENT_MODE: config.deploymentMode ?? "selfhost",
-  LOG_SAMPLE_RATE: "0.1",
+  LOG_SAMPLE_RATE: stage.kind === "production" ? "0.1" : "1",
   MAIL_FROM_ADDRESS: config.mailFromAddress,
   MAIL_FROM_NAME: config.mailFromName,
   REPORTING_FORCED_OFF: String(config.reportingForcedOff ?? false),

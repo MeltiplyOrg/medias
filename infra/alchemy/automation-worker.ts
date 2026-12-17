@@ -22,8 +22,9 @@ import type { WorkloadName, WorkloadQueueTopology } from "./queues";
 import type { ParsedStage } from "./stages";
 import {
   ephemeralWorkersDev,
+  mediasSmartPlacement,
   mediasWorkerCompatibility,
-  mediasWorkerObservability,
+  mediasWorkerObservabilityFor,
 } from "./worker-defaults";
 
 const mediaProcessorContext = fileURLToPath(
@@ -126,7 +127,8 @@ export function automationWorkerResource(
         config.local?.main ??
         new URL("../../workers/automation/src/alchemy.ts", import.meta.url).href,
       compatibility: mediasWorkerCompatibility,
-      observability: mediasWorkerObservability,
+      observability: mediasWorkerObservabilityFor(stage),
+      placement: mediasSmartPlacement,
       workersDev: ephemeralWorkersDev(stage),
       ...localDevServer(config.local),
       ...(config.localDevMode === "external" ? { dev: { mode: "external" as const } } : {}),

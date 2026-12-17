@@ -4,7 +4,7 @@ import { isLoopbackUrl } from "../../frontend/shared/loopback-url";
 import { dnsStageSuffix } from "./dns-stage";
 import { defaultManagedWorkerRuntimeConfig } from "./managed-worker";
 import type { ParsedStage } from "./stages";
-import { mediasWorkerCompatibility, mediasWorkerObservability } from "./worker-defaults";
+import { mediasWorkerCompatibility, mediasWorkerObservabilityFor } from "./worker-defaults";
 
 export type LocalSiteServer = {
   readonly host: string;
@@ -63,7 +63,7 @@ export function frontendAppProps<const Api>(
     main: "src/worker.ts",
     mode: stage.kind === "production" || stage.kind === "staging" ? stage.kind : undefined,
     compatibility,
-    observability: mediasWorkerObservability,
+    observability: mediasWorkerObservabilityFor(stage),
     workersDev: workersDev(stage.kind !== "production"),
     ...localDev(config.localDevMode, config.localApp),
     assets: {
@@ -84,6 +84,7 @@ export function publicSiteProps(stage: ParsedStage, config: PublicSiteConfig, de
     name: stage.kind === "production" ? "medias-public" : `medias-public-${dnsStageSuffix(stage)}`,
     rootDir: "frontend/public",
     compatibility,
+    observability: mediasWorkerObservabilityFor(stage),
     workersDev: workersDev(isEphemeral(stage)),
     ...localDev(config.localDevMode, config.localPublicSite),
     sessionKVBindingName: false as const,

@@ -40,6 +40,7 @@ const hostRootFiles = {
       const root = new URL("./dist/", import.meta.url);
       await copyFile(new URL("404.html", dir), new URL("404.html", root));
       await copyFile(new URL("robots.txt", dir), new URL("robots.txt", root));
+      await copyFile(new URL("_headers", dir), new URL("_headers", root));
       await writeFile(
         new URL("_redirects", root),
         `/ ${base}/ 302\n/docs/* ${base}/docs/:splat 301\n`,
