@@ -41,6 +41,61 @@ function totp(uri) {
   ).padStart(6, "0");
 }
 
+async function exerciseApiKeys(page, origin, password) {
+  await page.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin });
+  for (const [width, dark] of [
+    [1280, false],
+    [390, true],
+  ]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(`${origin}/settings?section=security`);
+    const region = page.getByRole("region", { name: "API keys", exact: true });
+    const start = region.getByRole("button", { name: "Create API key" });
+    await start.focus();
+    await page.evaluate((mode) => document.documentElement.classList.toggle("dark", mode), dark);
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Create API key" });
+    const label = "Smoke " + width + " " + randomUUID().slice(0, 8);
+    await dialog.getByLabel("Name", { exact: true }).fill(label);
+    await expect(dialog.getByRole("checkbox", { name: "Read content" })).toBeChecked();
+    const edit = dialog.getByRole("checkbox", { name: "Edit content" });
+    await expect(edit).not.toBeChecked();
+    await edit.focus();
+    await page.keyboard.press("Space");
+    await expect(edit).toBeChecked();
+    await dialog.getByLabel("Current password", { exact: true }).fill(password);
+    await page.keyboard.press("Enter");
+    await dialog.getByRole("button", { name: "Copy", exact: true }).click();
+    await expect(dialog.getByRole("status")).toHaveText("Key copied.");
+    assert.ok(
+      await dialog.evaluate(async (el) => {
+        const value = await navigator.clipboard.readText();
+        await navigator.clipboard.writeText("");
+        return (
+          value.startsWith("mlt_key_") &&
+          el.querySelector("code")?.textContent === value &&
+          el.scrollWidth <= el.clientWidth
+        );
+      }),
+    );
+    if (dark) {
+      await page.goto(`${origin}/settings?section=account`);
+      await page.goBack();
+    } else {
+      await page.keyboard.press("Escape");
+    }
+    const row = region.getByRole("article").filter({ hasText: label });
+    await expect(row).toBeVisible();
+    if (!dark) await expect(start).toBeFocused();
+    await expect(page.getByText(/^mlt_key_/)).toHaveCount(0);
+    await row.getByRole("button", { name: "Revoke key" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Revoke key" }).click();
+    await expect(row).toContainText("Revoked");
+    await expect(start).toBeFocused();
+  }
+  await page.setViewportSize({ width: 1280, height: 900 });
+}
+
 export async function ownerBrowserSession({ origin, email, password, setupSecret, workspaceName }) {
   const browser = await chromium.launch({ headless: true });
   let context = await browser.newContext({
@@ -175,6 +230,8 @@ export async function ownerBrowserSession({ origin, email, password, setupSecret
     await expect(page.getByText("Not requested").first()).toBeVisible();
     await expect(page.getByRole("switch", { name: "Usage statistics" })).not.toBeChecked();
     await captureOptionalSurface("settings-privacy", "Improvement reporting");
+    phase = "scoped API keys";
+    await exerciseApiKeys(page, origin, password);
     phase = "password change";
     await page.goto(`${origin}/settings?section=security`);
     let security = page.getByRole("region", { name: "Account security" });

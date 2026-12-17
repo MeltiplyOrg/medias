@@ -185,7 +185,7 @@ const EMAIL_RATE_LIMIT_ACTIONS = new Set([
   "sign-up",
 ]);
 
-async function authRateLimitHit(
+export async function authRateLimitHit(
   database: DatabaseBinding,
   action: string,
   subject: string,

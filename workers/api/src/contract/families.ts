@@ -1,4 +1,5 @@
 import { analyticsRoutes } from "./analytics";
+import { apiKeyRoutes } from "./api-keys";
 import { assetRoutes } from "./assets";
 import { brandProfileRoutes } from "./brand-profiles";
 import { calendarRoutes, distributionRoutes } from "./distributions";
@@ -16,6 +17,7 @@ import { postRoutes } from "./posts";
 import { workspaceRoutes } from "./workspaces";
 
 export const routeFamilies: readonly RouteFamily[] = [
+  apiKeyRoutes,
   brandProfileRoutes,
   assetRoutes,
   platformRoutes,

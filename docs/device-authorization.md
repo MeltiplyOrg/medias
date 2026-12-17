@@ -268,10 +268,10 @@ Tenant API `http_request` and `request_failed` log events include:
 
 | Field            | Meaning                                                                |
 | ---------------- | ---------------------------------------------------------------------- |
-| `client_channel` | Stored `web`, `cli`, or `unknown` credential provenance.               |
-| `auth_method`    | `session_jwt` after live-session validation; otherwise `unknown`.      |
+| `client_channel` | Verified `web`, `cli`, `api`, or `unknown` credential provenance.      |
+| `auth_method`    | `session_jwt` or `api_key` after validation; otherwise `unknown`.      |
 | `actor_id`       | Internal member ID, present only after actor resolution succeeds.      |
-| `credential_id`  | Non-secret session row ID, present only after credential validation.   |
+| `credential_id`  | Non-secret session or API key record ID after validation.              |
 | `request_id`     | Existing request identifier for correlation with responses and traces. |
 
 Rejected credentials, public routes, and auth-lifecycle requests have unknown
@@ -280,9 +280,10 @@ later fails authorization retains its validated provenance. The session field
 stays internal: it is not added to public session responses or JWT claims.
 
 This identifies the credential's issuing flow, not the executable sending the
-request: a script using a CLI credential is still attributed to `cli`. There is
-no API-key authentication or `api` classification yet. Raw JWTs, session tokens,
-cookies, and device codes must never appear in these fields.
+request: a script using a CLI credential is still attributed to `cli`. A
+[Workspace API key](api-keys.md) is attributed to `api` regardless of the
+client. Raw API keys, JWTs, session tokens, cookies, and device codes must never
+appear in these fields.
 
 The `clientChannel` column ships in migration `026_session_client_channel.sql`; the
 migration ledger applies it before the runtime starts.

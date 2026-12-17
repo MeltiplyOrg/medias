@@ -27,7 +27,7 @@ export type WorkspaceCapability =
 
 const VIEWER: readonly WorkspaceCapability[] = ["channel:read", "content:read"];
 const EDITOR: readonly WorkspaceCapability[] = [...VIEWER, "brand-profile:read", "content:write"];
-const ADMIN: readonly WorkspaceCapability[] = [
+export const API_KEY_PERMISSIONS: readonly WorkspaceCapability[] = [
   ...EDITOR,
   "audit:read",
   "brand-profile:manage",
@@ -43,13 +43,13 @@ const ADMIN: readonly WorkspaceCapability[] = [
 ];
 
 const ROLE_CAPABILITIES: Readonly<Record<WorkspaceRole, ReadonlySet<WorkspaceCapability>>> = {
-  admin: new Set(ADMIN),
+  admin: new Set(API_KEY_PERMISSIONS),
   editor: new Set(EDITOR),
   viewer: new Set(VIEWER),
 };
 
 const INSTALLATION_OWNER_CAPABILITIES: ReadonlySet<WorkspaceCapability> = new Set([
-  ...ADMIN,
+  ...API_KEY_PERMISSIONS,
   "installation:manage",
   "member:assign-admin",
 ]);

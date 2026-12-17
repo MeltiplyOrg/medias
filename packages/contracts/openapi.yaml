@@ -26,6 +26,8 @@ tags:
       HttpOnly session cookie authenticates these lifecycle calls only; the
       bearer JWT that authorizes /api/v1 requests is minted and renewed
       through the `set-auth-jwt` response header on GET /api/auth/get-session.
+  - name: API keys
+    description: Personal Workspace automation credentials. Management requires a live, non-impersonated session JWT.
   - name: Users
     description: Authenticated user and active workspace.
   - name: Workspaces
@@ -684,6 +686,9 @@ paths:
     get:
       tags: [Users]
       operationId: getCurrentUser
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
       summary: Get the authenticated user and active workspace
       responses:
         "200":
@@ -743,11 +748,16 @@ paths:
           $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/RateLimited"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: workspace:rename
   /workspaces/{workspaceId}/invitations:
     parameters:
       - $ref: "#/components/parameters/WorkspaceIdPath"
     get:
-      tags: [Workspaces]
+      tags:
+        - Workspaces
       operationId: listWorkspaceInvitations
       summary: List pending invitations
       description: |
@@ -766,8 +776,13 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: member:read
     post:
-      tags: [Workspaces]
+      tags:
+        - Workspaces
       operationId: createWorkspaceInvitation
       summary: Invite a member to a team workspace
       description: |
@@ -807,12 +822,17 @@ paths:
           $ref: "#/components/responses/UpstreamError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: member:invite
   /workspaces/{workspaceId}/invitations/{invitationId}:
     parameters:
       - $ref: "#/components/parameters/WorkspaceIdPath"
       - $ref: "#/components/parameters/InvitationId"
     delete:
-      tags: [Workspaces]
+      tags:
+        - Workspaces
       operationId: revokeWorkspaceInvitation
       summary: Revoke a pending invitation
       description: |
@@ -833,12 +853,17 @@ paths:
           $ref: "#/components/responses/Conflict"
         "429":
           $ref: "#/components/responses/RateLimited"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: member:invite
   /workspaces/{workspaceId}/invitations/{invitationId}/resend:
     parameters:
       - $ref: "#/components/parameters/WorkspaceIdPath"
       - $ref: "#/components/parameters/InvitationId"
     post:
-      tags: [Workspaces]
+      tags:
+        - Workspaces
       operationId: resendWorkspaceInvitation
       summary: Resend a pending invitation
       description: |
@@ -874,6 +899,10 @@ paths:
           $ref: "#/components/responses/UpstreamError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: member:invite
   /workspace-invitations/{token}:
     parameters:
       - $ref: "#/components/parameters/InvitationToken"
@@ -937,7 +966,8 @@ paths:
     parameters:
       - $ref: "#/components/parameters/WorkspaceIdPath"
     get:
-      tags: [Workspaces]
+      tags:
+        - Workspaces
       operationId: listWorkspaceMembers
       summary: List workspace members
       description: |
@@ -956,12 +986,45 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: member:read
   /workspaces/{workspaceId}/members/{memberId}:
     parameters:
       - $ref: "#/components/parameters/WorkspaceIdPath"
       - $ref: "#/components/parameters/MemberId"
+    delete:
+      tags:
+        - Workspaces
+      operationId: removeWorkspaceMember
+      summary: Remove a member from a workspace
+      description: |
+        Removes the membership row, severing the member's access to the
+        workspace. Requires the admin role, except that any member may remove
+        their own membership; the last remaining admin cannot be removed.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "204":
+          description: Member removed or prior removal replayed.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: member:manage
     patch:
-      tags: [Workspaces]
+      tags:
+        - Workspaces
       operationId: updateWorkspaceMember
       summary: Change a member's role
       description: |
@@ -996,29 +1059,10 @@ paths:
           $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/RateLimited"
-    delete:
-      tags: [Workspaces]
-      operationId: removeWorkspaceMember
-      summary: Remove a member from a workspace
-      description: |
-        Removes the membership row, severing the member's access to the
-        workspace. Requires the admin role, except that any member may remove
-        their own membership; the last remaining admin cannot be removed.
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
-      responses:
-        "204":
-          description: Member removed or prior removal replayed.
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "429":
-          $ref: "#/components/responses/RateLimited"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: member:manage
   /installation:
     get:
       tags:
@@ -1438,7 +1482,8 @@ paths:
     parameters:
       - $ref: "#/components/parameters/WorkspaceIdPath"
     get:
-      tags: [Workspaces]
+      tags:
+        - Workspaces
       operationId: listWorkspaceAudit
       summary: Read the workspace audit trail
       description: |
@@ -1463,11 +1508,16 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: audit:read
   /brand-profiles:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Brand Profiles]
+      tags:
+        - Brand Profiles
       operationId: listBrandProfiles
       summary: List active brand profiles
       description: |
@@ -1483,8 +1533,15 @@ paths:
                 $ref: "#/components/schemas/BrandProfileListResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: brand-profile:read
     post:
-      tags: [Brand Profiles]
+      tags:
+        - Brand Profiles
       operationId: createBrandProfile
       summary: Create a brand profile
       description: |
@@ -1519,11 +1576,16 @@ paths:
           $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/RateLimited"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: brand-profile:manage
   /brand-profiles/deleted:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Brand Profiles]
+      tags:
+        - Brand Profiles
       operationId: listDeletedBrandProfiles
       summary: List soft-deleted brand profiles
       description: |
@@ -1540,12 +1602,17 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: brand-profile:manage
   /brand-profiles/{profile_id}:
     parameters:
       - $ref: "#/components/parameters/ProfileId"
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Brand Profiles]
+      tags:
+        - Brand Profiles
       operationId: getBrandProfile
       summary: Get a brand profile
       description: |
@@ -1560,10 +1627,49 @@ paths:
                 $ref: "#/components/schemas/BrandProfile"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: brand-profile:read
+    delete:
+      tags:
+        - Brand Profiles
+      operationId: deleteBrandProfile
+      summary: Permanently delete a brand profile
+      description: |
+        Permanently removes a Brand Profile and its profile-owned data. Its
+        Channels are locally disconnected first so provider revocation can run
+        from the durable outbox. Requires the workspace admin role.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "200":
+          description: Permanently deleted brand profile.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BrandProfile"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: brand-profile:manage
     patch:
-      tags: [Brand Profiles]
+      tags:
+        - Brand Profiles
       operationId: updateBrandProfile
       summary: Rename or recolor a brand profile
       description: |
@@ -1600,39 +1706,17 @@ paths:
           $ref: "#/components/responses/Unprocessable"
         "429":
           $ref: "#/components/responses/RateLimited"
-    delete:
-      tags: [Brand Profiles]
-      operationId: deleteBrandProfile
-      summary: Permanently delete a brand profile
-      description: |
-        Permanently removes a Brand Profile and its profile-owned data. Its
-        Channels are locally disconnected first so provider revocation can run
-        from the durable outbox. Requires the workspace admin role.
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
-      responses:
-        "200":
-          description: Permanently deleted brand profile.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/BrandProfile"
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "403":
-          $ref: "#/components/responses/Forbidden"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
-        "429":
-          $ref: "#/components/responses/RateLimited"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: brand-profile:manage
   /brand-profiles/{profile_id}/restore:
     parameters:
       - $ref: "#/components/parameters/ProfileId"
       - $ref: "#/components/parameters/XWorkspaceId"
     post:
-      tags: [Brand Profiles]
+      tags:
+        - Brand Profiles
       operationId: restoreBrandProfile
       summary: Restore a soft-deleted brand profile
       description: |
@@ -1659,6 +1743,10 @@ paths:
           $ref: "#/components/responses/Conflict"
         "429":
           $ref: "#/components/responses/RateLimited"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: brand-profile:manage
   /publishing-preferences:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
@@ -1683,6 +1771,12 @@ paths:
                 $ref: "#/components/schemas/PublishingPreferences"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
     put:
       tags:
         - Publishing
@@ -1732,11 +1826,16 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: preferences:manage
   /platforms/capabilities:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Platforms]
+      tags:
+        - Platforms
       operationId: listPlatformCapabilities
       summary: List authoritative provider capabilities
       responses:
@@ -1748,6 +1847,12 @@ paths:
                 $ref: "#/components/schemas/PlatformCapabilitiesResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: channel:read
   /platforms:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
@@ -1776,14 +1881,21 @@ paths:
                 $ref: "#/components/schemas/PlatformAccountsResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: channel:read
   /platforms/{platform}/connect:
     parameters:
       - $ref: "#/components/parameters/Platform"
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Platforms]
+      tags:
+        - Platforms
       operationId: startPlatformOAuth
       summary: Start provider OAuth
       description: |
@@ -1818,6 +1930,10 @@ paths:
           $ref: "#/components/responses/Unprocessable"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: channel:manage
   /platforms/{platform}/callback:
     parameters:
       - $ref: "#/components/parameters/Platform"
@@ -1870,7 +1986,8 @@ paths:
       - $ref: "#/components/parameters/SelectionId"
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Platforms]
+      tags:
+        - Platforms
       operationId: getOAuthSelection
       summary: Get pending OAuth account assignment session
       description: |
@@ -1890,8 +2007,13 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: channel:manage
     delete:
-      tags: [Platforms]
+      tags:
+        - Platforms
       operationId: cancelOAuthSelection
       summary: Cancel pending OAuth account selection session
       description: |
@@ -1905,8 +2027,14 @@ paths:
           description: OAuth account selection session cancelled and discarded.
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: channel:manage
   /oauth-selections/{selection_id}/confirm:
     parameters:
       - $ref: "#/components/parameters/SelectionId"
@@ -1946,12 +2074,17 @@ paths:
           $ref: "#/components/responses/Unprocessable"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: channel:manage
   /platforms/{account_id}:
     parameters:
       - $ref: "#/components/parameters/AccountId"
       - $ref: "#/components/parameters/XWorkspaceId"
     delete:
-      tags: [Platforms]
+      tags:
+        - Platforms
       operationId: disconnectPlatformAccount
       summary: Disconnect a platform account
       description: |
@@ -1966,16 +2099,23 @@ paths:
           description: Account disconnected.
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: channel:manage
   /platforms/{account_id}/publishing-requirements:
     parameters:
       - $ref: "#/components/parameters/AccountId"
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Platforms]
+      tags:
+        - Platforms
       operationId: getPlatformPublishingRequirements
       summary: Get current provider publication requirements for an account
       responses:
@@ -1987,6 +2127,8 @@ paths:
                 $ref: "#/components/schemas/PublishingRequirements"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
@@ -1999,43 +2141,52 @@ paths:
           $ref: "#/components/responses/UpstreamError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: channel:read
   /posts:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Posts]
+      tags:
+        - Posts
       operationId: listPosts
       summary: List Posts with ordered attachments and per-Channel outcomes
       parameters:
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Offset"
-        - name: status
-          in: query
-          schema:
+        - schema:
             $ref: "#/components/schemas/PostStatus"
-        - $ref: "#/components/parameters/BrandProfileId"
-        - name: queue_id
+          required: false
+          name: status
           in: query
-          schema:
+        - $ref: "#/components/parameters/BrandProfileId"
+        - schema:
             type: string
             format: uuid
-        - name: queue_assigned_from
+          required: false
+          name: queue_id
           in: query
+        - schema:
+            type: string
+            format: date-time
+          required: false
           description: |
             Inclusive Queue assignment instant. Supply with queue_id and
             queue_assigned_before; the UTC window must not exceed 63 days.
-          schema:
+          name: queue_assigned_from
+          in: query
+        - schema:
             type: string
             format: date-time
-        - name: queue_assigned_before
-          in: query
+          required: false
           description: |
             Exclusive Queue assignment instant. Supply with queue_id and
             queue_assigned_from; filters immutable membership times, not
             per-Channel delivery or Post creation times.
-          schema:
-            type: string
-            format: date-time
+          name: queue_assigned_before
+          in: query
       responses:
         "200":
           description: Paginated Posts in stable identity order.
@@ -2047,8 +2198,15 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
     post:
-      tags: [Posts]
+      tags:
+        - Posts
       operationId: createPost
       summary: Create a nonempty authoritative draft Post
       description: |
@@ -2086,12 +2244,17 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
   /posts/{post_id}:
     parameters:
       - $ref: "#/components/parameters/PostId"
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Posts]
+      tags:
+        - Posts
       operationId: getPost
       summary: Get a Post with ordered attachments, targets, and outcomes
       responses:
@@ -2109,10 +2272,62 @@ paths:
           description: Not modified.
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
+    delete:
+      tags:
+        - Posts
+      operationId: deletePost
+      summary: Soft-delete a Post and release its attachment references
+      description: |
+        Deletes the Post draft surface and stops publishing its pending
+        Distributions. Distribution outcomes already delivered to a Provider
+        remain immutable publication history — deleting a Post never
+        unpublishes live Channel copies — and referenced Assets stay alive
+        while another retained Post, an in-flight processing job, or an
+        unfinished attempt still needs them; otherwise each detached Asset
+        starts its own orphan grace period.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeletePostRequest"
+      responses:
+        "200":
+          description: Deleted Post snapshot.
+          headers:
+            Idempotency-Replayed:
+              $ref: "#/components/headers/IdempotencyReplayed"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Post"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
     patch:
-      tags: [Posts]
+      tags:
+        - Posts
       operationId: updatePost
       summary: Save the same Post's content, attachments, and target settings
       description: |
@@ -2155,18 +2370,56 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
-    delete:
-      tags: [Posts]
-      operationId: deletePost
-      summary: Soft-delete a Post and release its attachment references
-      description: |
-        Deletes the Post draft surface and stops publishing its pending
-        Distributions. Distribution outcomes already delivered to a Provider
-        remain immutable publication history — deleting a Post never
-        unpublishes live Channel copies — and referenced Assets stay alive
-        while another retained Post, an in-flight processing job, or an
-        unfinished attempt still needs them; otherwise each detached Asset
-        starts its own orphan grace period.
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
+  /queues:
+    parameters:
+      - $ref: "#/components/parameters/XWorkspaceId"
+    get:
+      tags:
+        - Queues
+      operationId: listQueues
+      summary: List active publishing Queues in a Brand Profile
+      parameters:
+        - schema:
+            type: string
+            format: uuid
+          required: true
+          name: brand_profile_id
+          in: query
+        - $ref: "#/components/parameters/Limit"
+        - schema:
+            type: string
+            format: uuid
+          required: false
+          name: cursor
+          in: query
+      responses:
+        "200":
+          description: Queues in stable identity order.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QueueListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
+    post:
+      tags:
+        - Queues
+      operationId: createQueue
+      summary: Create a recurring publishing Queue as a Workspace Admin
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -2174,17 +2427,16 @@ paths:
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/DeletePostRequest"
+              $ref: "#/components/schemas/CreateQueueRequest"
       responses:
-        "200":
-          description: Deleted Post snapshot.
-          headers:
-            Idempotency-Replayed:
-              $ref: "#/components/headers/IdempotencyReplayed"
+        "201":
+          description: Queue created.
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Post"
+                $ref: "#/components/schemas/PublishingQueue"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -2195,54 +2447,10 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
-  /queues:
-    parameters:
-      - $ref: "#/components/parameters/XWorkspaceId"
-    get:
-      tags: [Queues]
-      operationId: listQueues
-      summary: List active publishing Queues in a Brand Profile
-      parameters:
-        - name: brand_profile_id
-          in: query
-          required: true
-          schema: { type: string, format: uuid }
-        - $ref: "#/components/parameters/Limit"
-        - name: cursor
-          in: query
-          schema: { type: string, format: uuid }
-      responses:
-        "200":
-          description: Queues in stable identity order.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/QueueListResponse" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
-    post:
-      tags: [Queues]
-      operationId: createQueue
-      summary: Create a recurring publishing Queue as a Workspace Admin
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/CreateQueueRequest" }
-      responses:
-        "201":
-          description: Queue created.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/PublishingQueue" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409": { $ref: "#/components/responses/Conflict" }
-        "422": { $ref: "#/components/responses/Unprocessable" }
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: brand-profile:manage
   /queues/{queue_id}:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
@@ -2266,8 +2474,14 @@ paths:
                 $ref: "#/components/schemas/PublishingQueue"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
     delete:
       tags:
         - Queues
@@ -2296,6 +2510,10 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: brand-profile:manage
     patch:
       tags:
         - Queues
@@ -2328,6 +2546,10 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: brand-profile:manage
   /queues/{queue_id}/posts/{post_id}:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
@@ -2374,12 +2596,17 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
   /posts/{post_id}/schedule:
     parameters:
       - $ref: "#/components/parameters/PostId"
       - $ref: "#/components/parameters/XWorkspaceId"
     post:
-      tags: [Posts]
+      tags:
+        - Posts
       operationId: schedulePost
       summary: Schedule or immediately publish a Post to its target Channels
       description: |
@@ -2424,11 +2651,16 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
   /asset-upload-sessions:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     post:
-      tags: [Assets]
+      tags:
+        - Assets
       operationId: createUploadSession
       summary: Create a direct single or multipart R2 upload session
       parameters:
@@ -2463,12 +2695,17 @@ paths:
           $ref: "#/components/responses/UnsupportedMediaType"
         "422":
           $ref: "#/components/responses/Unprocessable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
   /asset-upload-sessions/{session_id}:
     parameters:
       - $ref: "#/components/parameters/SessionId"
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Assets]
+      tags:
+        - Assets
       operationId: getUploadSession
       summary: Get resumable upload state
       responses:
@@ -2480,10 +2717,17 @@ paths:
                 $ref: "#/components/schemas/UploadSessionDetailResponse"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
     delete:
-      tags: [Assets]
+      tags:
+        - Assets
       operationId: abortUploadSession
       summary: Abort a single or multipart upload
       parameters:
@@ -2493,16 +2737,23 @@ paths:
           description: Upload aborted or prior abort replayed.
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
   /asset-upload-sessions/{session_id}/parts:
     parameters:
       - $ref: "#/components/parameters/SessionId"
       - $ref: "#/components/parameters/XWorkspaceId"
     post:
-      tags: [Assets]
+      tags:
+        - Assets
       operationId: createUploadPartUrls
       summary: Sign a bounded set of multipart upload parts
       parameters:
@@ -2524,18 +2775,25 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
   /asset-upload-sessions/{session_id}/complete:
     parameters:
       - $ref: "#/components/parameters/SessionId"
       - $ref: "#/components/parameters/XWorkspaceId"
     post:
-      tags: [Assets]
+      tags:
+        - Assets
       operationId: completeUploadSession
       summary: Complete and authoritatively verify an upload
       parameters:
@@ -2569,12 +2827,17 @@ paths:
           $ref: "#/components/responses/UnsupportedMediaType"
         "422":
           $ref: "#/components/responses/Unprocessable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
   /assets/{asset_id}:
     parameters:
       - $ref: "#/components/parameters/AssetId"
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Assets]
+      tags:
+        - Assets
       operationId: getAsset
       summary: Get an asset
       responses:
@@ -2586,8 +2849,14 @@ paths:
                 $ref: "#/components/schemas/Asset"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
     delete:
       tags:
         - Assets
@@ -2613,6 +2882,10 @@ paths:
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
   /assets/{asset_id}/download-url:
     parameters:
       - $ref: "#/components/parameters/AssetId"
@@ -2659,7 +2932,8 @@ paths:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Distributions]
+      tags:
+        - Distributions
       operationId: listDistributions
       summary: List per-Channel distribution outcomes for Posts
       description: |
@@ -2669,19 +2943,22 @@ paths:
       parameters:
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Offset"
-        - name: status
-          in: query
-          schema:
+        - schema:
             $ref: "#/components/schemas/DistributionStatus"
-        - name: platform
+          required: false
+          name: status
           in: query
-          schema:
+        - schema:
             $ref: "#/components/schemas/Platform"
-        - name: post_id
+          required: false
+          name: platform
           in: query
-          schema:
+        - schema:
             type: string
             format: uuid
+          required: false
+          name: post_id
+          in: query
         - $ref: "#/components/parameters/BrandProfileId"
         - $ref: "#/components/parameters/Start"
         - $ref: "#/components/parameters/End"
@@ -2696,12 +2973,19 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
   /distributions/{distribution_id}:
     parameters:
       - $ref: "#/components/parameters/DistributionId"
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Distributions]
+      tags:
+        - Distributions
       operationId: getDistribution
       summary: Get a distribution
       responses:
@@ -2719,10 +3003,45 @@ paths:
           description: Not modified.
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
+    delete:
+      tags:
+        - Distributions
+      operationId: cancelDistribution
+      summary: Cancel or request cancellation
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "202":
+          description: Cancellation requested for in-flight work.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Distribution"
+        "204":
+          description: Scheduled/queued distribution cancelled.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
     patch:
-      tags: [Distributions]
+      tags:
+        - Distributions
       operationId: updateScheduledDistribution
       summary: Update a distribution while it is still scheduled
       parameters:
@@ -2744,39 +3063,25 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
-    delete:
-      tags: [Distributions]
-      operationId: cancelDistribution
-      summary: Cancel or request cancellation
-      parameters:
-        - $ref: "#/components/parameters/IdempotencyKey"
-      responses:
-        "202":
-          description: Cancellation requested for in-flight work.
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Distribution"
-        "204":
-          description: Scheduled/queued distribution cancelled.
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-        "409":
-          $ref: "#/components/responses/Conflict"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
   /distributions/{distribution_id}/broadcast:
     parameters:
       - $ref: "#/components/parameters/DistributionId"
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Distributions]
+      tags:
+        - Distributions
       operationId: getBroadcast
       summary: Read encoder credentials and live state
       description: Admin and Editor only. Contains secrets; responses are never cached.
@@ -2792,12 +3097,14 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
-                required: [state]
                 properties:
                   state:
                     type: string
-                    enum: [ready, testing, live, ended]
+                    enum:
+                      - ready
+                      - testing
+                      - live
+                      - ended
                   ingestUrl:
                     type: string
                   streamKey:
@@ -2806,6 +3113,9 @@ paths:
                     type: string
                   providerPostId:
                     type: string
+                required:
+                  - state
+                additionalProperties: false
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -2824,12 +3134,17 @@ paths:
           $ref: "#/components/responses/UpstreamError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
   /distributions/{distribution_id}/broadcast/end:
     parameters:
       - $ref: "#/components/parameters/DistributionId"
       - $ref: "#/components/parameters/XWorkspaceId"
     post:
-      tags: [Distributions]
+      tags:
+        - Distributions
       operationId: endBroadcast
       summary: End the existing live broadcast
       description: |
@@ -2845,12 +3160,13 @@ paths:
             application/json:
               schema:
                 type: object
-                additionalProperties: false
-                required: [ended]
                 properties:
                   ended:
                     type: boolean
                     const: true
+                required:
+                  - ended
+                additionalProperties: false
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -2869,12 +3185,17 @@ paths:
           $ref: "#/components/responses/UpstreamError"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
   /distributions/{distribution_id}/retry:
     parameters:
       - $ref: "#/components/parameters/DistributionId"
       - $ref: "#/components/parameters/XWorkspaceId"
     post:
-      tags: [Distributions]
+      tags:
+        - Distributions
       operationId: retryDistribution
       summary: Retry a safely retryable failed distribution
       parameters:
@@ -2888,27 +3209,35 @@ paths:
                 $ref: "#/components/schemas/Distribution"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
         "409":
           $ref: "#/components/responses/Conflict"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
   /calendar:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Calendar]
+      tags:
+        - Calendar
       operationId: listCalendarEvents
       summary: List distribution events in a bounded range
       parameters:
         - $ref: "#/components/parameters/RequiredStart"
         - $ref: "#/components/parameters/RequiredEnd"
-        - name: limit
-          in: query
-          schema:
+        - schema:
             type: integer
             minimum: 1
             maximum: 1000
             default: 500
+          required: false
+          name: limit
+          in: query
         - $ref: "#/components/parameters/BrandProfileId"
       responses:
         "200":
@@ -2921,29 +3250,39 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
   /analytics:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Analytics]
+      tags:
+        - Analytics
       operationId: getAnalyticsSummary
       summary: Get aggregate analytics for a date range
       parameters:
         - $ref: "#/components/parameters/RequiredStart"
         - $ref: "#/components/parameters/RequiredEnd"
-        - name: platform
-          in: query
-          schema:
+        - schema:
             $ref: "#/components/schemas/Platform"
-        - name: account_id
+          required: false
+          name: platform
           in: query
-          schema:
+        - schema:
             type: string
             format: uuid
-        - name: format
+          required: false
+          name: account_id
           in: query
-          schema:
+        - schema:
             $ref: "#/components/schemas/AnalyticsFormat"
+          required: false
+          name: format
+          in: query
         - $ref: "#/components/parameters/BrandProfileId"
       responses:
         "200":
@@ -2956,11 +3295,18 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
   /analytics/posts:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Analytics]
+      tags:
+        - Analytics
       operationId: getAnalyticsPosts
       summary: List Posts ranked by stored analytics in a published cohort
       description: |
@@ -2973,38 +3319,44 @@ paths:
       parameters:
         - $ref: "#/components/parameters/RequiredStart"
         - $ref: "#/components/parameters/RequiredEnd"
-        - name: platform
-          in: query
-          schema:
+        - schema:
             $ref: "#/components/schemas/Platform"
-        - name: account_id
+          required: false
+          name: platform
           in: query
-          schema:
+        - schema:
             type: string
             format: uuid
-        - name: format
+          required: false
+          name: account_id
           in: query
-          schema:
+        - schema:
             $ref: "#/components/schemas/AnalyticsFormat"
-        - $ref: "#/components/parameters/BrandProfileId"
-        - name: metric
+          required: false
+          name: format
           in: query
-          schema:
+        - $ref: "#/components/parameters/BrandProfileId"
+        - schema:
             $ref: "#/components/schemas/AnalyticsMetric"
             default: views
-        - name: limit
+          required: false
+          name: metric
           in: query
-          schema:
+        - schema:
             type: integer
             minimum: 1
             maximum: 100
             default: 10
-        - name: offset
+          required: false
+          name: limit
           in: query
-          schema:
+        - schema:
             type: integer
             minimum: 0
             default: 0
+          required: false
+          name: offset
+          in: query
       responses:
         "200":
           description: Ranked Posts and pagination metadata.
@@ -3016,11 +3368,18 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
   /analytics/dashboard:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Analytics]
+      tags:
+        - Analytics
       operationId: getAnalyticsDashboard
       summary: Read the analytics dashboard series and breakdowns
       description: |
@@ -3035,19 +3394,22 @@ paths:
       parameters:
         - $ref: "#/components/parameters/RequiredStart"
         - $ref: "#/components/parameters/RequiredEnd"
-        - name: platform
-          in: query
-          schema:
+        - schema:
             $ref: "#/components/schemas/Platform"
-        - name: account_id
+          required: false
+          name: platform
           in: query
-          schema:
+        - schema:
             type: string
             format: uuid
-        - name: format
+          required: false
+          name: account_id
           in: query
-          schema:
+        - schema:
             $ref: "#/components/schemas/AnalyticsFormat"
+          required: false
+          name: format
+          in: query
         - $ref: "#/components/parameters/BrandProfileId"
       responses:
         "200":
@@ -3060,24 +3422,32 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
   /analytics/{distribution_id}:
     parameters:
       - $ref: "#/components/parameters/DistributionId"
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Analytics]
+      tags:
+        - Analytics
       operationId: getDistributionAnalytics
       summary: Get one distribution's analytics snapshots
       parameters:
         - $ref: "#/components/parameters/Start"
         - $ref: "#/components/parameters/End"
-        - name: limit
-          in: query
-          schema:
+        - schema:
             type: integer
             minimum: 1
             maximum: 500
             default: 100
+          required: false
+          name: limit
+          in: query
       responses:
         "200":
           description: Ordered analytics snapshots.
@@ -3089,35 +3459,46 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
   /inbox:
     parameters:
       - $ref: "#/components/parameters/XWorkspaceId"
     get:
-      tags: [Inbox]
+      tags:
+        - Inbox
       operationId: listInboxComments
       summary: List synchronized comments
       parameters:
         - $ref: "#/components/parameters/Limit"
         - $ref: "#/components/parameters/Offset"
-        - name: unreplied
-          in: query
-          schema:
+        - schema:
             type: boolean
-        - name: platform
+          required: false
+          name: unreplied
           in: query
-          schema:
+        - schema:
             $ref: "#/components/schemas/Platform"
-        - name: distribution_id
+          required: false
+          name: platform
           in: query
-          schema:
+        - schema:
             type: string
             format: uuid
-        - name: reply_status
+          required: false
+          name: distribution_id
           in: query
-          schema:
+        - schema:
             $ref: "#/components/schemas/ReplyStatus"
+          required: false
+          name: reply_status
+          in: query
         - $ref: "#/components/parameters/BrandProfileId"
       responses:
         "200":
@@ -3130,12 +3511,19 @@ paths:
           $ref: "#/components/responses/BadRequest"
         "401":
           $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:read
   /inbox/{comment_id}/reply:
     parameters:
       - $ref: "#/components/parameters/CommentId"
       - $ref: "#/components/parameters/XWorkspaceId"
     post:
-      tags: [Inbox]
+      tags:
+        - Inbox
       operationId: replyToComment
       summary: Durably queue a provider comment reply
       parameters:
@@ -3165,6 +3553,10 @@ paths:
           $ref: "#/components/responses/Conflict"
         "422":
           $ref: "#/components/responses/Unprocessable"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: content:write
   /workspaces/{workspaceId}/entitlements:
     parameters:
       - $ref: "#/components/parameters/WorkspaceIdPath"
@@ -3998,6 +4390,137 @@ paths:
           $ref: "#/components/responses/Conflict"
         "503":
           $ref: "#/components/responses/ServiceUnavailable"
+  /api-keys:
+    parameters:
+      - $ref: "#/components/parameters/XWorkspaceId"
+    get:
+      tags:
+        - API keys
+      operationId: listApiKeys
+      summary: List personal API keys in this Workspace
+      parameters:
+        - schema:
+            type: integer
+            minimum: 1
+            maximum: 100
+            default: 20
+          required: false
+          name: limit
+          in: query
+        - schema:
+            type: integer
+            minimum: 0
+            default: 0
+          required: false
+          name: offset
+          in: query
+      responses:
+        "200":
+          description: Key metadata only
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ApiKeyMetadata"
+                  has_more:
+                    type: boolean
+                  grantable_permissions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/ApiKeyPermission"
+                required:
+                  - items
+                  - has_more
+                  - grantable_permissions
+                additionalProperties: false
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags:
+        - API keys
+      operationId: issueApiKey
+      summary: Issue a personal API key
+      description: "Reauthenticate with your current password. Grant only your current Workspace permissions. Default lifetime: 90 days; maximum: 365 days. Up to 20 active keys per member. Never retry automatically. If the response is lost, list and revoke the uncertain key, then create a replacement."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IssueApiKeyRequest"
+      responses:
+        "201":
+          description: The secret is returned only once
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  key:
+                    $ref: "#/components/schemas/ApiKeyMetadata"
+                  secret:
+                    type: string
+                    description: One-time bearer credential. Store securely; never log.
+                required:
+                  - key
+                  - secret
+                additionalProperties: false
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/Unprocessable"
+        "429":
+          $ref: "#/components/responses/RateLimited"
+  /api-keys/{key_id}:
+    parameters:
+      - $ref: "#/components/parameters/XWorkspaceId"
+      - schema:
+          type: string
+        required: true
+        name: key_id
+        in: path
+    delete:
+      tags:
+        - API keys
+      operationId: revokeApiKey
+      summary: Revoke a personal API key
+      responses:
+        "204":
+          description: Key revoked
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
   securitySchemes:
     bearerAuth:
@@ -4011,6 +4534,18 @@ components:
         frontend holds it in memory only and renews it through the session
         lifecycle. The HttpOnly session cookie is not an /api/v1 credential:
         it authenticates /api/auth minting and lifecycle calls only.
+    apiKeyBearer:
+      type: http
+      scheme: bearer
+      bearerFormat: mlt_key
+      description: |
+        Personal Workspace key sent as `Authorization: Bearer mlt_key_…` instead
+        of a JWT. Only operations listing this alternative accept keys. Grants
+        are intersected with current membership on every request. The
+        x-api-key-permission field indicates the base grant; role assignments
+        and deleting published content require additional permissions.
+        Invalid credentials return 401; missing scope returns 403
+        `insufficient_api_key_scope`. Keys cannot manage keys or sessions.
     sessionCookie:
       type: apiKey
       in: cookie
@@ -4321,7 +4856,7 @@ components:
           schema:
             $ref: "#/components/schemas/ErrorEnvelope"
     Forbidden:
-      description: Active identity lacks workspace membership, role, entitlement, or quota.
+      description: Active identity lacks workspace membership, role, API key scope, entitlement, or quota.
       content:
         application/json:
           schema:
@@ -10136,4 +10671,93 @@ components:
             - 1
       required:
         - replayed
+      additionalProperties: false
+    ApiKeyMetadata:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiKeyPermission"
+        effective_permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiKeyPermission"
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          type: string
+          format: date-time
+        revoked_at:
+          type:
+            - string
+            - "null"
+          format: date-time
+        state:
+          type: string
+          enum:
+            - active
+            - expired
+            - revoked
+      required:
+        - id
+        - name
+        - permissions
+        - effective_permissions
+        - created_at
+        - expires_at
+        - revoked_at
+        - state
+      additionalProperties: false
+    ApiKeyPermission:
+      type: string
+      enum:
+        - channel:read
+        - content:read
+        - brand-profile:read
+        - content:write
+        - audit:read
+        - brand-profile:manage
+        - channel:manage
+        - content:delete-published
+        - member:assign-editor
+        - member:assign-viewer
+        - member:invite
+        - member:manage
+        - member:read
+        - preferences:manage
+        - workspace:rename
+    IssueApiKeyRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        permissions:
+          type: array
+          items:
+            $ref: "#/components/schemas/ApiKeyPermission"
+          minItems: 1
+          maxItems: 15
+          uniqueItems: true
+        expires_at:
+          type: string
+          format: date-time
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          format: password
+          writeOnly: true
+      required:
+        - name
+        - permissions
+        - current_password
       additionalProperties: false

@@ -25,6 +25,9 @@ import { matchedRoutes } from "hono/route";
 import { bodyLimit } from "hono/body-limit";
 
 import { resolveActor } from "./actor-resolution";
+import { resolveApiKey, insufficientScope } from "./api-key-auth";
+import { apiKeyAllowed } from "./api-key-scopes";
+import { registerApiKeyRoutes } from "./api-keys";
 import type { ResolvedActor } from "./actor-types";
 import { CoreApiError } from "./api-errors";
 import {
@@ -93,6 +96,7 @@ export interface ApiDependencies extends CoreRouteDependencies, OperatorRouteDep
   bindings?: (env: ApiRuntimeEnv) => ApiBindings;
   betterAuth?: BetterAuthInstance | ((env: ApiWorkerEnv) => BetterAuthInstance);
   currentUserServiceLayer?: Layer.Layer<CurrentUserService, never, never>;
+  registerApiKeyRoutes?: (app: Hono<ApiWorkerEnvironment>) => void;
   reportingServiceLayer?: ReportingDependencies["reportingServiceLayer"];
   loadCurrentUser?: (env: ApiWorkerEnv, claims: SessionClaims) => Promise<UserProfile | null>;
   polarFetch?: typeof fetch;
@@ -125,6 +129,38 @@ function observabilityRoute(c: Parameters<typeof matchedRoutes>[0]): string {
   return "/unmatched";
 }
 
+async function readResponseBodyWithinLimit(
+  response: Response,
+  maxBytes: number,
+): Promise<Uint8Array | undefined> {
+  const stream = response.clone().body;
+  if (!stream) return undefined;
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let buffered = 0;
+  try {
+    for (;;) {
+      const result = await reader.read();
+      if (result.done) break;
+      const value: unknown = result.value;
+      if (!(value instanceof Uint8Array)) continue;
+      buffered += value.byteLength;
+      if (buffered > maxBytes) return undefined;
+      chunks.push(value);
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined);
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(buffered);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
 export async function responseErrorCode(response: Response): Promise<string | undefined> {
   if (
     response.status < 400 ||
@@ -140,36 +176,8 @@ export async function responseErrorCode(response: Response): Promise<string | un
     return undefined;
   }
   try {
-    const stream = response.clone().body;
-    if (!stream) return undefined;
-    const reader = stream.getReader();
-    const chunks: Uint8Array[] = [];
-    let buffered = 0;
-    let oversized = false;
-    try {
-      for (;;) {
-        const result = await reader.read();
-        if (result.done) break;
-        const value: unknown = result.value;
-        if (!(value instanceof Uint8Array)) continue;
-        buffered += value.byteLength;
-        if (buffered > errorBodyProbeBytes) {
-          oversized = true;
-          break;
-        }
-        chunks.push(value);
-      }
-    } finally {
-      await reader.cancel().catch(() => undefined);
-      reader.releaseLock();
-    }
-    if (oversized) return undefined;
-    const bytes = new Uint8Array(buffered);
-    let offset = 0;
-    for (const chunk of chunks) {
-      bytes.set(chunk, offset);
-      offset += chunk.byteLength;
-    }
+    const bytes = await readResponseBodyWithinLimit(response, errorBodyProbeBytes);
+    if (!bytes) return undefined;
     const body: unknown = JSON.parse(new TextDecoder().decode(bytes));
     if (!body || typeof body !== "object" || !("error" in body)) {
       return undefined;
@@ -276,6 +284,14 @@ const readinessCacheTtlMilliseconds = 30_000;
 function requestAuthFields(c: Context<ApiWorkerEnvironment>) {
   const identity = c.get("identity");
   const actor = c.get("actor");
+  if (actor?.apiKey) {
+    return {
+      client_channel: "api",
+      auth_method: "api_key",
+      credential_id: actor.apiKey.id,
+      actor_id: actor.userId,
+    };
+  }
   return {
     client_channel: identity?.clientChannel ?? "unknown",
     auth_method: identity ? "session_jwt" : "unknown",
@@ -630,6 +646,14 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
   });
 
   app.all("/api/auth/*", async (c) => {
+    if (bearerToken(c.req.header("Authorization"))?.startsWith("mlt_key_")) {
+      return errorResponse(
+        c.get("requestId"),
+        401,
+        "authentication_required",
+        "Authentication is required.",
+      );
+    }
     if (hasConnectionString(Services.get(c.var.bindings, Database).system)) {
       const action = authRateLimitAction(c.req.path);
       const result = await authRateLimiter(c, action);
@@ -699,6 +723,14 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
     },
   );
 
+  const isPublicApiPath = (method: string, path: string): boolean =>
+    path === "/api/v1/health" ||
+    path === "/api/v1/ready" ||
+    (method === "GET" && invitationPathPattern.test(path)) ||
+    (method === "POST" && path === "/api/v1/webhooks/polar") ||
+    path.startsWith(PROVIDER_MEDIA_ROUTE_PREFIX) ||
+    oauthCallbackPathPattern.test(path);
+
   app.use("/api/v1/*", async (c: Context<ApiWorkerEnvironment, "/api/v1/*">, next) => {
     const operationalPath = c.req.path === "/api/v1/health" || c.req.path === "/api/v1/ready";
     if (
@@ -709,14 +741,7 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
     ) {
       return methodNotAllowed(c);
     }
-    const publicPath =
-      c.req.path === "/api/v1/health" ||
-      c.req.path === "/api/v1/ready" ||
-      (c.req.method === "GET" && invitationPathPattern.test(c.req.path)) ||
-      (c.req.method === "POST" && c.req.path === "/api/v1/webhooks/polar") ||
-      c.req.path.startsWith(PROVIDER_MEDIA_ROUTE_PREFIX) ||
-      oauthCallbackPathPattern.test(c.req.path);
-    if (publicPath || c.req.method === "OPTIONS") {
+    if (isPublicApiPath(c.req.method, c.req.path) || c.req.method === "OPTIONS") {
       await next();
       return;
     }
@@ -730,9 +755,16 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
       );
     }
     try {
-      const identity = await verifyJwtToken(c, token);
-      c.set("identity", identity);
-      c.set("actor", await resolveRequestActor(c, identity));
+      if (token.startsWith("mlt_key_")) {
+        const actor = await resolveApiKey(Services.get(c.var.bindings, Database), c.env, token);
+        c.set("actor", actor);
+        if (!apiKeyAllowed(actor, c.req.method, observabilityRoute(c), c.req.raw))
+          throw insufficientScope();
+      } else {
+        const identity = await verifyJwtToken(c, token);
+        c.set("identity", identity);
+        c.set("actor", await resolveRequestActor(c, identity));
+      }
     } catch (cause) {
       if (cause instanceof CoreApiError && cause.status < 500) {
         return errorResponse(c.get("requestId"), cause.status, cause.code, cause.message);
@@ -866,7 +898,7 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
           const authStepId = orgId
             ? await recorder.recordStep({
                 nodeKey: "auth",
-                operation: "verify_session",
+                operation: actor?.apiKey ? "verify_api_key" : "verify_session",
                 orgId,
                 requestId,
                 runId,
@@ -925,6 +957,7 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
     return runWorkerEffect(c, program, { layer });
   });
 
+  (dependencies.registerApiKeyRoutes ?? registerApiKeyRoutes)(app);
   registerCoreRoutes(app, dependencies);
   registerInstallationRoutes(app);
   registerOnboardingRoutes(app);

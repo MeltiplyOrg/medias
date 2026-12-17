@@ -58,6 +58,29 @@ function schedule(body: contract.SchedulePostBody): SchedulePostInput {
   };
 }
 
+function listPostsOptions(query: {
+  brand_profile_id?: string | undefined;
+  limit: number;
+  offset: number;
+  queue_assigned_before?: string | undefined;
+  queue_assigned_from?: string | undefined;
+  queue_id?: string | undefined;
+  status?: "active" | "draft" | undefined;
+}) {
+  const from = query.queue_assigned_from;
+  const before = query.queue_assigned_before;
+  return {
+    ...(query.brand_profile_id ? { brandProfileId: query.brand_profile_id } : {}),
+    ...(query.queue_id ? { queueId: query.queue_id } : {}),
+    ...(from !== undefined && before !== undefined
+      ? { queueWindow: { end: new Date(before), start: new Date(from) } }
+      : {}),
+    limit: query.limit,
+    offset: query.offset,
+    ...(query.status ? { status: query.status } : {}),
+  };
+}
+
 export function registerPostRoutes(
   app: Hono<ApiWorkerEnvironment>,
   services: CoreRouteServices,
@@ -65,18 +88,7 @@ export function registerPostRoutes(
   registerQuery(app, contract.listPosts, (c, _params, query) =>
     Effect.gen(function* () {
       const postService = yield* fromPromise(services.posts);
-      const from = query.queue_assigned_from;
-      const before = query.queue_assigned_before;
-      return yield* postService.listPosts(c.env, requireActor(c).claims, {
-        ...(query.brand_profile_id ? { brandProfileId: query.brand_profile_id } : {}),
-        ...(query.queue_id ? { queueId: query.queue_id } : {}),
-        ...(from !== undefined && before !== undefined
-          ? { queueWindow: { end: new Date(before), start: new Date(from) } }
-          : {}),
-        limit: query.limit,
-        offset: query.offset,
-        ...(query.status ? { status: query.status } : {}),
-      });
+      return yield* postService.listPosts(c.env, requireActor(c).claims, listPostsOptions(query));
     }),
   );
 
@@ -121,7 +133,11 @@ export function registerPostRoutes(
         c.env,
         requireActor(c).claims,
         params.post_id,
-        { brandProfileId: body.brand_profile_id },
+        {
+          brandProfileId: body.brand_profile_id,
+          ...(requireActor(c).apiKey?.permissions.includes("content:delete-published") ===
+            false && { restrictPublished: true }),
+        },
         idempotencyKey,
         c.get("requestId"),
       );

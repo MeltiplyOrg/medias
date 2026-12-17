@@ -58,6 +58,7 @@ type SchedulePostInput = {
   targets?: PostTargetInput[];
 } & ({ scheduledAt: Date | null; queueId?: never } | { queueId: string; scheduledAt?: never });
 interface DeletePostInput {
+  restrictPublished?: boolean;
   brandProfileId: string;
 }
 

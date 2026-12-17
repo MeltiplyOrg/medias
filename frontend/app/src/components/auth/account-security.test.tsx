@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { HttpResponse, http } from "msw/http";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, expect, it } from "vite-plus/test";
@@ -32,6 +32,10 @@ let sessionReads = 0;
 let trackSessionReads = false;
 
 const server = setupServer(
+  http.post("*/__frontend-telemetry", () => new HttpResponse(null, { status: 204 })),
+  http.get("*/api/v1/api-keys", () =>
+    HttpResponse.json({ items: [], grantable_permissions: ["content:read"], has_more: false }),
+  ),
   http.get("*/api/auth/get-session", () => {
     if (trackSessionReads) requests.push("get-session");
     sessionReads += 1;
@@ -116,6 +120,175 @@ function submitPasswordChange() {
   if (!form) throw new Error("password form missing");
   fireEvent.submit(form);
 }
+
+it("never retries uncertain key issuance and refreshes metadata for recovery", async () => {
+  const bodies: unknown[] = [];
+  const authorizations: (string | null)[] = [];
+  const item = {
+    id: "7677371e-8b58-4d80-b8b6-e3fc11225f2b",
+    name: "Report",
+    state: "active",
+    permissions: ["content:read"],
+    effective_permissions: ["content:read"],
+    created_at: "2026-01-01T12:00:00Z",
+    expires_at: "2026-04-01T12:00:00Z",
+  };
+  server.use(
+    http.get("*/api/v1/api-keys", () =>
+      HttpResponse.json({
+        items: bodies.length ? [item] : [],
+        grantable_permissions: ["content:read", "content:write"],
+        has_more: false,
+      }),
+    ),
+    http.post("*/api/v1/api-keys", async ({ request }) => {
+      authorizations.push(request.headers.get("Authorization"));
+      bodies.push(await request.json());
+      return HttpResponse.error();
+    }),
+  );
+  await renderSecurity();
+  fireEvent.click(await screen.findByRole("button", { name: "Create API key" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Create API key" }));
+  expect(dialog.getByLabelText("Read content")).toBeChecked();
+  expect(dialog.getByLabelText("Edit content")).not.toBeChecked();
+  fireEvent.change(dialog.getByLabelText("Name"), { target: { value: item.name } });
+  fireEvent.change(dialog.getByLabelText("Current password"), {
+    target: { value: "current-pass" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "Create API key" }));
+  expect(
+    await dialog.findByText("Check the list and revoke any new key before trying again."),
+  ).toBeVisible();
+  expect(dialog.queryByRole("button", { name: "Create API key" })).not.toBeInTheDocument();
+  fireEvent.click(dialog.getByRole("button", { name: "Done" }));
+  expect(await screen.findByText(item.id)).toBeVisible();
+  await waitFor(() => expect(screen.getByRole("button", { name: "Create API key" })).toHaveFocus());
+  expect(bodies).toEqual([
+    expect.objectContaining({
+      name: item.name,
+      permissions: item.permissions,
+      current_password: "current-pass",
+    }),
+  ]);
+  expect(authorizations).toEqual([expect.stringMatching(/^Bearer session-jwt-/)]);
+});
+
+it("blocks navigation and reload while issuing a key and while the one-time secret is visible", async () => {
+  let resolveIssue: (() => void) | undefined;
+  const issueGate = new Promise<void>((resolve) => {
+    resolveIssue = resolve;
+  });
+  const id = "7677371e-8b58-4d80-b8b6-e3fc11225f2b";
+  const issuedSecret = ["mlt", "key", id].join("_") + "." + "a".repeat(64);
+  server.use(
+    http.post("*/api/v1/api-keys", async () => {
+      await issueGate;
+      return HttpResponse.json(
+        {
+          key: {
+            id,
+            name: "Deploy",
+            state: "active",
+            permissions: ["content:read"],
+            effective_permissions: ["content:read"],
+            created_at: "2026-01-01T12:00:00Z",
+            expires_at: "2026-12-31T12:00:00Z",
+            revoked_at: null,
+          },
+          secret: issuedSecret,
+        },
+        { status: 201 },
+      );
+    }),
+  );
+
+  const { router } = await renderSecurity();
+  fireEvent.click(await screen.findByRole("button", { name: "Create API key" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Create API key" }));
+  fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "Deploy" } });
+  fireEvent.change(dialog.getByLabelText("Current password"), {
+    target: { value: "current-pass" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "Create API key" }));
+
+  await waitFor(() =>
+    expect(dialog.getByRole("button", { name: "Create API key" })).toBeDisabled(),
+  );
+  const unloadDuringIssue = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(unloadDuringIssue);
+  expect(unloadDuringIssue.defaultPrevented).toBe(true);
+
+  void router.navigate({ to: "/sign-in" });
+  expect(
+    await dialog.findByText(
+      "Finish or cancel the current security action before leaving this section.",
+    ),
+  ).toBeVisible();
+  expect(router.state.location.pathname).toBe("/settings");
+
+  resolveIssue?.();
+  expect(await dialog.findByText(issuedSecret)).toBeVisible();
+
+  const unloadWhileRevealed = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(unloadWhileRevealed);
+  expect(unloadWhileRevealed.defaultPrevented).toBe(true);
+
+  void router.navigate({ to: "/sign-in" });
+  expect(
+    await dialog.findByText(
+      "Finish or cancel the current security action before leaving this section.",
+    ),
+  ).toBeVisible();
+  expect(router.state.location.pathname).toBe("/settings");
+  expect(dialog.getByText(issuedSecret)).toBeVisible();
+
+  fireEvent.click(dialog.getByRole("button", { name: "Done" }));
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Create API key" })).toBeNull());
+
+  const unloadAfterDone = new Event("beforeunload", { cancelable: true });
+  window.dispatchEvent(unloadAfterDone);
+  expect(unloadAfterDone.defaultPrevented).toBe(false);
+
+  await router.navigate({ to: "/sign-in" });
+  await waitFor(() => expect(screen.getByText("sign-in route")).toBeVisible());
+});
+
+it("surfaces server 422 validation messages when key creation fails validation", async () => {
+  const sentBodies: unknown[] = [];
+  server.use(
+    http.post("*/api/v1/api-keys", async ({ request }) => {
+      sentBodies.push(await request.json());
+      return HttpResponse.json(
+        {
+          error: {
+            code: "validation_error",
+            details: [],
+            message: "Expiration must be within the next 365 days.",
+            request_id: "req-422",
+            retryable: false,
+          },
+        },
+        { status: 422 },
+      );
+    }),
+  );
+
+  await renderSecurity();
+  fireEvent.click(await screen.findByRole("button", { name: "Create API key" }));
+  const dialog = within(await screen.findByRole("dialog", { name: "Create API key" }));
+  fireEvent.change(dialog.getByLabelText("Name"), { target: { value: "Max lifetime" } });
+  fireEvent.change(dialog.getByLabelText("Lifetime in days (1–365)"), {
+    target: { value: "365" },
+  });
+  fireEvent.change(dialog.getByLabelText("Current password"), {
+    target: { value: "current-pass" },
+  });
+  fireEvent.click(dialog.getByRole("button", { name: "Create API key" }));
+
+  expect(await dialog.findByText("Expiration must be within the next 365 days.")).toBeVisible();
+  expect(sentBodies).toHaveLength(1);
+});
 
 it("keeps the user signed in after canceling authenticator enrollment", async () => {
   const { router } = await renderSecurity();

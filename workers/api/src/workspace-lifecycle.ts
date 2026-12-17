@@ -16,6 +16,7 @@ import type { ResolvedActor } from "./actor-types";
 import { CoreApiError } from "./api-errors";
 import { OutboundMail, type Database, type ApiWorkerEnvironment } from "./bindings";
 import { auditActorFrom, auditActorFromResolved, recordWorkspaceAuditEffect } from "./audit";
+import { insufficientScope } from "./api-key-auth";
 import { normalizeWorkspaceRole, requireActor } from "./authorization";
 import * as workspaces from "./contract/workspaces";
 import { NoContentResult, VerbatimJson } from "./contract/operation";
@@ -220,11 +221,46 @@ function requireAssignableRole(
       : role === "editor"
         ? "member:assign-editor"
         : "member:assign-viewer";
+  if (actor.apiKey && !actor.apiKey.permissions.includes(capability))
+    return Effect.fail(insufficientScope());
   return can(actor.role, actor.isInstallationOwner, capability)
     ? Effect.void
     : Effect.fail(
         new CoreApiError(403, "forbidden_role_assignment", "You cannot assign that role."),
       );
+}
+
+function loadPendingInvitation(
+  client: EffectTransactionClient,
+  workspaceId: string,
+  invitationId: string,
+  actor: ResolvedActor,
+): Effect.Effect<InvitationRow, CoreApiError | DatabaseError> {
+  return Effect.gen(function* () {
+    const existing = yield* client.query<InvitationRow>(
+      `SELECT id, org_id, email, role, expires_at, accepted_at,
+              revoked_at, created_at, updated_at
+       FROM workspace_invitations
+       WHERE id = $1 AND org_id = $2
+       FOR UPDATE`,
+      [invitationId, workspaceId],
+    );
+    const invitation = existing.rows[0];
+    if (!invitation) {
+      return yield* Effect.fail(
+        new CoreApiError(404, "not_found", "The invitation was not found."),
+      );
+    }
+    if (actor.apiKey) {
+      yield* requireAssignableRole(actor, normalizeWorkspaceRole(invitation.role));
+    }
+    if (invitation.accepted_at !== null) {
+      return yield* Effect.fail(
+        new CoreApiError(409, "invitation_used", "The invitation has already been used."),
+      );
+    }
+    return invitation;
+  });
 }
 
 function forbidAdminPeerMutation(
@@ -600,25 +636,12 @@ export function registerWorkspaceLifecycleRoutes(
             Effect.gen(function* () {
               const { role, workspace } = yield* requireMembership(client, workspaceId, actor);
               yield* requireAdmin(role);
-              const existing = yield* client.query<InvitationRow>(
-                `SELECT id, org_id, email, role, expires_at, accepted_at,
-                        revoked_at, created_at, updated_at
-                 FROM workspace_invitations
-                 WHERE id = $1 AND org_id = $2
-                 FOR UPDATE`,
-                [invitationId, workspaceId],
+              const invitation = yield* loadPendingInvitation(
+                client,
+                workspaceId,
+                invitationId,
+                actor,
               );
-              const invitation = existing.rows[0];
-              if (!invitation) {
-                return yield* Effect.fail(
-                  new CoreApiError(404, "not_found", "The invitation was not found."),
-                );
-              }
-              if (invitation.accepted_at !== null) {
-                return yield* Effect.fail(
-                  new CoreApiError(409, "invitation_used", "The invitation has already been used."),
-                );
-              }
               if (invitation.revoked_at !== null) {
                 return yield* Effect.fail(
                   new CoreApiError(410, "invitation_revoked", "The invitation has been revoked."),
@@ -696,25 +719,12 @@ export function registerWorkspaceLifecycleRoutes(
             Effect.gen(function* () {
               const { role } = yield* requireMembership(client, workspaceId, actor);
               yield* requireAdmin(role);
-              const existing = yield* client.query<InvitationRow>(
-                `SELECT id, org_id, email, role, expires_at, accepted_at,
-                        revoked_at, created_at, updated_at
-                 FROM workspace_invitations
-                 WHERE id = $1 AND org_id = $2
-                 FOR UPDATE`,
-                [invitationId, workspaceId],
+              const invitation = yield* loadPendingInvitation(
+                client,
+                workspaceId,
+                invitationId,
+                actor,
               );
-              const invitation = existing.rows[0];
-              if (!invitation) {
-                return yield* Effect.fail(
-                  new CoreApiError(404, "not_found", "The invitation was not found."),
-                );
-              }
-              if (invitation.accepted_at !== null) {
-                return yield* Effect.fail(
-                  new CoreApiError(409, "invitation_used", "The invitation has already been used."),
-                );
-              }
               yield* client.query(
                 `UPDATE workspace_invitations
                  SET revoked_at = COALESCE(revoked_at, now()), updated_at = now()

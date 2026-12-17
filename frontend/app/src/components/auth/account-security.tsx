@@ -15,13 +15,14 @@ import {
   CenterAlertDialogTitle,
 } from "@medias/ui/center-alert-dialog";
 import { useMediasAuth } from "./auth-provider";
+import { ApiKeys } from "./api-keys";
 import { BackupCodesPanel } from "./backup-codes-panel";
 import { PasswordField } from "./password-field";
 import { authClient } from "@/lib/auth-client";
 import { useI18n } from "@/lib/i18n";
 
 export function AccountSecurity(): React.ReactElement {
-  const { refreshSession, user, signOut } = useMediasAuth();
+  const { refreshSession, user, signOut, workspaceId, impersonating } = useMediasAuth();
   const { t } = useI18n();
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -33,17 +34,28 @@ export function AccountSecurity(): React.ReactElement {
   );
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [apiKeyGuard, setApiKeyGuard] = useState(false);
   const [confirmDisableOpen, setConfirmDisableOpen] = useState(false);
   const signingOut = useRef(false);
-  const departureBlocked = busy || enrollment !== null;
+  const departureBlocked = busy || enrollment !== null || apiKeyGuard;
   const blocker = useBlocker({
     shouldBlockFn: ({ current, next }) =>
       departureBlocked &&
       !signingOut.current &&
       (current.pathname !== next.pathname || !deepEqual(current.search, next.search)),
-    enableBeforeUnload: departureBlocked,
+    enableBeforeUnload: false,
     withResolver: true,
   });
+  useEffect(() => {
+    if (!departureBlocked) return;
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (signingOut.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [departureBlocked]);
   useEffect(() => {
     if (blocker.status === "blocked" && !departureBlocked) blocker.reset();
   }, [blocker, departureBlocked]);
@@ -127,7 +139,7 @@ export function AccountSecurity(): React.ReactElement {
         )}
       </p>
       {error && blocker.status !== "blocked" && <Alert variant="destructive">{error}</Alert>}
-      {blocker.status === "blocked" && (
+      {blocker.status === "blocked" && !apiKeyGuard && (
         <Alert variant="warning" role="status">
           {t("Finish or cancel the current security action before leaving this section.")}
         </Alert>
@@ -302,6 +314,14 @@ export function AccountSecurity(): React.ReactElement {
           </>
         )}
       </div>
+      {user && !impersonating && !enrollment && (
+        <ApiKeys
+          key={JSON.stringify([user.id, workspaceId])}
+          navigationBlocked={blocker.status === "blocked"}
+          onDepartureGuardChange={setApiKeyGuard}
+          workspaceId={workspaceId}
+        />
+      )}
       <CenterAlertDialog
         open={confirmDisableOpen}
         onOpenChange={(open) => !busy && setConfirmDisableOpen(open)}
