@@ -165,6 +165,13 @@ const cases: ConformanceCase[] = [
     operationId: "updateWorkspace",
     path: "/api/v1/workspaces/00000000-0000-4000-8000-000000000001",
   },
+  { method: "GET", operationId: "listApiKeys", path: "/api/v1/api-keys" },
+  { method: "POST", operationId: "issueApiKey", path: "/api/v1/api-keys" },
+  {
+    method: "DELETE",
+    operationId: "revokeApiKey",
+    path: "/api/v1/api-keys/7677371e-8b58-4d80-b8b6-e3fc11225f2b",
+  },
   { method: "GET", operationId: "listMyWorkspaces", path: "/api/v1/workspaces" },
   { method: "GET", operationId: "searchOperatorUsers", path: "/operator/v1/users/search" },
   { method: "GET", operationId: "listOperatorAuditEntries", path: "/operator/v1/audit" },
@@ -1127,6 +1134,12 @@ registerInstallationRoutes.mockImplementation(registerInstallationContractRoutes
 registerOnboardingRoutes.mockImplementation(registerOnboardingContractRoutes);
 registerReportingRoutes.mockImplementation(registerReportingContractRoutes);
 
+function registerApiKeyContractRoutes(apiKeyApp: Hono<ApiWorkerEnvironment>): void {
+  apiKeyApp.get("/api/v1/api-keys", () => workspaceContractResponse("listApiKeys"));
+  apiKeyApp.post("/api/v1/api-keys", () => workspaceContractResponse("issueApiKey"));
+  apiKeyApp.delete("/api/v1/api-keys/:keyId", () => workspaceContractResponse("revokeApiKey"));
+}
+
 const app = createApiApp({
   assetService,
   betterAuth: () => betterAuthStub,
@@ -1134,6 +1147,7 @@ const app = createApiApp({
   coreService,
   loadCurrentUser: async () => body("getCurrentUser"),
   providerRegistry,
+  registerApiKeyRoutes: registerApiKeyContractRoutes,
   publicationRequirements: () =>
     Effect.succeed({
       commentAllowed: true,
@@ -1213,6 +1227,7 @@ function errorApp(status: number) {
     coreService: throwingCore,
     loadCurrentUser: async () => body("getCurrentUser"),
     providerRegistry: new ProviderRegistry(),
+    registerApiKeyRoutes: registerApiKeyContractRoutes,
     publicationRequirements: effectFailure,
     postService: throwingPosts,
     publishingPreferencesService: {

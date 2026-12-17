@@ -1,3 +1,4 @@
+import { insufficientScope } from "./api-key-auth";
 import { Effect } from "effect";
 import type { SessionClaims } from "@medias/auth";
 import type { components } from "@medias/contracts/schema";
@@ -1671,7 +1672,7 @@ export function createPostApiService(
               catch: toCoreApiErrorOrRethrow,
             });
             yield* requireActiveBrandProfileEffect(client, organizationId, post.brand_profile_id);
-            if (session.organizationRole !== "admin") {
+            if (session.organizationRole !== "admin" || input.restrictPublished) {
               const published = yield* client.query<{ exists: boolean }>(
                 `SELECT EXISTS (
                    SELECT 1 FROM distributions
@@ -1680,6 +1681,7 @@ export function createPostApiService(
                 [postId, providerReachedDistributionStatuses],
               );
               if (published.rows[0]?.exists === true) {
+                if (input.restrictPublished) return yield* Effect.fail(insufficientScope());
                 return yield* Effect.fail(
                   new CoreApiError(
                     403,

@@ -1,5 +1,5 @@
 import { createMediasClient, type MediasClient } from "@medias/contracts/client";
-import type { operations } from "@medias/contracts/schema";
+import type { components, operations } from "@medias/contracts/schema";
 import { Effect } from "effect";
 
 import type {
@@ -77,6 +77,43 @@ const runtimeFetch: typeof globalThis.fetch = (input, init) => {
 function workspaceHeaders(workspaceId: string | null) {
   const selected = workspaceId?.trim();
   return selected ? { "X-Workspace-ID": selected } : {};
+}
+
+export function listApiKeys(workspaceId: string | null, offset: number) {
+  return unwrapOp<"listApiKeys">((signal) =>
+    client().GET("/api-keys", {
+      headers: workspaceHeaders(workspaceId),
+      params: { query: { offset } },
+      signal,
+      cache: "no-store",
+    }),
+  );
+}
+
+export function issueApiKey(
+  workspaceId: string | null,
+  body: components["schemas"]["IssueApiKeyRequest"],
+) {
+  return unwrapOp<"issueApiKey">((signal) =>
+    client().POST("/api-keys", {
+      headers: workspaceHeaders(workspaceId),
+      body,
+      signal,
+      cache: "no-store",
+      redirect: "error",
+    }),
+  );
+}
+
+export function revokeApiKey(workspaceId: string | null, keyId: string) {
+  return unwrapOp<"revokeApiKey">((signal) =>
+    client().DELETE("/api-keys/{key_id}", {
+      headers: workspaceHeaders(workspaceId),
+      params: { path: { key_id: keyId } },
+      signal,
+      redirect: "error",
+    }),
+  );
 }
 
 function mutationKey(key?: string) {

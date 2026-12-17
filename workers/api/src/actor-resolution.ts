@@ -124,7 +124,7 @@ function resolveWorkspace(
     .pipe(Effect.map((result) => result.rows[0] ?? null));
 }
 
-function resolvedActor(
+export function resolvedActor(
   user: InternalUserRow,
   workspace: WorkspaceRow,
   impersonatedBy?: string | null,

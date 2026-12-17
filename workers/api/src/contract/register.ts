@@ -52,7 +52,7 @@ function honoParameter(name: string): string {
   return name.replace(snakeSeparatorPattern, (_match, letter: string) => letter.toUpperCase());
 }
 
-function honoPath(path: string, base = "/api/v1"): string {
+export function honoPath(path: string, base = "/api/v1"): string {
   return `${base}${path.replace(pathParameterPattern, (_match, name: string) => `:${honoParameter(name)}`)}`;
 }
 

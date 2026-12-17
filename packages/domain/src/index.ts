@@ -93,6 +93,7 @@ export {
   overdueRecoveryGraceSeconds,
 } from "./due-work";
 export {
+  API_KEY_PERMISSIONS,
   can,
   INSTALLATION_SEAT_LIMIT,
   isWorkspaceRole,

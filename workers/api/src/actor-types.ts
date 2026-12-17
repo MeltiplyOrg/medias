@@ -1,7 +1,8 @@
 import type { SessionClaims } from "@medias/auth";
-import type { WorkspaceRole } from "@medias/domain";
+import type { WorkspaceCapability, WorkspaceRole } from "@medias/domain";
 
 export interface ResolvedActor {
+  apiKey?: { id: string; permissions: readonly WorkspaceCapability[] };
   authUserId: string;
   impersonatedBy?: string;
   claims: SessionClaims;

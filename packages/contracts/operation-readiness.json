@@ -2,6 +2,18 @@
   "schemaVersion": 1,
   "contractVersion": "1.0.0",
   "operations": {
+    "listApiKeys": {
+      "state": "specified",
+      "evidenceAndGate": "Session-only personal key management exercised by device-auth.integration.test.ts against migrated PostgreSQL. Hosted Worker and browser acceptance remain separate gates."
+    },
+    "issueApiKey": {
+      "state": "specified",
+      "evidenceAndGate": "Session-only personal key management exercised by device-auth.integration.test.ts against migrated PostgreSQL. Hosted Worker and browser acceptance remain separate gates."
+    },
+    "revokeApiKey": {
+      "state": "specified",
+      "evidenceAndGate": "Session-only personal key management exercised by device-auth.integration.test.ts against migrated PostgreSQL. Hosted Worker and browser acceptance remain separate gates."
+    },
     "getBroadcast": {
       "state": "specified",
       "evidenceAndGate": "Writer-only no-store encoder read route implemented. Provider protocol tests cover Facebook and YouTube Live; tenant authorization and live-account acceptance remain separate gates."

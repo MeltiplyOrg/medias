@@ -539,6 +539,283 @@ afterAll(async () => {
   }
 });
 
+describe("personal API keys", () => {
+  const path = "/api/v1/api-keys";
+  const pool = systemPoolFor(databaseOf(env));
+  async function web(email = securityEmail) {
+    const browser = await signIn(email);
+    const response = await getSessionWithCookie(browser.cookie);
+    const jwt = response.headers.get("set-auth-jwt");
+    expect(jwt).toBeTruthy();
+    return `Bearer ${jwt}`;
+  }
+  type IssueApiKeyInput = {
+    current_password?: string;
+    expires_at?: string;
+    name?: string;
+    permissions?: readonly string[];
+  };
+  function issue(jwt: string, input: IssueApiKeyInput = {}) {
+    return tenantRequest(path, jwt, {
+      method: "POST",
+      body: JSON.stringify({
+        name: "  automation  ",
+        current_password: seedPassword,
+        permissions: ["content:read"],
+        ...input,
+      }),
+    });
+  }
+  async function create(jwt: string, input: IssueApiKeyInput = {}) {
+    const response = await issue(jwt, input);
+    expect(response.status).toBe(201);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    const body = recordOf(await response.json());
+    const key = recordOf(body.key);
+    expect(key.name).toBe("automation");
+    const id = stringField(key, "id");
+    const secret = stringField(body, "secret");
+    expect(secret.startsWith("mlt_key_" + id)).toBe(true);
+    return { id, secret, authorization: "Bearer " + secret };
+  }
+  afterEach(async () => {
+    await pool.query("DELETE FROM member_api_keys WHERE user_id = $1", [securityInternalUserId]);
+    await createDedicatedAccount({
+      authUserId: securityAuthUserId,
+      email: securityEmail,
+      internalId: securityInternalUserId,
+    });
+    await pool.query("UPDATE org_members SET role = 'editor' WHERE user_id = $1", [
+      securityInternalUserId,
+    ]);
+  });
+
+  it("uses a session and current password once, then scopes, attributes and revokes independently", async () => {
+    const info = vi.spyOn(console, "info");
+    const jwt = await web();
+    expect((await issue(jwt, { current_password: "invalid" })).status).toBe(403);
+    expect((await issue(jwt, { permissions: ["channel:manage"] })).status).toBe(403);
+    for (const permissions of [
+      [],
+      ["*"],
+      ["installation:manage"],
+      ["content:read", "content:read"],
+    ]) {
+      expect((await issue(jwt, { permissions })).status).toBe(422);
+    }
+    const { authorization, secret, id } = await create(jwt);
+    const revokePath = path + "/" + id;
+    const other = await web(rateLimitEmail);
+    expect((await tenantRequest(revokePath, other, { method: "DELETE" })).status).toBe(404);
+    expect(await (await tenantRequest(path, other)).text()).not.toContain(id);
+    expect((await tenantRequest(path, authorization)).status).toBe(403);
+    expect((await issue(authorization)).status).toBe(403);
+    expect((await tenantRequest(revokePath, authorization, { method: "DELETE" })).status).toBe(403);
+    expect((await getSessionWithBearer(secret)).status).toBe(401);
+    const spoof = {
+      "X-Request-ID": crypto.randomUUID(),
+      "X-Client-Channel": "web",
+      "User-Agent": "melti-cli",
+      "X-Actor-ID": rateLimitInternalUserId,
+    };
+    const posts = "/api/v1/posts";
+    expect((await tenantRequest(posts, authorization, { headers: spoof })).status).toBe(200);
+    expect(logRecords(info)).toContainEqual(
+      expect.objectContaining({
+        request_id: spoof["X-Request-ID"],
+        context: expect.objectContaining({
+          actor_id: securityInternalUserId,
+          credential_id: id,
+          client_channel: "api",
+          auth_method: "api_key",
+        }),
+      }),
+    );
+    for (const route of [
+      posts,
+      "/api/v1/queues",
+      "/api/v1/asset-upload-sessions/00000000-0000-4000-8000-000000000001",
+      "/api/v1/platforms/youtube/connect",
+      "/api/v1/installation",
+    ]) {
+      const response = await tenantRequest(route, authorization, {
+        method: route === posts || route.endsWith("/queues") ? "POST" : "GET",
+      });
+      expect(response.status).toBe(403);
+      expect(await response.text()).toContain("insufficient_api_key_scope");
+    }
+    const invalid = await tenantRequest(posts, "Bearer mlt_key_" + id + "." + "0".repeat(64));
+    expect(invalid.status).toBe(401);
+    for (let i = 0; i < 2; i++)
+      expect((await tenantRequest(revokePath, jwt, { method: "DELETE" })).status).toBe(204);
+    const requestId = crypto.randomUUID();
+    expect(
+      (await tenantRequest(posts, authorization, { headers: { "X-Request-ID": requestId } }))
+        .status,
+    ).toBe(401);
+    expect(
+      logRecords(info).find((record) => record.request_id === requestId)?.context,
+    ).toMatchObject({ client_channel: "unknown", auth_method: "unknown" });
+    const list = await (await tenantRequest(path, jwt)).text();
+    expect(list).toContain(id);
+    expect(list).toContain("revoked");
+    const audit = await pool.query("SELECT * FROM workspace_audit_entries WHERE target_id = $1", [
+      id,
+    ]);
+    expect(audit.rows).toHaveLength(2);
+    const stored = await pool.query("SELECT * FROM member_api_keys WHERE id = $1", [id]);
+    const captured = JSON.stringify([list, audit.rows, logRecords(info)]);
+    expect(captured).not.toContain(stored.rows[0]?.digest);
+    for (const sensitive of [secret, seedPassword])
+      expect(captured + JSON.stringify(stored.rows)).not.toContain(sensitive);
+  });
+
+  it("keeps even an owner's key out of installation and Operator operations", async () => {
+    const jwt = await web("alpha@medias.local");
+    expect((await issue(jwt, { permissions: ["member:assign-admin"] })).status).toBe(422);
+    const key = await create(jwt, { permissions: ["member:manage", "content:write"] });
+    try {
+      const transfer = await tenantRequest(
+        "/api/v1/installation/ownership-transfer",
+        key.authorization,
+        { method: "POST" },
+      );
+      expect(transfer.status).toBe(403);
+      expect(await transfer.text()).toContain("insufficient_api_key_scope");
+      expect((await tenantRequest("/operator/v1/users", key.authorization)).status).toBe(403);
+      expect(
+        (
+          await tenantRequest("/api/v1/users/me", key.authorization, {
+            headers: { "X-Workspace-ID": crypto.randomUUID() },
+          })
+        ).status,
+      ).toBe(403);
+      expect((await tenantRequest("/api/v1/users/me", key.authorization)).status).toBe(200);
+      expect(
+        (await tenantRequest("/api/v1/queues", key.authorization, { method: "POST" })).status,
+      ).toBe(403);
+      const removal = await tenantRequest(
+        "/api/v1/queues/" + crypto.randomUUID() + "/posts/" + crypto.randomUUID(),
+        key.authorization,
+        {
+          method: "DELETE",
+          headers: { "Idempotency-Key": crypto.randomUUID() },
+          body: JSON.stringify({ brand_profile_id: crypto.randomUUID() }),
+        },
+      );
+      expect(removal.status).toBe(404);
+    } finally {
+      await pool.query("DELETE FROM member_api_keys WHERE id=$1", [key.id]);
+    }
+  });
+
+  it("rejects invalid expirations, clamps bounded 365-day clock skew, and removes credential material on account deletion", async () => {
+    const jwt = await web();
+    for (const expires_at of [
+      new Date().toISOString(),
+      new Date(Date.now() + 366 * 86400000).toISOString(),
+    ]) {
+      expect((await issue(jwt, { expires_at })).status).toBe(422);
+    }
+    const skewed = await issue(jwt, {
+      expires_at: new Date(Date.now() + 365 * 86400000 + 30_000).toISOString(),
+    });
+    expect(skewed.status).toBe(201);
+    const skewedBody = recordOf(await skewed.json());
+    const skewedKey = recordOf(skewedBody.key);
+    expect(
+      Date.parse(stringField(skewedKey, "expires_at")) -
+        Date.parse(stringField(skewedKey, "created_at")),
+    ).toBeLessThanOrEqual(365 * 86400000);
+    const key = await create(jwt);
+    await deleteDedicatedAccount(securityAuthUserId);
+    expect((await tenantRequest("/api/v1/users/me", key.authorization)).status).toBe(401);
+    expect(
+      (await pool.query("SELECT id FROM member_api_keys WHERE id=$1", [key.id])).rows,
+    ).toHaveLength(0);
+    expect(
+      (await pool.query("SELECT action FROM workspace_audit_entries WHERE target_id=$1", [key.id]))
+        .rows,
+    ).toHaveLength(1);
+  });
+
+  it("limits grants to current membership and never restores removed keys", async () => {
+    const jwt = await web();
+    const { authorization } = await create(jwt, { permissions: ["content:read", "content:write"] });
+    const posts = "/api/v1/posts";
+    await pool.query("UPDATE org_members SET role='viewer' WHERE user_id=$1", [
+      securityInternalUserId,
+    ]);
+    expect((await tenantRequest(posts, authorization, { method: "POST" })).status).toBe(403);
+    expect((await issue(jwt, { permissions: ["content:write"] })).status).toBe(403);
+    const viewer = await create(jwt);
+    await pool.query("UPDATE org_members SET role='admin' WHERE user_id=$1", [
+      securityInternalUserId,
+    ]);
+    expect((await tenantRequest(posts, viewer.authorization, { method: "POST" })).status).toBe(403);
+    const admin = await create(jwt, { permissions: ["audit:read"] });
+    expect(
+      (
+        await tenantRequest(
+          "/api/v1/workspaces/" + sharedOrganizationId + "/audit",
+          admin.authorization,
+        )
+      ).status,
+    ).toBe(200);
+    expect((await tenantRequest("/api/v1/installation", admin.authorization)).status).toBe(403);
+    await pool.query("DELETE FROM org_members WHERE user_id=$1", [securityInternalUserId]);
+    await createDedicatedAccount({
+      authUserId: securityAuthUserId,
+      email: securityEmail,
+      internalId: securityInternalUserId,
+    });
+    expect((await tenantRequest(posts, authorization)).status).toBe(401);
+  });
+
+  it("serializes issuance at capacity and excludes expired credentials", async () => {
+    const jwt = await web();
+    const key = await create(jwt);
+    await pool.query(
+      `INSERT INTO member_api_keys (id, user_id, org_id, name, digest, permissions, created_at, expires_at)
+      SELECT gen_random_uuid(), user_id, org_id, name, digest, permissions, created_at, expires_at FROM member_api_keys, generate_series(1,18) WHERE id=$1`,
+      [key.id],
+    );
+    const responses = await Promise.all([issue(jwt), issue(jwt)]);
+    expect(responses.map((r) => r.status).sort((a, b) => a - b)).toEqual([201, 409]);
+    await pool.query("UPDATE member_api_keys SET expires_at=clock_timestamp() WHERE id=$1", [
+      key.id,
+    ]);
+    expect((await tenantRequest("/api/v1/users/me", key.authorization)).status).toBe(401);
+    expect((await issue(jwt)).status).toBe(201);
+    const listed = await tenantRequest(path + "?limit=1&offset=20", jwt);
+    expect(await listed.json()).toMatchObject({ has_more: false, items: [expect.anything()] });
+  });
+
+  it("survives sign-out but not security changes or suspension", async () => {
+    for (const change of [
+      'UPDATE "user" SET "twoFactorEnabled" = true WHERE id=$1',
+      'UPDATE "user" SET "emailVerified" = false WHERE id=$1',
+      'UPDATE "account" SET password = NULL WHERE "userId"=$1',
+      "UPDATE users SET suspended_at = now() WHERE auth_user_id=$1",
+    ]) {
+      const jwt = await web();
+      const key = await create(jwt);
+      await pool.query('DELETE FROM "session" WHERE "userId"=$1', [securityAuthUserId]);
+      expect((await tenantRequest("/api/v1/users/me", key.authorization)).status).toBe(200);
+      await pool.query(change, [securityAuthUserId]);
+      await pool.query("UPDATE users SET suspended_at=NULL WHERE auth_user_id=$1", [
+        securityAuthUserId,
+      ]);
+      await createDedicatedAccount({
+        authUserId: securityAuthUserId,
+        email: securityEmail,
+        internalId: securityInternalUserId,
+      });
+      expect((await tenantRequest("/api/v1/users/me", key.authorization)).status).toBe(401);
+    }
+  });
+});
+
 describe("device code issuance contract", () => {
   it("issues an unpredictable code bound to medias-cli with absolute same-origin verification links", async () => {
     const { body, response } = await issueDeviceCode({ host: "http://api.internal.test" });

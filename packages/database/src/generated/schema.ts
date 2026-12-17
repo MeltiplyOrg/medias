@@ -416,6 +416,18 @@ export interface Jwks {
   publicKey: string;
 }
 
+export interface MemberApiKeys {
+  created_at: Timestamp;
+  digest: string;
+  expires_at: Timestamp;
+  id: string;
+  name: string;
+  org_id: string;
+  permissions: string[];
+  revoked_at: Timestamp | null;
+  user_id: string;
+}
+
 export interface NotificationDeliveries {
   aggregate_id: string;
   aggregate_type: string;
@@ -939,6 +951,7 @@ export interface DB {
   installation_bootstrap_intent: InstallationBootstrapIntent;
   installation_onboarding: InstallationOnboarding;
   jwks: Jwks;
+  member_api_keys: MemberApiKeys;
   notification_deliveries: NotificationDeliveries;
   operator_action_locks: OperatorActionLocks;
   operator_actions: OperatorActions;

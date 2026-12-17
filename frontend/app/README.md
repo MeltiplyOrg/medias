@@ -48,6 +48,8 @@ API-only `AUTH_SETUP_SECRET` and closes permanently when the single owner exists
 There is no separate public registration route. **Settings → Security** on desktop
 and mobile provides password changes and complete authenticator enrollment,
 backup-code replacement, and disabling with password reauthentication.
+Members also manage personal [Workspace API keys](../../docs/api-keys.md) here
+for unattended integrations.
 
 The [cookie policy](https://meltiply.com/medias/docs/cookies) governs optional
 functional preferences and browser-local draft/upload recovery. Until functional

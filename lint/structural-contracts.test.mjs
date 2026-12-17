@@ -684,8 +684,20 @@ test("router boundaries use redirects, route errors, and native preloading", () 
   );
 });
 
+test("app dialogs supply a localized close label", () => {
+  for (const file of collectSourceFiles(join(repositoryRoot, "frontend/app/src"))) {
+    if (!file.endsWith(".tsx")) continue;
+    for (const [tag] of readFileSync(file, "utf8").matchAll(
+      /<CenterDialogContent\b(?:[^>]|(?<==)>)*>/g,
+    )) {
+      assert.match(tag, /\bcloseLabel=\{t\(/, relative(repositoryRoot, file));
+    }
+  }
+});
+
 test("dashboard loading surfaces use one measured skeleton", () => {
   const files = [
+    "frontend/app/src/components/auth/api-keys.tsx",
     "frontend/app/src/components/channels/channels-view.tsx",
     "frontend/app/src/components/channels/channel-assignment.tsx",
     "frontend/app/src/components/analytics/analytics-view.tsx",

@@ -61,6 +61,12 @@ Keep passwords, setup keys, and recovery codes private. Follow each action's con
 
 While a security request is running, or setup/recovery codes still need completion, section changes, navigation, and browser history keep you in Security. Finish verification, acknowledge saved recovery codes, or use **Cancel enrollment** before leaving. Reloading or closing the document warns that the current action will be interrupted. Passwords and setup details are cleared after an allowed departure.
 
+### API keys
+
+Under **Security → API keys**, choose **Create API key** for an unattended integration. Name the key, set its lifetime (90 days by default, up to 365), and select only the permissions it needs. Only read permissions are selected initially. Confirm with your current password, then copy the key into your application's secret manager. You cannot reveal it again.
+
+The list shows your original grants and the permissions your current Workspace role allows. **Revoke key** stops new requests without signing you out. If you lose the creation response, check the list and revoke the uncertain key before creating a replacement. Signing out does not revoke keys, but changing your password or turning two-factor authentication on or off does.
+
 ## Profiles and connected accounts
 
 Manage Brand Profiles and platform connections in [Channels](/docs/channels), not a generic Settings panel. The Brand Profiles tab shows real profile cards. Admins can create/edit profiles and confirm deletion; account settings expose permissions, publishing support, and disconnect controls.
@@ -69,7 +75,7 @@ Select a profile through Posts/Channels filters or top-bar jump search. **All Br
 
 ## What Settings does not include
 
-The current route does not provide billing, API-key management, or self-service identity editing. Membership invitations, roles, installation lifecycle, and Audit live in **Administration**; notification choices live in **Publishing** and cover only publication-failure and disconnected-Channel alerts. Reference-design examples do not create those product capabilities.
+The current route does not provide billing or self-service identity editing. Membership invitations, roles, installation lifecycle, and Audit live in **Administration**; notification choices live in **Publishing** and cover only publication-failure and disconnected-Channel alerts. Reference-design examples do not create those product capabilities.
 
 ## Related guides
 

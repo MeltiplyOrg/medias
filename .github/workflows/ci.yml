@@ -898,11 +898,32 @@ jobs:
           });
           assert.equal(webRequest.status, 200, "browser JWT must authorize");
           const profile = await json(webRequest);
+          const webHeaders = { Authorization: `Bearer ${browserJwt}` };
+          const issued = await post("/api/v1/api-keys", {
+            name: "Hosted acceptance", permissions: ["content:read"], current_password: password,
+          }, webHeaders);
+          assert.equal(issued.status, 201);
+          assert.equal(issued.headers.get("cache-control"), "no-store");
+          const { secret, key } = await json(issued);
+          const keyRequestId = crypto.randomUUID();
+          const deniedId = crypto.randomUUID();
+          const afterRevokeId = crypto.randomUUID();
+          const useKey = (requestId, method = "GET") => fetch(`${origin}/api/v1/posts`, {
+            method, headers: headers({ Authorization: `Bearer ${secret}`, "X-Request-ID": requestId,
+              "X-Client-Channel": "web", "User-Agent": "melti-cli" }),
+          });
+          assert.equal((await useKey(keyRequestId)).status, 200);
+          assert.equal((await useKey(deniedId, "POST")).status, 403);
+          const revoke = await fetch(`${origin}/api/v1/api-keys/${key.id}`, {
+            method: "DELETE", headers: headers(webHeaders),
+          });
+          assert.equal(revoke.status, 204);
+          assert.equal((await useKey(afterRevokeId)).status, 401);
 
           // Observe the actual Worker stdout, not a mocked logger. The dev backend may
           // prefix a console line; only its JSON payload is decoded. Wait for
-          // the three correlated request records to flush before asserting.
-          const requestIds = [webRequestId, cliRequestId, revokedRequestId];
+          // the correlated request records to flush before asserting.
+          const requestIds = [webRequestId, cliRequestId, revokedRequestId, keyRequestId, deniedId, afterRevokeId];
           const records = new Map();
           for (let attempt = 0; attempt < 50 && records.size < requestIds.length; attempt++) {
             const stdout = await readFile("artifacts/device-auth/backend.log", "utf8");
@@ -929,13 +950,23 @@ jobs:
             assert.equal(context.actor_id, profile.id);
             assert.equal(context.credential_id, sessionId);
           }
-          const revokedContext = records.get(revokedRequestId);
-          assert.ok(revokedContext, "missing rejected request log");
-          assert.equal(revokedContext.client_channel, "unknown");
-          assert.equal(revokedContext.auth_method, "unknown");
-          assert.ok(!("actor_id" in revokedContext));
-          assert.ok(!("credential_id" in revokedContext));
+          for (const id of [keyRequestId, deniedId]) {
+            const context = records.get(id);
+            assert.equal(context.client_channel, "api");
+            assert.equal(context.auth_method, "api_key");
+            assert.equal(context.actor_id, profile.id);
+            assert.equal(context.credential_id, key.id);
+          }
+          for (const id of [revokedRequestId, afterRevokeId]) {
+            const revokedContext = records.get(id);
+            assert.ok(revokedContext, "missing rejected request log");
+            assert.equal(revokedContext.client_channel, "unknown");
+            assert.equal(revokedContext.auth_method, "unknown");
+            assert.ok(!("actor_id" in revokedContext));
+            assert.ok(!("credential_id" in revokedContext));
+          }
           const serialized = JSON.stringify([...records.values()]);
+          assert.ok(!serialized.includes(secret));
           for (const secret of [jwt, browserJwt, token.access_token, code.device_code, cookie])
             assert.ok(!serialized.includes(secret), "request provenance logs must not contain credentials");
 

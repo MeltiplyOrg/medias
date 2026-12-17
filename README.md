@@ -26,6 +26,8 @@ make dev
 
 Development stays on loopback. Set `MEDIAS_DEV_TUNNEL=1 make dev` only when OAuth or webhook callbacks need a public URL; tunnel settings are in [`.env.example`](.env.example).
 
+For unattended integrations, see [Workspace API keys](docs/api-keys.md).
+
 One `APP_URL` serves the dashboard and `/api/*`. Local host/port and tunnel values derive automatically; `PUBLIC_SITE_URL` covers the separate landing/docs site. CORS trusts the app origin, and provider callback/media URLs derive from it. Credentials, provider approvals, and activation flags stay explicit.
 
 Seeded local accounts all use `MediasLocal1!` and share the single Workspace:

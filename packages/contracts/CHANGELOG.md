@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add personal Workspace API key issuance, listing and revocation. Supported operations accept scoped API keys as an alternative to session JWTs.
+
 - **Breaking:** [contract-change:9795f2ba8f18ef89c104d3c80a166177d6be4f8c9a036b418090bbdfe43634c7]
   `PUT /publishing-preferences` now requires the `X-Expected-Updated-At`
   optimistic-concurrency header and may return 409 `version_conflict`. Clients

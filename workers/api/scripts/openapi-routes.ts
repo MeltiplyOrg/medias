@@ -5,6 +5,8 @@ import { isDeepStrictEqual } from "node:util";
 import YAML from "yaml";
 import { z } from "zod";
 
+import { apiKeyScope } from "../src/api-key-scopes";
+import { honoPath } from "../src/contract/register";
 import { routeFamilies } from "../src/contract/families";
 import { missingOpenApiOperations } from "./openapi-completeness";
 import {
@@ -199,6 +201,82 @@ function isPublic(family: RouteFamily, path: string): boolean {
   );
 }
 
+type OpenApiPathItem = NonNullable<
+  ReturnType<OpenAPIHono["getOpenAPI31Document"]>["paths"]
+>[string];
+
+function pathItemNode(
+  family: RouteFamily,
+  path: string,
+  item: OpenApiPathItem,
+  parameters: Map<string, object>,
+) {
+  const shared = new Set<string>();
+  const inline = new Map<string, object>();
+  const operations = (["get", "put", "post", "delete", "patch"] as const).flatMap((method) => {
+    const operation = item[method];
+    if (!operation) return [];
+    const own = (operation.parameters ?? []).flatMap((parameter): (typeof parameter)[] => {
+      if (!("in" in parameter)) return [parameter];
+      if (parameter.in === "query") {
+        const component = queryComponents(family, path, method)?.[parameter.name];
+        if (!component) return [withoutSchemaDescription(parameter)];
+        parameters.set(component, withoutSchemaDescription(parameter));
+        return [reference("parameters", component)];
+      }
+      if (parameter.in !== "path") return [withoutSchemaDescription(parameter)];
+      if (family.inlinePathParameters?.includes(parameter.name)) {
+        inline.set(parameter.name, withoutSchemaDescription(parameter));
+        return [];
+      }
+      const component = family.pathParameters[parameter.name];
+      if (!component || !parameter.schema) {
+        throw new TypeError(`${path}: no component declared for parameter ${parameter.name}`);
+      }
+      parameters.set(component, withoutSchemaDescription(parameter));
+      shared.add(component);
+      return [];
+    });
+    const scope = apiKeyScope(method.toUpperCase(), honoPath(path));
+    const responses =
+      scope && operation.responses && !("403" in operation.responses)
+        ? { ...operation.responses, 403: reference("responses", errorResponses[403]) }
+        : operation.responses;
+    return [
+      [
+        method,
+        {
+          ...operation,
+          ...(responses ? { responses } : {}),
+          ...(scope
+            ? {
+                security: [{ bearerAuth: [] }, { apiKeyBearer: [] }],
+                "x-api-key-permission": scope,
+              }
+            : {}),
+          parameters: own.length > 0 ? own : undefined,
+        },
+      ] as const,
+    ];
+  });
+  const pathParameters = [
+    ...[
+      ...(family.workspaceFirst && !isPublic(family, path) ? ["XWorkspaceId"] : []),
+      ...shared,
+      ...(!family.workspaceFirst && !isPublic(family, path) ? ["XWorkspaceId"] : []),
+    ].map((name) => reference("parameters", name)),
+    ...inline.values(),
+  ];
+  return {
+    section: "paths" as const,
+    name: path,
+    value: {
+      ...(pathParameters.length > 0 ? { parameters: pathParameters } : {}),
+      ...Object.fromEntries(operations),
+    },
+  };
+}
+
 function familyNodes(family: RouteFamily): ContractNode[] {
   const app = new OpenAPIHono();
   for (const operation of family.operations) {
@@ -209,52 +287,9 @@ function familyNodes(family: RouteFamily): ContractNode[] {
     info: { title: family.tag, version: "0" },
   });
   const parameters = new Map<string, object>();
-  const paths = Object.entries(document.paths ?? {}).map(([path, item]) => {
-    const shared = new Set<string>();
-    const inline = new Map<string, object>();
-    const operations = (["get", "put", "post", "delete", "patch"] as const).flatMap((method) => {
-      const operation = item[method];
-      if (!operation) return [];
-      const own = (operation.parameters ?? []).flatMap((parameter): (typeof parameter)[] => {
-        if (!("in" in parameter)) return [parameter];
-        if (parameter.in === "query") {
-          const component = queryComponents(family, path, method)?.[parameter.name];
-          if (!component) return [withoutSchemaDescription(parameter)];
-          parameters.set(component, withoutSchemaDescription(parameter));
-          return [reference("parameters", component)];
-        }
-        if (parameter.in !== "path") return [withoutSchemaDescription(parameter)];
-        if (family.inlinePathParameters?.includes(parameter.name)) {
-          inline.set(parameter.name, withoutSchemaDescription(parameter));
-          return [];
-        }
-        const component = family.pathParameters[parameter.name];
-        if (!component || !parameter.schema) {
-          throw new TypeError(`${path}: no component declared for parameter ${parameter.name}`);
-        }
-        parameters.set(component, withoutSchemaDescription(parameter));
-        shared.add(component);
-        return [];
-      });
-      return [[method, { ...operation, parameters: own.length > 0 ? own : undefined }] as const];
-    });
-    const pathParameters = [
-      ...[
-        ...(family.workspaceFirst && !isPublic(family, path) ? ["XWorkspaceId"] : []),
-        ...shared,
-        ...(!family.workspaceFirst && !isPublic(family, path) ? ["XWorkspaceId"] : []),
-      ].map((name) => reference("parameters", name)),
-      ...inline.values(),
-    ];
-    return {
-      section: "paths" as const,
-      name: path,
-      value: {
-        ...(pathParameters.length > 0 ? { parameters: pathParameters } : {}),
-        ...Object.fromEntries(operations),
-      },
-    };
-  });
+  const paths = Object.entries(document.paths ?? {}).map(([path, item]) =>
+    pathItemNode(family, path, item, parameters),
+  );
   return [
     ...paths,
     ...Object.entries(document.components?.schemas ?? {}).map(([name, value]) => ({
