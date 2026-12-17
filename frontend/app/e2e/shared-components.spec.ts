@@ -92,6 +92,20 @@ async function sampleHighlightTravel(
   });
 }
 
+async function waitForSettledSurface(surface: Locator): Promise<void> {
+  await expect
+    .poll(() =>
+      surface.evaluate((element) => {
+        const settled = element
+          .getAnimations()
+          .every((animation) => animation.playState !== "running");
+        const scale = getComputedStyle(element).scale;
+        return settled && (scale === "none" || scale === "1");
+      }),
+    )
+    .toBe(true);
+}
+
 async function segmentedGeometry(
   track: Locator,
 ): Promise<{ trackHeight: number; itemHeights: number[] }> {
@@ -311,13 +325,7 @@ test("keeps centered dialog dismissal and destructive focus distinct", async ({
   await page.setViewportSize({ width: 320, height: 480 });
   await editTrigger.click();
   await expect(editor).toBeVisible();
-  await expect
-    .poll(() =>
-      editor.evaluate((element) =>
-        element.getAnimations().every((animation) => animation.playState !== "running"),
-      ),
-    )
-    .toBe(true);
+  await waitForSettledSurface(editor);
   const box = await editor.boundingBox();
   expect(box).not.toBeNull();
   expect(box?.x ?? -1).toBeGreaterThanOrEqual(0);
@@ -489,10 +497,10 @@ test.describe("coarse pointer segmented chrome", () => {
 
     const accountTrigger = page.getByRole("button", { name: "Account menu", exact: true });
     await accountTrigger.click();
-    const themeGroup = page
-      .getByRole("menu", { name: "Account menu", exact: true })
-      .getByRole("group", { name: "Theme", exact: true });
+    const accountMenu = page.getByRole("menu", { name: "Account menu", exact: true });
+    const themeGroup = accountMenu.getByRole("group", { name: "Theme", exact: true });
     await expect(themeGroup.getByRole("menuitemradio")).toHaveCount(3);
+    await waitForSettledSurface(accountMenu);
     const themeGeometry = await segmentedGeometry(themeGroup);
     expect(themeGeometry.trackHeight).toBeGreaterThanOrEqual(43.5);
     for (const height of themeGeometry.itemHeights) {
