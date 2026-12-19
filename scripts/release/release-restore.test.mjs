@@ -208,3 +208,110 @@ test("restore point fails closed on ambiguous snapshots", async (context) => {
     /duplicate release snapshots/,
   );
 });
+
+test("staging restore point prunes prior medias-staging snapshots on the staging branch before creating a new one", async (context) => {
+  const outDir = await mkdtemp(path.join(tmpdir(), "release-restore-staging-prune-"));
+  context.after(() => rm(outDir, { force: true, recursive: true }));
+  const stagingSpec = { ...spec, environment: "staging" };
+  const deleted = [];
+  let deleteOperationPolls = 0;
+  let createOperationPolls = 0;
+
+  const evidence = await createRestorePoint({
+    approvals: [],
+    environment,
+    fetchImpl: async (url, options) => {
+      const target = String(url);
+      if (target.endsWith("/endpoints")) return endpointResponse();
+      if (target.endsWith("/snapshots") && options.method === "GET") {
+        return jsonResponse({
+          snapshots: [
+            { ...snapshot(), id: "snapshot-old-staging", name: "medias-staging-48902fcbb96a" },
+            { ...snapshot(), id: "snapshot-same-sha", name: `medias-${stagingSpec.release_id}` },
+            { ...snapshot(), id: "snapshot-manual", name: "manual-backup" },
+            {
+              ...snapshot(),
+              id: "snapshot-other-branch",
+              name: "medias-staging-other",
+              source_branch_id: "branch-other-999",
+            },
+          ],
+        });
+      }
+      if (options.method === "DELETE") {
+        deleted.push(target.split("/").at(-1));
+        if (target.endsWith("/snapshot-old-staging")) {
+          return new Response(null, { status: 204 });
+        }
+        return jsonResponse({
+          operations: [{ ...operation("running"), id: "22222222-2222-4222-8222-222222222222" }],
+        });
+      }
+      if (options.method === "POST") {
+        assert.deepEqual(deleted, ["snapshot-old-staging", "snapshot-same-sha"]);
+        return jsonResponse({
+          operations: [operation("running")],
+          snapshot: snapshot(),
+        });
+      }
+      if (target.endsWith("/22222222-2222-4222-8222-222222222222")) {
+        deleteOperationPolls += 1;
+        return jsonResponse({
+          operation: { ...operation("finished"), id: "22222222-2222-4222-8222-222222222222" },
+        });
+      }
+      createOperationPolls += 1;
+      return jsonResponse({ operation: operation("finished") });
+    },
+    now: () => Date.parse(createdAt),
+    outDir,
+    pause: async () => {},
+    planDigest: "b".repeat(64),
+    spec: stagingSpec,
+  });
+
+  assert.deepEqual(deleted, ["snapshot-old-staging", "snapshot-same-sha"]);
+  assert.equal(deleteOperationPolls, 1);
+  assert.equal(createOperationPolls, 1);
+  assert.equal(evidence.snapshot_id, snapshotId);
+});
+
+test("production restore point never deletes existing snapshots", async (context) => {
+  const outDir = await mkdtemp(path.join(tmpdir(), "release-restore-prod-"));
+  context.after(() => rm(outDir, { force: true, recursive: true }));
+  const prodSpec = {
+    ...spec,
+    environment: "production",
+    release_id: "production-20260722-a1b2c3d4",
+  };
+  let deleteCalls = 0;
+
+  await assert.rejects(
+    createRestorePoint({
+      approvals: [],
+      environment,
+      fetchImpl: async (url, options) => {
+        if (options.method === "DELETE") {
+          deleteCalls += 1;
+          return new Response(null, { status: 204 });
+        }
+        if (String(url).endsWith("/endpoints")) return endpointResponse();
+        return jsonResponse({
+          snapshots: [
+            {
+              ...snapshot(),
+              id: "snapshot-prod-existing",
+              name: `medias-${prodSpec.release_id}`,
+            },
+          ],
+        });
+      },
+      now: () => Date.parse(createdAt),
+      outDir,
+      planDigest: "b".repeat(64),
+      spec: prodSpec,
+    }),
+    /exists without completed local evidence/,
+  );
+  assert.equal(deleteCalls, 0);
+});
