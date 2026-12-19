@@ -695,25 +695,23 @@ describe("Better Auth JWT session lifecycle", () => {
   });
 
   it("ignores in-flight session resolution after unmount even when window is torn down", async () => {
-    let releaseRequest: (() => void) | undefined;
-    const requestStarted = new Promise<void>((resolve) => {
-      sessionServer.use(
-        http.get("http://localhost:8787/api/auth/get-session", async () => {
-          resolve();
-          await new Promise<void>((release) => {
-            releaseRequest = release;
-          });
-          return HttpResponse.error();
-        }),
-      );
-    });
+    const getSessionSpy = vi.spyOn(authClient, "getSession");
+    const requestStarted = Promise.withResolvers<void>();
+    const releaseRequest = Promise.withResolvers<void>();
+    sessionServer.use(
+      http.get("http://localhost:8787/api/auth/get-session", async () => {
+        requestStarted.resolve();
+        await releaseRequest.promise;
+        return HttpResponse.error();
+      }),
+    );
 
     const view = render(
       <AppAuthProvider>
         <SessionConsumer name="primary" />
       </AppAuthProvider>,
     );
-    await requestStarted;
+    await requestStarted.promise;
     view.unmount();
 
     const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
@@ -729,10 +727,13 @@ describe("Better Auth JWT session lifecycle", () => {
         value: undefined,
         writable: true,
       });
-      releaseRequest?.();
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
+      releaseRequest.resolve();
+      await Promise.allSettled([getSessionSpy.mock.results[0]?.value]);
+      await new Promise<void>((resolve) => {
+        setImmediate(() => {
+          resolve();
+        });
+      });
     } finally {
       process.off("unhandledRejection", onUnhandledRejection);
       if (originalWindow) {
@@ -741,5 +742,62 @@ describe("Better Auth JWT session lifecycle", () => {
     }
 
     expect(unhandledRejectionCount).toBe(0);
+  });
+
+  it("still clears auth session, private query cache, and drafts when sign-out settles after unmount", async () => {
+    const getSessionSpy = vi.spyOn(authClient, "getSession");
+    const signOutSpy = vi.spyOn(authClient, "signOut");
+    const signOutStarted = Promise.withResolvers<void>();
+    const releaseSignOut = Promise.withResolvers<void>();
+    sessionServer.use(
+      http.post("http://localhost:8787/api/auth/sign-out", async () => {
+        signOutStarted.resolve();
+        await releaseSignOut.promise;
+        return HttpResponse.json({ success: true });
+      }),
+    );
+    const queryClient = new QueryClient();
+
+    const first = render(
+      <QueryClientProvider client={queryClient}>
+        <AppAuthProvider>
+          <SessionConsumer name="primary" />
+          <SignOutButton />
+        </AppAuthProvider>
+      </QueryClientProvider>,
+    );
+    await waitFor(() =>
+      expect(screen.getByLabelText("primary")).toHaveTextContent("user@example.com:personal"),
+    );
+
+    queryClient.setQueryData(["posts"], { cached: true });
+    const draftKey = settingsDraftKey({ principalId: "user-1", workspaceId: "ws-1" });
+    saveWorkspaceNameDraft(draftKey, "Private draft");
+    handoffWorkspaceSelection("user-1", "ws-1");
+
+    act(() => {
+      screen.getByText("sign-out").click();
+    });
+    await signOutStarted.promise;
+    first.unmount();
+
+    await act(async () => {
+      releaseSignOut.resolve();
+      await Promise.allSettled([signOutSpy.mock.results[0]?.value]);
+    });
+
+    expect(queryClient.getQueryData(authSessionQueryKey)).toBeNull();
+    expect(queryClient.getQueryData(["posts"])).toBeUndefined();
+    expect(readWorkspaceNameDraft(draftKey)).toBeNull();
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <AppAuthProvider>
+          <SessionConsumer name="primary" />
+        </AppAuthProvider>
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(screen.getByLabelText("primary")).toHaveTextContent("signed-out"));
+    expect(getSessionSpy).toHaveBeenCalledOnce();
   });
 });

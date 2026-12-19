@@ -123,6 +123,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
     pendingWorkspaceHandoff = null;
     userIdRef.current = null;
     workspaceIdRef.current = null;
+    if (!isMountedRef.current) return;
     setUser(null);
     setImpersonating(false);
     setWorkspaceIdState(null);
@@ -190,11 +191,9 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
       await authClient.signOut();
     } finally {
       latestSessionRead.current += 1;
-      if (isMountedRef.current) {
-        clearSession();
-        queryClient?.setQueryData(authSessionQueryKey, null);
-        setIsLoaded(true);
-      }
+      clearSession();
+      queryClient?.setQueryData(authSessionQueryKey, null);
+      if (isMountedRef.current) setIsLoaded(true);
     }
   }, [clearSession, impersonating, queryClient]);
 
