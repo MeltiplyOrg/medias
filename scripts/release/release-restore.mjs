@@ -182,13 +182,17 @@ function parseOperationResponse(input, projectId) {
   return parseOperation(input.operation, projectId);
 }
 
-async function listNamedSnapshot({ branchId, environment, expiresAt, fetchImpl, name, projectId }) {
+async function listSnapshots({ environment, fetchImpl, projectId }) {
   const response = await neonRequest({
     environment,
     fetchImpl,
     pathname: `/projects/${encodeURIComponent(projectId)}/snapshots`,
   });
-  const matches = parseSnapshotList(response).filter((snapshot) => snapshot.name === name);
+  return parseSnapshotList(response);
+}
+
+function findNamedSnapshot({ branchId, expiresAt, name, snapshots }) {
+  const matches = snapshots.filter((snapshot) => snapshot.name === name);
   if (matches.length > 1) {
     throw new TypeError("Neon returned duplicate release snapshots");
   }
@@ -201,6 +205,45 @@ async function listNamedSnapshot({ branchId, environment, expiresAt, fetchImpl, 
     }
   }
   return matches[0];
+}
+
+async function deleteSnapshot({ environment, fetchImpl, pause, projectId, snapshotId }) {
+  const response = await fetchImpl(
+    new URL(
+      `${apiBase}/projects/${encodeURIComponent(projectId)}/snapshots/${encodeURIComponent(snapshotId)}`,
+    ),
+    {
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${environment.token}`,
+      },
+      method: "DELETE",
+      redirect: "error",
+      signal: AbortSignal.timeout(30_000),
+    },
+  );
+  if (!response.ok) {
+    throw new Error(`Neon snapshot deletion failed with status ${response.status}`);
+  }
+  if (response.status === 204) return;
+  const text = await response.text();
+  if (!text.trim()) return;
+  let parsed;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    throw new TypeError("Neon snapshot deletion response must contain valid JSON");
+  }
+  if (Array.isArray(parsed?.operations) && parsed.operations.length > 0) {
+    const operations = parsed.operations.map((operation) => parseOperation(operation, projectId));
+    await waitForOperations({
+      environment,
+      fetchImpl,
+      operations,
+      pause,
+      projectId,
+    });
+  }
 }
 
 export function parseEndpointResponse(input, expected) {
@@ -397,16 +440,35 @@ export async function createRestorePoint({
   } catch (error) {
     if (error?.code !== "ENOENT") throw error;
   }
-  const existingSnapshot = await listNamedSnapshot({
-    branchId: neon.branchId,
+  const snapshots = await listSnapshots({
     environment: neon,
-    expiresAt: spec.restore_point_expires_at,
     fetchImpl,
-    name,
     projectId: neon.projectId,
   });
-  if (existingSnapshot) {
-    throw new Error("Neon release snapshot exists without completed local evidence");
+  if (spec.environment === "staging") {
+    const staleStagingSnapshots = snapshots.filter(
+      (snapshot) =>
+        snapshot.source_branch_id === neon.branchId && snapshot.name.startsWith("medias-staging-"),
+    );
+    for (const stale of staleStagingSnapshots) {
+      await deleteSnapshot({
+        environment: neon,
+        fetchImpl,
+        pause,
+        projectId: neon.projectId,
+        snapshotId: stale.id,
+      });
+    }
+  } else {
+    const existingSnapshot = findNamedSnapshot({
+      branchId: neon.branchId,
+      expiresAt: spec.restore_point_expires_at,
+      name,
+      snapshots,
+    });
+    if (existingSnapshot) {
+      throw new Error("Neon release snapshot exists without completed local evidence");
+    }
   }
   const snapshotEndpoint = new URL(
     `${apiBase}/projects/${encodeURIComponent(neon.projectId)}/branches/${encodeURIComponent(neon.branchId)}/snapshot`,
