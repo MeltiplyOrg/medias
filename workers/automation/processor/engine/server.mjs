@@ -815,7 +815,7 @@ function videoCandidates(source, profile, directory) {
               "-filter_threads",
               String(config.ffmpegThreads),
               "-vf",
-              `scale=${target.width}:${target.height}:reset_sar=1`,
+              `scale=${target.width}:${target.height},setsar=1`,
             ]
           : []),
         "-map_metadata",
