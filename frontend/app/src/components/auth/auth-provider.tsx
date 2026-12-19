@@ -106,6 +106,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
   const userIdRef = useRef<string | null>(null);
   const workspaceIdRef = useRef<string | null>(null);
   const latestSessionRead = useRef(0);
+  const isMountedRef = useRef(true);
   const queryClient = useContext(QueryClientContext);
   const resetPrivateCache = useCallback(
     (session: AuthSessionSnapshot) => {
@@ -128,6 +129,11 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
     setBrandProfileIdState(null);
   }, [queryClient, resetPrivateCache]);
 
+  const isCurrentRead = useCallback(
+    (read: number) => isMountedRef.current && read === latestSessionRead.current,
+    [],
+  );
+
   const resolveSession = useCallback(
     async (forceRefresh = false) => {
       const read = ++latestSessionRead.current;
@@ -137,7 +143,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
             ? await authClient.getSession()
             : await queryClient.ensureQueryData(authSessionQueryOptions())
           : await authClient.getSession();
-        if (read !== latestSessionRead.current) return;
+        if (!isCurrentRead(read)) return;
         if (queryClient && forceRefresh) queryClient.setQueryData(authSessionQueryKey, result);
         const principalChanged = queryClient
           ? reconcileAuthSessionPrincipal(queryClient, result)
@@ -157,12 +163,12 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
         setUser(nextUser);
         setImpersonating(Boolean(result?.session.impersonatedBy));
       } catch {
-        if (read === latestSessionRead.current) clearSession();
+        if (isCurrentRead(read)) clearSession();
       } finally {
-        if (read === latestSessionRead.current) setIsLoaded(true);
+        if (isCurrentRead(read)) setIsLoaded(true);
       }
     },
-    [clearSession, queryClient, resetPrivateCache],
+    [clearSession, isCurrentRead, queryClient, resetPrivateCache],
   );
 
   const refreshSession = useCallback(() => resolveSession(true), [resolveSession]);
@@ -184,9 +190,11 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
       await authClient.signOut();
     } finally {
       latestSessionRead.current += 1;
-      clearSession();
-      queryClient?.setQueryData(authSessionQueryKey, null);
-      setIsLoaded(true);
+      if (isMountedRef.current) {
+        clearSession();
+        queryClient?.setQueryData(authSessionQueryKey, null);
+        setIsLoaded(true);
+      }
     }
   }, [clearSession, impersonating, queryClient]);
 
@@ -214,6 +222,7 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
 
   useEffect(() => {
     let active = true;
+    isMountedRef.current = true;
 
     queueMicrotask(() => {
       if (active) void resolveSession();
@@ -240,6 +249,8 @@ export function AppAuthProvider({ children }: { children: React.ReactNode }): Re
 
     return () => {
       active = false;
+      isMountedRef.current = false;
+      latestSessionRead.current += 1;
       window.clearInterval(refreshInterval);
       window.removeEventListener(authSessionRefreshedEvent, onSessionRefreshed);
       document.removeEventListener("visibilitychange", onVisibilityChange);

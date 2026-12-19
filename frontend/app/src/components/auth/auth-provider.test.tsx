@@ -693,4 +693,53 @@ describe("Better Auth JWT session lifecycle", () => {
       expect(screen.getByText("protected content")).toBeInTheDocument();
     });
   });
+
+  it("ignores in-flight session resolution after unmount even when window is torn down", async () => {
+    let releaseRequest: (() => void) | undefined;
+    const requestStarted = new Promise<void>((resolve) => {
+      sessionServer.use(
+        http.get("http://localhost:8787/api/auth/get-session", async () => {
+          resolve();
+          await new Promise<void>((release) => {
+            releaseRequest = release;
+          });
+          return HttpResponse.error();
+        }),
+      );
+    });
+
+    const view = render(
+      <AppAuthProvider>
+        <SessionConsumer name="primary" />
+      </AppAuthProvider>,
+    );
+    await requestStarted;
+    view.unmount();
+
+    const originalWindow = Object.getOwnPropertyDescriptor(globalThis, "window");
+    let unhandledRejectionCount = 0;
+    const onUnhandledRejection = () => {
+      unhandledRejectionCount += 1;
+    };
+    process.on("unhandledRejection", onUnhandledRejection);
+
+    try {
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: undefined,
+        writable: true,
+      });
+      releaseRequest?.();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    } finally {
+      process.off("unhandledRejection", onUnhandledRejection);
+      if (originalWindow) {
+        Object.defineProperty(globalThis, "window", originalWindow);
+      }
+    }
+
+    expect(unhandledRejectionCount).toBe(0);
+  });
 });
