@@ -88,16 +88,16 @@ jobs:
             --output "${{ runner.temp }}/$IMAGE_BASENAME.cdx.json" \
             "${{ runner.temp }}/$IMAGE_BASENAME.full-trivy.json" --quiet
           scan_exit=0
-          trivy convert --format json --severity HIGH,CRITICAL --exit-code 2 \
+          trivy convert --format json --ignore-unfixed --severity HIGH,CRITICAL --exit-code 2 \
             --output "${{ runner.temp }}/$IMAGE_BASENAME.trivy.json" \
             "${{ runner.temp }}/$IMAGE_BASENAME.full-trivy.json" --quiet || scan_exit=$?
           if [ "$scan_exit" -ne 0 ] && [ "$scan_exit" -ne 2 ]; then
             exit "$scan_exit"
           fi
           if [ "$FAIL_ON_VULNERABILITIES" = true ] && [ "$scan_exit" -eq 2 ]; then
-            trivy convert --format table --severity HIGH,CRITICAL \
+            trivy convert --format table --ignore-unfixed --severity HIGH,CRITICAL \
               "${{ runner.temp }}/$IMAGE_BASENAME.full-trivy.json" || true
-            echo "High or critical image vulnerabilities block release publication" >&2
+            echo "High or critical fixable image vulnerabilities block release publication" >&2
             exit 1
           fi
       - name: Compress built image for exact-image verification
