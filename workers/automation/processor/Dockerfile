@@ -1,6 +1,6 @@
 # Cloudflare Containers require linux/amd64.
 ARG PROCESSOR_PLATFORM=linux/amd64
-FROM --platform=${PROCESSOR_PLATFORM} node:24.18.0-bookworm-slim
+FROM --platform=${PROCESSOR_PLATFORM} node:24.18.0-trixie-slim
 
 RUN apt-get update && apt-get upgrade -y \
   && apt-get install -y --no-install-recommends ca-certificates ffmpeg libvips-tools \
