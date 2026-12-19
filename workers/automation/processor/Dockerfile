@@ -1,8 +1,10 @@
 # Cloudflare Containers require linux/amd64.
 ARG PROCESSOR_PLATFORM=linux/amd64
-FROM --platform=${PROCESSOR_PLATFORM} alpine:3.23
+FROM --platform=${PROCESSOR_PLATFORM} node:24.18.0-bookworm-slim
 
-RUN apk add --no-cache ca-certificates ffmpeg nodejs vips-tools
+RUN apt-get update && apt-get upgrade -y \
+  && apt-get install -y --no-install-recommends ca-certificates ffmpeg libvips-tools \
+  && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 ENV NODE_ENV=production \
     PROCESSOR_FFMPEG_THREADS=2 \
@@ -17,7 +19,7 @@ ENV NODE_ENV=production \
 WORKDIR /engine
 COPY engine/server.mjs engine/engine-job.mjs ./
 
-USER nobody:nobody
+USER 65534:65534
 EXPOSE 8080
 
 CMD ["node", "/engine/server.mjs"]

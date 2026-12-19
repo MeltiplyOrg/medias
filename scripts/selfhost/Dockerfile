@@ -29,7 +29,8 @@ RUN bun install --frozen-lockfile --production --filter @medias/selfhost-runtime
   && find node_modules -type d -name "@types" -prune -exec rm -rf {} +
 
 FROM node:24.18.0-bookworm-slim AS runtime-dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates libatomic1 && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates libatomic1 \
+  && rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 ENV NODE_ENV=production SELFHOST_DATA=/data
 COPY --from=runtime-install /app/node_modules ./scripts/selfhost/node_modules
@@ -76,7 +77,8 @@ USER node
 EXPOSE 8080 8081 8083
 CMD ["node", "scripts/selfhost/server.mjs"]
 
-FROM postgres:18.6-alpine AS database
+FROM postgres:18.7-bookworm AS database
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* /usr/local/bin/gosu
 COPY packages/database/migrations /migrations
 COPY scripts/cloudflare-local/postgres/migrate.sh scripts/cloudflare-local/postgres/local-roles.sql scripts/cloudflare-local/postgres/grants.sql /local/
 COPY scripts/selfhost/database.sh /local/selfhost.sh
