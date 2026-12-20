@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ComponentType, type ReactElement } fr
 
 import type { AnimatedIconProps } from "./types";
 
-export interface ControlIconProps {
+interface ControlIconProps {
   icon: ComponentType<AnimatedIconProps>;
   control?: string;
   iconProps?: AnimatedIconProps;
