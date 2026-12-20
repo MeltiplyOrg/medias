@@ -1,0 +1,23 @@
+---
+import { withBase } from "../lib/base";
+import { landingMedia } from "../lib/landing-media";
+
+interface Props {
+  photo: keyof typeof landingMedia;
+  class?: string;
+  eager?: boolean;
+}
+
+const { photo, class: className, eager = false } = Astro.props;
+const { file, width, height } = landingMedia[photo];
+---
+
+<img
+  class={className}
+  src={withBase(`/images/landing/${file}`)}
+  width={width}
+  height={height}
+  alt=""
+  loading={eager ? "eager" : "lazy"}
+  decoding="async"
+/>

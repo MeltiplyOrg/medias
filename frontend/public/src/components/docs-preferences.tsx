@@ -1,6 +1,6 @@
 import { useContext, useSyncExternalStore, type ReactElement } from "react";
 import { ThemeIcon } from "@medias/ui/preference-icons";
-import { DocsThemeContext, DocsThemeProvider } from "./docs-theme";
+import { DocsThemeContext } from "./docs-theme";
 import { DocumentationSearchTrigger } from "./search";
 
 function useMounted(): boolean {
@@ -35,13 +35,5 @@ export function DocsPreferences({
         <ThemeIcon className="docs-pref-button-icon" />
       </button>
     </div>
-  );
-}
-
-export function LandingPreferences(): ReactElement {
-  return (
-    <DocsThemeProvider>
-      <DocsPreferences />
-    </DocsThemeProvider>
   );
 }

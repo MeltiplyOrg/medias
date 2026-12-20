@@ -1,0 +1,59 @@
+---
+import { ArrowUpRight, CalendarDays, Check, ChevronDown, Clock3, Image, Layers3, List, PencilLine } from "lucide-react";
+import BrandMark from "@medias/ui/public/brand-mark";
+import LandingPhoto from "./landing-photo.astro";
+---
+
+<figure class="publishing-preview">
+  <div class="preview-surface">
+    <div class="hero-contact-sheet" aria-hidden="true">
+      <LandingPhoto photo="sunRays" eager />
+      <LandingPhoto photo="trianon" eager />
+      <LandingPhoto photo="cityRail" eager />
+      <LandingPhoto photo="versailles" eager />
+    </div>
+    <div class="preview-window">
+      <div class="preview-chrome">
+        <span><BrandMark small /> Studio North <ChevronDown size={12} /></span>
+        <span>Workspace / Posts</span>
+        <span class="workspace-avatar">SN</span>
+      </div>
+      <div class="preview-body">
+        <aside class="preview-sidebar" aria-label="Workspace preview">
+          <span class="preview-current"><PencilLine size={16} /> Posts</span>
+          <span><CalendarDays size={16} /> Calendar</span>
+          <span><Image size={16} /> Media</span>
+          <span><List size={16} /> Queues</span>
+          <span><Layers3 size={16} /> Brand profiles</span>
+        </aside>
+        <div class="preview-content">
+          <div class="preview-heading">
+            <div><small>STUDIO NORTH / CITY STUDIES</small><p>Post composer</p></div>
+            <span class="preview-chip">Draft</span>
+          </div>
+          <div class="composer-grid">
+            <div class="composer-copy">
+              <p>Caption</p>
+              <strong>The city in detail.</strong>
+              <p>Look up. Slow down. A few quiet moments from our city studies.</p>
+              <span><Clock3 size={12} /> May 18, 09:00</span>
+            </div>
+            <div class="composer-image"><LandingPhoto photo="flatiron" eager /></div>
+          </div>
+          <div class="composer-footer"><Image size={14} /> 3 media items <span>2 destinations</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="preview-proof">
+      <p><Check size={14} /> Channel preview <ArrowUpRight size={13} /></p>
+      <div class="proof-photos" aria-hidden="true">
+        <LandingPhoto photo="parisRain" eager />
+        <LandingPhoto photo="sunRays" eager />
+        <LandingPhoto photo="trianon" eager />
+      </div>
+      <strong>Studio North</strong>
+      <span>Instagram carousel · 3 images</span>
+    </div>
+  </div>
+  <figcaption><span><span class="signal-dot"></span> Medias workspace</span><span>Illustrative preview</span></figcaption>
+</figure>

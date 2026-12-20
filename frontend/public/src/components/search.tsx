@@ -13,9 +13,7 @@ import type { SharedProps } from "fumadocs-ui/components/dialog/search";
 import { useStaticSearch } from "fumadocs-core/search/client";
 import { useI18n } from "fumadocs-ui/contexts/i18n";
 import { createPortal } from "react-dom";
-import { RootProvider } from "fumadocs-ui/provider/astro";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
-import { navigate } from "astro:transitions/client";
 import { Search } from "lucide-react";
 import { useRef } from "react";
 import { withBase } from "../lib/base";
@@ -33,19 +31,6 @@ export function DocumentationSearchTrigger() {
     >
       <Search className="docs-pref-button-icon" aria-hidden="true" size={16} />
     </button>
-  );
-}
-
-export function HomeSearch() {
-  return (
-    <RootProvider
-      pathname="/"
-      navigate={navigate}
-      theme={{ enabled: false }}
-      search={{ SearchDialog: DefaultSearchDialog }}
-    >
-      <DocumentationSearchTrigger />
-    </RootProvider>
   );
 }
 
