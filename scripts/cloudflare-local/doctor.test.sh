@@ -43,7 +43,7 @@ cat >"$fixture/bin/bun" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 if [[ "${1:-}" == "--version" ]]; then
-  printf '1.4.2\n'
+  printf '1.5.0\n'
   exit 0
 fi
 if [[ "${1:-}" == "run" && "${2:-}" == "--no-install" && "${3:-}" == "alchemy" ]]; then

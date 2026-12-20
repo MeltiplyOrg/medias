@@ -63,9 +63,9 @@ add_missing_example_keys() {
 }
 
 if [[ "$skip_dependencies" == false ]]; then
-  if ! command -v bun >/dev/null 2>&1 || [[ "$(bun --version)" != "1.4.2" ]]; then
-    echo "Bun 1.4.2 is required alongside Node.js 24.18.0." >&2
-    echo "Install it with: curl -fsSL https://bun.sh/install | bash -s bun-v1.4.2" >&2
+  if ! command -v bun >/dev/null 2>&1 || [[ "$(bun --version)" != "1.5.0" ]]; then
+    echo "Bun 1.5.0 is required alongside Node.js 24.18.0." >&2
+    echo "Install it with: curl -fsSL https://bun.sh/install | bash -s bun-v1.5.0" >&2
     exit 1
   fi
 

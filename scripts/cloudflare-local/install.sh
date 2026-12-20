@@ -5,7 +5,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
 
 required_node="$(cat .node-version)"
-required_bun=1.4.2
+required_bun=1.5.0
 
 fail() {
   printf '[install] %s\n' "$1" >&2

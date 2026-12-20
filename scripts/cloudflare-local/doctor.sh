@@ -70,7 +70,7 @@ check_node_version() {
   [[ "$(node --version)" == "v24.18.0" ]]
 }
 check_bun_version() {
-  [[ "$(bun --version)" == "1.4.2" ]]
+  [[ "$(bun --version)" == "1.5.0" ]]
 }
 expected_alchemy_version() {
   node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).devDependencies.alchemy)' \
@@ -82,7 +82,7 @@ check_alchemy_version() {
 }
 expected_alchemy_version="$(expected_alchemy_version)"
 record fail "Node v24.18.0" check_node_version
-record fail "Bun 1.4.2" check_bun_version
+record fail "Bun 1.5.0" check_bun_version
 record fail "Alchemy $expected_alchemy_version" check_alchemy_version
 record fail "Docker daemon reachable" docker info
 record fail "Docker Compose available" docker compose version
