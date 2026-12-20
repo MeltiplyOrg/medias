@@ -78,6 +78,11 @@ const appUrl = process.env.APP_URL?.trim() || "https://medias.meltiply.com";
   </head>
   <body class="public-canvas">
     <slot />
+    {
+      import.meta.env.DEV && (
+        <script type="module" src="/src/scripts/agentation-dev.tsx" />
+      )
+    }
   </body>
 </html>
 

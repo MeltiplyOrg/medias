@@ -127,6 +127,7 @@
         "@tailwindcss/vite": "^4.3.5",
         "@types/react": "^19",
         "@types/react-dom": "^19",
+        "agentation": "3.0.2",
         "github-slugger": "^2.0.0",
         "remark-mdx": "^3.1.1",
         "remark-parse": "^11.0.0",
@@ -139,6 +140,20 @@
       "name": "@medias/ui",
       "version": "0.1.0",
       "dependencies": {
+        "@dicebear/core": "catalog:",
+        "@dicebear/glass": "catalog:",
+        "@dicebear/identicon": "catalog:",
+        "@dicebear/initials": "catalog:",
+        "@dicebear/lorelei": "catalog:",
+        "@dicebear/lorelei-neutral": "catalog:",
+        "@dicebear/notionists": "catalog:",
+        "@dicebear/notionists-neutral": "catalog:",
+        "@dicebear/open-peeps": "catalog:",
+        "@dicebear/pixel-art": "catalog:",
+        "@dicebear/pixel-art-neutral": "catalog:",
+        "@dicebear/rings": "catalog:",
+        "@dicebear/shapes": "catalog:",
+        "@dicebear/thumbs": "catalog:",
         "@ui-sdk/core": "catalog:",
         "@ui-sdk/react": "catalog:",
         "@yusufceng1z/ding-react": "0.0.10",
@@ -475,6 +490,20 @@
     "@cloudflare/vite-plugin": "1.70.2",
     "@cloudflare/vitest-plugin": "1.10.2",
     "@cloudflare/workers-types": "5.20261205.1",
+    "@dicebear/core": "9.4.3",
+    "@dicebear/glass": "9.4.3",
+    "@dicebear/identicon": "9.4.3",
+    "@dicebear/initials": "9.4.3",
+    "@dicebear/lorelei": "9.4.3",
+    "@dicebear/lorelei-neutral": "9.4.3",
+    "@dicebear/notionists": "9.4.3",
+    "@dicebear/notionists-neutral": "9.4.3",
+    "@dicebear/open-peeps": "9.4.3",
+    "@dicebear/pixel-art": "9.4.3",
+    "@dicebear/pixel-art-neutral": "9.4.3",
+    "@dicebear/rings": "9.4.3",
+    "@dicebear/shapes": "9.4.3",
+    "@dicebear/thumbs": "9.4.3",
     "@types/node": "24.10.4",
     "@types/pg": "8.23.1",
     "@ui-sdk/core": "0.1.0-beta.23",
@@ -769,6 +798,34 @@
     "@cspotcode/source-map-support": ["@cspotcode/source-map-support@0.8.1", "", { "dependencies": { "@jridgewell/trace-mapping": "0.3.9" } }, "sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw=="],
 
     "@date-fns/tz": ["@date-fns/tz@1.5.0", "", {}, "sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg=="],
+
+    "@dicebear/core": ["@dicebear/core@9.4.3", "", { "dependencies": { "@types/json-schema": "^7.0.15" } }, "sha512-9ITrQI57k3p5hKuU8HZJ1d0kPdrmTKEJDOdlKQ8CpaChbtmnD1R+dtWmNz5IesYThXM8F64pJ0ZvJ2rsY8Hciw=="],
+
+    "@dicebear/glass": ["@dicebear/glass@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-3PHJVvTFWelC5cYfSWNaWybw6tJDtkZN8yGKmaNmcyg+dmgxMtj7ke+HEdTGvOnqWihKH0JPHEuAUjo+Ze/1xA=="],
+
+    "@dicebear/identicon": ["@dicebear/identicon@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-Gct49oBAtNydzHru9h2F0U4DvoKdM7b9H0ahGWE7NfKvy9Hm9KlvzMv6whkrLhD7sjhT1mZ54VruiP6ghPySrQ=="],
+
+    "@dicebear/initials": ["@dicebear/initials@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-/3Mzpr0FciRPWqxswOOsgjyO6tE7ZhNax/kXES050rnw8XdJ/viezN+Ip7FtNfXm+QF7sboxE8JX3L3hq54rIw=="],
+
+    "@dicebear/lorelei": ["@dicebear/lorelei@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-bpch2LRqrdL7gEgU2AW9NwoVKgBSrOUEQJx6FUV1UI6alM72BLaeu04uMqWQUXdh+Hc0SCnkj4Lg8nazSyI3oA=="],
+
+    "@dicebear/lorelei-neutral": ["@dicebear/lorelei-neutral@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-mG7C/mws529ylqls/9CzBGTU86scp/+gUouSB0gjsUPyikoXvm1kCZFQo5L4NAx1e1F5RQeTg4XwCk4NNW7MWg=="],
+
+    "@dicebear/notionists": ["@dicebear/notionists@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-O3qRZ2PIWDeqNKXr/p3S1AI2ODqu7HoRWdfRa9kUdklRgWxt7oMx2EyahAqKk7Fqhe+IXqJkwfKV5Ev5b4SgzQ=="],
+
+    "@dicebear/notionists-neutral": ["@dicebear/notionists-neutral@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-ldp4fUkRWvizn6FIUYDwcK0d7hQEaUKld8n/Owgs2J/MgowjjbnDKgD884OFMjGN6VNcTqlVQXe6ReReQaHFpQ=="],
+
+    "@dicebear/open-peeps": ["@dicebear/open-peeps@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-jv2hZPQ25/r+aFm0bf7omEUMFUy1JoSMr2luGdTnSBmefaIFD9vjCOxIyBjvY9f5SBTqwVgqhED/lJyo+n2NKQ=="],
+
+    "@dicebear/pixel-art": ["@dicebear/pixel-art@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-sGoG6MEs9ZWD+5+7OObVjp7IrF3E/UEKTg7T4kou9UXl2YXLVy8u8hHnAgTqWhiVZuyYozAVsK2E/oYvMigYBw=="],
+
+    "@dicebear/pixel-art-neutral": ["@dicebear/pixel-art-neutral@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-g9x3e9wGChvui44EV2JXJMvVKqN2/yzmZsMV6odlhkUrQLr/vZfZo/Qnh/Dj0D93QR4yW7mkLe5f3TfSMINgjg=="],
+
+    "@dicebear/rings": ["@dicebear/rings@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-vVyUWy/FBdSx7zd1+wCHmncwbUzoaZkm4UebKVftW1vLF65MGqEoHEuimp0+T5XxX3cZAim4ISehY/1w6N7EVQ=="],
+
+    "@dicebear/shapes": ["@dicebear/shapes@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-3YUOTO/agC3x4C+ncEmIQxrrluxQadfFmMtbxE6+nFD8Fgc862KP62uzPlXmSJKC+9L5EEKm5ZGZu8aYbkh4kA=="],
+
+    "@dicebear/thumbs": ["@dicebear/thumbs@9.4.3", "", { "peerDependencies": { "@dicebear/core": "^9.0.0" } }, "sha512-qS58CJl7YlWcO40omsSFdUQr08Nk4EzX6EwbYUJRFQVnzyOt52MoQOeCxEcH10o8mu8PCNKX3ZfeioV/yVn+NA=="],
 
     "@distilled.cloud/acme": ["@distilled.cloud/acme@1.0.0-rc.23", "", { "dependencies": { "@distilled.cloud/core": "1.0.0-rc.23" }, "peerDependencies": { "effect": "~4.1.7" } }, "sha512-RF3fiPyhl+jZIV3R6AEP94chdd5G0JHJap8E4ammY3/GXzQaH8Jmvl5RU8qMSKjOeU8yYjx/pVr+xwSS8ZRGvw=="],
 

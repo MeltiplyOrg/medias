@@ -5,7 +5,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
-import { Avatar, AvatarFallback, AvatarImage } from "@medias/ui/avatar";
+import { Avatar, AvatarFallback, AvatarGenerated, AvatarImage } from "@medias/ui/avatar";
 import { Button } from "@medias/ui/button";
 import {
   CenterDialog,
@@ -157,6 +157,50 @@ describe("Avatar", () => {
     if (!brokenImage) throw new Error("expected img element");
     fireEvent.error(brokenImage);
     expect(await screen.findByText("BA")).toBeInTheDocument();
+    await expectAxeClean(container);
+  });
+
+  it("generates a deterministic avatar image from the seed and passes axe", async () => {
+    const first = render(<AvatarGenerated seed="alpha@medias.local" label="Alpha" />);
+    const firstImage = first.container.querySelector("img");
+    if (!firstImage) throw new Error("expected generated avatar img element");
+    expect(screen.getByRole("img", { name: "Alpha" })).toBeVisible();
+    expect(firstImage.getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
+    await expectAxeClean(first.container);
+
+    const sameSeed = render(<AvatarGenerated seed="alpha@medias.local" label="Alpha" />);
+    expect(sameSeed.container.querySelector("img")?.getAttribute("src")).toBe(
+      firstImage.getAttribute("src"),
+    );
+
+    const otherSeed = render(<AvatarGenerated seed="beta@medias.local" label="Beta" />);
+    expect(otherSeed.container.querySelector("img")?.getAttribute("src")).not.toBe(
+      firstImage.getAttribute("src"),
+    );
+
+    const identicon = render(
+      <AvatarGenerated seed="alpha@medias.local" avatarStyle="identicon" label="Alpha" />,
+    );
+    expect(identicon.container.querySelector("img")?.getAttribute("src")).not.toBe(
+      firstImage.getAttribute("src"),
+    );
+  });
+
+  it("renders the supplied image with the generated avatar as fallback", async () => {
+    const { container } = render(
+      <AvatarGenerated
+        seed="alpha@medias.local"
+        imageSrc="https://example.com/avatar.png"
+        label="Alpha"
+      />,
+    );
+    expect(screen.getByRole("img", { name: "Alpha" })).toHaveAttribute(
+      "src",
+      "https://example.com/avatar.png",
+    );
+    const images = container.querySelectorAll("img");
+    expect(images).toHaveLength(2);
+    expect(images[1]?.getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
     await expectAxeClean(container);
   });
 });

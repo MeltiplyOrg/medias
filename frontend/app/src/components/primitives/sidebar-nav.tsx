@@ -10,11 +10,10 @@ import {
   PanelLeftOpen,
   Settings,
   Sun,
-  UserRound,
 } from "lucide-react";
 import { BrandMark } from "@medias/ui/brand-mark";
 import { SidebarGlideHighlight } from "@medias/ui/sidebar-glide-highlight";
-import { Avatar, AvatarFallback, AvatarImage } from "@medias/ui/avatar";
+import { AvatarGenerated } from "@medias/ui/avatar";
 import { Button, type ButtonProps } from "@medias/ui/button";
 import { useWorkspaceSignOut } from "@/hooks/use-workspace-sign-out";
 import { cn } from "@medias/ui/utils";
@@ -95,14 +94,22 @@ const ACCOUNT_THEMES = [
   { value: "system", icon: Monitor },
 ] as const;
 
-function AccountAvatar({ src, className }: { src?: string | null; className?: string }) {
+function AccountAvatar({
+  seed,
+  src,
+  className,
+}: {
+  seed: string;
+  src?: string | null;
+  className?: string;
+}) {
   return (
-    <Avatar className={cn("size-6 shrink-0", className)} aria-hidden="true">
-      <AvatarImage src={src ?? undefined} alt="" />
-      <AvatarFallback className="bg-accent-tint text-accent-ink">
-        <UserRound className="size-3.5" />
-      </AvatarFallback>
-    </Avatar>
+    <AvatarGenerated
+      seed={seed}
+      imageSrc={src}
+      className={cn("size-6 shrink-0", className)}
+      aria-hidden="true"
+    />
   );
 }
 
@@ -306,7 +313,7 @@ export function SidebarNav({
                 title={collapsed ? t("Account menu") : undefined}
               >
                 <span className="flex size-4 shrink-0 items-center justify-center">
-                  <AccountAvatar src={user?.avatarUrl} />
+                  <AccountAvatar seed={user?.email ?? user?.id ?? user?.name ?? "medias-user"} src={user?.avatarUrl} />
                 </span>
                 {!collapsed && (
                   <>
@@ -327,7 +334,7 @@ export function SidebarNav({
               aria-label={t("Account menu")}
             >
               <div className="flex min-w-0 items-center gap-2.5 px-2 pb-2.5 pt-2">
-                <AccountAvatar src={user?.avatarUrl} className="size-8" />
+                <AccountAvatar seed={user?.email ?? user?.id ?? user?.name ?? "medias-user"} src={user?.avatarUrl} className="size-8" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-(length:--font-size-ui) font-semibold">
                     {user?.name || t("Creator")}

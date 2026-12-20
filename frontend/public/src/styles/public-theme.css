@@ -130,8 +130,8 @@
   }
 
   ::selection {
-    color: var(--ink);
-    background-color: var(--accent-tint);
+    color: var(--on-accent);
+    background-color: var(--accent);
   }
 
   pre,

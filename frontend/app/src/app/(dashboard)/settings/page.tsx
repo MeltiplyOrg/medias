@@ -30,7 +30,7 @@ import {
   useWorkspaceMembers,
 } from "@/lib/queries";
 import { toast } from "@medias/ui/toast";
-import { Avatar, AvatarFallback, AvatarImage } from "@medias/ui/avatar";
+import { AvatarGenerated } from "@medias/ui/avatar";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
 import {
@@ -1027,10 +1027,12 @@ function MemberRow({
     <TableRow data-testid={`member-row-${member.user_id}`}>
       <TableCell>
         <div className="flex min-w-0 items-center gap-2">
-          <Avatar className="size-6">
-            <AvatarImage src={member.avatar_url ?? undefined} alt="" />
-            <AvatarFallback>{memberLabel(member).slice(0, 1).toUpperCase()}</AvatarFallback>
-          </Avatar>
+          <AvatarGenerated
+            seed={member.user_id}
+            imageSrc={member.avatar_url}
+            label={memberLabel(member)}
+            className="size-6"
+          />
           <span className="truncate text-(length:--font-size-ui) font-medium text-ink">
             {memberLabel(member)}
             {isSelf ? ` · ${t("You")}` : ""}

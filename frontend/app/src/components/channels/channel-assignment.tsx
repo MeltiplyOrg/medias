@@ -3,7 +3,7 @@ import { useCallback, useState } from "react";
 import { AlertCircle, ArrowLeft, Check, Link2, Loader2 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Alert } from "@medias/ui/alert";
-import { Avatar, AvatarFallback, AvatarImage } from "@medias/ui/avatar";
+import { AvatarGenerated } from "@medias/ui/avatar";
 import { Badge } from "@medias/ui/badge";
 import { BrandMark } from "@medias/ui/brand-mark";
 import { Button } from "@medias/ui/button";
@@ -305,12 +305,12 @@ function ChannelAssignmentContent({ selectionId, onClose, onSuccess }: ChannelAs
                         className="sr-only"
                       />
                       <div className="flex min-w-0 items-center gap-3">
-                        <Avatar className="size-10 shrink-0 border border-line">
-                          <AvatarImage src={account.avatar_url ?? undefined} alt="" />
-                          <AvatarFallback>
-                            {(account.display_name?.slice(0, 2) ?? "CH").toUpperCase()}
-                          </AvatarFallback>
-                        </Avatar>
+                        <AvatarGenerated
+                          seed={account.display_name ?? account.username ?? account.id}
+                          imageSrc={account.avatar_url}
+                          label={account.display_name ?? account.username ?? ""}
+                          className="size-10 shrink-0 border border-line"
+                        />
                         <ChannelIdentityLines
                           inlineMetadata
                           name={account.display_name ?? t("Unnamed account")}

@@ -1,11 +1,18 @@
 ---
-import { ArrowDown, ArrowRight, ArrowUpRight, CalendarDays, Check, Image, Layers3 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CalendarDays, Check, Layers3, Star } from "lucide-react";
 import BrandMark from "@medias/ui/public/brand-mark";
 import { CookieNotice } from "@medias/ui/cookie-notice";
 import { resolvePlatformIconSpec } from "@medias/ui/platform-icons";
 import ThemeBootstrap from "@medias/ui/theme-bootstrap";
 import favicon from "@medias/ui/favicon.svg?url";
+import claudeIcon from "../assets/brand/claude.svg?url";
+import codexIcon from "../assets/brand/codex.svg?url";
+import grokbotIcon from "../assets/brand/grokbot.svg?url";
+import opencodeIcon from "../assets/brand/opencode.svg?url";
+import GithubIcon from "../components/github-icon.astro";
 import LandingPhoto from "../components/landing-photo.astro";
+import { ThemeToggle } from "../components/theme-toggle";
+import { HeroAvatars } from "../components/hero-avatars";
 import PublishingPreview from "../components/publishing-preview.astro";
 import { withBase } from "../lib/base";
 import "../styles/public-theme.css";
@@ -17,7 +24,13 @@ const home = withBase("/");
 const docs = withBase("/docs/");
 const cookiePolicy = withBase("/docs/cookies");
 const canonicalUrl = new URL(home, Astro.site);
-const title = "Medias — Make room for better content";
+const brandIcons = [
+  { id: "grokbot", url: grokbotIcon },
+  { id: "claude", url: claudeIcon },
+  { id: "codex", url: codexIcon },
+  { id: "opencode", url: opencodeIcon },
+];
+const title = "Medias — Media workspace for teams and agents";
 const description =
   "Plan, schedule, and publish across your social channels. Medias brings your media, calendar, and brand profiles together in one workspace.";
 const platforms = ["Instagram", "Facebook", "Threads", "TikTok", "YouTube"].flatMap(name => {
@@ -49,54 +62,74 @@ const workflow = [
   </head>
   <body>
     <div class="landing">
+      <div class="landing-gridlines" aria-hidden="true"></div>
       <a class="landing-skip" href="#main">Skip to content</a>
       <header class="landing-header">
         <div class="landing-width header-row">
           <a class="landing-brand" href={home} aria-label="Medias home"><BrandMark small /> Medias</a>
           <nav class="header-nav" aria-label="Main navigation">
-            <a href="#product">Product</a>
-            <a href="#workflow">How it works</a>
             <a href={docs}>Docs</a>
           </nav>
           <div class="header-actions">
-            <a class="header-login" href={signIn}>Log in</a>
+            <a
+              class="header-icon-button header-github"
+              href="https://github.com/MeltiplyOrg/medias"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Medias on GitHub, 1 star"
+              title="Medias on GitHub, 1 star"
+            >
+              <GithubIcon />
+              <Star size={12} className="header-github-star" aria-hidden="true" />
+              <span class="header-github-count" aria-hidden="true">1</span>
+            </a>
+            <a class="landing-link header-login" href={signIn}>Log in</a>
             <a class="landing-link landing-primary" href={signIn}>Get started <ArrowUpRight size={14} /></a>
+            <ThemeToggle client:load />
           </div>
         </div>
       </header>
 
       <main id="main" class="landing-width">
         <section id="product" class="landing-hero" aria-labelledby="landing-title">
-          <div class="hero-copy">
-            <p class="landing-label"><span class="signal-dot"></span> Social publishing workspace</p>
-            <h1 id="landing-title">Make room for <em>better content.</em></h1>
-            <p>Plan, schedule, and publish across your social channels. Bring your media, calendar, and brand profiles together in one workspace.</p>
-            <div class="landing-actions">
-              <a class="landing-link landing-primary" href={signIn}>Get started <ArrowUpRight size={15} /></a>
-              <a class="landing-link" href="#features">Explore features <ArrowDown size={14} /></a>
+          <div class="hero-top">
+            <div class="hero-copy">
+              <div class="hero-social">
+                <HeroAvatars client:load brandIcons={brandIcons} />
+              </div>
+              <h1 id="landing-title">Media workspace for <span class="ship-pill"><span class="ship-dot" aria-hidden="true"></span>teams</span> and <span class="ship-pill ship-pill--agents"><span class="ship-dot" aria-hidden="true"></span>agents</span> to Ship together.</h1>
+              <p>Your team and your agents plan, schedule, and publish side by side.</p>
+              <div class="landing-actions">
+                <a class="landing-link landing-primary" href={signIn}>Get started <ArrowUpRight size={15} /></a>
+                <a class="landing-link" href="https://github.com/MeltiplyOrg/medias" target="_blank" rel="noreferrer">Star on GitHub <Star size={16} className="hero-star" /></a>
+              </div>
             </div>
+            
           </div>
           <PublishingPreview />
         </section>
 
         <section class="landing-platforms" aria-label="Supported publishing channels">
-          <p class="landing-label">Publish where you already are</p>
           <ul>
             {platforms.map(({ name, src }) => (
               <li><img src={src} width="22" height="22" alt="" />{name}</li>
             ))}
           </ul>
+          <a class="platforms-link" href={docs}>Explore the guides <ArrowRight size={14} /></a>
         </section>
 
         <section class="landing-features" id="features" aria-labelledby="features-heading">
           <div class="section-copy">
-            <p class="landing-label"><span>01</span> / The workspace</p>
-            <h2 id="features-heading">Less time managing. More time making.</h2>
+            <h2 id="features-heading">Less time managing. <span>More time making.</span></h2>
+            <div class="section-actions">
+              <a class="landing-link landing-primary" href="#workflow">See the workflow <ArrowRight size={14} /></a>
+              <a class="landing-link" href={docs}>Read the docs</a>
+            </div>
           </div>
           <div class="feature-grid">
             <article class="feature-card">
               <div class="feature-copy">
-                <p class="landing-label"><CalendarDays size={14} /> Content calendar</p>
+                <p class="landing-index">01</p>
                 <h3>See the whole plan.</h3>
                 <p>See what’s scheduled across your channels and where there’s room for something new.</p>
               </div>
@@ -111,7 +144,7 @@ const workflow = [
             </article>
             <article class="feature-card">
               <div class="feature-copy">
-                <p class="landing-label"><Image size={14} /> Media and channels</p>
+                <p class="landing-index">02</p>
                 <h3>Make each post fit.</h3>
                 <p>Keep each brand’s media separate. Reuse an image across channels and give each post its own caption.</p>
               </div>
@@ -133,19 +166,20 @@ const workflow = [
 
         <section class="landing-workflow" id="workflow" aria-labelledby="workflow-heading">
           <div class="section-copy">
-            <p class="landing-label"><span>02</span> / The workflow</p>
-            <h2 id="workflow-heading">From first idea to live post.</h2>
+            <h2 id="workflow-heading">From first idea <span>to live post.</span></h2>
           </div>
           <ol class="workflow-grid">
             {workflow.map(({ title, body, photo, icon: Icon, detail }, index) => (
               <li>
+                <p class="landing-label">0{index + 1}</p>
+                <div class="workflow-copy">
+                  <h3>{title}</h3>
+                  <p>{body}</p>
+                </div>
                 <div class="workflow-art">
                   <LandingPhoto photo={photo} />
                   <span><Icon size={14} /> {detail}</span>
                 </div>
-                <p class="landing-label">0{index + 1}</p>
-                <h3>{title}</h3>
-                <p>{body}</p>
               </li>
             ))}
           </ol>
@@ -153,35 +187,64 @@ const workflow = [
 
         <section class="landing-close" aria-labelledby="close-heading">
           <div class="close-copy">
-            <p class="landing-label"><span class="signal-dot"></span> Your next post</p>
-            <h2 id="close-heading">Ready when you are.</h2>
+            <h2 id="close-heading">Ready when <span>you are.</span></h2>
             <p>Bring your channels and content together with Medias.</p>
             <div class="landing-actions">
               <a class="landing-link landing-primary" href={signIn}>Get started <ArrowUpRight size={15} /></a>
               <a class="landing-link" href={docs}>Read the docs <ArrowRight size={14} /></a>
             </div>
           </div>
-          <div class="close-art" aria-hidden="true">
-            <LandingPhoto photo="parisRain" />
-            <LandingPhoto photo="versailles" />
-            <LandingPhoto photo="flatiron" />
-          </div>
         </section>
       </main>
 
       <footer class="landing-footer">
-        <div class="landing-width footer-row">
-          <a class="landing-brand" href={home} aria-label="Medias home"><BrandMark small /> Medias</a>
-          <nav aria-label="Footer navigation">
-            <a href={docs}>Docs</a>
-            <a href={withBase("/docs/terms")}>Terms</a>
-            <a href={withBase("/docs/privacy")}>Privacy</a>
-            <a href={cookiePolicy}>Cookies</a>
-          </nav>
-          <small>© {new Date().getFullYear()} Medias</small>
+        <div class="landing-width footer-inner">
+          <div class="footer-top">
+            <a class="landing-brand footer-brand" href={home} aria-label="Medias home"><BrandMark small /> Medias</a>
+            <nav class="footer-nav" aria-label="Footer navigation">
+              <div class="footer-col">
+                <h2>Product</h2>
+                <a href="#product">Overview</a>
+                <a href="#features">Features</a>
+                <a href="#workflow">Workflow</a>
+                <a href={docs}>Docs</a>
+              </div>
+              <div class="footer-col">
+                <h2>Design tokens</h2>
+                <ul class="footer-swatches" aria-label="Landing palette">
+                  <li><span class="footer-swatch" data-swatch="--color-paper" aria-hidden="true"></span></li>
+                  <li><span class="footer-swatch" data-swatch="--color-carbon" aria-hidden="true"></span></li>
+                  <li><span class="footer-swatch" data-swatch="--color-tile-gray" aria-hidden="true"></span></li>
+                  <li><span class="footer-swatch" data-swatch="--color-mist" aria-hidden="true"></span></li>
+                  <li><span class="footer-swatch" data-swatch="--color-graphite" aria-hidden="true"></span></li>
+                  <li><span class="footer-swatch" data-swatch="--color-steel" aria-hidden="true"></span></li>
+                  <li><span class="footer-swatch" data-swatch="--color-white" aria-hidden="true"></span></li>
+                  <li><span class="footer-swatch" data-swatch="--color-electric-blue" aria-hidden="true"></span></li>
+                </ul>
+                <p class="footer-spec">Geist / Geist Mono · 999px pill<br />1px hairline · ease-enter .16,1,.3,1</p>
+              </div>
+              <div class="footer-col">
+                <h2>Legal</h2>
+                <a href={withBase("/docs/terms")}>Terms</a>
+                <a href={withBase("/docs/privacy")}>Privacy</a>
+                <a href={cookiePolicy}>Cookies</a>
+              </div>
+            </nav>
+          </div>
+          <p class="footer-word" aria-hidden="true">Medias</p>
+          <div class="footer-base">
+            <small>© {new Date().getFullYear()} Medias</small>
+            <span>Plan, schedule, publish.</span>
+            <a href={signIn}>Get started <ArrowUpRight size={13} /></a>
+          </div>
         </div>
       </footer>
     </div>
     <CookieNotice client:load policyUrl={cookiePolicy} />
+    {
+      import.meta.env.DEV && (
+        <script type="module" src="/src/scripts/agentation-dev.tsx" />
+      )
+    }
   </body>
 </html>
