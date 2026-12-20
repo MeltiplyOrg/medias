@@ -131,7 +131,7 @@ test("documentation-only PRs keep application and image lanes skipped", (t) => {
   );
 });
 
-test("skill-only PRs skip every lane, so the always-run baseline job rejects them", (t) => {
+test("unapproved skill-only PRs skip every lane, so the baseline job rejects them", (t) => {
   const guard = "lint/vendored-skills.test.mjs";
   const workflow = readFileSync(resolve(root, ".github/workflows/ci.yml"), "utf8");
   const baseline = workflow.match(/^ {2}baseline:\n(?:(?: {4}.*)?\n)+/mu)?.[0] ?? "";
@@ -164,6 +164,34 @@ test("skill-only PRs skip every lane, so the always-run baseline job rejects the
     assert.equal(rejected.status, 1, path);
     assert.match(rejected.stdout, /Install generic skills/u, path);
   }
+});
+
+test("the skill guard accepts the approved pack and rejects additional skills", (t) => {
+  const guard = "lint/vendored-skills.test.mjs";
+  const repo = fixture(t);
+  mkdirSync(resolve(repo.dir, "lint"));
+  copyFileSync(resolve(root, guard), resolve(repo.dir, guard));
+  const runGuard = () =>
+    spawnSync(process.execPath, [guard], {
+      cwd: repo.dir,
+      encoding: "utf8",
+      env: { ...process.env, NODE_TEST_CONTEXT: undefined },
+    });
+  repo.commit(".agents/skills/animate/SKILL.md");
+  repo.commit(".agents/skills/animate/RECIPES.md");
+  repo.commit(".agents/skills/LICENSE-emilkowalski");
+  assert.equal(runGuard().status, 1, "vendored skills require a tracked lock");
+  copyFileSync(resolve(root, "skills-lock.json"), resolve(repo.dir, "skills-lock.json"));
+  repo.git("add", "skills-lock.json");
+  const approved = runGuard();
+  assert.equal(approved.status, 0, approved.stdout);
+  const base = repo.git("rev-parse", "HEAD");
+  const head = repo.commit(".agents/skills/pr/SKILL.md");
+  assert.equal(
+    repo.route({ pull_request: { base: { sha: base }, head: { sha: head } } }, "pull_request"),
+    "frontend=false\ncloudflare=false\nselfhost=false\n",
+  );
+  assert.equal(runGuard().status, 1, "the approved pack does not allow unrelated skills");
 });
 
 test("renames out of a lane and deletions still schedule that lane", (t) => {
