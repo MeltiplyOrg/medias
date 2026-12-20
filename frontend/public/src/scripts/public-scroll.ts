@@ -5,6 +5,7 @@ import { prefersReducedMotion } from "@medias/ui/effects";
 
 let scroll: Lenis | undefined;
 let listenersBound = false;
+let pendingNavigationHash: string | undefined;
 
 function destroyScroll() {
   if (listenersBound) {
@@ -38,9 +39,59 @@ function syncMotion() {
   }
 }
 
+function headingForHash(hash: string) {
+  try {
+    return document.getElementById(decodeURIComponent(hash.slice(1)));
+  } catch {
+    return null;
+  }
+}
+
+function focusHeading(heading: HTMLElement) {
+  if (!heading.hasAttribute("tabindex")) {
+    heading.tabIndex = -1;
+    heading.addEventListener("blur", () => heading.removeAttribute("tabindex"), { once: true });
+  }
+  heading.focus({ preventScroll: true });
+}
+
+function restoreNavigationHash() {
+  const hash = pendingNavigationHash;
+  pendingNavigationHash = undefined;
+  if (!hash) return;
+  requestAnimationFrame(() => {
+    const heading = headingForHash(hash);
+    if (!heading) {
+      window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+      return;
+    }
+    focusHeading(heading);
+    if (!scroll) {
+      heading.scrollIntoView();
+      return;
+    }
+    scroll.resize();
+    scroll.scrollTo(heading, { immediate: true });
+  });
+}
+
+function captureNavigationHash(event: DocumentEventMap["astro:before-preparation"]) {
+  const hash = event.from.pathname === event.to.pathname ? undefined : event.to.hash || undefined;
+  pendingNavigationHash = hash;
+  if (!hash) return;
+  event.signal.addEventListener(
+    "abort",
+    () => {
+      if (pendingNavigationHash === hash) pendingNavigationHash = undefined;
+    },
+    { once: true },
+  );
+}
+
 function loadPage() {
   destroyScroll();
   syncMotion();
+  restoreNavigationHash();
 }
 
 function pullAnchor(event: MouseEvent) {
@@ -64,24 +115,14 @@ function pullAnchor(event: MouseEvent) {
     link.search !== location.search
   )
     return;
-  let id: string;
-  try {
-    id = decodeURIComponent(link.hash.slice(1));
-  } catch {
-    return;
-  }
-  const heading = document.getElementById(id);
+  const heading = headingForHash(link.hash);
   if (!heading) return;
   event.preventDefault();
   const origin = window.scrollY;
   void navigate(link.href);
   window.scrollTo({ top: origin, behavior: "instant" });
   scroll.resize();
-  if (!heading.hasAttribute("tabindex")) {
-    heading.tabIndex = -1;
-    heading.addEventListener("blur", () => heading.removeAttribute("tabindex"), { once: true });
-  }
-  heading.focus({ preventScroll: true });
+  focusHeading(heading);
   scroll.scrollTo(heading, {
     duration: link.matches(".docs-reading-link") ? 0.32 : 0.44,
     lerp: 0,
@@ -99,6 +140,7 @@ function interruptPull(event: KeyboardEvent | TouchEvent) {
   scroll?.start();
 }
 
+document.addEventListener("astro:before-preparation", captureNavigationHash);
 document.addEventListener("astro:before-preparation", destroyScroll);
 document.addEventListener("astro:page-load", loadPage);
 window.addEventListener("pagehide", destroyScroll);
