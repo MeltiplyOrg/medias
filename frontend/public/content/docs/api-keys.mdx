@@ -17,33 +17,35 @@ The most important boundary is the difference between using and managing a key:
 
 API keys are personal, not Workspace-owned service accounts. Their effective permissions are the original grants intersected with the member's current Workspace role on every request. Promotions never add grants, while demotions and membership removal restrict access immediately. Keys never carry Installation Owner or Operator authority.
 
+Workspace role limits what can be granted: Viewers can grant only `channel:read` and `content:read`; Editors can add `brand-profile:read` and `content:write`; Admins can select the complete API-key permission catalog below. The list response's `grantable_permissions` is authoritative for the signed-in member at that moment.
+
 ## Permissions
 
-Select the narrowest set that performs the integration's work. The OpenAPI contract marks each accepted operation with `x-api-key-permission`; the table summarizes the grant families.
+Select the narrowest set that performs the integration's work. The OpenAPI contract marks scoped operations with their base `x-api-key-permission`; published-Post deletion and role assignment add specific permission checks. `GET /users/me` accepts a key for identity verification without an additional grant. The table summarizes the complete grant catalog.
 
-| Permission                 | Use                                                                            |
-| -------------------------- | ------------------------------------------------------------------------------ |
-| `brand-profile:read`       | Read active and deleted Brand Profile state.                                   |
-| `brand-profile:manage`     | Create, edit, delete, restore, and configure Brand Profile-owned resources.    |
-| `channel:read`             | Read connected Channel and Provider state.                                     |
-| `channel:manage`           | Connect, update, reconnect, or disconnect Channels.                            |
-| `content:read`             | Read Posts, media relationships, delivery outcomes, and related content state. |
-| `content:write`            | Create and change drafts, schedules, Queue membership, and publishing actions. |
-| `content:delete-published` | Delete already published content when `content:write` is also granted.         |
-| `preferences:manage`       | Change Workspace publishing preferences.                                       |
-| `audit:read`               | Read the Workspace audit trail.                                                |
-| `member:read`              | Read memberships and invitations.                                              |
-| `member:invite`            | Create, resend, or revoke invitations.                                         |
-| `member:manage`            | Manage existing members within the caller's authority.                         |
-| `member:assign-editor`     | Assign the Editor role where the operation also permits it.                    |
-| `member:assign-viewer`     | Assign the Viewer role where the operation also permits it.                    |
-| `workspace:rename`         | Rename or re-slug the Workspace.                                               |
+| Permission                 | Use                                                                                                             |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `brand-profile:read`       | List or read active Brand Profiles.                                                                             |
+| `brand-profile:manage`     | Create, edit, delete, restore, and list deleted Brand Profiles; create, update, or delete their Queues.         |
+| `channel:read`             | Read Provider capabilities, connected Channels, and publishing requirements.                                    |
+| `channel:manage`           | Start and complete Channel OAuth connection flows or disconnect Channels.                                       |
+| `content:read`             | Read publishing preferences, Posts, Queues, assets, Distributions, Calendar, Analytics, and Inbox comments.     |
+| `content:write`            | Change Posts, uploads, scheduling, Queue membership, delivery outcomes, broadcasts, retries, and Inbox replies. |
+| `content:delete-published` | Additional grant required before deleting already published content; `content:write` remains necessary.         |
+| `preferences:manage`       | Update Workspace publishing preferences.                                                                        |
+| `audit:read`               | Read the Workspace audit trail.                                                                                 |
+| `member:read`              | List members and pending invitations.                                                                           |
+| `member:invite`            | Create, resend, or revoke invitations.                                                                          |
+| `member:manage`            | Remove members or update membership; role changes can require an assignment grant below.                        |
+| `member:assign-editor`     | Additional grant required when an invitation or member update assigns Editor.                                   |
+| `member:assign-viewer`     | Additional grant required when an invitation or member update assigns Viewer.                                   |
+| `workspace:rename`         | Rename or re-slug the Workspace.                                                                                |
 
 A role assignment can require both a management permission and the matching assignment permission. Read the operation's contract entry before choosing grants rather than inferring access only from the HTTP method.
 
 ## SDK surface and versioning
 
-The canonical SDK input is `packages/contracts/openapi.yaml` in the Medias repository. The repository also contains the typed helper `createMediasClient`, implemented with `openapi-fetch`. Medias does not currently publish a versioned npm package or `contract-v*` release, so external integrations should pin a repository revision, copy the OpenAPI document into their own source tree, and regenerate types when deliberately upgrading.
+The canonical SDK input is `packages/contracts/openapi.yaml` in the Medias repository. The repository also contains the typed helper `createMediasClient`, implemented with `openapi-fetch`. Medias does not publish `@medias/contracts` as a versioned npm package. When a protected `contract-v*` release is available, pin that exact release; otherwise pin a repository revision, copy the OpenAPI document into the integration source tree, and regenerate types only when deliberately upgrading.
 
 Inside the Medias workspace, import the helper directly:
 
@@ -70,6 +72,8 @@ npx openapi-typescript medias-openapi.yaml --output src/medias-schema.d.ts
 Regenerate `src/medias-schema.d.ts` only after deliberately updating the pinned Medias revision. Review the contract changelog or diff for removed operations, renamed fields, and newly required permissions before upgrading.
 
 ## Authentication and Workspace selection
+
+Complete interactive sign-in, including any two-factor challenge, before minting a management JWT. Do not automate the password sign-in or factor challenge as a way to bypass the interactive trust boundary; unattended integrations should use an already issued API key rather than key-management endpoints.
 
 There are two bearer credentials with different lifetimes and purposes:
 
@@ -229,7 +233,7 @@ export async function listBrandProfilesWithApiKey(secret: string, workspaceId?: 
 
 `POST /api-keys` requires:
 
-- `name`: 1–100 characters after trimming, without single-line control characters.
+- `name`: 1–100 characters after trimming, without control or bidirectional formatting characters.
 - `permissions`: a nonempty array of unique grants, no larger than the permission catalog.
 - `current_password`: the signed-in member's current password.
 - `expires_at`: optional future ISO timestamp. The default is 90 days and the maximum lifetime is 365 days.
