@@ -104,7 +104,7 @@ Provider-controlled publication journeys require the acceptance backend and
 
 ## UI and public-guide changes
 
-Treat the current Gr8r-adapted implementation in `frontend/shared/` as visual truth.
+Read and follow the [frontend rules](frontend/AGENTS.md) before any frontend change. Treat the current Gr8r-adapted implementation in `frontend/shared/` as visual truth.
 Extend exported `@medias/ui` controls and existing feature compositions instead of
 copying components or building a page-specific CSS system. Draw loading states with
 `MeasuredSkeleton`; see the [app guide](frontend/app/README.md#ui-implementation).

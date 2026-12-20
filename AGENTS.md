@@ -4,6 +4,7 @@ State: `developing` — prefer clean cutovers; omit compatibility shims and depr
 
 ## Invariants not enforced by lint
 
+- Before any change under `frontend/`, read and follow [`frontend/AGENTS.md`](frontend/AGENTS.md).
 - Ask the user before editing OpenAPI specs in `packages/contracts`.
 - Queue delivery is at least once: keep consumers idempotent, never blind-retry ambiguous provider writes (reconcile instead), and never retry mutations automatically.
 - Keep comments out of source except license headers, tool directives, exported `packages/*` contract docs, and external/platform constraints.
