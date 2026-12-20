@@ -1,0 +1,297 @@
+---
+title: API keys and SDK
+description: Create, manage, and use Workspace API keys with the typed Medias OpenAPI SDK.
+section: Workspace
+order: 10
+---
+
+Medias calls its unattended bearer credentials **API keys**. A key starts with `mlt_key_` and authorizes selected Workspace operations as the member who created it. This guide covers the complete key lifecycle and the typed TypeScript SDK surface.
+
+The most important boundary is the difference between using and managing a key:
+
+| Action                                             | Credential accepted                                                   |
+| -------------------------------------------------- | --------------------------------------------------------------------- |
+| Use permitted Posts, Channels, and other resources | Workspace API key                                                     |
+| List, issue, or revoke API keys                    | Live, non-impersonated session JWT plus any required reauthentication |
+| Manage sessions or account security                | Interactive session only; never an API key                            |
+
+API keys are personal, not Workspace-owned service accounts. Their effective permissions are the original grants intersected with the member's current Workspace role on every request. Promotions never add grants, while demotions and membership removal restrict access immediately. Keys never carry Installation Owner or Operator authority.
+
+## Permissions
+
+Select the narrowest set that performs the integration's work. The OpenAPI contract marks each accepted operation with `x-api-key-permission`; the table summarizes the grant families.
+
+| Permission                 | Use                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------ |
+| `brand-profile:read`       | Read active and deleted Brand Profile state.                                   |
+| `brand-profile:manage`     | Create, edit, delete, restore, and configure Brand Profile-owned resources.    |
+| `channel:read`             | Read connected Channel and Provider state.                                     |
+| `channel:manage`           | Connect, update, reconnect, or disconnect Channels.                            |
+| `content:read`             | Read Posts, media relationships, delivery outcomes, and related content state. |
+| `content:write`            | Create and change drafts, schedules, Queue membership, and publishing actions. |
+| `content:delete-published` | Delete already published content when `content:write` is also granted.         |
+| `preferences:manage`       | Change Workspace publishing preferences.                                       |
+| `audit:read`               | Read the Workspace audit trail.                                                |
+| `member:read`              | Read memberships and invitations.                                              |
+| `member:invite`            | Create, resend, or revoke invitations.                                         |
+| `member:manage`            | Manage existing members within the caller's authority.                         |
+| `member:assign-editor`     | Assign the Editor role where the operation also permits it.                    |
+| `member:assign-viewer`     | Assign the Viewer role where the operation also permits it.                    |
+| `workspace:rename`         | Rename or re-slug the Workspace.                                               |
+
+A role assignment can require both a management permission and the matching assignment permission. Read the operation's contract entry before choosing grants rather than inferring access only from the HTTP method.
+
+## SDK surface and versioning
+
+The canonical SDK input is `packages/contracts/openapi.yaml` in the Medias repository. The repository also contains the typed helper `createMediasClient`, implemented with `openapi-fetch`. Medias does not currently publish a versioned npm package or `contract-v*` release, so external integrations should pin a repository revision, copy the OpenAPI document into their own source tree, and regenerate types when deliberately upgrading.
+
+Inside the Medias workspace, import the helper directly:
+
+```ts
+import { createMediasClient } from "@medias/contracts/client";
+
+const client = createMediasClient("https://your-installation.example");
+```
+
+Pass only an HTTP or HTTPS origin. Do not include `/api/v1`, a query string, or a fragment; the helper appends `/api/v1` and rejects ambiguous base URLs. For an independently generated client, append `/api/v1` explicitly as shown below.
+
+Before relying on authenticated operations, request unauthenticated `GET /api/v1/health`. When `contract_version` is exposed, compare it with the pinned contract using a semantic-versioning library. Stop with an actionable message when the stable major differs or the installation is older than the client expects. Minimal public self-hosted health responses can omit that metadata; treat absence as unverified rather than proof of compatibility.
+
+### Generate a TypeScript client outside the repository
+
+Use the same generator major as the repository for reproducible output:
+
+```sh
+npm install openapi-fetch@0.17.0
+npm install --save-dev openapi-typescript@7.13.0
+npx openapi-typescript medias-openapi.yaml --output src/medias-schema.d.ts
+```
+
+Regenerate `src/medias-schema.d.ts` only after deliberately updating the pinned Medias revision. Review the contract changelog or diff for removed operations, renamed fields, and newly required permissions before upgrading.
+
+## Authentication and Workspace selection
+
+There are two bearer credentials with different lifetimes and purposes:
+
+- **Session JWT**: minted by `GET /api/auth/get-session`, normally valid for fifteen minutes, and required for API-key management. Renew it through `get-session`; do not reuse an expired JWT.
+- **Workspace API key**: the long-lived `mlt_key_…` credential used by unattended resource integrations. Never exchange it for a session and never use it to call `/api-keys` management endpoints.
+
+`GET /api/auth/get-session` accepts the interactive session cookie or a CLI device-session credential. It returns `null` for a missing, expired, or revoked session; that is not a usable grant. When a session is active, read the short-lived JWT from the `set-auth-jwt` response header. Use the following server-side or CLI helper; browsers cannot construct a `Cookie` header manually and should rely on their same-origin session instead.
+
+```ts
+export async function readApiJwt(
+  installationOrigin: string,
+  session: { cliAccessToken: string } | { cookie: string },
+) {
+  const headers = new Headers();
+  if ("cliAccessToken" in session) {
+    headers.set("Authorization", `Bearer ${session.cliAccessToken}`);
+  } else {
+    headers.set("Cookie", session.cookie);
+  }
+  const response = await fetch(`${installationOrigin}/api/auth/get-session`, {
+    cache: "no-store",
+    headers,
+  });
+  if (!response.ok) throw new Error(`Session read failed with ${response.status}`);
+  if ((await response.json()) === null) throw new Error("The session is no longer active");
+  const jwt = response.headers.get("set-auth-jwt");
+  if (!jwt) throw new Error("The session response did not mint an API JWT");
+  return jwt;
+}
+```
+
+The auth lifecycle uses `/api/auth`, not `/api/v1`. Although those operations appear in the OpenAPI document for completeness, `openapi-fetch` does not switch to an operation-level server automatically. Use plain `fetch` or a separate origin-rooted client for `/api/auth/*` calls.
+
+Authenticated `/api/v1` operations accept the optional `X-Workspace-ID` header. An installation has exactly one shared Workspace, so it may be omitted. Send it when the integration already knows the Workspace UUID and wants a mismatched configuration to fail closed with `403 workspace_forbidden`.
+
+## Typed API-key management client
+
+The following module is a complete integration starting point. It uses the generated `paths` type and covers pagination, creation, revocation, errors, and subsequent API-key use.
+
+```ts
+import createClient from "openapi-fetch";
+import type { components, paths } from "./medias-schema";
+
+export type ApiKeyMetadata = components["schemas"]["ApiKeyMetadata"];
+export type ApiKeyPermission = components["schemas"]["ApiKeyPermission"];
+
+const origin = "https://your-installation.example";
+const client = createClient<paths>({ baseUrl: `${origin}/api/v1` });
+
+type ApiResult<T> = { data?: T; error?: unknown; response: Response };
+
+function requireData<T>(result: ApiResult<T>): T {
+  if (result.error !== undefined || result.data === undefined) {
+    const detail =
+      typeof result.error === "object" && result.error !== null && "error" in result.error
+        ? result.error.error
+        : result.error;
+    throw new Error(
+      `Medias API request failed with ${result.response.status}: ${JSON.stringify(detail)}`,
+    );
+  }
+  return result.data;
+}
+
+function workspaceHeader(workspaceId: string | undefined) {
+  return workspaceId ? { "X-Workspace-ID": workspaceId } : {};
+}
+
+export async function listApiKeysPage(sessionJwt: string, offset: number, workspaceId?: string) {
+  return requireData(
+    await client.GET("/api-keys", {
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${sessionJwt}` },
+      params: {
+        header: workspaceHeader(workspaceId),
+        query: { limit: 100, offset },
+      },
+    }),
+  );
+}
+
+export async function listAllApiKeys(sessionJwt: string, workspaceId?: string) {
+  const items: ApiKeyMetadata[] = [];
+  let grantablePermissions: ApiKeyPermission[] = [];
+  let offset = 0;
+
+  for (;;) {
+    const page = await listApiKeysPage(sessionJwt, offset, workspaceId);
+    items.push(...page.items);
+    grantablePermissions = page.grantable_permissions;
+    if (!page.has_more) return { grantable_permissions: grantablePermissions, items };
+    if (page.items.length === 0) throw new Error("Medias API pagination made no progress");
+    offset += page.items.length;
+  }
+}
+
+export async function issueApiKey(input: {
+  currentPassword: string;
+  expiresAt?: string;
+  name: string;
+  permissions: ApiKeyPermission[];
+  sessionJwt: string;
+  workspaceId?: string;
+}) {
+  return requireData(
+    await client.POST("/api-keys", {
+      body: {
+        current_password: input.currentPassword,
+        ...(input.expiresAt ? { expires_at: input.expiresAt } : {}),
+        name: input.name,
+        permissions: input.permissions,
+      },
+      cache: "no-store",
+      headers: { Authorization: `Bearer ${input.sessionJwt}` },
+      params: { header: workspaceHeader(input.workspaceId) },
+      redirect: "error",
+    }),
+  );
+}
+
+export async function revokeApiKey(input: {
+  keyId: string;
+  sessionJwt: string;
+  workspaceId?: string;
+}) {
+  const result = await client.DELETE("/api-keys/{key_id}", {
+    headers: { Authorization: `Bearer ${input.sessionJwt}` },
+    params: {
+      header: workspaceHeader(input.workspaceId),
+      path: { key_id: input.keyId },
+    },
+    redirect: "error",
+  });
+  if (result.error !== undefined || result.response.status !== 204) {
+    throw new Error(`Medias API key revocation failed with ${result.response.status}`);
+  }
+}
+
+export async function listBrandProfilesWithApiKey(secret: string, workspaceId?: string) {
+  const automation = createClient<paths>({
+    baseUrl: `${origin}/api/v1`,
+    headers: { Authorization: `Bearer ${secret}` },
+  });
+  return requireData(
+    await automation.GET("/brand-profiles", {
+      params: { header: workspaceHeader(workspaceId) },
+    }),
+  );
+}
+```
+
+### List keys
+
+`GET /api-keys` returns newest-first metadata, `has_more`, and the permissions the current member can grant. It never returns secrets. `limit` defaults to 20 and must be between 1 and 100; `offset` starts at 0. Expired and revoked keys remain visible so operators can audit and replace them.
+
+### Issue a key
+
+`POST /api-keys` requires:
+
+- `name`: 1–100 characters after trimming, without single-line control characters.
+- `permissions`: a nonempty array of unique grants, no larger than the permission catalog.
+- `current_password`: the signed-in member's current password.
+- `expires_at`: optional future ISO timestamp. The default is 90 days and the maximum lifetime is 365 days.
+
+A successful `201` returns `key` metadata and the one-time `secret`. Store the secret immediately in a secret manager. Never log it, place it in a URL, commit it, screenshot it, or put it in browser storage. Prompt for the password at runtime; do not save it beside the key.
+
+Do not retry creation automatically after a timeout or missing response: the key may already exist. List keys, identify the uncertain entry by name and creation time, revoke it when necessary, then issue a replacement. Creation is limited to 20 active keys per member and is rate limited because it performs password reauthentication.
+
+### Revoke a key
+
+`DELETE /api-keys/{key_id}` revokes only the caller's key in the selected Workspace. Repeating revocation for the same visible key returns `204`; a missing key, malformed key ID, or another member's key returns `404`. Revocation stops subsequent authentication but does not cancel work already accepted by the API.
+
+### Use the issued key
+
+Send the full secret as `Authorization: Bearer mlt_key_…` on operations whose contract security allows `apiKeyBearer`. Use the same bodies, pagination, idempotency keys, quotas, and Workspace selection as interactive API requests. For example, `listBrandProfilesWithApiKey` above requires `brand-profile:read`.
+
+A separate client with the key in its default headers is safer than sharing one mutable client between human session management and automation. It prevents a management JWT and an automation key from being mixed on the same request.
+
+## Failure handling
+
+V1 failures use an envelope shaped as `{ "error": { "code", "message", "request_id", "retryable", "details" } }`. Preserve `request_id` in operator logs, but never include the bearer credential or creation response.
+
+| Status and code                  | Meaning and recovery                                                                   |
+| -------------------------------- | -------------------------------------------------------------------------------------- |
+| `400`                            | Malformed pagination or request input; fix the caller before retrying.                 |
+| `401 authentication_required`    | Credential is missing, expired, revoked, or otherwise unusable. Stop using it.         |
+| `403 reauthentication_failed`    | The current password supplied during creation is incorrect.                            |
+| `403 forbidden_role`             | The member's current role cannot grant one of the requested permissions.               |
+| `403 insufficient_api_key_scope` | The API key lacks the operation's required grant or effective role permission.         |
+| `403 workspace_forbidden`        | `X-Workspace-ID` does not identify the caller's shared Workspace.                      |
+| `404 not_found`                  | The key is absent or not visible to this member.                                       |
+| `409 api_key_limit`              | The member already has 20 active keys; revoke one before issuing another.              |
+| `422 validation_error`           | Input is syntactically valid but semantically invalid, such as an out-of-range expiry. |
+| `429 rate_limited`               | Wait for `Retry-After`; do not keep password-reauthentication attempts running.        |
+
+Honor `retryable` and `Retry-After` for transient reads. Never blind-retry key creation or any ambiguous provider mutation. Revocation of a visible key may be repeated because the server treats an already revoked key as success.
+
+## Rotation and recovery
+
+Issue and test the replacement before revoking the old key. A safe rotation is:
+
+1. List existing keys and confirm capacity.
+2. Create the replacement with the minimum permissions and a distinct name.
+3. Store the one-time secret in the secret manager.
+4. Run a scoped read such as Brand Profile listing with the replacement.
+5. Update the integration atomically in its deployment system.
+6. Revoke the old key and confirm its state in a fresh list response.
+
+If the creation response is lost, there is no secret recovery. Refresh the list, identify the uncertain key by name and time, revoke it, and create a replacement. Signing out does not revoke keys. Password changes and resets, email or verification changes, two-factor activation or deactivation, suspension, membership removal, and account deletion end affected access. Rejoining or reactivation does not restore a key.
+
+## Security checklist
+
+- Use HTTPS outside local development.
+- Keep keys in a secret manager and inject them as environment variables or platform secrets.
+- Grant read permissions first and add write or management grants only after the integration proves it needs them.
+- Prefer short lifetimes; never use the maximum without an operational reason.
+- Store only the public key ID, expiration, and permission metadata in application inventory records.
+- Keep session JWTs in memory and renew them through `get-session`; never write JWTs, raw session credentials, passwords, or API keys to logs.
+- Treat any accidental exposure as compromise: revoke the key and rotate it.
+
+## Related guide
+
+- [Settings](/docs/settings#api-keys) — create and revoke keys in the application interface.
+- [Workspaces & Brand Profiles](/docs/workspaces) — understand the boundary a key can access.
+- [Troubleshooting](/docs/troubleshooting) — recover from sign-in and Workspace access failures.
