@@ -59,6 +59,11 @@ jobs:
         run: |
           node --test scripts/ci/github-routing.test.mjs scripts/ci/dependency-automation.test.mjs scripts/ci/postgres-major.test.mjs scripts/ci/vulnerability-scan.test.mjs scripts/ci/combine-cyclonedx.test.mjs scripts/ci/release-supply-chain.test.mjs
           bash scripts/ci/verify-image-evidence.test.sh
+      - name: Scan code and configuration with safe-anything
+        run: |
+          ./scripts/ci/install-quality-tool.sh safe-anything
+          export PATH="$HOME/.local/bin:$PATH"
+          ./scripts/ci/safe-anything-check.sh
       - name: Scan lockfiles for vulnerabilities
         run: |
           ./scripts/ci/install-quality-tool.sh osv-scanner

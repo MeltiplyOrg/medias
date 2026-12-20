@@ -26,6 +26,14 @@ case "${1:-}:$(uname -m)" in
     tool=osv-scanner version=2.7.1 archive=osv-scanner_linux_arm64
     digest=983d22fbad9724514e3fcc6acc83b5fa64c5ffa6b0d9f510028f22c1b223ff81
     ;;
+  safe-anything:x86_64 | safe-anything:amd64)
+    tool=safe-anything version=1.2.1 archive=safe-anything-v1.2.1-x86_64-unknown-linux-gnu.tar.gz
+    digest=06ab9950c8e3d6441f31d01a0f4fa19c7652b4f46f90c12108bf47acfdacbe50
+    ;;
+  safe-anything:aarch64 | safe-anything:arm64)
+    tool=safe-anything version=1.2.1 archive=safe-anything-v1.2.1-aarch64-unknown-linux-gnu.tar.gz
+    digest=8833d77ec1aed1bc8d5b5fa7d3823b2616fb4515f93a8adf5b7b2302b4dcd2cc
+    ;;
   trivy:x86_64 | trivy:amd64)
     tool=trivy version=0.76.2 archive=trivy_0.76.2_Linux-64bit.tar.gz
     digest=bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
@@ -42,7 +50,7 @@ case "${1:-}:$(uname -m)" in
     tool=cosign version=3.1.4 archive=cosign-linux-arm64
     digest=ade83b7aac62e131cacfe96d958948b2150cc9efec46a570a2649b8e27dedad2
     ;;
-  *) echo "Usage: install-quality-tool.sh gitleaks|typos|osv-scanner|trivy|cosign (Linux x64/arm64)" >&2; exit 2 ;;
+  *) echo "Usage: install-quality-tool.sh gitleaks|typos|osv-scanner|safe-anything|trivy|cosign (Linux x64/arm64)" >&2; exit 2 ;;
 esac
 [[ "$(uname -s)" == Linux ]] || { echo "Linux is required" >&2; exit 2; }
 bin_dir="${QUALITY_TOOL_BIN_DIR:-$HOME/.local/bin}"
@@ -53,6 +61,7 @@ case "$tool" in
   gitleaks) url="https://github.com/gitleaks/gitleaks/releases/download/v$version/$archive" ;;
   typos) url="https://github.com/crate-ci/typos/releases/download/v$version/$archive" ;;
   osv-scanner) url="https://github.com/google/osv-scanner/releases/download/v$version/$archive" ;;
+  safe-anything) url="https://github.com/erkamyaman/safe-anything/releases/download/v$version/$archive" ;;
   trivy) url="https://github.com/aquasecurity/trivy/releases/download/v$version/$archive" ;;
   cosign) url="https://github.com/sigstore/cosign/releases/download/v$version/$archive" ;;
 esac
@@ -60,7 +69,9 @@ curl --fail --silent --show-error --location "$url" --output "$temporary/$archiv
 printf '%s  %s\n' "$digest" "$temporary/$archive" | sha256sum --check
 if [[ "$archive" == *.tar.gz ]]; then
   tar -xzf "$temporary/$archive" -C "$temporary" --no-same-owner
-  install -m 755 "$temporary/$tool" "$bin_dir/$tool"
+  binary=$(find "$temporary" -type f -name "$tool" -print -quit)
+  [[ -n "$binary" ]] || { echo "$archive does not contain $tool" >&2; exit 1; }
+  install -m 755 "$binary" "$bin_dir/$tool"
 else
   install -m 755 "$temporary/$archive" "$bin_dir/$tool"
 fi

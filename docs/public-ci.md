@@ -7,8 +7,9 @@ commit hashes.
 ## Quality gate
 
 - `changes`: select application and image lanes from changed paths.
-- `baseline`: vendored agent-skill guard, full-history secret scan, documentation
-  checks, routing regressions; always runs.
+- `baseline`: vendored agent-skill guard, full-history secret scan, safe-anything
+  medium-and-above code/configuration scan, documentation checks, routing regressions;
+  always runs.
 - `frontend-fast`: app formatting, types, bindings, lint, production dependency audit,
   coverage, production build, public-site checks, and changed-file React diagnostics.
 - `cloudflare-fast`: contracts, package/Worker types, tests and builds,
@@ -57,6 +58,12 @@ disposable Docker PostgreSQL with fixture-only credentials. Tokens have read-onl
 repository access, checkouts retain no credentials, and no deployment secrets are
 supplied. Never execute contributor code through `pull_request_target` or persistent
 self-hosted runners.
+
+The safe-anything scan runs offline because locked dependency vulnerabilities already
+use osv-scanner. `.safe-anything-baseline.json` is the reviewed existing-finding
+baseline; regenerate it with
+`safe-anything . --offline --write-baseline .safe-anything-baseline.json` only after
+reviewing every new entry.
 
 The Cloudflare lane's `bun run contract:check` compares PRs with their merge base
 and, when available, the latest reachable contract release. Breaking spans need a

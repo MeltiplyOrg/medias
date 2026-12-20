@@ -1,0 +1,425 @@
+{
+  "version": 1,
+  "findings": [
+    {
+      "path": ".env.example",
+      "rule": "secret.env-example-value",
+      "sha256": "523acffb97963e4844e1cd2fef4fe736aa5d2f858f934683a63c7b1283e2c39f",
+      "fingerprint": "523acffb97963e4844e1cd2fef4fe736aa5d2f858f934683a63c7b1283e2c39f"
+    },
+    {
+      "path": ".env.example",
+      "rule": "secret.env-example-value",
+      "sha256": "de7788af86d3e6c09e420f360781d6bf5b3e7603be6ca00a808b9b8116fe285a",
+      "fingerprint": "de7788af86d3e6c09e420f360781d6bf5b3e7603be6ca00a808b9b8116fe285a"
+    },
+    {
+      "path": ".github/workflows/alchemy-pr-stage-cleanup.yml",
+      "rule": "config.gha-pull-request-target",
+      "sha256": "3acaba169fef5c31ae8324f289e3f124c7081369d6bdf89becc94127323d8d1e",
+      "fingerprint": "3acaba169fef5c31ae8324f289e3f124c7081369d6bdf89becc94127323d8d1e"
+    },
+    {
+      "path": ".github/workflows/ci.yml",
+      "rule": "secret.hardcoded-password",
+      "sha256": "c9dffc925e5c7064045f5d6bf60a528416a8d3168459407e11727895b1d3a74f",
+      "fingerprint": "c9dffc925e5c7064045f5d6bf60a528416a8d3168459407e11727895b1d3a74f"
+    },
+    {
+      "path": "docs/device-authorization.md",
+      "rule": "secret.hardcoded-password",
+      "sha256": "3e19cbeaae30b2f2bf9ddbb0e214d3998da2aece59be2235d9d562765d77d2c2",
+      "fingerprint": "3e19cbeaae30b2f2bf9ddbb0e214d3998da2aece59be2235d9d562765d77d2c2"
+    },
+    {
+      "path": "frontend/app/src/components/auth/sign-in-form.tsx",
+      "rule": "secret.hardcoded-password",
+      "sha256": "842c300dc6c7e2319ea740e8a3db34768a348e709efba6aaea2ad41aacbf8f6d",
+      "fingerprint": "842c300dc6c7e2319ea740e8a3db34768a348e709efba6aaea2ad41aacbf8f6d"
+    },
+    {
+      "path": "frontend/app/src/lib/dev-sign-in.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "74f5a53394bb1fbd81703ce058f03fc15701d62d757371349dfca4b7493c6703",
+      "fingerprint": "74f5a53394bb1fbd81703ce058f03fc15701d62d757371349dfca4b7493c6703"
+    },
+    {
+      "path": "frontend/app/src/locales/de/ui.json",
+      "rule": "secret.hardcoded-password",
+      "sha256": "5d90fa574e641cbde9aa012e74c3caaf6dae45f697c9021d24e35dc1d9c86ec4",
+      "fingerprint": "5d90fa574e641cbde9aa012e74c3caaf6dae45f697c9021d24e35dc1d9c86ec4"
+    },
+    {
+      "path": "frontend/app/src/locales/de/ui.json",
+      "rule": "secret.hardcoded-password",
+      "sha256": "a8915a6134c3651b1d3f7caf2556e9f6375a547a3c7b6fd50d24f7a266aaee5d",
+      "fingerprint": "a8915a6134c3651b1d3f7caf2556e9f6375a547a3c7b6fd50d24f7a266aaee5d"
+    },
+    {
+      "path": "frontend/app/src/locales/es/ui.json",
+      "rule": "secret.hardcoded-password",
+      "sha256": "d8d6c380f306d29b8890262a688cfe8bb88c6b27665adb5abcd9192d0f26f87d",
+      "fingerprint": "d8d6c380f306d29b8890262a688cfe8bb88c6b27665adb5abcd9192d0f26f87d"
+    },
+    {
+      "path": "frontend/public/src/components/docs.tsx",
+      "rule": "code.xss-dangerously-set-inner-html",
+      "sha256": "be14c75629f3c2182c1c68b9aa5212fe7113e62b8868448a9d28184ee09733d2",
+      "fingerprint": "be14c75629f3c2182c1c68b9aa5212fe7113e62b8868448a9d28184ee09733d2"
+    },
+    {
+      "path": "scripts/cloudflare-local/emulate.mjs",
+      "rule": "secret.hardcoded-password",
+      "sha256": "021166d581b9c030be8362ce8cbd489685fd13546af531d51d1b48e8d32655fe",
+      "fingerprint": "021166d581b9c030be8362ce8cbd489685fd13546af531d51d1b48e8d32655fe"
+    },
+    {
+      "path": "scripts/cloudflare-local/emulate.mjs",
+      "rule": "secret.hardcoded-password",
+      "sha256": "818bc20bf52c1b4bc26453363b934bc5422ce9252b57125e738f6a1b9d1c5e2f",
+      "fingerprint": "818bc20bf52c1b4bc26453363b934bc5422ce9252b57125e738f6a1b9d1c5e2f"
+    },
+    {
+      "path": "scripts/cloudflare-local/emulate.mjs",
+      "rule": "secret.hardcoded-password",
+      "sha256": "b43a52d9ae15745cc6a6e286602a2e414c5b32180e3a0083f907e822f6c30702",
+      "fingerprint": "b43a52d9ae15745cc6a6e286602a2e414c5b32180e3a0083f907e822f6c30702"
+    },
+    {
+      "path": "scripts/cloudflare-local/emulate.mjs",
+      "rule": "secret.hardcoded-password",
+      "sha256": "d14f0200e888a45000cba59600a5716da5824f92e358e7fae02dcffec8751277",
+      "fingerprint": "d14f0200e888a45000cba59600a5716da5824f92e358e7fae02dcffec8751277"
+    },
+    {
+      "path": "scripts/cloudflare-local/emulate.mjs",
+      "rule": "secret.hardcoded-password",
+      "sha256": "d481947367f12c7f92a578cfc11d822ba4311cc938640c0ea0d1f2fd9437d927",
+      "fingerprint": "d481947367f12c7f92a578cfc11d822ba4311cc938640c0ea0d1f2fd9437d927"
+    },
+    {
+      "path": "scripts/cloudflare-local/install.sh",
+      "rule": "config.remote-script",
+      "sha256": "ac542ed72f9105164ef88d164324a34492e9fdbb233df3c7d96bf4628b02a54d",
+      "fingerprint": "ac542ed72f9105164ef88d164324a34492e9fdbb233df3c7d96bf4628b02a54d"
+    },
+    {
+      "path": "scripts/cloudflare-local/postgres/local-roles.sql",
+      "rule": "code.sql-plaintext-password",
+      "sha256": "64393c9ef1e96d5c7398a8084fbbd6a4c4310dc6218f4409c42f2c0a8d984503",
+      "fingerprint": "64393c9ef1e96d5c7398a8084fbbd6a4c4310dc6218f4409c42f2c0a8d984503"
+    },
+    {
+      "path": "scripts/cloudflare-local/postgres/local-roles.sql",
+      "rule": "code.sql-plaintext-password",
+      "sha256": "83434b1f9fa1d448764bb53feb68e171d741fc739cf1af9e4ee3d6987e0e90df",
+      "fingerprint": "83434b1f9fa1d448764bb53feb68e171d741fc739cf1af9e4ee3d6987e0e90df"
+    },
+    {
+      "path": "scripts/cloudflare-local/setup.sh",
+      "rule": "config.remote-script",
+      "sha256": "f63892e397b6a89e16a1f1f56bce114d4de1605d1cdb81a3a5dfaa19885c13d3",
+      "fingerprint": "f63892e397b6a89e16a1f1f56bce114d4de1605d1cdb81a3a5dfaa19885c13d3"
+    },
+    {
+      "path": "scripts/cloudflare-local/snippet-cache-bench.mjs",
+      "rule": "secret.hardcoded-password",
+      "sha256": "2cbc81b1f8e2cfcb6df172202cd409e3e779ffa180728732e764c1a1716a03fc",
+      "fingerprint": "2cbc81b1f8e2cfcb6df172202cd409e3e779ffa180728732e764c1a1716a03fc"
+    },
+    {
+      "path": "scripts/cloudflare-local/snippet-cache-bench.mjs",
+      "rule": "secret.hardcoded-password",
+      "sha256": "de78e15d976e9351750c2a05224532ca494cec94ae4d9a313b4fc7551804b6be",
+      "fingerprint": "de78e15d976e9351750c2a05224532ca494cec94ae4d9a313b4fc7551804b6be"
+    },
+    {
+      "path": "scripts/lib/emulate-harness.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "021166d581b9c030be8362ce8cbd489685fd13546af531d51d1b48e8d32655fe",
+      "fingerprint": "021166d581b9c030be8362ce8cbd489685fd13546af531d51d1b48e8d32655fe"
+    },
+    {
+      "path": "scripts/lib/emulate-harness.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "818bc20bf52c1b4bc26453363b934bc5422ce9252b57125e738f6a1b9d1c5e2f",
+      "fingerprint": "818bc20bf52c1b4bc26453363b934bc5422ce9252b57125e738f6a1b9d1c5e2f"
+    },
+    {
+      "path": "scripts/lib/emulate-harness.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "b43a52d9ae15745cc6a6e286602a2e414c5b32180e3a0083f907e822f6c30702",
+      "fingerprint": "b43a52d9ae15745cc6a6e286602a2e414c5b32180e3a0083f907e822f6c30702"
+    },
+    {
+      "path": "scripts/lib/emulate-harness.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "d14f0200e888a45000cba59600a5716da5824f92e358e7fae02dcffec8751277",
+      "fingerprint": "d14f0200e888a45000cba59600a5716da5824f92e358e7fae02dcffec8751277"
+    },
+    {
+      "path": "scripts/lib/emulate-harness.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "d481947367f12c7f92a578cfc11d822ba4311cc938640c0ea0d1f2fd9437d927",
+      "fingerprint": "d481947367f12c7f92a578cfc11d822ba4311cc938640c0ea0d1f2fd9437d927"
+    },
+    {
+      "path": "scripts/lib/preview-seed.ts",
+      "rule": "code.sql-injection",
+      "sha256": "6bd79232ac71c71c15b0fc28fa0ec6c2b0c02ba97601b24fb19983b05e524d1b",
+      "fingerprint": "6bd79232ac71c71c15b0fc28fa0ec6c2b0c02ba97601b24fb19983b05e524d1b"
+    },
+    {
+      "path": "scripts/lib/preview-seed.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "064d4e63962a0efc13e1ae55211bc7845f4902e5addc2595507dce2b5fbe4637",
+      "fingerprint": "064d4e63962a0efc13e1ae55211bc7845f4902e5addc2595507dce2b5fbe4637"
+    },
+    {
+      "path": "scripts/lib/preview-seed.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "06cf4776a22db0b98b6ad2b9ef0d6721cc470d8f62bd685e3edd735c296ba756",
+      "fingerprint": "06cf4776a22db0b98b6ad2b9ef0d6721cc470d8f62bd685e3edd735c296ba756"
+    },
+    {
+      "path": "scripts/lib/preview-seed.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "1e948f12feebfe695a6cbccb5a90dbb8c85f20c15325bfabba4768c7e8175c97",
+      "fingerprint": "1e948f12feebfe695a6cbccb5a90dbb8c85f20c15325bfabba4768c7e8175c97"
+    },
+    {
+      "path": "scripts/lib/preview-seed.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "cbd957386ce481154e129cefecf46920c133a8c1ac68ecdb7c970bfa3343f5d1",
+      "fingerprint": "cbd957386ce481154e129cefecf46920c133a8c1ac68ecdb7c970bfa3343f5d1"
+    },
+    {
+      "path": "scripts/lib/preview-seed.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "eb0b00271c5a44108623ef7262b5b0649067a741c4ec0da3e629f1320a9b3f39",
+      "fingerprint": "eb0b00271c5a44108623ef7262b5b0649067a741c4ec0da3e629f1320a9b3f39"
+    },
+    {
+      "path": "scripts/selfhost/jobs.mjs",
+      "rule": "code.sql-injection",
+      "sha256": "388b9cfbdf65c0569f8b628acddc06d800e1afcfffaa5e8b06fea0b1c1566fc0",
+      "fingerprint": "388b9cfbdf65c0569f8b628acddc06d800e1afcfffaa5e8b06fea0b1c1566fc0"
+    },
+    {
+      "path": "scripts/selfhost/oauth-connection-check.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "0e2fe241783693ebca881760efb2ee178dee4c32e921294a591a4c75b9b36bf5",
+      "fingerprint": "0e2fe241783693ebca881760efb2ee178dee4c32e921294a591a4c75b9b36bf5"
+    },
+    {
+      "path": "scripts/selfhost/oauth-connection-check.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "101da2dad74bec4289e18787d27a4f8ca269e2e5ef20c7d62a66b5b2f748619d",
+      "fingerprint": "101da2dad74bec4289e18787d27a4f8ca269e2e5ef20c7d62a66b5b2f748619d"
+    },
+    {
+      "path": "scripts/selfhost/oauth-connection-check.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "1e31a1aa2409347761c4336b236cad19cdd657671ea9425480879096bdfc68c1",
+      "fingerprint": "1e31a1aa2409347761c4336b236cad19cdd657671ea9425480879096bdfc68c1"
+    },
+    {
+      "path": "scripts/selfhost/oauth-connection-check.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "72f92b89d9dea382c49d0c81594709430cabed7e7398ad6a0960eab43a9f2996",
+      "fingerprint": "72f92b89d9dea382c49d0c81594709430cabed7e7398ad6a0960eab43a9f2996"
+    },
+    {
+      "path": "scripts/selfhost/oauth-connection-check.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "76744b43c8b53b5329e15c109c413cc8e3f853bbada713563b04898105e9024c",
+      "fingerprint": "76744b43c8b53b5329e15c109c413cc8e3f853bbada713563b04898105e9024c"
+    },
+    {
+      "path": "scripts/selfhost/oauth-connection-check.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "e40dd0b4f67ed5493fc29b65f6407f0c900234dc641e6b7b2f4f3bcb1a05a80f",
+      "fingerprint": "e40dd0b4f67ed5493fc29b65f6407f0c900234dc641e6b7b2f4f3bcb1a05a80f"
+    },
+    {
+      "path": "scripts/selfhost/oauth-connection-check.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "ece1f0af883dd2123ab90998434d8e5084c7d019a9bafe4905039ca442167750",
+      "fingerprint": "ece1f0af883dd2123ab90998434d8e5084c7d019a9bafe4905039ca442167750"
+    },
+    {
+      "path": "scripts/selfhost/oauth-connection-check.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "fe87f74119f4be5941bf55182cacfb96511583c73386fa254685b30143343068",
+      "fingerprint": "fe87f74119f4be5941bf55182cacfb96511583c73386fa254685b30143343068"
+    },
+    {
+      "path": "scripts/selfhost/r2-s3-signing.test-support.mjs",
+      "rule": "secret.hardcoded-password",
+      "sha256": "36cb07f681a7cb9e574ce7ee528e674abd74efc476a0e67868106994af3b8531",
+      "fingerprint": "36cb07f681a7cb9e574ce7ee528e674abd74efc476a0e67868106994af3b8531"
+    },
+    {
+      "path": "scripts/selfhost/smoke.mjs",
+      "rule": "secret.hardcoded-password",
+      "sha256": "a13b9275329ce06f38100b335845d9870c074e0600d698f2b0cc7f79a4fd762a",
+      "fingerprint": "a13b9275329ce06f38100b335845d9870c074e0600d698f2b0cc7f79a4fd762a"
+    },
+    {
+      "path": "workers/api/src/api-keys.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "47f2cfc8d3f6daa71dfceb949f28a66dcde514bbf479c2d647ea772e2fba3862",
+      "fingerprint": "47f2cfc8d3f6daa71dfceb949f28a66dcde514bbf479c2d647ea772e2fba3862"
+    },
+    {
+      "path": "workers/api/src/app.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "05549b50a7573ad29069027841ff6918cebef64cea964935580cef604da48dd0",
+      "fingerprint": "05549b50a7573ad29069027841ff6918cebef64cea964935580cef604da48dd0"
+    },
+    {
+      "path": "workers/api/src/asset-service.ts",
+      "rule": "code.sql-injection",
+      "sha256": "0b19f6142dfe62a8f6016f448b7d6fb8d4f0587d39c2b49319f688e339979e29",
+      "fingerprint": "0b19f6142dfe62a8f6016f448b7d6fb8d4f0587d39c2b49319f688e339979e29"
+    },
+    {
+      "path": "workers/api/src/asset-service.ts",
+      "rule": "code.sql-injection",
+      "sha256": "556ef9256dcda49caa3e3a6c1fa1fad5b7d42fa40ac7fbdad73c8a3dba5cc0c6",
+      "fingerprint": "556ef9256dcda49caa3e3a6c1fa1fad5b7d42fa40ac7fbdad73c8a3dba5cc0c6"
+    },
+    {
+      "path": "workers/api/src/asset-service.ts",
+      "rule": "code.sql-injection",
+      "sha256": "556ef9256dcda49caa3e3a6c1fa1fad5b7d42fa40ac7fbdad73c8a3dba5cc0c6",
+      "fingerprint": "556ef9256dcda49caa3e3a6c1fa1fad5b7d42fa40ac7fbdad73c8a3dba5cc0c6"
+    },
+    {
+      "path": "workers/api/src/asset-service.ts",
+      "rule": "code.sql-injection",
+      "sha256": "75976843e1b6a668e6bf02c8b86778c5115cabfdbfb89baee49b584dd13b22d6",
+      "fingerprint": "75976843e1b6a668e6bf02c8b86778c5115cabfdbfb89baee49b584dd13b22d6"
+    },
+    {
+      "path": "workers/api/src/distribution-service.ts",
+      "rule": "code.sql-injection",
+      "sha256": "8856cab1c919dc10dee04701cf6e82ebc2d3a31990eee2fedd4c5058568489ac",
+      "fingerprint": "8856cab1c919dc10dee04701cf6e82ebc2d3a31990eee2fedd4c5058568489ac"
+    },
+    {
+      "path": "workers/api/src/distribution-service.ts",
+      "rule": "code.sql-injection",
+      "sha256": "9c063fbbc5d33d4136c4fa47f9e918efc24de6b1211800900cf8b507b4dbbc99",
+      "fingerprint": "9f2871536b4086dd9991ad62cee08529ceff82afe407b506be95b6b9865c41cb"
+    },
+    {
+      "path": "workers/api/src/distribution-service.ts",
+      "rule": "code.sql-injection",
+      "sha256": "b9e1bb4713b220b17f6f2a627efc4aa6031144dd5f93ae3a4b9c49cc735c15e1",
+      "fingerprint": "b9e1bb4713b220b17f6f2a627efc4aa6031144dd5f93ae3a4b9c49cc735c15e1"
+    },
+    {
+      "path": "workers/api/src/post-service.ts",
+      "rule": "code.sql-injection",
+      "sha256": "84901da99948e3f1cccc2068afe8620566da21ddf36ffcc35b1ba18881ceb01a",
+      "fingerprint": "84901da99948e3f1cccc2068afe8620566da21ddf36ffcc35b1ba18881ceb01a"
+    },
+    {
+      "path": "workers/api/src/post-service.ts",
+      "rule": "code.sql-injection",
+      "sha256": "e4b56d80f4113fc6b1f3161663091a21abcbbc1cb431c45bc4e5163c8c086333",
+      "fingerprint": "e4b56d80f4113fc6b1f3161663091a21abcbbc1cb431c45bc4e5163c8c086333"
+    },
+    {
+      "path": "workers/api/src/post-service.ts",
+      "rule": "code.sql-injection",
+      "sha256": "f8e63c851fc94ef6e8c85899d17cb4443983aa4b44d71ea24b5181a05c00cf51",
+      "fingerprint": "f8e63c851fc94ef6e8c85899d17cb4443983aa4b44d71ea24b5181a05c00cf51"
+    },
+    {
+      "path": "workers/api/src/private-data-deletion.ts",
+      "rule": "code.sql-injection",
+      "sha256": "5c7324bc639047b5d65306b345eaba98d8e15a39efdf44fbe515ef3ad2a7120a",
+      "fingerprint": "5c7324bc639047b5d65306b345eaba98d8e15a39efdf44fbe515ef3ad2a7120a"
+    },
+    {
+      "path": "workers/api/src/private-data.ts",
+      "rule": "code.sql-injection",
+      "sha256": "3bc239569b6041a28f9ac0474fe5f4be1ce1954efcd251ccacaf3d16e35bd43c",
+      "fingerprint": "3bc239569b6041a28f9ac0474fe5f4be1ce1954efcd251ccacaf3d16e35bd43c"
+    },
+    {
+      "path": "workers/api/src/private-data.ts",
+      "rule": "code.sql-injection",
+      "sha256": "3bc239569b6041a28f9ac0474fe5f4be1ce1954efcd251ccacaf3d16e35bd43c",
+      "fingerprint": "3bc239569b6041a28f9ac0474fe5f4be1ce1954efcd251ccacaf3d16e35bd43c"
+    },
+    {
+      "path": "workers/api/src/private-data.ts",
+      "rule": "code.sql-injection",
+      "sha256": "3ecc0cf4df3fb0c79f0eadf101d7e640ce325c754ca632648efa657df5c203b2",
+      "fingerprint": "3ecc0cf4df3fb0c79f0eadf101d7e640ce325c754ca632648efa657df5c203b2"
+    },
+    {
+      "path": "workers/api/src/private-data.ts",
+      "rule": "code.sql-injection",
+      "sha256": "5c7324bc639047b5d65306b345eaba98d8e15a39efdf44fbe515ef3ad2a7120a",
+      "fingerprint": "5c7324bc639047b5d65306b345eaba98d8e15a39efdf44fbe515ef3ad2a7120a"
+    },
+    {
+      "path": "workers/api/src/repositories/postgres-publishing-queue-repository.ts",
+      "rule": "code.sql-injection",
+      "sha256": "7287c943399aea88096df93f5a6e16f19d23b6097126f0fd073acd02d9973848",
+      "fingerprint": "7287c943399aea88096df93f5a6e16f19d23b6097126f0fd073acd02d9973848"
+    },
+    {
+      "path": "workers/api/src/repositories/postgres-publishing-queue-repository.ts",
+      "rule": "code.sql-injection",
+      "sha256": "73cb79b6ed678be7629730a6ad67218360163ec7167d603f755eb7f5f64dcde6",
+      "fingerprint": "73cb79b6ed678be7629730a6ad67218360163ec7167d603f755eb7f5f64dcde6"
+    },
+    {
+      "path": "workers/automation/src/assets.ts",
+      "rule": "code.sql-injection",
+      "sha256": "d81e6c9ea8dacaa967aa93f3072718e38c6e0d067c34cb3545387d1fa76e4504",
+      "fingerprint": "d81e6c9ea8dacaa967aa93f3072718e38c6e0d067c34cb3545387d1fa76e4504"
+    },
+    {
+      "path": "workers/automation/src/outbox-commands.ts",
+      "rule": "code.sql-injection",
+      "sha256": "d81e6c9ea8dacaa967aa93f3072718e38c6e0d067c34cb3545387d1fa76e4504",
+      "fingerprint": "d81e6c9ea8dacaa967aa93f3072718e38c6e0d067c34cb3545387d1fa76e4504"
+    },
+    {
+      "path": "workers/automation/src/provider-sync.ts",
+      "rule": "code.sql-injection",
+      "sha256": "230364d9524a5c48cd374bd350dac83190d5edbd73a2d718a53236b552b93876",
+      "fingerprint": "230364d9524a5c48cd374bd350dac83190d5edbd73a2d718a53236b552b93876"
+    },
+    {
+      "path": "workers/automation/src/provider-sync.ts",
+      "rule": "code.sql-injection",
+      "sha256": "a1e6c3e0b271f942582d07e0c5b52a31f517c5b08dce60b9305002364847b88a",
+      "fingerprint": "a1e6c3e0b271f942582d07e0c5b52a31f517c5b08dce60b9305002364847b88a"
+    },
+    {
+      "path": "workers/automation/src/provider-sync.ts",
+      "rule": "code.sql-injection",
+      "sha256": "a1e6c3e0b271f942582d07e0c5b52a31f517c5b08dce60b9305002364847b88a",
+      "fingerprint": "a1e6c3e0b271f942582d07e0c5b52a31f517c5b08dce60b9305002364847b88a"
+    },
+    {
+      "path": "workers/automation/src/repositories/retention-repository.ts",
+      "rule": "code.sql-injection",
+      "sha256": "b6ac143eb95252eef81670a31d7a26458161ef096ee41d0f50b26aeab15e47cd",
+      "fingerprint": "b6ac143eb95252eef81670a31d7a26458161ef096ee41d0f50b26aeab15e47cd"
+    },
+    {
+      "path": "workers/automation/test-support/controlled-provider.ts",
+      "rule": "secret.hardcoded-password",
+      "sha256": "ca4cd303646f9c09152f637a00a812c063ecbab906ce46c3b25c9474c4cd1945",
+      "fingerprint": "ca4cd303646f9c09152f637a00a812c063ecbab906ce46c3b25c9474c4cd1945"
+    }
+  ]
+}
