@@ -281,7 +281,7 @@ describe("tiktokPublishRequest", () => {
     ["two videos", input([video(), video()]), undefined],
     ["a direct caption of 2201", input([video()], {}, { caption: "x".repeat(2_201) }), undefined],
     ["a video over the creator's limit", input([sized(61)]), limits(60)],
-    ["a video over ten minutes", input([sized(601)]), undefined],
+    ["a video over sixty minutes", input([sized(3_601)]), undefined],
     ["a video of no length", input([sized(0)]), undefined],
     ["a video under 360 pixels wide", input([sized(30, 359)]), undefined],
     ["a video over 4096 pixels tall", input([sized(30, 1_080, 4_097)]), undefined],

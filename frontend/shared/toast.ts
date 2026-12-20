@@ -30,9 +30,16 @@ function toastType(variant: ToastVariant): DingToastType {
   return variant === "default" ? "info" : variant;
 }
 
+function normalizeTitle(title: string): string {
+  const trimmed = title.trimEnd();
+  return trimmed.length > 1 && trimmed.endsWith(".") && !trimmed.endsWith("..")
+    ? trimmed.slice(0, -1)
+    : trimmed;
+}
+
 function dingPatch(patch: ToastPatch): DingToastPatch {
   return {
-    title: patch.title,
+    title: patch.title === undefined ? undefined : normalizeTitle(patch.title),
     description: patch.description,
     type: patch.variant === undefined ? undefined : toastType(patch.variant),
     progress: patch.progress,
@@ -62,7 +69,7 @@ function dingAction(action: ToastAction) {
 
 function showToast(title: string, options: ToastOptions): string {
   const type = toastType(options.variant ?? "default");
-  return dingToast[type](title, {
+  return dingToast[type](normalizeTitle(title), {
     description: options.description,
     action: options.action === undefined ? undefined : dingAction(options.action),
     progress: options.progress,

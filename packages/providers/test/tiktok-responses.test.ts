@@ -225,6 +225,13 @@ describe("creatorRequirements", () => {
     );
   });
 
+  it("a creator with a 60-minute max video duration", () => {
+    expect(creatorRequirements(ok({ ...creator, max_video_post_duration_sec: 3_600 }))).toEqual({
+      ...requirements,
+      maxVideoDurationSeconds: 3_600,
+    });
+  });
+
   it.each([
     ["an insecure picture", { creator_avatar_url: "http://c.test" }],
     ["no username", { creator_username: "" }],
@@ -236,7 +243,7 @@ describe("creatorRequirements", () => {
     ["no duet flag", { duet_disabled: undefined }],
     ["no stitch flag", { stitch_disabled: undefined }],
     ["no duration", { max_video_post_duration_sec: 0 }],
-    ["a duration over ten minutes", { max_video_post_duration_sec: 601 }],
+    ["a duration over sixty minutes", { max_video_post_duration_sec: 3_601 }],
   ])("refuses %s", (_example, patch) => {
     expect(failureThrownBy(() => creatorRequirements(ok({ ...creator, ...patch })))).toEqual(
       malformedAnswer,

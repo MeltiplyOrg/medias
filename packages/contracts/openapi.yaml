@@ -6363,15 +6363,6 @@ components:
           format: uri
     TikTokPublishingRequirements:
       type: object
-      additionalProperties: false
-      required:
-        - platform
-        - creator
-        - privacy_levels
-        - comment_allowed
-        - duet_allowed
-        - stitch_allowed
-        - max_video_duration_sec
       properties:
         platform:
           type: string
@@ -6380,11 +6371,11 @@ components:
           $ref: "#/components/schemas/TikTokCreatorProfile"
         privacy_levels:
           type: array
+          items:
+            $ref: "#/components/schemas/TikTokPrivacyLevel"
           minItems: 1
           maxItems: 4
           uniqueItems: true
-          items:
-            $ref: "#/components/schemas/TikTokPrivacyLevel"
         comment_allowed:
           type: boolean
         duet_allowed:
@@ -6394,7 +6385,16 @@ components:
         max_video_duration_sec:
           type: integer
           minimum: 1
-          maximum: 600
+          maximum: 3600
+      required:
+        - platform
+        - creator
+        - privacy_levels
+        - comment_allowed
+        - duet_allowed
+        - stitch_allowed
+        - max_video_duration_sec
+      additionalProperties: false
     PublishingRequirements:
       oneOf:
         - $ref: "#/components/schemas/TikTokPublishingRequirements"
