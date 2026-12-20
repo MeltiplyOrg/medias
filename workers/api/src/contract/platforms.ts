@@ -1,4 +1,5 @@
 import { isUuid, PLATFORM_IDS } from "@medias/domain";
+import { PROVIDER_LIMITS } from "@medias/providers";
 import { z } from "zod";
 
 import { AssetType } from "./assets";
@@ -177,7 +178,7 @@ const TikTokPublishingRequirements = z
     comment_allowed: z.boolean(),
     duet_allowed: z.boolean(),
     stitch_allowed: z.boolean(),
-    max_video_duration_sec: z.int().min(1).max(600),
+    max_video_duration_sec: z.int().min(1).max(PROVIDER_LIMITS.tiktok.maxVideoDurationSeconds),
   })
   .meta({ id: "TikTokPublishingRequirements" });
 

@@ -59,7 +59,7 @@ export const PROVIDER_LIMITS = {
     maxVideoBytes: assetVideoMaxBytes,
     maxVideoCaptionCodePoints: 2_200,
     maxVideoDimensionPx: 4_096,
-    maxVideoDurationSeconds: 600,
+    maxVideoDurationSeconds: 60 * 60,
     minMediaCount: 1,
     minVideoDimensionPx: 360,
     tokenLifetimeMaxSeconds: tiktokTokenLifetimeMaxSeconds,

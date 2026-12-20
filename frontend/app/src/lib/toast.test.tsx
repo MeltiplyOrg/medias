@@ -166,6 +166,24 @@ describe("ding toast owner", () => {
     expect(screen.queryByText("Could not save")).not.toBeInTheDocument();
   });
 
+  it("strips a single trailing period from toast titles so live announcements do not double it", () => {
+    render(<Toaster />);
+    const id = showToast("TikTok connected successfully.", {
+      description: "The Channel is ready to publish and schedule.",
+      variant: "success",
+    });
+
+    expect(document.querySelector(".tst-title")?.textContent).toBe("TikTok connected successfully");
+    expect(document.querySelector(".tst-viewport [role='status']")).toHaveTextContent(
+      "TikTok connected successfully. The Channel is ready to publish and schedule.",
+    );
+
+    act(() => {
+      toast.update(id, { title: "Uploading..." });
+    });
+    expect(document.querySelector(".tst-title")?.textContent).toBe("Uploading...");
+  });
+
   it("injects ding's reduced-motion stylesheet", () => {
     render(<Toaster />);
 

@@ -78,7 +78,7 @@ const unconfiguredMediaLimits = {
     max_file_size: ASSET_VIDEO_MAX_BYTES,
     max_hashtags: 30,
     max_media_count: 35,
-    max_video_duration_sec: 600,
+    max_video_duration_sec: 3_600,
     min_media_count: 1,
   },
   youtube: {

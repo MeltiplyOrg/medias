@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Breaking:** [contract-change:19a779b1344a0f1a2d15a0793b1f24e2342357d39bf1d6bf4631949e8f752ba5]
+  `GET /platforms/{account_id}/publishing-requirements` response field
+  `TikTokPublishingRequirements.max_video_duration_sec` raises its declared
+  maximum from `600` to `3600` seconds to match TikTok's 60-minute video upload
+  limit returned by `creator_info/query`. Clients validating the response
+  against a strict `<= 600` ceiling must update their generated schema or accept
+  positive integers up to `3600`; no deprecation window applies because live
+  TikTok accounts already return `3600`.
 - Add personal Workspace API key issuance, listing and revocation. Supported operations accept scoped API keys as an alternative to session JWTs.
 
 - **Breaking:** [contract-change:9795f2ba8f18ef89c104d3c80a166177d6be4f8c9a036b418090bbdfe43634c7]

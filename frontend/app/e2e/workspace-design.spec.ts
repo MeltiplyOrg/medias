@@ -978,7 +978,8 @@ test("returns to Channels with connected feedback after assignment", async ({ pa
   await page.waitForURL((url) => url.pathname === "/channels" && !url.searchParams.has("oauth"), {
     timeout: 30_000,
   });
-  await expect(page.locator(".tst-title")).toContainText("Threads connected successfully.");
+  await expect(page.locator(".tst-title")).toHaveText("Threads connected successfully");
+  await expect(page.locator(".tst-viewport [role='status']")).not.toContainText("..");
 });
 
 test("returns OAuth failures to Channels as actionable feedback", async ({ page }) => {
