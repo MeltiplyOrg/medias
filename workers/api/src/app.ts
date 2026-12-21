@@ -24,7 +24,8 @@ import { Hono, type Context } from "hono";
 import { matchedRoutes } from "hono/route";
 import { bodyLimit } from "hono/body-limit";
 
-import { resolveActor, resolveSessionActor } from "./actor-resolution";
+import { resolveActor } from "./actor-resolution";
+import { resolveSessionActor } from "./session-actor-resolution";
 import { resolveApiKey, insufficientScope } from "./api-key-auth";
 import { apiKeyAllowed } from "./api-key-scopes";
 import { registerApiKeyRoutes } from "./api-keys";
