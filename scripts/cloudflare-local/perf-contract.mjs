@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
+import { z } from "zod";
+
 import {
   analyticsPathEntries,
   badInputContractPaths,
@@ -52,14 +54,14 @@ function canonicalizeBody(value, identifiers = { dates: new Map(), uuids: new Ma
   if (Array.isArray(value)) {
     return value.map((entry) => canonicalizeBody(entry, identifiers));
   }
-  if (value && typeof value === "object") {
+  if (value instanceof Object && !Array.isArray(value)) {
     return Object.fromEntries(
       Object.entries(value)
         .sort(([left], [right]) => left.localeCompare(right))
         .map(([key, entry]) => [key, canonicalizeBody(entry, identifiers)]),
     );
   }
-  if (typeof value !== "string") return value;
+  if (!z.string().safeParse(value).success) return value;
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value)) {
     const values = identifiers.dates;
     if (!values.has(value)) values.set(value, `<date-time:${values.size + 1}>`);
@@ -98,7 +100,7 @@ async function requestCase(path, token) {
   let body = null;
   if (text) {
     try {
-      body = canonicalizeBody(JSON.parse(text));
+      body = canonicalizeBody(z.json().parse(JSON.parse(text)));
     } catch {
       body = text;
     }
@@ -136,8 +138,8 @@ function diff(left, right, path = "") {
   if (
     !left ||
     !right ||
-    typeof left !== "object" ||
-    typeof right !== "object" ||
+    !(left instanceof Object) ||
+    !(right instanceof Object) ||
     Array.isArray(left) !== Array.isArray(right)
   ) {
     return { actual: right, expected: left, path };
