@@ -347,16 +347,33 @@ function loadPostCollectionsEffect(
       targets: preloads.targets ?? new Map<string, Schemas["PostTarget"][]>(),
     };
     if (postIds.length === 0) return collections;
-    if (!preloads.attachments) {
-      const attachmentRows = yield* client.query<AttachmentRow & AssetRow>(
-        `SELECT pa.post_id, pa.asset_id, pa.position, ${assetColumns}
-           FROM post_attachments AS pa
-           JOIN assets AS asset ON asset.id = pa.asset_id AND asset.org_id = pa.org_id
-          WHERE pa.post_id = ANY($1::uuid[])
-          ORDER BY pa.post_id, pa.position`,
-        [postIds],
-      );
-      for (const row of attachmentRows.rows) {
+    const loaded = yield* Effect.all({
+      attachments: preloads.attachments
+        ? Effect.succeed(undefined)
+        : client.query<AttachmentRow & AssetRow>(
+            `SELECT pa.post_id, pa.asset_id, pa.position, ${assetColumns}
+               FROM post_attachments AS pa
+               JOIN assets AS asset ON asset.id = pa.asset_id AND asset.org_id = pa.org_id
+              WHERE pa.post_id = ANY($1::uuid[])
+              ORDER BY pa.post_id, pa.position`,
+            [postIds],
+          ),
+      distributions: preloads.distributions
+        ? loadAnalyticsForPreloadedDistributionsEffect(client, postIds, collections)
+        : loadDistributionsWithAnalyticsEffect(client, postIds, collections),
+      targets: preloads.targets
+        ? Effect.succeed(undefined)
+        : client.query<TargetRow>(
+            `SELECT post_id, platform_account_id, title_override,
+                    description_override, hashtags, provider_options, signature_text, attachment_ids
+               FROM post_targets
+              WHERE post_id = ANY($1::uuid[])
+              ORDER BY post_id, created_at, platform_account_id`,
+            [postIds],
+          ),
+    });
+    if (loaded.attachments) {
+      for (const row of loaded.attachments.rows) {
         const bucket = collections.attachments.get(row.post_id) ?? [];
         bucket.push({
           asset: mapAsset(row),
@@ -366,27 +383,14 @@ function loadPostCollectionsEffect(
         collections.attachments.set(row.post_id, bucket);
       }
     }
-    if (!preloads.targets) {
-      const targetRows = yield* client.query<TargetRow>(
-        `SELECT post_id, platform_account_id, title_override,
-                description_override, hashtags, provider_options, signature_text, attachment_ids
-           FROM post_targets
-          WHERE post_id = ANY($1::uuid[])
-          ORDER BY post_id, created_at, platform_account_id`,
-        [postIds],
-      );
-      for (const row of targetRows.rows) {
+    if (loaded.targets) {
+      for (const row of loaded.targets.rows) {
         const postId = row.post_id;
         if (!postId) continue;
         const bucket = collections.targets.get(postId) ?? [];
         bucket.push(mapTarget(row));
         collections.targets.set(postId, bucket);
       }
-    }
-    if (!preloads.distributions) {
-      yield* loadDistributionsWithAnalyticsEffect(client, postIds, collections);
-    } else {
-      yield* loadAnalyticsForPreloadedDistributionsEffect(client, postIds, collections);
     }
     return collections;
   });

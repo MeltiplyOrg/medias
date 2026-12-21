@@ -17,7 +17,7 @@ script_path="$repo_root/scripts/cloudflare-local/k6/api-local.js"
 usage() {
   cat <<'EOF'
 usage: k6-run.sh [--ci] [--skip-prometheus] [--base-url URL] [--vus N] [--duration DUR]
-               [--scenario api|posts|analytics|workspace]
+               [--scenario api|posts|analytics|workspace|hot]
 
 Runs k6 against the live local Medias API (real Workers, no mocks).
 
@@ -31,6 +31,7 @@ Runs k6 against the live local Medias API (real Workers, no mocks).
                        posts     post list/page2/detail hydration reads
                        analytics summary/dashboard/posts cohort reads
                        workspace users/me + brand profiles + platforms reads
+                       hot       all hot production read paths together
                      Authenticated families measure the 401 boundary without
                      K6_AUTH_TOKEN and the real reads with it.
 
@@ -85,8 +86,9 @@ case "$k6_scenario" in
   posts) k6_script_file="posts-local.js" ;;
   analytics) k6_script_file="analytics-local.js" ;;
   workspace) k6_script_file="workspace-local.js" ;;
+  hot) k6_script_file="hot-local.js" ;;
   *)
-    echo "unknown k6 scenario: $k6_scenario (expected api|posts|analytics|workspace)" >&2
+    echo "unknown k6 scenario: $k6_scenario (expected api|posts|analytics|workspace|hot)" >&2
     exit 2
     ;;
 esac
@@ -150,6 +152,12 @@ docker_args=(
 
 if [[ -n "$k6_auth_token" ]]; then
   docker_args+=(-e "K6_AUTH_TOKEN=$k6_auth_token")
+fi
+if [[ -n "${K6_ALPHA_JWT:-}" ]]; then
+  docker_args+=(-e "K6_ALPHA_JWT=$K6_ALPHA_JWT")
+fi
+if [[ -n "${K6_BETA_JWT:-}" ]]; then
+  docker_args+=(-e "K6_BETA_JWT=$K6_BETA_JWT")
 fi
 
 k6_args=(run)
