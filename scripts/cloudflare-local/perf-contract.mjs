@@ -2,8 +2,6 @@ import assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 
-import { z } from "zod";
-
 import {
   analyticsPathEntries,
   badInputContractPaths,
@@ -28,7 +26,9 @@ const baseUrl = (baseUrlOption >= 0 ? args[baseUrlOption + 1] : "http://127.0.0.
 const authOrigin = originOption >= 0 ? args[originOption + 1] : baseUrl;
 
 if (!["capture", "check"].includes(mode)) {
-  console.error("usage: perf-contract.mjs capture|check [--base-url URL] [--origin URL] [--snapshot PATH]");
+  console.error(
+    "usage: perf-contract.mjs capture|check [--base-url URL] [--origin URL] [--snapshot PATH]",
+  );
   process.exit(2);
 }
 
@@ -61,7 +61,6 @@ function canonicalizeBody(value, identifiers = { dates: new Map(), uuids: new Ma
         .map(([key, entry]) => [key, canonicalizeBody(entry, identifiers)]),
     );
   }
-  if (!z.string().safeParse(value).success) return value;
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z$/.test(value)) {
     const values = identifiers.dates;
     if (!values.has(value)) values.set(value, `<date-time:${values.size + 1}>`);
@@ -92,15 +91,13 @@ function canonicalHeaders(headers) {
 }
 
 async function requestCase(path, token) {
-  const headers = token
-    ? { Authorization: `Bearer ${token}`, "X-Workspace-ID": workspaceId }
-    : {};
+  const headers = token ? { Authorization: `Bearer ${token}`, "X-Workspace-ID": workspaceId } : {};
   const response = await fetch(`${baseUrl}${path}`, { headers });
   const text = await response.text();
   let body = null;
   if (text) {
     try {
-      body = canonicalizeBody(z.json().parse(JSON.parse(text)));
+      body = canonicalizeBody(JSON.parse(text));
     } catch {
       body = text;
     }
@@ -181,9 +178,7 @@ if (mode === "capture") {
   const recorded = JSON.parse(await readFile(snapshotPath, "utf8"));
   assert.equal(current.format, recorded.format, "contract lock format");
   const legacyEntries = analyticsContractEntries(performanceReferenceTime);
-  const legacyNames = new Map(
-    legacyEntries.map((entry) => [entry.path, entry.contractPath]),
-  );
+  const legacyNames = new Map(legacyEntries.map((entry) => [entry.path, entry.contractPath]));
   const expected = { cases: {}, format: recorded.format };
   for (const [name, value] of Object.entries(recorded.cases)) {
     const separator = name.indexOf(" GET ");
