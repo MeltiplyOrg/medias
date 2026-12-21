@@ -242,7 +242,7 @@ jobs:
       - name: Start the production API deployment
         run: |
           docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml config --quiet
-          docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml up -d --no-build --wait --wait-timeout 240 runtime
+          docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml up -d --no-build --wait --wait-timeout 240 runtime smtp-test
       - name: Seed deterministic production-read data
         run: |
           node scripts/cloudflare-local/perf-seed.mjs | docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml exec -T postgres psql -U postgres -d medias -v ON_ERROR_STOP=1
