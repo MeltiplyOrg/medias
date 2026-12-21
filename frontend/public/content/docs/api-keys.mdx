@@ -15,13 +15,47 @@ The most important boundary is the difference between using and managing a key:
 | List, issue, or revoke API keys                    | Live, non-impersonated session JWT plus any required reauthentication |
 | Manage sessions or account security                | Interactive session only; never an API key                            |
 
-API keys are personal, not Workspace-owned service accounts. Their effective permissions are the original grants intersected with the member's current Workspace role on every request. Promotions never add grants, while demotions and membership removal restrict access immediately. Keys never carry Installation Owner or Operator authority.
+## Quickstart
 
-Workspace role limits what can be granted: Viewers can grant only `channel:read` and `content:read`; Editors can add `brand-profile:read` and `content:write`; Admins can select the complete API-key permission catalog below. The list response's `grantable_permissions` is authoritative for the signed-in member at that moment.
+Copy `packages/contracts/openapi.yaml` from the pinned Medias revision into `medias-openapi.yaml`, then generate a typed client:
+
+```sh
+npm install openapi-fetch@0.17.0
+npm install --save-dev openapi-typescript@7.13.0
+npx openapi-typescript medias-openapi.yaml --output src/medias-schema.d.ts
+```
+
+Use the full `mlt_key_…` secret as the bearer credential on operations whose contract security allows `apiKeyBearer`:
+
+```ts
+import createClient from "openapi-fetch";
+import type { paths } from "./medias-schema";
+
+export function createApiKeyClient(secret: string) {
+  return createClient<paths>({
+    baseUrl: "https://your-installation.example/api/v1",
+    headers: { Authorization: `Bearer ${secret}` },
+  });
+}
+
+export async function listBrandProfiles(secret: string) {
+  const { data, error, response } = await createApiKeyClient(secret).GET("/brand-profiles");
+  if (error !== undefined || data === undefined) {
+    throw new Error(`Medias request failed with ${response.status}`);
+  }
+  return data;
+}
+```
+
+This example requires `brand-profile:read`. Inject the secret from a secret manager at runtime; never commit or log it.
+
+API keys are personal, not Workspace-owned service accounts. Their effective permissions are the original grants intersected with the member's current Workspace role on every request. Promotions never add grants, while demotions and membership removal restrict access immediately. Keys never carry Installation Owner or Operator authority.
 
 ## Permissions
 
-Select the narrowest set that performs the integration's work. The OpenAPI contract marks scoped operations with their base `x-api-key-permission`; published-Post deletion and role assignment add specific permission checks. `GET /users/me` accepts a key for identity verification without an additional grant. The table summarizes the complete grant catalog.
+Workspace role limits what can be granted: Viewers can grant only `channel:read` and `content:read`; Editors can add `brand-profile:read` and `content:write`; Admins can select the complete catalog below. The list response's `grantable_permissions` is authoritative for the signed-in member at that moment.
+
+Select the narrowest set that performs the integration's work. The OpenAPI contract marks scoped operations with their base `x-api-key-permission`; published-Post deletion and role assignment add specific permission checks. `GET /users/me` accepts a key for identity verification without an additional grant.
 
 | Permission                 | Use                                                                                                             |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------- |
@@ -55,21 +89,11 @@ import { createMediasClient } from "@medias/contracts/client";
 const client = createMediasClient("https://your-installation.example");
 ```
 
-Pass only an HTTP or HTTPS origin. Do not include `/api/v1`, a query string, or a fragment; the helper appends `/api/v1` and rejects ambiguous base URLs. For an independently generated client, append `/api/v1` explicitly as shown below.
+Pass only an HTTP or HTTPS origin. Do not include `/api/v1`, a query string, or a fragment; the helper appends `/api/v1` and rejects ambiguous base URLs. For an independently generated client, append `/api/v1` explicitly as shown in the quickstart.
 
 Before relying on authenticated operations, request unauthenticated `GET /api/v1/health`. When `contract_version` is exposed, compare it with the pinned contract using a semantic-versioning library. Stop with an actionable message when the stable major differs or the installation is older than the client expects. Minimal public self-hosted health responses can omit that metadata; treat absence as unverified rather than proof of compatibility.
 
-### Generate a TypeScript client outside the repository
-
-Use the same generator major as the repository for reproducible output:
-
-```sh
-npm install openapi-fetch@0.17.0
-npm install --save-dev openapi-typescript@7.13.0
-npx openapi-typescript medias-openapi.yaml --output src/medias-schema.d.ts
-```
-
-Regenerate `src/medias-schema.d.ts` only after deliberately updating the pinned Medias revision. Review the contract changelog or diff for removed operations, renamed fields, and newly required permissions before upgrading.
+The quickstart uses the same generator versions as the repository. Regenerate `src/medias-schema.d.ts` only after deliberately updating the pinned Medias revision. Review the contract changelog or diff for removed operations, renamed fields, and newly required permissions before upgrading.
 
 ## Authentication and Workspace selection
 
@@ -229,6 +253,11 @@ export async function listBrandProfilesWithApiKey(secret: string, workspaceId?: 
 
 `GET /api-keys` returns newest-first metadata, `has_more`, and the permissions the current member can grant. It never returns secrets. `limit` defaults to 20 and must be between 1 and 100; `offset` starts at 0. Expired and revoked keys remain visible so operators can audit and replace them.
 
+```ts
+const firstPage = await listApiKeysPage(sessionJwt, 0, workspaceId);
+const allKeys = await listAllApiKeys(sessionJwt, workspaceId);
+```
+
 ### Issue a key
 
 `POST /api-keys` requires:
@@ -238,6 +267,17 @@ export async function listBrandProfilesWithApiKey(secret: string, workspaceId?: 
 - `current_password`: the signed-in member's current password.
 - `expires_at`: optional future ISO timestamp. The default is 90 days and the maximum lifetime is 365 days.
 
+```ts
+const issued = await issueApiKey({
+  currentPassword,
+  name: "deployment-automation",
+  permissions: ["brand-profile:read"],
+  sessionJwt,
+  workspaceId,
+});
+const oneTimeSecret = issued.secret;
+```
+
 A successful `201` returns `key` metadata and the one-time `secret`. Store the secret immediately in a secret manager. Never log it, place it in a URL, commit it, screenshot it, or put it in browser storage. Prompt for the password at runtime; do not save it beside the key.
 
 Do not retry creation automatically after a timeout or missing response: the key may already exist. List keys, identify the uncertain entry by name and creation time, revoke it when necessary, then issue a replacement. Creation is limited to 20 active keys per member and is rate limited because it performs password reauthentication.
@@ -246,9 +286,17 @@ Do not retry creation automatically after a timeout or missing response: the key
 
 `DELETE /api-keys/{key_id}` revokes only the caller's key in the selected Workspace. Repeating revocation for the same visible key returns `204`; a missing key, malformed key ID, or another member's key returns `404`. Revocation stops subsequent authentication but does not cancel work already accepted by the API.
 
+```ts
+await revokeApiKey({ keyId: issued.key.id, sessionJwt, workspaceId });
+```
+
 ### Use the issued key
 
 Send the full secret as `Authorization: Bearer mlt_key_…` on operations whose contract security allows `apiKeyBearer`. Use the same bodies, pagination, idempotency keys, quotas, and Workspace selection as interactive API requests. For example, `listBrandProfilesWithApiKey` above requires `brand-profile:read`.
+
+```ts
+const profiles = await listBrandProfilesWithApiKey(oneTimeSecret, workspaceId);
+```
 
 A separate client with the key in its default headers is safer than sharing one mutable client between human session management and automation. It prevents a management JWT and an automation key from being mixed on the same request.
 
