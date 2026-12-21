@@ -30,10 +30,9 @@ The ports are 8787 (API), 3000 (app), and 4321 (public site). Change them with
 A variable in your shell wins over the same name in `.env`.
 
 R2, queues, Durable Objects, workflows, and email run inside the local runtime.
-Sent mail is printed in the log and saved under `.alchemy/local/email`. The media
-processor runs in Docker: set `MEDIAS_DEV_CONTAINERS=false` to start without
-it. It builds for linux/amd64; on an arm64 host without amd64 emulation, set
-`ALCHEMY_LOCAL_CONTAINER_PLATFORM=host`.
+Sent mail is printed in the log and saved under `.alchemy/local/email`. Media
+verification is structural TypeScript inspection inside the Automation Worker,
+so local development does not build or start a media-processing container.
 
 `dev-stack.sh` replaces any Cloudflare credentials with placeholders, so a local
 run cannot change a live account. `infra/alchemy/local-stack.ts` reads the local
@@ -159,10 +158,9 @@ Its bindings mirror the release contract:
 - `MAIL` is a `SendEmail` binding restricted to the configured sender address.
 - `REPLY_WORKFLOW` is the `ReplyWorkflow` workflow named `medias-reply-<dns-stage>`.
 - `ASSET_WORKFLOW` is the `AssetWorkflow` workflow named `medias-asset-<dns-stage>`.
-- `MEDIA_PROCESSOR` binds a fleet-scheduled `Cloudflare.Container` directly. The application uses
-  the `workers/automation/processor` Dockerfile, `instanceType: "standard-3"`,
-  `maxInstances: 4`, and `schedulingPolicy: "default"`; it is named
-  `medias-media-processor` on staging and `medias-media-processor-<dns-stage>` elsewhere.
+- Media verification runs in the Worker itself. There is no media Container or
+  media-processor Durable Object binding; uploads must already match the accepted
+  publish-ready JPEG/PNG/WebP or MP4/H.264/AAC contract.
 - Twelve queue producer bindings use the exact release names (`ANALYTICS_QUEUE` through
   `TOKEN_REFRESH_QUEUE`) and bind the matching `#218` queue resources.
 
@@ -180,10 +178,8 @@ key, the active R2 or S3 credential pair, and provider secrets for accepted prov
 live deploys do not use those fallbacks and require the real environment variables. Provider secrets
 are required only when that provider is accepted.
 
-Local container execution needs Docker; see [Local development](#local-development). Fast offline tests plan
-the exact container and binding metadata without starting workerd, and their deploy/destroy harness
-uses the automation config's `localDevMode: "external"` test override so no Docker image build is
-invoked. Real `alchemy dev` keeps the default worker mode and may build the media processor image.
+Fast offline tests plan the exact binding metadata without starting workerd, and their deploy/destroy harness
+uses the automation config's `localDevMode: "external"` test override. Real `alchemy dev` keeps the default worker mode and does not build a media-processing image.
 
 ## API Worker
 

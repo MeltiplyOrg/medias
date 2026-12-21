@@ -33,18 +33,6 @@ docker info >/dev/null 2>&1 ||
 docker compose version >/dev/null 2>&1 ||
   fail "Docker Compose plugin is required; install docker-compose-plugin"
 
-# The media processor runs as a linux/amd64 Cloudflare Container. On a non-amd64
-# host that needs QEMU user-mode emulation; without it every other prerequisite
-# can be satisfied while media processing still cannot run, so name the remedy
-# now rather than at the first failed upload.
-# shellcheck source=container-runtime.sh
-source scripts/cloudflare-local/container-runtime.sh
-if ! container_emulation_ready; then
-  printf '[install] Warning: this %s host cannot run %s container images.\n' \
-    "$(uname -m)" "$(container_image_platform)"
-  printf '[install] %s\n' "$(container_emulation_hint)"
-fi
-
 CI=true ./scripts/cloudflare-local/setup.sh
 
 (cd frontend/app && bun run --no-install playwright install chromium)

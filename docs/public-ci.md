@@ -18,11 +18,11 @@ commit hashes.
   supply-chain/SBOM policy, costs.
 - `cloudflare-runtime-checks`: versioned contract release artifact and HTTP health smoke,
   provider OAuth connection state/persistence check, workerd queue capacity check,
-  native media processor restart/replay smoke, local topology smoke, and k6 load smoke.
+  local topology smoke, and k6 load smoke.
 - `managed-release-smoke`: credentials-free staging/production preflight smoke plus
   fresh PostgreSQL role gates, migrations, and installed RLS checks.
 - `object-storage-smoke`: live MinIO S3-compatible storage checks plus end-to-end R2/S3
-  provider switching through PostgreSQL and the native media processor.
+  provider switching through PostgreSQL and structural media inspection.
 - `emulate-browser`: Chromium OAuth consent and publishing end-to-end tests against the
   local social-media emulators.
 - `browser-e2e-core`: development stylesheet and self-hosted Geist font smoke, core
@@ -81,7 +81,7 @@ when routed by `changes` (or unconditionally on manual `workflow_dispatch`), and
 selected lane is required by `ci-gate`. All jobs run on GitHub-hosted machines without
 deployment secrets.
 
-Browser and runtime lanes use the real API, storage, processor, transport, and consumer
+Browser and runtime lanes use the real API, storage, media inspection, transport, and consumer
 with controlled external Provider responses or local emulators; they do not certify live
 credentials, platform audit, or public posting. Playwright retries a failed test twice
 under `CI` unless the job overrides `--retries 0`, so treat a retried pass as flaky
@@ -110,10 +110,10 @@ Live deployments follow the
 
 [`ci.yml`](../.github/workflows/ci.yml) and [`selfhost.yml`](../.github/workflows/selfhost.yml)
 share [`selfhost-ci.yml`](../.github/workflows/selfhost-ci.yml), which builds the
-app-only workerd runtime, migration image, and native media processor in parallel on
+app-only workerd runtime and migration image in parallel on
 native amd64 and arm64 runners. Two downstream jobs smoke the exact artifacts without
 rebuilding: email verification, authenticated database access, signed storage, queue
-delivery, media processing, abrupt-restart recovery, and HTTPS.
+delivery, media verification, abrupt-restart recovery, and HTTPS.
 
 Ordinary CI has read-only permissions and no registry login. Only published releases
 and explicitly requested manual runs publish to GHCR, after image checks and
@@ -126,7 +126,7 @@ Cache only what restores faster than it rebuilds. Bun downloads, installed
 `node_modules`, browser binaries, and the runtime and database image layers are not
 cached. Installation always uses `--frozen-lockfile`.
 
-The processor image keeps a layer cache per architecture. The backend lane persists
+The backend lane persists
 Vite's content-addressed task store for type-check and build only — tests, integration
 tests, secret scans, and repository checks run every time. No PostgreSQL state or
 credentials are cached. Do not enable Vitest's filesystem module cache with the pinned Cloudflare test plugin: the
@@ -146,7 +146,7 @@ localization semantics rather than replacing them with English spellings.
 The secret scanner keeps a live synthetic detection canary and reports redacted
 finding details. Proven documentation and test false positives are matched by exact
 value, source path, and detector rule, not file or commit exemptions. Real-scanner
-controls verify that the processor fixture exception rejects different values,
+controls verify that the media-inspector fixture exception rejects different values,
 paths, and prefixed values; different credentials in the same files still fail.
 
 ## Runner costs and branch protection

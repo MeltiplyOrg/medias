@@ -5,7 +5,6 @@
   "type": "module",
   "scripts": {
     "build": "node ../../scripts/build-worker.mjs src/alchemy.ts dist",
-    "smoke:processor": "processor/smoke/run.sh",
     "test": "vp test run && bun run test:node",
     "test:integration": "vp test run --config vitest.integration.config.ts",
     "test:node": "vp test run --config vitest.node.config.ts",

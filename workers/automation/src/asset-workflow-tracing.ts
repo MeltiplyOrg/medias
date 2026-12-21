@@ -33,7 +33,7 @@ export const assetWorkflowProduceStepConfig = {
     delay: `${assetWorkload.retryDelay} seconds`,
     limit: assetWorkload.maxRetries,
   },
-  timeout: "20 minutes",
+  timeout: "5 minutes",
 } as const;
 
 export type AssetWorkflowStepConfig =

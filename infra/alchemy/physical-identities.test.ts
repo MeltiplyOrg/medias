@@ -3,12 +3,7 @@ import { readFileSync } from "node:fs";
 import { expect, test } from "bun:test";
 
 import { apiWorkerName } from "./api-worker";
-import {
-  assetWorkflowName,
-  automationWorkerName,
-  mediaProcessorName,
-  replyWorkflowName,
-} from "./automation-worker";
+import { assetWorkflowName, automationWorkerName, replyWorkflowName } from "./automation-worker";
 import { frontendAppProps, publicSiteProps } from "./frontends";
 import { hyperdriveName } from "./hyperdrive";
 import { dlqName, queueName, workloadNames, workloadSettings } from "./queues";
@@ -35,7 +30,6 @@ test("staging physical names match the fresh-install identities", () => {
   expect(apiWorkerName(staging)).toBe("medias-api");
   expect(automationWorkerName(staging)).toBe("medias-automation");
   expect(stateWorkerName(staging)).toBe("medias-state");
-  expect(mediaProcessorName(staging)).toBe("medias-media-processor");
   expect(replyWorkflowName(staging)).toBe("medias-reply-staging");
   expect(assetWorkflowName(staging)).toBe("medias-asset-staging");
   expect(frontendAppProps(staging, {}, { version: "test" }).name).toBe("medias-frontend-staging");
@@ -50,7 +44,6 @@ test("production physical names match the fresh-install identities", () => {
   expect(apiWorkerName(production)).toBe("medias-api-production");
   expect(automationWorkerName(production)).toBe("medias-automation-production");
   expect(stateWorkerName(production)).toBe("medias-state-production");
-  expect(mediaProcessorName(production)).toBe("medias-media-processor-production");
   expect(replyWorkflowName(production)).toBe("medias-reply-production");
   expect(assetWorkflowName(production)).toBe("medias-asset-production");
   expect(frontendAppProps(production, {}, { version: "test" }).name).toBe(
@@ -111,7 +104,6 @@ test("Durable Object classes match the live migration history", () => {
   expect(replyWorkflowName(staging)).toBe("medias-reply-staging");
 
   const automationWorker = readFileSync(new URL("./automation-worker.ts", import.meta.url), "utf8");
-  expect(automationWorker).toContain('className: "MediaProcessorContainer"');
   expect(automationWorker).toContain('className: "ReplyWorkflow"');
   expect(automationWorker).toContain('className: "AssetWorkflow"');
 });

@@ -8,10 +8,11 @@ import {
   markAssetProcessingFailed,
   produceRendition,
   profileForAsset,
-  reserveOutputs,
+  reserveRendition,
   resolveSource,
   retireStaging,
   type AssetProcessingClaim,
+  type MediaProfile,
   type ProcessingAsset,
   type ProcessingSource,
   type ProfileReservation,
@@ -20,7 +21,6 @@ import { classifyJobError, TerminalJobError, type AutomationJobError } from "./e
 import type { AutomationEnv } from "./env";
 import { AutomationError, safeErrorMessage, toAutomationError } from "./errors";
 import { assetWorkflowPayload, type AssetWorkflowPayload, type OutboxMessage } from "./messages";
-import type { NativeProcessorProfile } from "./native-processor";
 
 import {
   assetWorkflowProduceStepConfig,
@@ -179,7 +179,7 @@ type ResolvePhaseResult =
   | { readonly kind: "done"; readonly outcome: AssetWorkflowOutcome }
   | {
       readonly kind: "produce";
-      readonly profile: NativeProcessorProfile;
+      readonly profile: MediaProfile;
       readonly source: ProcessingSource;
     };
 
@@ -228,14 +228,14 @@ function producePhase<R>(
   context: AssetStepContext<R>,
   asset: ProcessingAsset,
   source: ProcessingSource,
-  profile: NativeProcessorProfile,
+  profile: MediaProfile,
 ): Effect.Effect<AssetWorkflowOutcome, AutomationError, R> {
   return Effect.gen(function* () {
     const reserved = yield* tracedStep(
       context,
       assetWorkflowStepNames.reserve,
       assetWorkflowStepConfig,
-      () => stepOutcome(reserveOutputs(context.env, asset, profile)),
+      () => stepOutcome(reserveRendition(context.env, asset, profile)),
     );
     if (!reserved.ok) return yield* failTerminally(context, asset, undefined, reserved.failure);
     const reservation = reserved.value;

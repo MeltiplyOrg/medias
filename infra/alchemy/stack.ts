@@ -65,7 +65,6 @@ function assertLocalOverridesAreDevOnly(config: MediasStackConfig, dev: boolean)
   const overrides = [
     config.api.local,
     config.automation.local,
-    config.automation.localMediaProcessor,
     config.frontends.localApp,
     config.frontends.localPublicSite,
   ];

@@ -112,7 +112,7 @@ export function AttachmentSection(props: AttachmentSectionProps) {
             ref={fileInputRef}
             type="file"
             multiple
-            accept="image/*,video/*"
+            accept="image/jpeg,image/png,image/webp,video/mp4"
             className="hidden"
             aria-label={t("Add Media")}
             onChange={handleFilesSelected}

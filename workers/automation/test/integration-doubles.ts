@@ -7,7 +7,7 @@ import {
 
 import { automationReportingLayer } from "../src/effect/scope";
 import { createQueuePublisherLive } from "../src/effect/services";
-import type { AutomationEnv, MediaProcessorStub } from "../src/env";
+import type { AutomationEnv } from "../src/env";
 
 export function integrationJobLayer(env: AutomationEnv, registry?: ProviderRegistry) {
   return Layer.mergeAll(
@@ -29,17 +29,4 @@ export function fakeSendEmail(
     return { messageId: result?.messageId ?? "test-email-message-id" };
   };
   return { send: handler };
-}
-
-export function fakeMediaProcessor(
-  process: MediaProcessorStub["process"],
-): NonNullable<AutomationEnv["MEDIA_PROCESSOR"]> {
-  return {
-    get: () => ({ process }),
-    idFromName: (name) => ({
-      equals: (other) => other.toString() === name,
-      name,
-      toString: () => name,
-    }),
-  };
 }

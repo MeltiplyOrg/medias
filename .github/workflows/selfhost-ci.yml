@@ -30,12 +30,6 @@ jobs:
         image:
           - { component: runtime, context: ., file: scripts/selfhost/Dockerfile, target: runtime }
           - { component: database, context: ., file: scripts/selfhost/Dockerfile, target: database }
-          - {
-              component: processor,
-              context: workers/automation/processor,
-              file: workers/automation/processor/Dockerfile,
-              target: "",
-            }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -51,7 +45,6 @@ jobs:
           target: ${{ matrix.image.target }}
           platforms: linux/${{ matrix.platform.arch }}
           build-args: |
-            PROCESSOR_PLATFORM=linux/${{ matrix.platform.arch }}
             MEDIAS_VERSION=${{ github.sha }}
             REPORTING_POSTHOG_PROJECT_TOKEN=${{ vars.REPORTING_POSTHOG_PROJECT_TOKEN }}
             REPORTING_POSTHOG_HOST=${{ vars.REPORTING_POSTHOG_HOST }}
@@ -61,8 +54,6 @@ jobs:
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
-          cache-from: ${{ matrix.image.component == 'processor' && format('type=gha,scope=selfhost-processor-{0}', matrix.platform.arch) || '' }}
-          cache-to: ${{ matrix.image.component == 'processor' && format('type=gha,mode=max,scope=selfhost-processor-{0}', matrix.platform.arch) || '' }}
       - name: Record built image size
         env:
           IMAGE_ARCHIVE: ${{ runner.temp }}/selfhost-${{ matrix.image.component }}-${{ matrix.platform.arch }}.tar
@@ -154,7 +145,7 @@ jobs:
           IMAGE_DIRECTORY: ${{ runner.temp }}/selfhost-images
           IMAGE_ARCH: ${{ matrix.platform.arch }}
         run: |
-          for component in runtime database processor; do
+          for component in runtime database; do
             zstd --decompress --stdout "$IMAGE_DIRECTORY/selfhost-$component-$IMAGE_ARCH.tar.zst" | docker load
           done
           echo "SELFHOST_IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"

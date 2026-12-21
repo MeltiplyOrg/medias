@@ -22,13 +22,11 @@ function thrownBy(call: () => void): Error {
 
 describe("validateUpload", () => {
   it.each([
-    ["a GIF image", "image", "image/gif", "asset.gif"],
     ["a JPEG named .jpg", "image", "image/jpeg", "asset.jpg"],
     ["a JPEG named .jpeg", "image", "image/jpeg", "asset.jpeg"],
     ["a PNG image", "image", "image/png", "asset.png"],
     ["a WebP image", "image", "image/webp", "asset.webp"],
     ["an MP4 video", "video", "video/mp4", "asset.mp4"],
-    ["a QuickTime video", "video", "video/quicktime", "asset.mov"],
     ["a filename outside ASCII", "image", "image/jpeg", "café 🚀.jpg"],
     ["a filename of 255 characters", "image", "image/jpeg", `${"a".repeat(251)}.jpg`],
   ] as const)("%s", (_example, assetType, contentType, filename) => {
@@ -114,7 +112,10 @@ describe("validateUpload", () => {
     };
 
     expect(thrownBy(() => validateUpload(input))).toEqual(
-      new AssetPolicyError("unsupported_media_type", "content_type is not supported"),
+      new AssetPolicyError(
+        "unsupported_media_type",
+        "content_type is not supported; use image/jpeg, image/png, image/webp, or video/mp4",
+      ),
     );
   });
 
@@ -144,12 +145,10 @@ describe("validateUpload", () => {
   });
 
   it.each([
-    ["a GIF at its size limit", "image", "image/gif", "a.gif", 25 * MIB],
     ["a JPEG at its size limit", "image", "image/jpeg", "a.jpg", 25 * MIB],
     ["a PNG at its size limit", "image", "image/png", "a.png", 25 * MIB],
     ["a WebP at its size limit", "image", "image/webp", "a.webp", 25 * MIB],
     ["an MP4 at its size limit", "video", "video/mp4", "a.mp4", 500 * MIB],
-    ["a QuickTime at its size limit", "video", "video/quicktime", "a.mov", 500 * MIB],
   ] as const)("%s", (_example, assetType, contentType, filename, fileSize) => {
     const input = { assetType, contentType, fileSize, filename };
 
@@ -157,12 +156,10 @@ describe("validateUpload", () => {
   });
 
   it.each([
-    ["a GIF one byte over", "image", "image/gif", "a.gif", 25 * MIB + 1, 26214400],
     ["a JPEG one byte over", "image", "image/jpeg", "a.jpg", 25 * MIB + 1, 26214400],
     ["a PNG one byte over", "image", "image/png", "a.png", 25 * MIB + 1, 26214400],
     ["a WebP one byte over", "image", "image/webp", "a.webp", 25 * MIB + 1, 26214400],
     ["an MP4 one byte over", "video", "video/mp4", "a.mp4", 500 * MIB + 1, 524288000],
-    ["a QuickTime one byte over", "video", "video/quicktime", "a.mov", 500 * MIB + 1, 524288000],
   ] as const)("%s", (_example, assetType, contentType, filename, fileSize, maximum) => {
     const input = { assetType, contentType, fileSize, filename };
 
@@ -251,7 +248,7 @@ describe("mediaUploadMaximum", () => {
 describe("mediaUploadExtension", () => {
   it.each([
     ["a type with two extensions", "image/jpeg", "jpg"],
-    ["a type with one extension", "video/quicktime", "mov"],
+    ["a type with one extension", "video/mp4", "mp4"],
     ["an unaccepted type", "text/plain", null],
   ])("%s", (_example, contentType, extension) => {
     expect(mediaUploadExtension(contentType)).toEqual(extension);

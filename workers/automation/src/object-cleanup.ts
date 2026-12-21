@@ -113,7 +113,7 @@ export function settleDeletedObjects(
   );
 }
 
-export function deleteStorageObjectEffect(
+function deleteStorageObjectEffect(
   storage: Pick<ObjectStore, "delete" | "head">,
   key: string,
   options?: { checkBeforeDelete?: boolean },

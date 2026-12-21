@@ -18,12 +18,10 @@ interface Rule {
 }
 
 const RULES = {
-  "image/gif": { assetType: "image", extensions: ["gif"], maximum: 25 * MIB },
   "image/jpeg": { assetType: "image", extensions: ["jpg", "jpeg"], maximum: 25 * MIB },
   "image/png": { assetType: "image", extensions: ["png"], maximum: 25 * MIB },
   "image/webp": { assetType: "image", extensions: ["webp"], maximum: 25 * MIB },
   "video/mp4": { assetType: "video", extensions: ["mp4"], maximum: 500 * MIB },
-  "video/quicktime": { assetType: "video", extensions: ["mov"], maximum: 500 * MIB },
 } as const satisfies Record<string, Rule>;
 
 const ACCEPTED = new Set(Object.keys(RULES));
@@ -67,7 +65,7 @@ function oracle(input: {
   if (!ACCEPTED.has(contentType)) {
     return {
       code: "unsupported_media_type",
-      message: "content_type is not supported",
+      message: "content_type is not supported; use image/jpeg, image/png, image/webp, or video/mp4",
       ok: false,
     };
   }
@@ -119,12 +117,10 @@ function outcomeOf(input: Parameters<typeof validateUpload>[0]): Outcome {
 
 const contentTypeArbitrary = fc.oneof(
   fc.constantFrom(
-    "image/gif",
     "image/jpeg",
     "image/png",
     "image/webp",
     "video/mp4",
-    "video/quicktime",
     "toString",
     "constructor",
     "__proto__",

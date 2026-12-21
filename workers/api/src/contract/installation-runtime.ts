@@ -44,9 +44,6 @@ const RuntimeStatus = z
       })
       .optional(),
     mail: z.strictObject({ configured: z.boolean() }).optional(),
-    processor: z
-      .strictObject({ checked_at: z.string().meta({ format: "date-time" }), status: z.string() })
-      .optional(),
     queues: z.array(RuntimeQueueStatus).optional(),
     schedules: z.array(RuntimeScheduleStatus).optional(),
   })
@@ -65,7 +62,7 @@ export const getInstallationRuntime = defineQuery({
   operationId: "getInstallationRuntime",
   summary: "Read self-host runtime operations status",
   description:
-    "Returns queue backlog counts, dead-letter counts and identifiers, processor and\ndispatcher statuses, cron delivery timestamps, and mail configuration state for a\nself-hosted installation. Job payloads, recipient addresses, tokens, and secrets are\nnever exposed. Installation Owner only.\n",
+    "Returns queue backlog counts, dead-letter counts and identifiers, dispatcher status, cron delivery timestamps, and mail configuration state for a\nself-hosted installation. Job payloads, recipient addresses, tokens, and secrets are\nnever exposed. Installation Owner only.\n",
   params: noInput,
   query: noInput,
   status: 200,

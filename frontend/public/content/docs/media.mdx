@@ -10,7 +10,7 @@ Media belongs to a Post composition. There is no standalone Media Library route:
 ## Add attachments
 
 1. Choose the Post's owning Brand Profile. All Brand Profiles is aggregate review; uploads require one owner.
-2. Select **Add Media** or drag images/videos into the attachment area.
+2. Select **Add Media** or drag images/videos into the attachment area. Uploads must already be publish-ready: JPEG, PNG, or WebP images up to 4096×4096, or MP4 video with a long edge up to 1920 pixels using H.264 video with AAC or no audio. Convert GIF, MOV, WebM, HEVC, and oversized files before uploading.
 3. Review each attachment's upload and processing state before publishing.
 4. Select destination channels when scheduling or publishing. Draft saving does not require a selected destination.
 
@@ -18,16 +18,16 @@ The Attached Media grid preserves the ordered Post attachment list. Platform val
 
 ## Read attachment state
 
-| State      | Meaning                                                  |
-| ---------- | -------------------------------------------------------- |
-| Preparing  | The upload session is being created.                     |
-| Uploading  | Bytes are transferring; progress is shown.               |
-| Paused     | You paused the transfer.                                 |
-| Offline    | Connectivity interrupted the transfer.                   |
-| Processing | The server is verifying media and preparing previews.    |
-| Ready      | The asset is ready for scheduling/publication.           |
-| Failed     | Upload or processing failed; read the actionable reason. |
-| Cancelled  | The transfer was stopped.                                |
+| State      | Meaning                                                            |
+| ---------- | ------------------------------------------------------------------ |
+| Preparing  | The upload session is being created.                               |
+| Uploading  | Bytes are transferring; progress is shown.                         |
+| Paused     | You paused the transfer.                                           |
+| Offline    | Connectivity interrupted the transfer.                             |
+| Processing | The server is verifying the media type, dimensions, and structure. |
+| Ready      | The asset is ready for scheduling/publication.                     |
+| Failed     | Upload or processing failed; read the actionable reason.           |
+| Cancelled  | The transfer was stopped.                                          |
 
 ## Manage attachments
 

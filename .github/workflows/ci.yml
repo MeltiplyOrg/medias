@@ -203,8 +203,6 @@ jobs:
           trap 'rm -f scripts/selfhost/.queue-capacity-check.mjs' EXIT
           bun build scripts/selfhost/queue-capacity-check.ts --target=node --external miniflare --external pg --external effect --external zod --outfile=scripts/selfhost/.queue-capacity-check.mjs
           QUEUE_CAPACITY_BUNDLE=artifacts/queue-capacity-worker/queue-capacity.js node scripts/selfhost/.queue-capacity-check.mjs
-      - name: Exercise native processor restart and replay
-        run: bun run --filter @medias/automation-worker smoke:processor
       - name: Exercise Worker-native local topology and k6 load
         run: |
           timeout --signal=TERM --kill-after=30s 180s bun run local:smoke
@@ -384,27 +382,7 @@ jobs:
       - name: Exercise provider switching through application lifecycle
         env:
           S3_CHECK_ENDPOINT: http://127.0.0.1:9000
-          PROCESSOR_JOB_TOKEN: storage-check-private-native-engine-token
-          PROCESSOR_PORT: "8082"
-          S3_CHECK_IMAGE: ${{ runner.temp }}/storage-check.png
         run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg libvips-tools
-          ffmpeg -v error -f lavfi -i color=c=blue:s=640x640 -frames:v 1 "$S3_CHECK_IMAGE"
-          node workers/automation/processor/engine/server.mjs >"$RUNNER_TEMP/processor.log" 2>&1 &
-          processor_pid=$!
-          trap 'kill "$processor_pid"; rm -f scripts/selfhost/.storage-pipeline-check.mjs' EXIT
-          processor_ready=false
-          for _ in $(seq 1 60); do
-            if curl --fail --silent http://127.0.0.1:8082/healthz; then processor_ready=true; break; fi
-            if ! kill -0 "$processor_pid" 2>/dev/null; then break; fi
-            sleep 1
-          done
-          if [ "$processor_ready" != true ]; then
-            echo "Processor did not report healthy within 60s" >&2
-            cat "$RUNNER_TEMP/processor.log" >&2
-            exit 1
-          fi
           # Miniflare transfers R2 body streams between threads, which needs Node, not Bun.
           bun build scripts/selfhost/storage-pipeline-check.ts --target=node \
             --external miniflare --external pg --external effect --external zod \
@@ -416,7 +394,7 @@ jobs:
           if [ -f "$RUNNER_TEMP/storage-check.pid" ]; then kill "$(cat "$RUNNER_TEMP/storage-check.pid")" 2>/dev/null || true; fi
           ./scripts/cloudflare-local/teardown.sh
           mkdir -p artifacts/storage
-          cp "$RUNNER_TEMP/minio.log" "$RUNNER_TEMP/processor.log" artifacts/storage/ 2>/dev/null || true
+          cp "$RUNNER_TEMP/minio.log" artifacts/storage/ 2>/dev/null || true
       - name: Preserve object storage evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -438,7 +416,6 @@ jobs:
       - uses: ./.github/actions/install-workspace
       - name: Exercise local emulator browser OAuth and publishing
         env:
-          MEDIAS_DEV_CONTAINERS: "false"
           MEDIAS_DEV_EMULATE: "1"
           MEDIAS_E2E_EMULATE: "1"
           MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
@@ -719,7 +696,6 @@ jobs:
         env:
           APP_URL: http://127.0.0.1:3000
           ALLOWED_ORIGINS: http://127.0.0.1:3000
-          MEDIAS_DEV_CONTAINERS: "false"
           MEDIAS_DATABASE_TEST_ADMIN_URL: postgres://postgres:medias-admin-local@127.0.0.1:5433/medias?sslmode=disable
           MEDIAS_E2E_API_BASE_URL: http://127.0.0.1:8787
           MEDIAS_E2E_REUSE_SERVERS: "1"

@@ -1,5 +1,4 @@
 import type { ProviderOriginSetting } from "@medias/providers";
-import type { MediaProcessorRpcOutcome, NativeProcessorJob } from "./native-processor-types";
 import type { AssetWorkflowPayload, ReplyWorkflowPayload } from "./messages";
 
 export function recurringCommentsEnabled(env: Pick<AutomationEnv, "RECURRING_COMMENTS_ENABLED">) {
@@ -11,10 +10,6 @@ export function recurringCommentsEnabled(env: Pick<AutomationEnv, "RECURRING_COM
 // API worker; invalid modes are the API worker's boundary error to raise.
 export function entitlementsEnforced(env: Pick<AutomationEnv, "DEPLOYMENT_MODE">): boolean {
   return env.DEPLOYMENT_MODE?.trim().toLowerCase() === "cloud";
-}
-
-export interface MediaProcessorStub extends Rpc.DurableObjectBranded {
-  process(job: NativeProcessorJob): Promise<MediaProcessorRpcOutcome>;
 }
 
 export interface AutomationEnv extends Partial<Record<ProviderOriginSetting, string>> {
@@ -48,10 +43,6 @@ export interface AutomationEnv extends Partial<Record<ProviderOriginSetting, str
   INSTAGRAM_ENGAGEMENT_LIVE_ACCEPTED?: string;
   INSTAGRAM_LIVE_ACCEPTED?: string;
   INSTAGRAM_PUBLISH_QUEUE?: Queue<unknown>;
-  MEDIA_PROCESSOR?: {
-    idFromName(name: string): DurableObjectId;
-    get(id: DurableObjectId): Pick<MediaProcessorStub, "process">;
-  };
   APP_URL?: string;
   REPLIES_QUEUE?: Queue<unknown>;
   REPLY_WORKFLOW?: Workflow<ReplyWorkflowPayload>;

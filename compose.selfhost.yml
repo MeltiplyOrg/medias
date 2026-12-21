@@ -74,41 +74,6 @@ services:
       start_period: 60s
       retries: 12
 
-  processor:
-    image: ${SELFHOST_IMAGE_PREFIX:-ghcr.io/meltiplyorg/medias}-processor:${SELFHOST_IMAGE_TAG:-latest}
-    build:
-      context: workers/automation/processor
-      args:
-        PROCESSOR_PLATFORM: ${SELFHOST_PLATFORM:?Generate .env.selfhost or set SELFHOST_PLATFORM}
-    platform: ${SELFHOST_PLATFORM:?Generate .env.selfhost or set SELFHOST_PLATFORM}
-    network_mode: service:runtime
-    depends_on:
-      runtime:
-        condition: service_started
-    environment:
-      PROCESSOR_JOB_TOKEN: ${PROCESSOR_JOB_TOKEN:?Configure .env.selfhost first}
-      PROCESSOR_PORT: "8082"
-    init: true
-    restart: unless-stopped
-    stop_grace_period: 11m
-    read_only: true
-    tmpfs:
-      - /tmp:mode=1777,size=2g
-    security_opt:
-      - no-new-privileges:true
-    cap_drop: [ALL]
-    healthcheck:
-      test:
-        [
-          CMD,
-          node,
-          -e,
-          "fetch('http://127.0.0.1:8082/healthz').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
-        ]
-      interval: 10s
-      timeout: 5s
-      retries: 12
-
   tunnel:
     image: cloudflare/cloudflared:2026.11.2
     restart: unless-stopped

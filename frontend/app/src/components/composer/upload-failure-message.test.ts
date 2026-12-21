@@ -27,7 +27,9 @@ describe("upload failure messages", () => {
         file("notes.txt", 12, "text/plain"),
         "en",
       ),
-    ).toBe("This file type is not supported. Use a supported image or video format, then retry.");
+    ).toBe(
+      "This file type is not supported. Use JPEG, PNG, WebP, or MP4/H.264 with AAC or no audio, then retry.",
+    );
   });
 
   it("recognizes typed validation details for an unsupported asset type", () => {
@@ -41,7 +43,9 @@ describe("upload failure messages", () => {
         file("notes.txt", 12, "text/plain"),
         "en",
       ),
-    ).toBe("This file type is not supported. Use a supported image or video format, then retry.");
+    ).toBe(
+      "This file type is not supported. Use JPEG, PNG, WebP, or MP4/H.264 with AAC or no audio, then retry.",
+    );
   });
 
   it("explains an interrupted direct upload as a connection problem", () => {

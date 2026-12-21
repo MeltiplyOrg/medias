@@ -109,7 +109,7 @@ export function fakeTransactionClient(
   };
 }
 
-export function fakeDurableObjectNamespace<Stub extends Rpc.DurableObjectBranded>(
+function fakeDurableObjectNamespace<Stub extends Rpc.DurableObjectBranded>(
   implementation: Partial<Record<keyof DurableObjectNamespace<Stub>, unknown>>,
 ): DurableObjectNamespace<Stub> {
   return {

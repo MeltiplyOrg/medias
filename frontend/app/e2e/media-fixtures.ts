@@ -33,6 +33,14 @@ export function pngFixture(): MediaFixture {
   };
 }
 
+export function jpegFixture(): MediaFixture {
+  return {
+    buffer: readFixture("composer-still.jpg"),
+    mimeType: "image/jpeg",
+    name: "composer-still.jpg",
+  };
+}
+
 export function animatedGifFixture(): MediaFixture {
   return {
     buffer: readFixture("composer-animation.gif"),
@@ -54,14 +62,6 @@ export function publicationVideoFixture(): MediaFixture {
     buffer: readFixture("composer-publish.mp4"),
     mimeType: "video/mp4",
     name: "composer-publish.mp4",
-  };
-}
-
-export function quickTimeFixture(): MediaFixture {
-  return {
-    buffer: readFixture("composer-camera.mov"),
-    mimeType: "video/quicktime",
-    name: "composer-camera.mov",
   };
 }
 

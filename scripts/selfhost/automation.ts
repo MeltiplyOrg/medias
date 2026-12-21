@@ -1,4 +1,4 @@
-import { DurableObject, WorkerEntrypoint } from "cloudflare:workers";
+import { WorkerEntrypoint } from "cloudflare:workers";
 import { z } from "zod";
 import {
   relayOutboxDirect,
@@ -6,19 +6,8 @@ import {
 } from "../../workers/automation/src/direct-methods";
 import type { AutomationEnv } from "../../workers/automation/src/env";
 import { createAutomationHandler } from "../../workers/automation/src/handler";
-import type {
-  NativeProcessorJob,
-  MediaProcessorRpcOutcome,
-} from "../../workers/automation/src/native-processor";
-import { processNativeJob } from "../lib/processor-client";
 
 export { AssetWorkflow, ReplyWorkflow } from "../../workers/automation/src/index";
-
-export class MediaProcessorContainer extends DurableObject<{ PROCESSOR_JOB_TOKEN: string }> {
-  async process(job: NativeProcessorJob): Promise<MediaProcessorRpcOutcome> {
-    return processNativeJob(job, this.env.PROCESSOR_JOB_TOKEN);
-  }
-}
 
 interface RetryBatch {
   retry: boolean;

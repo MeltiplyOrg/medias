@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { deflateSync } from "node:zlib";
 import { Effect } from "effect";
 import { Miniflare, convertV4MiniflareOptions } from "miniflare";
 import { z } from "zod";
@@ -13,15 +13,52 @@ import { systemPoolFor as automationPoolFor } from "../../workers/automation/src
 import type { AutomationEnv } from "../../workers/automation/src/env";
 import { runRetention } from "../../workers/automation/src/retention";
 import { createProviderMediaResolver } from "../../workers/automation/src/provider-media";
-import { processNativeJob } from "../lib/processor-client";
 import { workerCompatibilityDate } from "../lib/worker-compatibility";
+
+function u32Bytes(value: number): number[] {
+  return [(value >>> 24) & 0xff, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff];
+}
+
+function crc32(bytes: readonly number[]): number {
+  let value = 0xffffffff;
+  for (const byte of bytes) {
+    value ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      value = value & 1 ? (value >>> 1) ^ 0xedb88320 : value >>> 1;
+    }
+  }
+  return (value ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type: string, payload: readonly number[] = []): number[] {
+  const body = [...type].map((character) => character.charCodeAt(0)).concat(payload);
+  return [...u32Bytes(payload.length), ...body, ...u32Bytes(crc32(body))];
+}
+
+function pngBytes(width: number, height: number): Uint8Array<ArrayBuffer> {
+  const ihdr = [...u32Bytes(width), ...u32Bytes(height), 8, 6, 0, 0, 0];
+  const scanlines = new Uint8Array((width * 4 + 1) * height);
+  const idat = [...deflateSync(scanlines).values()];
+  return Uint8Array.from([
+    137,
+    80,
+    78,
+    71,
+    13,
+    10,
+    26,
+    10,
+    ...pngChunk("IHDR", ihdr),
+    ...pngChunk("IDAT", idat),
+    ...pngChunk("IEND"),
+  ]);
+}
 
 const organizationId = "20000000-0000-4000-8000-000000000001";
 const subject = "auth_user_local_alpha";
 const userId = "10000000-0000-4000-8000-000000000001";
-const token = z.string().min(1).parse(process.env.PROCESSOR_JOB_TOKEN);
 const endpoint = z.url().parse(process.env.S3_CHECK_ENDPOINT);
-const png = readFileSync(z.string().min(1).parse(process.env.S3_CHECK_IMAGE));
+const png = pngBytes(640, 640);
 const runtime = new Miniflare(
   convertV4MiniflareOptions({
     host: "127.0.0.1",
@@ -76,17 +113,6 @@ const providers = [
 ] satisfies ObjectStorageEnv[];
 const pools = new Set<Pool>();
 
-const mediaProcessor = {
-  idFromName: (name: string): DurableObjectId => ({
-    name,
-    toString: () => name,
-    equals: (other) => other.toString() === name,
-  }),
-  get: () => ({
-    process: (job: Parameters<typeof processNativeJob>[0]) => processNativeJob(job, token),
-  }),
-} satisfies NonNullable<AutomationEnv["MEDIA_PROCESSOR"]>;
-
 try {
   for (const provider of providers) {
     const storageEnv = { ...provider, ENVIRONMENT: "test" } satisfies Partial<ApiRuntimeEnv>;
@@ -104,10 +130,7 @@ try {
       pooling: env,
       system: env.DB_SYSTEM,
     };
-    const automationEnv = {
-      ...env,
-      MEDIA_PROCESSOR: mediaProcessor,
-    } satisfies AutomationEnv;
+    const automationEnv = { ...env } satisfies AutomationEnv;
     const app = createApiApp({
       resolveActor: async () => ({
         authUserId: subject,
@@ -267,7 +290,7 @@ try {
       const purged = await pool.query("SELECT id FROM brand_profiles WHERE id = $1", [profile.id]);
       assert.equal(purged.rowCount, 0);
       console.log(
-        `${provider.OBJECT_STORAGE_PROVIDER ?? "r2"}: upload, promotion, native processing, private delivery, and retention passed`,
+        `${provider.OBJECT_STORAGE_PROVIDER ?? "r2"}: upload, promotion, structural media inspection, private delivery, and retention passed`,
       );
     } finally {
       pools.add(authenticatedPoolFor(database));

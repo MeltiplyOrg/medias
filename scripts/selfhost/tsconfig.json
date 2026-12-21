@@ -4,5 +4,5 @@
     "allowImportingTsExtensions": true,
     "types": ["node", "@cloudflare/workers-types"]
   },
-  "include": ["*.ts", "../lib/processor-client.ts"]
+  "include": ["*.ts"]
 }

@@ -207,10 +207,6 @@ export function registerInstallationRoutes(app: Hono<ApiWorkerEnvironment>): voi
             status: status.dispatcher.status,
           },
           mail: { configured: status.mail.configured },
-          processor: {
-            checked_at: status.processor.checked_at,
-            status: status.processor.status,
-          },
           queues: status.queues.map((queue) => ({
             backlog_count: queue.backlog_count,
             dead_letter: queue.dead_letter,

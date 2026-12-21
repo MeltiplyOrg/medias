@@ -64,7 +64,6 @@ export function needsFileReselection(attachment: AttachmentEntry): boolean {
 }
 
 const unsupportedProcessingCodes = new Set([
-  "declared_media_type_unsupported",
   "unsupported_asset_type",
   "unsupported_media",
   "unsupported_media_type",
@@ -78,7 +77,7 @@ function processingFailureCopy(
   const kind = assetType === "video" ? t("video") : t("image");
   if (failureCode && unsupportedProcessingCodes.has(failureCode)) {
     return t(
-      "This file type is not supported. Use a supported image or video format, then replace or remove this attachment.",
+      "This file type is not supported. Use JPEG, PNG, WebP, or MP4/H.264 with AAC or no audio, then replace or remove this attachment.",
     );
   }
   if (failureCode === "corrupt_media") {

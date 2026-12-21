@@ -21,7 +21,6 @@ const values = {
   AUTH_SETUP_SECRET: randomBytes(32).toString("hex"),
   TOKEN_ENCRYPTION_KEY: randomBytes(32).toString("base64url"),
   SELFHOST_OPERATOR_SECRET: randomBytes(32).toString("hex"),
-  PROCESSOR_JOB_TOKEN: randomBytes(32).toString("hex"),
   DEPLOYMENT_MODE: "selfhost",
   ALLOW_PUBLIC_SIGN_UP: "false",
   RECURRING_COMMENTS_ENABLED: "false",
