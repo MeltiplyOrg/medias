@@ -147,7 +147,7 @@ test("allows OPTIONS preflight without SigV4 credentials", () => {
   assert.equal(result.headers.get("MF-Proxy-Shared-Secret"), proxySecret);
 });
 
-test("supports loopback processor origin and preserves conditional write headers", () => {
+test("supports loopback object-storage origin and preserves conditional write headers", () => {
   const nowMs = Date.UTC(2026, 11, 1, 12, 0, 0);
   const url = signPresigned({
     contentType: "video/mp4",

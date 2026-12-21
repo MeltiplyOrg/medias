@@ -30,8 +30,8 @@ import {
 import {
   attachmentControlName,
   attachmentTitle,
+  jpegFixture,
   publicationVideoFixture,
-  pngFixture,
   type MediaFixture,
 } from "./media-fixtures";
 import { openIsolatedOwnerWorkspace, waitForWorkspace } from "./workspace-session";
@@ -39,7 +39,7 @@ import { openIsolatedOwnerWorkspace, waitForWorkspace } from "./workspace-sessio
 test.use({ screenshot: "only-on-failure", trace: "retain-on-failure" });
 test.setTimeout(600_000);
 
-const imageAttachment = pngFixture();
+const imageAttachment = jpegFixture();
 const videoAttachment = publicationVideoFixture();
 
 const channelNames = {
@@ -464,7 +464,7 @@ test("publishes one Post to multiple Channels with independent outcomes, media, 
   const threadsCopy = (await readLiveControlledCopies(request, channels.threads.providerUserId))[0];
   expect(threadsCopy.caption).toBe(threadsCaption);
   expect(threadsCopy.media).toHaveLength(1);
-  expect(threadsCopy.media[0].contentType).toMatch(/^image\/(?:jpeg|png)$/);
+  expect(threadsCopy.media[0].contentType).toBe("image/jpeg");
   const threadsMedia = await readControlledMedia(request, {
     accountId: channels.threads.providerUserId,
     index: 0,

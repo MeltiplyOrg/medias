@@ -387,7 +387,7 @@ describe("Asset request errors are byte-stable", () => {
       validCreate,
       415,
       "unsupported_media_type",
-      "content_type is not supported",
+      "content_type is not supported; use image/jpeg, image/png, image/webp, or video/mp4",
     ],
     ["GET", sessionItem, undefined, 404, "not_found", "The upload session was not found."],
     [

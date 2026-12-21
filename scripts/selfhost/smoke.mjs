@@ -7,6 +7,7 @@ import { closeSync, openSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseEnv } from "node:util";
+import { deflateSync } from "node:zlib";
 import { ownerBrowserSession } from "../../frontend/app/e2e/selfhost-auth-smoke.mjs";
 import { cacheSmoke } from "../lib/cache-smoke.mjs";
 import { workerCompatibilityDate } from "../lib/worker-compatibility.ts";
@@ -57,6 +58,45 @@ async function api(path, body, expected = 200) {
 
 function curl(args, input) {
   return execFileSync("curl", args, { input, maxBuffer: 8 * 1024 * 1024 }).toString();
+}
+
+function crc32(bytes) {
+  let value = 0xffffffff;
+  for (const byte of bytes) {
+    value ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      value = value & 1 ? (value >>> 1) ^ 0xedb88320 : value >>> 1;
+    }
+  }
+  return (value ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, payload) {
+  const chunk = Buffer.alloc(12 + payload.length);
+  chunk.writeUInt32BE(payload.length, 0);
+  chunk.write(type, 4, "ascii");
+  chunk.set(payload, 8);
+  chunk.writeUInt32BE(crc32(chunk.subarray(4, 8 + payload.length)), 8 + payload.length);
+  return chunk;
+}
+
+function pngRgb(width, height, rgb) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr.set([8, 2, 0, 0, 0], 8);
+  const stride = width * 3 + 1;
+  const pixels = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y += 1) {
+    const row = y * stride;
+    for (let x = 0; x < width; x += 1) pixels.set(rgb, row + 1 + x * 3);
+  }
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    pngChunk("IHDR", ihdr),
+    pngChunk("IDAT", deflateSync(pixels, { level: 9 })),
+    pngChunk("IEND", Buffer.alloc(0)),
+  ]);
 }
 
 function curlHeadersStatus(url, headers = []) {
@@ -344,7 +384,6 @@ const runtimeSurface = await api("/api/v1/installation/runtime");
 assert.equal(runtimeSurface.available, true);
 assert.match(runtimeSurface.checked_at, /^\d{4}-\d{2}-\d{2}T/);
 assert.ok(["running", "stopping"].includes(runtimeSurface.dispatcher.status));
-assert.match(runtimeSurface.processor.checked_at, /^\d{4}-\d{2}-\d{2}T/);
 assert.ok(runtimeSurface.queues.some((queue) => queue.dead_letter === false));
 assert.ok(runtimeSurface.queues.some((queue) => queue.dead_letter === true));
 assert.ok(
@@ -513,25 +552,7 @@ compose(
   "-e",
   "import {rm} from 'node:fs/promises'; await rm('/tmp/cache-proof',{recursive:true});",
 );
-const png = compose(
-  "exec",
-  "-T",
-  "processor",
-  "ffmpeg",
-  "-v",
-  "error",
-  "-f",
-  "lavfi",
-  "-i",
-  "color=c=blue:s=640x640",
-  "-frames:v",
-  "1",
-  "-f",
-  "image2pipe",
-  "-vcodec",
-  "png",
-  "pipe:1",
-);
+const png = pngRgb(640, 640, [0, 0, 255]);
 const upload = await api(
   "/api/v1/asset-upload-sessions",
   {
@@ -540,7 +561,7 @@ const upload = await api(
     content_type: "image/png",
     file_size: png.byteLength,
     filename: "selfhost.png",
-    title: "Selfhost processor smoke",
+    title: "Selfhost media smoke",
   },
   201,
 );
@@ -594,12 +615,12 @@ for (let attempt = 0; attempt < 180; attempt++) {
 assert.equal(
   asset.status,
   "ready",
-  "Actual queue and native processor must finish the uploaded image",
+  "Actual queue and structural inspection must finish the uploaded image",
 );
 assert.equal(asset.width, 640);
 assert.equal(asset.height, 640);
 console.log(
-  "SMTP verification, production authentication, RLS database, signed storage, durable queue, and native media processing passed",
+  "SMTP verification, production authentication, RLS database, signed storage, durable queue, and structural media inspection passed",
 );
 
 async function assertDlqProbe() {
@@ -690,8 +711,8 @@ const probeId = randomUUID();
 assert.equal(admin("probe-write", probeId, identity.active_organization.id).prepared, true);
 await assertDlqProbe();
 const sleeping = workflowProbe(identity.active_organization.id);
-await crash(compose, ["runtime", "processor"]);
-compose("up", "-d", "--no-build", "--wait", "--wait-timeout", "120", "runtime", "processor");
+await crash(compose, ["runtime"]);
+compose("up", "-d", "--no-build", "--wait", "--wait-timeout", "120", "runtime");
 assert.deepEqual(admin("probe-read", probeId, identity.active_organization.id), {
   storage: "recovered",
   oauth: "single-use",
@@ -727,7 +748,7 @@ async function verifyFullRestore() {
   const sleeping = workflowProbe(identity.active_organization.id);
   try {
     const backupStarted = performance.now();
-    compose("stop", "runtime", "processor", "smtp-test");
+    compose("stop", "runtime", "smtp-test");
     await copyFile(".env.selfhost", protectedEnv);
     await chmod(protectedEnv, 0o600);
     const source = compose("ps", "-a", "-q", "runtime").toString().trim();
@@ -796,17 +817,7 @@ async function verifyFullRestore() {
       closeSync(runtimeArchive);
     }
     recover("up", "-d", "--no-deps", "--no-build", "--wait", "--wait-timeout", "120", "smtp-test");
-    recover(
-      "up",
-      "-d",
-      "--no-deps",
-      "--no-build",
-      "--wait",
-      "--wait-timeout",
-      "120",
-      "runtime",
-      "processor",
-    );
+    recover("up", "-d", "--no-deps", "--no-build", "--wait", "--wait-timeout", "120", "runtime");
     const recovered = JSON.parse(
       recover(
         "exec",
@@ -885,17 +896,7 @@ async function verifyFullRestore() {
       recover("down", "--volumes", "--remove-orphans");
     } finally {
       await rm(directory, { recursive: true, force: true });
-      compose(
-        "up",
-        "-d",
-        "--no-build",
-        "--wait",
-        "--wait-timeout",
-        "120",
-        "smtp-test",
-        "runtime",
-        "processor",
-      );
+      compose("up", "-d", "--no-build", "--wait", "--wait-timeout", "120", "smtp-test", "runtime");
     }
   }
 }

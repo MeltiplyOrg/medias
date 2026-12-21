@@ -74,9 +74,6 @@ function automationWorker(options) {
     ...worker(options, "automation"),
     ...objectStorage(options),
     hyperdrives: { DB_SYSTEM: options.databaseUrls.system },
-    durableObjects: {
-      MEDIA_PROCESSOR: { className: "MediaProcessorContainer", useSQLite: true },
-    },
     workflows: { REPLY_WORKFLOW: replyWorkflow, ASSET_WORKFLOW: assetWorkflow },
     serviceBindings: Object.fromEntries(
       Object.entries(options.queuePolicies).map(([queue, policy]) => [

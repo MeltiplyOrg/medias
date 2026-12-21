@@ -6,10 +6,10 @@ import {
   animatedGifFixture,
   attachmentControlName,
   attachmentTitle,
+  jpegFixture,
   mp4Fixture,
   pngFixture,
   publicationVideoFixture,
-  quickTimeFixture,
   truncatedMp4Fixture,
 } from "./media-fixtures";
 import {
@@ -52,7 +52,7 @@ async function expectAttachmentPhases(
 }
 
 function attachmentFailureMessage(page: Page, fileName: string) {
-  return attachmentStrip(page, fileName).locator("xpath=following-sibling::p");
+  return attachmentStrip(page, fileName).locator("xpath=following::p[1]");
 }
 
 function attachmentPreview(page: Page, fileName: string) {
@@ -410,10 +410,10 @@ test("uploads media in the composer and saves the ordered attachments", async ({
   await openComposer(page);
 
   const png = pngFixture();
-  const gif = animatedGifFixture();
+  const still = jpegFixture();
   await composerFileInput(page).setInputFiles([
     { mimeType: png.mimeType, name: png.name, buffer: png.buffer },
-    { mimeType: gif.mimeType, name: gif.name, buffer: gif.buffer },
+    { mimeType: still.mimeType, name: still.name, buffer: still.buffer },
   ]);
 
   await page.getByRole("button", { name: "Move attachment 2 earlier" }).click();
@@ -421,15 +421,30 @@ test("uploads media in the composer and saves the ordered attachments", async ({
   const caption = "Multi attachment draft";
   await composerTextarea(page).fill(caption);
   await saveAndSettle(page, [
-    [gif.name, "Ready"],
+    [still.name, "Ready"],
     [png.name, "Ready"],
   ]);
 
   await reopenDraft(page, caption);
   await expectAttachmentPhases(page, [
-    [gif.name, "1. "],
+    [still.name, "1. "],
     [png.name, "2. "],
   ]);
+});
+
+test("rejects an animated GIF because uploads must already be publish-ready", async ({ page }) => {
+  await openIsolatedOwnerWorkspace(page);
+  await openComposer(page);
+
+  const gif = animatedGifFixture();
+  await composerFileInput(page).setInputFiles({
+    mimeType: gif.mimeType,
+    name: gif.name,
+    buffer: gif.buffer,
+  });
+
+  await expectAttachmentPhases(page, [[gif.name, "Failed"]]);
+  await expect(attachmentFailureMessage(page, gif.name)).toHaveText(/\S/);
 });
 
 test("recovers independent profile copies and retries only unfinished publishing", async ({
@@ -606,11 +621,11 @@ test("replaces and removes attachments without losing the caption", async ({ pag
   await openComposer(page);
 
   const png = pngFixture();
-  const gif = animatedGifFixture();
+  const still = jpegFixture();
   const clip = mp4Fixture();
   await composerFileInput(page).setInputFiles([
     { mimeType: png.mimeType, name: png.name, buffer: png.buffer },
-    { mimeType: gif.mimeType, name: gif.name, buffer: gif.buffer },
+    { mimeType: still.mimeType, name: still.name, buffer: still.buffer },
   ]);
 
   const caption = "Replace and remove journey";
@@ -626,13 +641,13 @@ test("replaces and removes attachments without losing the caption", async ({ pag
   await expect(composerTextarea(page)).toHaveValue(caption);
 
   await page.getByRole("button", { name: "Remove attachment 2" }).click();
-  await expect(page.getByText(gif.name)).toHaveCount(0);
+  await expect(page.getByText(still.name)).toHaveCount(0);
   await expect(attachmentStrip(page, clip.name)).toContainText("1. ");
 
   await saveAndSettle(page, [[clip.name, "Ready"]]);
   await reopenDraft(page, caption);
   await expectAttachmentPhases(page, [[clip.name, "1. "]]);
-  await expect(page.getByText(gif.name)).toHaveCount(0);
+  await expect(page.getByText(still.name)).toHaveCount(0);
 });
 
 test("replaces one attachment without changing the count, order, or channel selections", async ({
@@ -648,12 +663,12 @@ test("replaces one attachment without changing the count, order, or channel sele
   await openComposer(page);
 
   const png = pngFixture();
-  const gif = animatedGifFixture();
+  const still = jpegFixture();
   const clip = mp4Fixture();
-  const camera = quickTimeFixture();
+  const replacement = publicationVideoFixture();
   await composerFileInput(page).setInputFiles([
     { mimeType: png.mimeType, name: png.name, buffer: png.buffer },
-    { mimeType: gif.mimeType, name: gif.name, buffer: gif.buffer },
+    { mimeType: still.mimeType, name: still.name, buffer: still.buffer },
     { mimeType: clip.mimeType, name: clip.name, buffer: clip.buffer },
   ]);
   const caption = "Replace keeps count and order";
@@ -663,7 +678,7 @@ test("replaces one attachment without changing the count, order, or channel sele
   const silentPanel = page.getByRole("region", { name: silent, exact: true });
   await narrowPanel.getByRole("switch", { name: "Use post attachments", exact: true }).click();
   const narrowRow = narrowPanel.getByRole("button", {
-    name: attachmentControlName("2. ", gif.name),
+    name: attachmentControlName("2. ", still.name),
   });
   await expect(narrowRow).toBeVisible({ timeout: 60_000 });
   await narrowRow.click();
@@ -672,23 +687,23 @@ test("replaces one attachment without changing the count, order, or channel sele
 
   await page.getByRole("button", { name: "Replace attachment 2" }).click();
   await composerFileInput(page).setInputFiles({
-    mimeType: camera.mimeType,
-    name: camera.name,
-    buffer: camera.buffer,
+    mimeType: replacement.mimeType,
+    name: replacement.name,
+    buffer: replacement.buffer,
   });
 
   await expect(page.getByText(/Attached Media \(3\)/)).toBeVisible();
   await expectAttachmentPhases(page, [
     [png.name, "1. "],
-    [camera.name, "2. "],
+    [replacement.name, "2. "],
     [clip.name, "3. "],
   ]);
-  await expect(page.getByText(gif.name)).toHaveCount(0);
+  await expect(page.getByText(still.name)).toHaveCount(0);
   await expect(composerTextarea(page)).toHaveValue(caption);
 
   await expect(
     narrowPanel.getByRole("button", {
-      name: attachmentControlName("2. ", camera.name),
+      name: attachmentControlName("2. ", replacement.name),
     }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(
@@ -702,7 +717,7 @@ test("replaces one attachment without changing the count, order, or channel sele
 
   await saveAndSettle(page, [
     [png.name, "Ready"],
-    [camera.name, "Ready"],
+    [replacement.name, "Ready"],
     [clip.name, "Ready"],
   ]);
 
@@ -711,14 +726,14 @@ test("replaces one attachment without changing the count, order, or channel sele
   await expect(composerTextarea(page)).toHaveValue(caption);
   await expectAttachmentPhases(page, [
     [png.name, "1. "],
-    [camera.name, "2. "],
+    [replacement.name, "2. "],
     [clip.name, "3. "],
   ]);
-  await expect(page.getByText(gif.name)).toHaveCount(0);
+  await expect(page.getByText(still.name)).toHaveCount(0);
   const reopenedPanel = page.getByRole("region", { name: narrow, exact: true });
   await expect(
     reopenedPanel.getByRole("button", {
-      name: attachmentControlName("2. ", camera.name),
+      name: attachmentControlName("2. ", replacement.name),
     }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(
@@ -848,19 +863,19 @@ test("reports a failed upload and retries it in place", async ({ page, context }
   await openComposer(page);
 
   const png = pngFixture();
-  const gif = animatedGifFixture();
+  const still = jpegFixture();
   await context.setOffline(true);
   await composerFileInput(page).setInputFiles([
     { mimeType: png.mimeType, name: png.name, buffer: png.buffer },
-    { mimeType: gif.mimeType, name: gif.name, buffer: gif.buffer },
+    { mimeType: still.mimeType, name: still.name, buffer: still.buffer },
   ]);
 
   await expectAttachmentPhases(page, [
     [png.name, "Failed"],
-    [gif.name, "Failed"],
+    [still.name, "Failed"],
   ]);
   await expect(attachmentFailureMessage(page, png.name)).toHaveText(/\S/);
-  await expect(attachmentFailureMessage(page, gif.name)).toHaveText(/\S/);
+  await expect(attachmentFailureMessage(page, still.name)).toHaveText(/\S/);
 
   const caption = "Retry journey";
   await composerTextarea(page).fill(caption);
@@ -873,16 +888,16 @@ test("reports a failed upload and retries it in place", async ({ page, context }
     .click();
   await expectAttachmentPhases(page, [
     [png.name, "1. "],
-    [gif.name, "2. "],
+    [still.name, "2. "],
   ]);
   await page
     .getByRole("button", {
-      name: attachmentControlName("Retry upload of ", gif.name),
+      name: attachmentControlName("Retry upload of ", still.name),
     })
     .click();
   await saveAndSettle(page, [
     [png.name, "Ready"],
-    [gif.name, "Ready"],
+    [still.name, "Ready"],
   ]);
   await expect(composerTextarea(page)).toHaveValue(caption);
 });
@@ -1004,17 +1019,17 @@ test("reopens one Post with its ordered attachments and channel targets", async 
   await openComposer(page);
 
   const png = pngFixture();
-  const gif = animatedGifFixture();
+  const still = jpegFixture();
   await composerFileInput(page).setInputFiles([
     { mimeType: png.mimeType, name: png.name, buffer: png.buffer },
-    { mimeType: gif.mimeType, name: gif.name, buffer: gif.buffer },
+    { mimeType: still.mimeType, name: still.name, buffer: still.buffer },
   ]);
   await page.getByRole("button", { name: "Move attachment 2 earlier" }).click();
 
   const caption = "Persistent multi-channel draft";
   await composerTextarea(page).fill(caption);
   await saveAndSettle(page, [
-    [gif.name, "Ready"],
+    [still.name, "Ready"],
     [png.name, "Ready"],
   ]);
 
@@ -1031,7 +1046,7 @@ test("reopens one Post with its ordered attachments and channel targets", async 
   await editPostFromRow(page, page.getByRole("row").filter({ hasText: savedPreview }));
   await expect(composerTextarea(page)).toHaveValue(caption);
   await expectAttachmentPhases(page, [
-    [gif.name, "1. "],
+    [still.name, "1. "],
     [png.name, "2. "],
   ]);
   await expect(
@@ -1049,7 +1064,7 @@ test("reopens one Post with its ordered attachments and channel targets", async 
   await editPostFromRow(secondPage, secondPage.getByRole("row").filter({ hasText: savedPreview }));
   await expect(composerTextarea(secondPage)).toHaveValue(caption);
   await expectAttachmentPhases(secondPage, [
-    [gif.name, "1. "],
+    [still.name, "1. "],
     [png.name, "2. "],
   ]);
   await expect(
@@ -1155,16 +1170,16 @@ test("keeps the composer operable on a narrow screen with the keyboard", async (
   await openComposer(page);
 
   const png = pngFixture();
-  const gif = animatedGifFixture();
+  const still = jpegFixture();
   await composerFileInput(page).setInputFiles([
     { mimeType: png.mimeType, name: png.name, buffer: png.buffer },
-    { mimeType: gif.mimeType, name: gif.name, buffer: gif.buffer },
+    { mimeType: still.mimeType, name: still.name, buffer: still.buffer },
   ]);
   const caption = "Narrow viewport keyboard journey";
   await composerTextarea(page).fill(caption);
   await saveAndSettle(page, [
     [png.name, "Ready"],
-    [gif.name, "Ready"],
+    [still.name, "Ready"],
   ]);
 
   const moveEarlier = page.getByRole("button", { name: "Move attachment 2 earlier" });
@@ -1172,7 +1187,7 @@ test("keeps the composer operable on a narrow screen with the keyboard", async (
   await expect(moveEarlier).toBeFocused();
   await page.keyboard.press("Enter");
   await expectAttachmentPhases(page, [
-    [gif.name, "1. "],
+    [still.name, "1. "],
     [png.name, "2. "],
   ]);
 
@@ -1180,7 +1195,7 @@ test("keeps the composer operable on a narrow screen with the keyboard", async (
   await remove.focus();
   await expect(remove).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(attachmentStrip(page, gif.name)).toHaveCount(0);
+  await expect(attachmentStrip(page, still.name)).toHaveCount(0);
   await expect(composerTextarea(page)).toHaveValue(caption);
 
   const overflow = await page.evaluate(
@@ -1202,7 +1217,7 @@ test("has no Media navigation and treats /media as an unknown route", async ({ p
   await expect(page.getByRole("link", { name: "Go to Posts", exact: true })).toBeVisible();
 });
 
-test("previews a camera-codec QuickTime upload as playable video and downloads the original MOV", async ({
+test("previews a publish-ready MP4 upload as playable video and downloads the original object", async ({
   page,
   request,
 }) => {
@@ -1219,20 +1234,20 @@ test("previews a camera-codec QuickTime upload as playable video and downloads t
 
   await openComposer(page);
 
-  const mov = quickTimeFixture();
+  const clip = mp4Fixture();
   const png = pngFixture();
   await composerFileInput(page).setInputFiles([
     { mimeType: png.mimeType, name: png.name, buffer: png.buffer },
-    { mimeType: mov.mimeType, name: mov.name, buffer: mov.buffer },
+    { mimeType: clip.mimeType, name: clip.name, buffer: clip.buffer },
   ]);
-  await composerTextarea(page).fill("Camera codec preview journey");
+  await composerTextarea(page).fill("Publish-ready video preview journey");
 
   await saveAndSettle(page, [
     [png.name, "Ready"],
-    [mov.name, "Ready"],
+    [clip.name, "Ready"],
   ]);
 
-  const video = attachmentPreview(page, mov.name);
+  const video = attachmentPreview(page, clip.name);
   await expect(video).toHaveJSProperty("tagName", "VIDEO", { timeout: processingTimeoutMs });
   await expect
     .poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState), {
@@ -1259,7 +1274,7 @@ test("previews a camera-codec QuickTime upload as playable video and downloads t
   expect(preview.headers()["content-type"]).toContain("video/mp4");
   const previewBytes = await preview.body();
   expect(previewBytes.subarray(4, 8).toString("latin1")).toBe("ftyp");
-  expect(previewBytes.equals(mov.buffer)).toBe(false);
+  expect(previewBytes.equals(clip.buffer)).toBe(true);
 
   const photo = attachmentPreview(page, png.name);
   await expect(photo).toHaveJSProperty("tagName", "IMG", { timeout: processingTimeoutMs });
@@ -1269,12 +1284,12 @@ test("previews a camera-codec QuickTime upload as playable video and downloads t
 
   await page.getByRole("button", { name: "Move attachment 2 earlier" }).click();
   await expectAttachmentPhases(page, [
-    [mov.name, "1. "],
+    [clip.name, "1. "],
     [png.name, "2. "],
   ]);
   await page.getByRole("button", { name: "Remove attachment 2" }).click();
   await expect(attachmentStrip(page, png.name)).toHaveCount(0);
-  await expect(attachmentStrip(page, mov.name)).toContainText("1. ");
+  await expect(attachmentStrip(page, clip.name)).toContainText("1. ");
 
   const scopes = await Promise.all(previewRequests);
   const assets = await Promise.all(
@@ -1289,21 +1304,23 @@ test("previews a camera-codec QuickTime upload as playable video and downloads t
       };
     }),
   );
-  const camera = assets.find((entry) => entry.asset.mime_type === "video/quicktime");
-  if (!camera) {
-    throw new Error(`no QuickTime asset among ${assets.length} composer preview scopes`);
+  const videoAsset = assets.find((entry) => entry.asset.mime_type === "video/mp4");
+  if (!videoAsset) {
+    throw new Error(`no MP4 asset among ${assets.length} composer preview scopes`);
   }
-  expect(camera.asset.asset_type).toBe("video");
-  const signed = await request.get(`${camera.url}/download-url`, { headers: camera.headers });
+  expect(videoAsset.asset.asset_type).toBe("video");
+  const signed = await request.get(`${videoAsset.url}/download-url`, {
+    headers: videoAsset.headers,
+  });
   expect(signed.status()).toBe(200);
   const { url: downloadUrl } = (await signed.json()) as { url: string };
   const download = await request.get(downloadUrl);
   expect(download.status()).toBe(200);
-  expect(download.headers()["content-disposition"]).toContain(`filename="${mov.name}"`);
+  expect(download.headers()["content-disposition"]).toContain(`filename="${clip.name}"`);
   expect(download.headers()["content-type"]).toContain("application/octet-stream");
-  expect((await download.body()).equals(mov.buffer)).toBe(true);
+  expect((await download.body()).equals(clip.buffer)).toBe(true);
   const tampered = new URL(downloadUrl);
-  tampered.searchParams.set("response-content-disposition", 'attachment; filename="forged.mov"');
+  tampered.searchParams.set("response-content-disposition", 'attachment; filename="forged.mp4"');
   const denied = await request.get(tampered.toString());
   expect(denied.status()).toBe(403);
   expect(denied.headers()["content-disposition"]).toBeUndefined();

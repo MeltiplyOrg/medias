@@ -7,7 +7,7 @@ import {
   claimAssetProcessingJob,
   produceRendition,
   profileForAsset,
-  reserveOutputs,
+  reserveRendition,
 } from "../src/asset-processing";
 import { processAssetMediaMessage } from "../src/asset-workflow-runtime";
 import { rearmStuckAssetJobs } from "../src/assets";
@@ -255,7 +255,7 @@ describe("queue recovery with PostgreSQL", () => {
     expect(claimed.state).toBe("claimed");
     if (claimed.state !== "claimed") return;
     const profile = await Effect.runPromise(profileForAsset(claimed.asset));
-    const reservation = await Effect.runPromise(reserveOutputs(env, claimed.asset, profile));
+    const reservation = await Effect.runPromise(reserveRendition(env, claimed.asset, profile));
     await runSystemTransaction(env, (client) =>
       client.query(`UPDATE assets SET updated_at = now() - INTERVAL '1000 seconds' WHERE id = $1`, [
         activeAssetId,
@@ -271,7 +271,7 @@ describe("queue recovery with PostgreSQL", () => {
           bytes: 1,
           contentType: "image/png",
           key: "staging/source",
-          objectId: reservation.objectId,
+          objectId: "9c000000-0000-4000-8000-000000000063",
         },
         reservation,
         profile,

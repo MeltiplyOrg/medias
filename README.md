@@ -51,7 +51,7 @@ with the operator-run Alchemy release flow, or run the production-built applicat
 Workers on your own host with [one Docker Compose file](docs/self-hosting.md).
 The managed target requires your own Cloudflare/Neon accounts and Email Sending
 domain. The self-hosted stack includes PostgreSQL, persistent workerd bindings,
-durable queues, SMTP delivery, native media processing, and optional TLS.
+durable queues, SMTP delivery, media verification, and optional TLS.
 Both targets can be installed before Provider app review; connections and
 publishing remain unavailable while their acceptance flags are false.
 

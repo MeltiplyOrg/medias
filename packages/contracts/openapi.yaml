@@ -4341,8 +4341,7 @@ paths:
       operationId: getInstallationRuntime
       summary: Read self-host runtime operations status
       description: |
-        Returns queue backlog counts, dead-letter counts and identifiers, processor and
-        dispatcher statuses, cron delivery timestamps, and mail configuration state for a
+        Returns queue backlog counts, dead-letter counts and identifiers, dispatcher status, cron delivery timestamps, and mail configuration state for a
         self-hosted installation. Job payloads, recipient addresses, tokens, and secrets are
         never exposed. Installation Owner only.
       responses:
@@ -6491,12 +6490,12 @@ components:
           format: date-time
     CreateUploadSessionRequest:
       type: object
-      additionalProperties: false
-      required: [asset_type, brand_profile_id, filename, content_type, file_size, title]
       properties:
         asset_type:
           type: string
-          enum: [image, video]
+          enum:
+            - image
+            - video
         brand_profile_id:
           type: string
           format: uuid
@@ -6509,6 +6508,7 @@ components:
           type: string
           minLength: 3
           maxLength: 100
+          description: Declared media type. Images accept image/jpeg, image/png, or image/webp; videos accept video/mp4. Uploaded bytes are verified asynchronously and must already be publish-ready.
         file_size:
           type: integer
           minimum: 1
@@ -6516,6 +6516,14 @@ components:
           type: string
           minLength: 1
           maxLength: 200
+      required:
+        - asset_type
+        - brand_profile_id
+        - filename
+        - content_type
+        - file_size
+        - title
+      additionalProperties: false
     SignedRequest:
       type: object
       additionalProperties: false
@@ -10564,18 +10572,6 @@ components:
               type: boolean
           required:
             - configured
-          additionalProperties: false
-        processor:
-          type: object
-          properties:
-            checked_at:
-              type: string
-              format: date-time
-            status:
-              type: string
-          required:
-            - checked_at
-            - status
           additionalProperties: false
         queues:
           type: array

@@ -49,7 +49,7 @@ The protected flow is then:
    (`.github/workflows/selfhost-prepare.yml`) in parallel with Alchemy planning
    and deployment. Only after both the Alchemy smoke check and the self-hosted
    build succeed does `.github/workflows/selfhost.yml` sign, attest, verify,
-   push the GHCR release tags (`ghcr.io/meltiplyorg/medias-{runtime,database,processor}`),
+   push the GHCR release tags (`ghcr.io/meltiplyorg/medias-{runtime,database}`),
    create the Git tag and GitHub release (pre-release for `staging`; stable +
    `:latest` for `production`), and attach the SBOM and provenance assets.
    Staging runs stop after the beta release so the operator can verify staging

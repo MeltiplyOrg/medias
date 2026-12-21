@@ -50,8 +50,6 @@ cp "$repo_root/scripts/cloudflare-local/quick-tunnel-url.mjs" \
   "$fixture/scripts/cloudflare-local/quick-tunnel-url.mjs"
 cp "$repo_root/scripts/cloudflare-local/local-env.sh" \
   "$fixture/scripts/cloudflare-local/local-env.sh"
-cp "$repo_root/scripts/cloudflare-local/container-runtime.sh" \
-  "$fixture/scripts/cloudflare-local/container-runtime.sh"
 cp "$repo_root/scripts/cloudflare-local/tunnel-config.sh" \
   "$fixture/scripts/cloudflare-local/tunnel-config.sh"
 cp "$repo_root/scripts/cloudflare-local/tunnel-hostname.mjs" \
@@ -693,13 +691,12 @@ run_stack() {
   (
     cd "$fixture"
     env PATH="$LAUNCHER_PATH" CLOUDFLARE_ACCOUNT_ID=live-account-from-shell \
-      MEDIAS_DEV_CONTAINERS="$2" \
       "$fixture/scripts/cloudflare-local/dev-stack.sh" "$1" \
       >"$fixture/dev-stack.log" 2>&1
   )
 }
 
-run_stack backend false || fail "backend scope failed"
+run_stack backend || fail "backend scope failed"
 expect_contains "$COMMAND_LOG" "database start" database-first
 expect_contains "$COMMAND_LOG" "--exclude FrontendApp --exclude PublicSite" backend-scope
 expect_contains "$COMMAND_LOG" "alchemy.dev.run.ts" local-stack-file
@@ -716,15 +713,15 @@ if grep -q 'live-' "$COMMAND_LOG"; then
   fail "a cloud credential reached alchemy dev"
 fi
 
-run_stack full false || fail "full scope failed"
+run_stack full || fail "full scope failed"
 if grep -q -- '--exclude' "$COMMAND_LOG"; then
   fail "the full stack excluded a resource"
 fi
 
-for rejected in "acceptance false" "backend sometimes" "everything false"; do
-  read -r scope containers <<<"$rejected"
-  ! run_stack "$scope" "$containers" || fail "dev-stack.sh accepted: $rejected"
-  [[ ! -s "$COMMAND_LOG" ]] || fail "side effects before rejecting: $rejected"
-done
+run_stack acceptance || fail "acceptance scope failed"
+expect_contains "$COMMAND_LOG" "MEDIAS_DEV_ACCEPTANCE=true" acceptance-entrypoints
+
+! run_stack everything || fail "dev-stack.sh accepted an unknown scope"
+[[ ! -s "$COMMAND_LOG" ]] || fail "side effects before rejecting an unknown scope"
 
 printf 'cloudflare local development lifecycle tests passed\n'

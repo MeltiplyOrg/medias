@@ -171,7 +171,7 @@ export function AttachmentTile({ pollAsset, ...props }: TileProps & { pollAsset:
   const isActive =
     attachment.uploadStatus !== null && activeUploadStatuses.has(attachment.uploadStatus);
   return (
-    <div className="relative group aspect-square rounded-control border border-line overflow-hidden bg-hover">
+    <div className="group self-start overflow-hidden rounded-control border border-line bg-hover">
       {attachment.assetId !== null && pollAsset && (
         <AttachmentStatusPoller
           assetId={attachment.assetId}
@@ -179,63 +179,65 @@ export function AttachmentTile({ pollAsset, ...props }: TileProps & { pollAsset:
           onAssetUpdate={attachments.applyAssetUpdate}
         />
       )}
-      <MediaPreview
-        assetId={attachment.assetId ?? ""}
-        assetType={attachment.assetType ?? undefined}
-        hintPath={attachment.mimeType ?? attachment.name}
-        fallbackSrc={attachment.previewUrl}
-        enabled={attachment.assetId !== null && attachment.assetStatus === "ready"}
-        alt={attachment.name || t("media")}
-        className="size-full object-cover"
-        empty={
-          <div className="size-full flex items-center justify-center text-ink-3">
-            {!phase.ready && !phase.failed ? (
-              <Loader2 className="size-5 animate-spin" />
-            ) : (
-              <ImageIcon className="size-5" />
-            )}
-          </div>
-        }
-      />
-      <div
-        className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-surface/85 px-1 py-0.5 text-(length:--font-size-micro) text-ink"
-        role="status"
-      >
-        <span className="truncate">
-          {index + 1}. {attachment.name}
-        </span>
-        <span className={phase.failed ? "text-red" : phase.ready ? "text-green" : "text-ink-3"}>
-          {phase.label}
-        </span>
-      </div>
-      {isActive && attachment.percent < 100 && (
+      <div className="relative aspect-square">
+        <MediaPreview
+          assetId={attachment.assetId ?? ""}
+          assetType={attachment.assetType ?? undefined}
+          hintPath={attachment.mimeType ?? attachment.name}
+          fallbackSrc={attachment.previewUrl}
+          enabled={attachment.assetId !== null && attachment.assetStatus === "ready"}
+          alt={attachment.name || t("media")}
+          className="size-full object-cover"
+          empty={
+            <div className="size-full flex items-center justify-center text-ink-3">
+              {!phase.ready && !phase.failed ? (
+                <Loader2 className="size-5 animate-spin" />
+              ) : (
+                <ImageIcon className="size-5" />
+              )}
+            </div>
+          }
+        />
         <div
-          className="absolute inset-x-0 top-0 h-1 bg-surface/60"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={attachment.percent}
-          aria-label={t("Upload progress for {name}", { name: attachment.name })}
+          className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-surface/85 px-1 py-0.5 text-(length:--font-size-micro) text-ink"
+          role="status"
         >
-          <div
-            data-attachment-progress
-            className="h-1 bg-accent w-[var(--attachment-progress)]"
-            style={{
-              "--attachment-progress": `${attachment.percent}%`,
-            }}
-          />
+          <span className="truncate">
+            {index + 1}. {attachment.name}
+          </span>
+          <span className={phase.failed ? "text-red" : phase.ready ? "text-green" : "text-ink-3"}>
+            {phase.label}
+          </span>
         </div>
-      )}
+        {isActive && attachment.percent < 100 && (
+          <div
+            className="absolute inset-x-0 top-0 h-1 bg-surface/60"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={attachment.percent}
+            aria-label={t("Upload progress for {name}", { name: attachment.name })}
+          >
+            <div
+              data-attachment-progress
+              className="h-1 bg-accent w-[var(--attachment-progress)]"
+              style={{
+                "--attachment-progress": `${attachment.percent}%`,
+              }}
+            />
+          </div>
+        )}
+        <TileActions {...props} />
+      </div>
       {phase.message && (
         <p
-          className={`absolute inset-x-0 top-7 px-1 text-(length:--font-size-micro) leading-tight ${
+          className={`border-t border-line bg-surface px-2 py-1 text-(length:--font-size-micro) leading-snug break-words ${
             phase.failed ? "text-red" : "text-ink-2"
           }`}
         >
           {phase.message}
         </p>
       )}
-      <TileActions {...props} />
     </div>
   );
 }

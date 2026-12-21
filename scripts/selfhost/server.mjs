@@ -39,7 +39,6 @@ const config = z
     AUTH_SETUP_SECRET: z.string().min(32),
     TOKEN_ENCRYPTION_KEY: z.string().min(32),
     SELFHOST_OPERATOR_SECRET: z.string().min(32),
-    PROCESSOR_JOB_TOKEN: z.string().min(32),
     DEPLOYMENT_MODE: z.enum(["selfhost"]).optional(),
     ALLOW_PUBLIC_SIGN_UP: z.enum(["true", "false"]).optional(),
     MAIL_FROM_ADDRESS: optionalEmail,
@@ -126,19 +125,6 @@ function isoTimestamp(value) {
   return value === null || value === undefined ? null : new Date(value).toISOString();
 }
 
-async function processorStatus(checkedAt) {
-  const port = process.env.PROCESSOR_PORT || "8082";
-  try {
-    const response = await fetch(`http://127.0.0.1:${port}/healthz`, {
-      signal: AbortSignal.timeout(1500),
-    });
-    await response.arrayBuffer();
-    return { status: response.ok ? "online" : "unavailable", checked_at: checkedAt };
-  } catch {
-    return { status: "offline", checked_at: checkedAt };
-  }
-}
-
 async function runtimeOperationsStatus() {
   const checkedAt = new Date().toISOString();
   const snapshots = new Map(jobs.queueSnapshots().map((row) => [row.queue, row]));
@@ -150,7 +136,6 @@ async function runtimeOperationsStatus() {
       last_error_at: isoTimestamp(dispatcherLastErrorAt),
     },
     mail: { configured: mailConfigured },
-    processor: await processorStatus(checkedAt),
     queues: Object.keys(queues).map((name) => {
       const row = snapshots.get(name);
       const config = queues[name];
@@ -235,7 +220,6 @@ const bindings = {
   AUTH_SETUP_SECRET: config.AUTH_SETUP_SECRET,
   TOKEN_ENCRYPTION_KEY: config.TOKEN_ENCRYPTION_KEY,
   SELFHOST_OPERATOR_SECRET: config.SELFHOST_OPERATOR_SECRET,
-  PROCESSOR_JOB_TOKEN: config.PROCESSOR_JOB_TOKEN,
   ...(r2Credentials ?? {}),
   R2_ACCOUNT_ID: "selfhost",
   R2_BUCKET_NAME: "medias-assets",

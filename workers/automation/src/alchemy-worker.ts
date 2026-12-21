@@ -3,7 +3,7 @@ import { Worker as HostWorker } from "@alchemy.run/cloudflare/Workers/Worker";
 import type { WriteQueueClient } from "@alchemy.run/cloudflare/Queues/WriteQueue";
 import type { HttpEffect } from "alchemy/Http";
 import { RuntimeContext } from "alchemy/RuntimeContext";
-import { Context, Effect, Layer, Stream } from "effect";
+import { Effect, Layer, Stream } from "effect";
 import * as HttpServerResponse from "effect/http/HttpServerResponse";
 
 import {
@@ -15,8 +15,6 @@ import {
 } from "./effect/index";
 import type { AutomationEnv } from "./env";
 import { automationError } from "./errors";
-import { createMediaProcessorRuntime } from "./native-processor-runtime";
-import { PROCESSOR_INACTIVITY_TIMEOUT_MS, type NativeProcessorJob } from "./native-processor";
 import { assetWorkflowEffect } from "./asset-workflow";
 import { replyWorkflowEffect } from "./reply-workflow";
 import { createAutomationHandler, runDirectProgram, type AutomationDependencies } from "./handler";
@@ -187,29 +185,6 @@ const registerAssetWorkflow = Effect.gen(function* () {
   });
 });
 
-const registerMediaProcessorContainer = Effect.gen(function* () {
-  const host = yield* HostWorker;
-  yield* host.export("MediaProcessorContainer", {
-    kind: "durableObject",
-    constructor: Cloudflare.DurableObjectState.pipe(
-      Effect.tap((state) => {
-        const container = state.raw.container;
-        if (!container?.running) return Effect.void;
-        return Effect.promise(() =>
-          container.setInactivityTimeout(PROCESSOR_INACTIVITY_TIMEOUT_MS),
-        );
-      }),
-      Effect.map((state) => {
-        const runtime = createMediaProcessorRuntime(state.raw);
-        return Effect.succeed({
-          process: (job: NativeProcessorJob) => Effect.promise(() => runtime.process(job)),
-        });
-      }),
-    ),
-    services: Context.empty(),
-  });
-});
-
 export const automationWorkerImplementation = (dependencies: AutomationDependencies = {}) =>
   Effect.gen(function* () {
     const clients = new Map<WorkloadName, WriteQueueClient>();
@@ -228,7 +203,6 @@ export const automationWorkerImplementation = (dependencies: AutomationDependenc
 
     yield* registerReplyWorkflow;
     yield* registerAssetWorkflow;
-    yield* registerMediaProcessorContainer;
 
     const runScheduledFire = (controller: ScheduledController) =>
       Effect.gen(function* () {

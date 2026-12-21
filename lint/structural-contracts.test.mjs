@@ -89,7 +89,7 @@ test("frontend MSW usage stays on the version 3 API", () => {
   );
 });
 
-test("media failure copy stays typed, actionable, and free of processor internals", () => {
+test("media failure copy stays typed, actionable, and free of processing internals", () => {
   const tile = readFileSync(
     join(repositoryRoot, "frontend/app/src/components/composer/attachment-tile.tsx"),
     "utf8",
@@ -122,7 +122,71 @@ test("media failure copy stays typed, actionable, and free of processor internal
   );
   assert.ok(
     processing.includes("publicAssetProcessingFailure(assetType, failure)"),
-    "processor failure persistence must sanitize messages through publicAssetProcessingFailure",
+    "media failure persistence must sanitize messages through publicAssetProcessingFailure",
+  );
+  for (const [name, source] of [
+    ["attachment state", state],
+    ["asset processing", processing],
+  ]) {
+    assert.doesNotMatch(
+      source,
+      /declared_media_type_unsupported/,
+      `${name} must not retain the removed processor-era media type failure code`,
+    );
+  }
+});
+
+test("media inspection has no Cloudflare Container or media-processor runtime", () => {
+  const automationWorker = readFileSync(
+    join(repositoryRoot, "infra/alchemy/automation-worker.ts"),
+    "utf8",
+  );
+  const automationSource = collectTypeScriptFiles(join(repositoryRoot, "workers/automation/src"))
+    .map((file) => readFileSync(file, "utf8"))
+    .join("\n");
+  const selfhostRuntime = readFileSync(
+    join(repositoryRoot, "scripts/selfhost/runtime.mjs"),
+    "utf8",
+  );
+  const compose = readFileSync(join(repositoryRoot, "compose.selfhost.yml"), "utf8");
+  for (const [name, source] of [
+    ["automation worker infrastructure", automationWorker],
+    ["automation source", automationSource],
+    ["self-host runtime", selfhostRuntime],
+    ["self-host compose", compose],
+  ]) {
+    assert.doesNotMatch(
+      source,
+      /MEDIA_PROCESSOR|MediaProcessorContainer|native-processor|Cloudflare\.Container|workers\/automation\/processor/,
+      `${name} must not reintroduce the Cloudflare media container`,
+    );
+  }
+  assert.equal(
+    existsSync(join(repositoryRoot, "workers/automation/processor")),
+    false,
+    "the processor Dockerfile and engine directory must stay removed",
+  );
+  assert.ok(
+    automationSource.includes('from "./media-inspector"') &&
+      automationSource.includes("inspectMedia("),
+    "asset processing must use structural TypeScript media inspection",
+  );
+  const assetPolicy = readFileSync(
+    join(repositoryRoot, "packages/domain/src/asset-policy.ts"),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    assetPolicy,
+    /image\/gif|video\/quicktime/,
+    "upload intake must not reaccept formats that require server transformation",
+  );
+  const attachmentSection = readFileSync(
+    join(repositoryRoot, "frontend/app/src/components/composer/attachment-section.tsx"),
+    "utf8",
+  );
+  assert.ok(
+    attachmentSection.includes('accept="image/jpeg,image/png,image/webp,video/mp4"'),
+    "the composer must advertise exactly the publish-ready upload types",
   );
 });
 

@@ -64,7 +64,7 @@ export function uploadFailureMessage(
   ) {
     return translate(
       language,
-      "This file type is not supported. Use a supported image or video format, then retry.",
+      "This file type is not supported. Use JPEG, PNG, WebP, or MP4/H.264 with AAC or no audio, then retry.",
     );
   }
   if (code === "payload_too_large" || status === 413) {

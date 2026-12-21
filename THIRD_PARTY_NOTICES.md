@@ -33,7 +33,7 @@ Additional preserved attribution:
 - `argparse` 2.0.1: [Python license history and copyright notices](LICENSES/python-argparse.txt).
 - `@csstools/color-helpers` 6.1.1 and `@csstools/css-syntax-patches-for-csstree` 1.1.8: [MIT No Attribution](LICENSES/csstools-mit-zero.txt).
 - `spdx-exceptions` 2.5.0: SPDX exception identifiers, used unchanged. Copyright © 2010–2015 Linux Foundation and its Contributors. Licensed under [CC-BY-3.0](LICENSES/CC-BY-3.0.txt); all other rights expressly reserved. This attribution is retained from the package's README; see the [upstream package](https://github.com/kemitchell/spdx-exceptions.json).
-- Native `libvips` platform packages are LGPL-3.0-or-later. The canonical [LGPL-3.0-or-later](LICENSES/LGPL-3.0-or-later.txt) and [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt) texts are preserved for notice bundles; distributing a self-hosted or processor image still requires the corresponding source, patches, and relinking/install information.
+- Native `libvips` platform packages are LGPL-3.0-or-later. The canonical [LGPL-3.0-or-later](LICENSES/LGPL-3.0-or-later.txt) and [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt) texts are preserved for notice bundles; distributing a self-hosted image still requires the corresponding source, patches, and relinking/install information.
 
 The gate permits `(MPL-2.0 OR Apache-2.0)` through the Apache alternative. It does not discard conjunctions or silently approve unknown terms.
 

@@ -1,6 +1,7 @@
 import { databaseOf, runnerFor } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
 import { createHash } from "node:crypto";
+import { deflateSync } from "node:zlib";
 
 import type { JwtIdentity } from "@medias/auth";
 import type { components } from "@medias/contracts/schema";
@@ -53,7 +54,6 @@ import { createPostApiService } from "../src/post-service";
 import { processAssetMediaMessage } from "../../automation/src/asset-workflow-runtime";
 import { createAssetJobProcessor, type AssetJobProcessor } from "../../automation/src/assets";
 import type { AutomationEnv } from "../../automation/src/env";
-import type { NativeProcessorJob } from "../../automation/src/native-processor";
 import type { OutboxMessage } from "../../automation/src/messages";
 
 type Schemas = components["schemas"];
@@ -415,74 +415,8 @@ const automationObjectStore: ObjectStore = {
   resumeMultipartUpload: (key, uploadId) => multipartUpload(key, uploadId),
 };
 
-type EngineMode = "original_compatible" | "retryable_failure";
+const assetProcessorEnv = automationEnv;
 
-let engineMode: EngineMode = "original_compatible";
-const engineInvocations: string[] = [];
-
-const engineOutputDeadlines: number[] = [];
-
-async function runEngine(job: NativeProcessorJob) {
-  engineInvocations.push(job.job_id);
-  engineOutputDeadlines.push(signedUrlDeadlineMs(job.output_url));
-  if (engineMode === "retryable_failure") {
-    return {
-      error: {
-        code: "engine_container_unavailable",
-        message: "The media processor container is still starting.",
-        retryable: true,
-      },
-      ok: false as const,
-    };
-  }
-  const inputKey = decodeURIComponent(new URL(job.input_url).pathname).replace(
-    `/${r2BucketName}/`,
-    "",
-  );
-  const source = objects.get(inputKey);
-  if (!source) {
-    return {
-      error: {
-        code: "input_unreadable",
-        message: "The input capability did not resolve to a stored object.",
-        retryable: true,
-      },
-      ok: false as const,
-    };
-  }
-  const view = new DataView(source.bytes.buffer, source.bytes.byteOffset, source.bytes.byteLength);
-  return {
-    ok: true as const,
-    result: {
-      engine: {
-        duration_ms: 1,
-        ffmpeg: "boundary-double",
-        vips: "boundary-double",
-      },
-      input: { bytes: source.bytes.length, sha256: digestOf(source.bytes) },
-      job_id: job.job_id,
-      media: {
-        animated: false,
-        content_type: job.declared_content_type,
-        duration_seconds: null,
-        frame_count: null,
-        has_audio: false,
-        height: view.getUint32(20),
-        width: view.getUint32(16),
-      },
-      output: null,
-      result: "original_compatible" as const,
-      status: "succeeded" as const,
-    },
-  };
-}
-
-const mediaProcessorNamespace: AutomationEnv["MEDIA_PROCESSOR"] = {
-  get: () => ({ process: (job: NativeProcessorJob) => runEngine(job) }),
-  idFromName: (name: string) => ({ name, toString: () => name, equals: () => false }),
-};
-
-const assetProcessorEnv = { ...automationEnv, MEDIA_PROCESSOR: mediaProcessorNamespace };
 const assetProcessor: AssetJobProcessor = {
   process: (message) =>
     message.topic === "asset.deletion.requested"
@@ -755,19 +689,53 @@ async function objectRows(assetId: string) {
   });
 }
 
-function pngPayload(size: number, width = 64, height = 64): Uint8Array {
-  const bytes = new Uint8Array(size);
-  bytes.set([137, 80, 78, 71, 13, 10, 26, 10]);
-  const view = new DataView(bytes.buffer);
-  view.setUint32(8, 13);
-  bytes.set([73, 72, 68, 82], 12);
-  view.setUint32(16, width);
-  view.setUint32(20, height);
-  bytes.set([8, 6, 0, 0, 0], 24);
-  bytes.fill(0x2a, 33);
-  return bytes;
+function crc32Bytes(bytes: readonly number[]): number {
+  let value = 0xffffffff;
+  for (const byte of bytes) {
+    value ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      value = value & 1 ? (value >>> 1) ^ 0xedb88320 : value >>> 1;
+    }
+  }
+  return (value ^ 0xffffffff) >>> 0;
 }
 
+function u32Bytes(value: number): number[] {
+  return [(value >>> 24) & 0xff, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff];
+}
+
+function pngChunkBytes(type: string, payload: readonly number[] = []): number[] {
+  const body = [...type].map((character) => character.charCodeAt(0)).concat(payload);
+  return [...u32Bytes(payload.length), ...body, ...u32Bytes(crc32Bytes(body))];
+}
+
+function pngBytes(width: number, height: number, paddingLength = 0): Uint8Array {
+  const ihdr = [...u32Bytes(width), ...u32Bytes(height), 8, 6, 0, 0, 0];
+  const scanlines = new Uint8Array((width * 4 + 1) * height);
+  const idat = [...deflateSync(scanlines).values()];
+  const padding = paddingLength > 0 ? pngChunkBytes("zzZZ", Array(paddingLength).fill(0)) : [];
+  return Uint8Array.from([
+    137,
+    80,
+    78,
+    71,
+    13,
+    10,
+    26,
+    10,
+    ...pngChunkBytes("IHDR", ihdr),
+    ...pngChunkBytes("IDAT", idat),
+    ...padding,
+    ...pngChunkBytes("IEND"),
+  ]);
+}
+
+function pngPayload(size: number, width = 64, height = 64): Uint8Array {
+  const unpaddedLength = pngBytes(width, height).length;
+  const paddingLength = size - unpaddedLength - 12;
+  if (paddingLength < 0) throw new Error("PNG payload fixture size is too small");
+  return pngBytes(width, height, paddingLength);
+}
 interface BegunUpload {
   assetId: string;
   grantExpiresAt: Date | null;
@@ -1004,9 +972,6 @@ async function resetStudio(studio: Studio, residentBytes: number): Promise<Resid
   abortFailures.clear();
   deleteFailures.clear();
   multipartParts.clear();
-  engineInvocations.length = 0;
-  engineOutputDeadlines.length = 0;
-  engineMode = "original_compatible";
   if (residentBytes === 0) return { original: 0, rendition: 0, thumbnail: 0 };
   return seedResidentInventory(studio, residentBytes);
 }
@@ -1255,7 +1220,7 @@ describeIntegration("workspace storage Entitlements with PostgreSQL", () => {
   });
 
   it("keeps a saved draft's ready media charged under the same plan limit", async () => {
-    await resetStudio(lifecycleStudio, storageCap - 3 * probeBytes - imageCeilingBytes);
+    await resetStudio(lifecycleStudio, storageCap - 3 * probeBytes);
 
     const usageBefore = await recordedUsage(lifecycleStudio);
     const ready = await uploadReadyImage(lifecycleStudio, "Draft attachment");
@@ -1326,54 +1291,6 @@ describeIntegration("workspace storage Entitlements with PostgreSQL", () => {
     expect(await deliverDeletion(lifecycleStudio, exactFit.assetId)).toBe("processed");
     expect(await chargedBytes(lifecycleStudio.organizationId)).toBe(chargedWithAttachment);
     expect((await objectRows(ready.assetId)).some((row) => row.kind === "original")).toBe(true);
-  });
-
-  it("reserves output capacity atomically for concurrent processors", async () => {
-    await resetStudio(lifecycleStudio, storageCap - 4 * probeBytes - imageCeilingBytes);
-    const left = await uploadReadyImage(lifecycleStudio, "Processing left");
-    const right = await uploadReadyImage(lifecycleStudio, "Processing right");
-    expect(await chargedBytes(lifecycleStudio.organizationId)).toBe(
-      BigInt(storageCap - 2 * probeBytes - imageCeilingBytes),
-    );
-
-    engineMode = "retryable_failure";
-    engineInvocations.length = 0;
-    const outcomes = await Promise.all([
-      deliverProcessing(lifecycleStudio, left.assetId),
-      deliverProcessing(lifecycleStudio, right.assetId),
-    ]);
-    expect([...outcomes].sort()).toEqual(["failed", "processed"]);
-
-    expect(engineInvocations).toHaveLength(1);
-
-    const writingRows = await Promise.all(
-      [left, right].map(async (upload) => ({
-        assetId: upload.assetId,
-        rows: (await objectRows(upload.assetId)).filter(
-          (row) => row.kind === "rendition" && row.status === "writing",
-        ),
-      })),
-    );
-    const held = writingRows.filter((entry) => entry.rows.length === 1);
-    const refused = writingRows.filter((entry) => entry.rows.length === 0);
-    expect(held).toHaveLength(1);
-    expect(refused).toHaveLength(1);
-    const heldRow = held[0]!.rows[0]!;
-    expect(BigInt(heldRow.reserved_bytes ?? "0")).toBe(BigInt(imageCeilingBytes));
-    expect(heldRow.bytes).toBeNull();
-    expect(engineOutputDeadlines).toHaveLength(1);
-    expect(heldRow.write_hold_until).not.toBeNull();
-    const outputGrantDeadline = engineOutputDeadlines[0]!;
-    expect(outputGrantDeadline).toBeLessThanOrEqual(heldRow.write_hold_until!.getTime());
-    expect(heldRow.write_hold_until!.getTime() - outputGrantDeadline).toBeLessThan(10_000);
-
-    const loser = await assetState(refused[0]!.assetId);
-    expect(loser.status).toBe("failed");
-    expect(loser.failure_code).toBe("storage_limit_reached");
-    expect(await chargedBytes(lifecycleStudio.organizationId)).toBe(BigInt(storageCap));
-
-    expect(await deliverProcessing(lifecycleStudio, refused[0]!.assetId)).toBe("skipped");
-    expect(await chargedBytes(lifecycleStudio.organizationId)).toBe(BigInt(storageCap));
   });
 
   it("preserves the authoritative Post when an upload, save, or schedule is rejected", async () => {
@@ -1854,7 +1771,7 @@ describeIntegration("workspace storage Entitlements with PostgreSQL", () => {
       expect((await assetState(first.assetId)).status).toBe("ready");
       expect(await liveReservations(reservationStudio.organizationId)).toHaveLength(11);
       expect(await chargedBytes(reservationStudio.organizationId)).toBe(
-        BigInt(residentBytes + 13 * probeBytes + imageCeilingBytes),
+        BigInt(residentBytes + 13 * probeBytes),
       );
     } finally {
       communityLimits.current = boundedPolicy;

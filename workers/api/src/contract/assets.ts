@@ -72,7 +72,11 @@ const CreateUploadSessionRequest = z
     content_type: z
       .string({ error: "content_type must be a string." })
       .min(3, contentTypeRule)
-      .max(100, contentTypeRule),
+      .max(100, contentTypeRule)
+      .meta({
+        description:
+          "Declared media type. Images accept image/jpeg, image/png, or image/webp; videos accept video/mp4. Uploaded bytes are verified asynchronously and must already be publish-ready.",
+      }),
     file_size: z
       .int({ error: "file_size must be a positive safe integer." })
       .min(1, "file_size must be a positive safe integer."),

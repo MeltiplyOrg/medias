@@ -1,5 +1,7 @@
+import { deflateSync } from "node:zlib";
+
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
-import { Cause, Effect, Layer, Option } from "effect";
+import { Effect, Layer } from "effect";
 import type { MultipartUpload, ObjectMetadata, ObjectStore } from "@medias/storage";
 import {
   classifyProviderFailure,
@@ -8,7 +10,7 @@ import {
   ProviderRegistry,
 } from "@medias/providers";
 import type { EffectTransactionClient, Queryable } from "@medias/database";
-import { analyticsTerminalAgeSeconds, COMMUNITY_LIMITS, mediaUploadMaximum } from "@medias/domain";
+import { analyticsTerminalAgeSeconds, COMMUNITY_LIMITS } from "@medias/domain";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import type * as Domain from "@medias/domain";
 
@@ -50,14 +52,8 @@ import { processProviderSyncMessage, sweepDueProviderJobs } from "../src/provide
 import { processReplyMessage } from "../src/replies";
 import { reconcileDueUsageEffect } from "../src/usage";
 import type { OutboxMessage } from "../src/messages";
-import { NativeProcessorError, processorJobUrlsEffect } from "../src/native-processor";
-import type {
-  MediaProcessorRpcOutcome,
-  NativeProcessorJob,
-  NativeProcessorSuccess,
-} from "../src/native-processor";
 import { runSystemTransaction } from "./system-transaction";
-import { fakeMediaProcessor, integrationJobLayer } from "./integration-doubles";
+import { integrationJobLayer } from "./integration-doubles";
 import { fakeQueue } from "./test-doubles";
 
 const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
@@ -170,15 +166,48 @@ const alphaIdentity = {
 
 const bearerAuthorization = "Bearer test-only.jwt";
 
+function u32Bytes(value: number): number[] {
+  return [(value >>> 24) & 0xff, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff];
+}
+
+function crc32(bytes: readonly number[]): number {
+  let value = 0xffffffff;
+  for (const byte of bytes) {
+    value ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      value = value & 1 ? (value >>> 1) ^ 0xedb88320 : value >>> 1;
+    }
+  }
+  return (value ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type: string, payload: readonly number[] = []): number[] {
+  const body = [...type].map((character) => character.charCodeAt(0)).concat(payload);
+  return [...u32Bytes(payload.length), ...body, ...u32Bytes(crc32(body))];
+}
+
 function png(width: number, height: number): Uint8Array {
-  const bytes = new Uint8Array(24);
-  bytes.set([137, 80, 78, 71, 13, 10, 26, 10]);
-  const view = new DataView(bytes.buffer);
-  view.setUint32(8, 13);
-  bytes.set([73, 72, 68, 82], 12);
-  view.setUint32(16, width);
-  view.setUint32(20, height);
-  return bytes;
+  const ihdr = [...u32Bytes(width), ...u32Bytes(height), 8, 6, 0, 0, 0];
+  const scanlines = new Uint8Array((width * 4 + 1) * height);
+  const idat = [...deflateSync(scanlines).values()];
+  return Uint8Array.from([
+    137,
+    80,
+    78,
+    71,
+    13,
+    10,
+    26,
+    10,
+    ...pngChunk("IHDR", ihdr),
+    ...pngChunk("IDAT", idat),
+    ...pngChunk("IEND"),
+  ]);
+}
+
+async function sha256Hex(body: Uint8Array): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", body.slice().buffer);
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 interface ObjectStoreHarness {
@@ -196,7 +225,7 @@ interface ObjectStoreHarness {
   types: Map<string, string>;
 }
 
-function objectStoreHarness(): ObjectStoreHarness {
+function objectStoreHarness(options: { omitSha256?: boolean } = {}): ObjectStoreHarness {
   const bodies = new Map<string, Uint8Array>();
   const types = new Map<string, string>();
   const failKeys = new Set<string>();
@@ -224,7 +253,7 @@ function objectStoreHarness(): ObjectStoreHarness {
       contentType: types.get(key) ?? null,
       etag: digest.slice(0, 32),
       key,
-      sha256: digest,
+      sha256: options.omitSha256 ? null : digest,
       size: body.byteLength,
       uploadedAt: new Date(),
       version: String(generation),
@@ -309,228 +338,6 @@ function objectStoreHarness(): ObjectStoreHarness {
     put,
     storage,
     types,
-  };
-}
-
-interface MediaProcessorHarness {
-  calls: Array<{
-    deadlineSeconds: number | null;
-    expectedSize: number;
-    inputKey: string;
-    jobId: string;
-    maximumOutputBytes: number;
-    outputGrantDeadlineMs: number | null;
-    outputKey: string;
-  }>;
-  conflicts: string[];
-  namespace: AutomationEnv["MEDIA_PROCESSOR"];
-  scripted: ScriptedOutcome[];
-  stub: {
-    process: (job: NativeProcessorJob) => Promise<MediaProcessorRpcOutcome>;
-  };
-}
-
-async function sha256Hex(body: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", body.slice().buffer);
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
-}
-
-const imageReservationCeiling = mediaUploadMaximum("image/png");
-if (imageReservationCeiling === null) {
-  throw new Error("Processing fixtures require the supported PNG upload policy.");
-}
-
-type ScriptedOutcome =
-  | { kind: "misreport_checksum" }
-  | { kind: "misreport_size" }
-  | { kind: "optimized" }
-  | { kind: "original_compatible" }
-  | {
-      error: { code: string; message: string; retryable: boolean };
-      kind: "failure";
-    };
-
-function engineRenditionBytes(width: number, height: number, sourceSha256: string): Uint8Array {
-  const output = new Uint8Array(44);
-  output.set([0xff, 0xd8, 0xff, 0xe0], 0);
-  const view = new DataView(output.buffer);
-  view.setUint32(4, width);
-  view.setUint32(8, height);
-  const digest = new TextEncoder().encode(sourceSha256.slice(0, 32));
-  output.set(digest, 12);
-  return output;
-}
-
-function grantDeadlineMsFromUrl(url: string): number | null {
-  const params = new URL(url).searchParams;
-  const stamped = params.get("X-Amz-Date");
-  const expires = params.get("X-Amz-Expires");
-  if (!stamped || !expires) return null;
-  const iso = `${stamped.slice(0, 4)}-${stamped.slice(4, 6)}-${stamped.slice(
-    6,
-    8,
-  )}T${stamped.slice(9, 11)}:${stamped.slice(11, 13)}:${stamped.slice(13, 15)}Z`;
-  const parsed = Number(expires);
-  return Number.isFinite(parsed) ? Date.parse(iso) + parsed * 1_000 : null;
-}
-
-function mediaProcessorNamespace(harness: ObjectStoreHarness): MediaProcessorHarness {
-  const calls: MediaProcessorHarness["calls"] = [];
-  const conflicts: string[] = [];
-  const verdictsByJob = new Map<string, NativeProcessorSuccess>();
-  const scripted: ScriptedOutcome[] = [];
-
-  const keyFromUrl = (url: string): string => {
-    const pathname = new URL(url).pathname;
-    const slash = pathname.indexOf("/", 1);
-    return decodeURIComponent(pathname.slice(slash + 1));
-  };
-
-  const stub = {
-    async process(job: NativeProcessorJob): Promise<MediaProcessorRpcOutcome> {
-      const recorded = verdictsByJob.get(job.job_id);
-      const distrusted = recorded?.result === "optimized" && recorded.output ? recorded : undefined;
-      if (recorded && !distrusted) {
-        return { ok: true, result: { ...recorded, replayed: true } };
-      }
-      const inputKey = keyFromUrl(job.input_url);
-      const outputKey = keyFromUrl(job.output_url);
-      calls.push({
-        deadlineSeconds: job.deadline_seconds ?? null,
-        expectedSize: job.expected_size,
-        inputKey,
-        jobId: job.job_id,
-        maximumOutputBytes: job.maximum_output_bytes,
-        outputGrantDeadlineMs: grantDeadlineMsFromUrl(job.output_url),
-        outputKey,
-      });
-
-      const input = harness.bodies.get(inputKey);
-      if (!input) {
-        return {
-          error: {
-            code: "input_missing",
-            message: "The input object could not be read.",
-            retryable: true,
-          },
-          ok: false,
-        };
-      }
-      const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
-      const isPng =
-        input.byteLength >= 24 &&
-        pngSignature.every((byte, index) => input[index] === byte) &&
-        input[12] === 73 &&
-        input[13] === 72 &&
-        input[14] === 68 &&
-        input[15] === 82;
-      if (!isPng) {
-        return {
-          error: {
-            code: "corrupt_media",
-            message: "The uploaded file could not be decoded as image/png.",
-            retryable: false,
-          },
-          ok: false,
-        };
-      }
-      const view = new DataView(input.buffer, input.byteOffset, input.byteLength);
-      const width = view.getUint32(16);
-      const height = view.getUint32(20);
-      const inputSha256 = await sha256Hex(input);
-      const durationSeconds = job.profile.kind === "video" ? input.byteLength / 10 : null;
-      const directive = scripted.shift() ?? { kind: "optimized" as const };
-      const media = {
-        animated: false,
-        content_type: "image/jpeg",
-        duration_seconds: durationSeconds,
-        frame_count: 1,
-        has_audio: false,
-        height,
-        width,
-      };
-      const engine = {
-        duration_ms: 12,
-        ffmpeg: "double-1.0",
-        vips: "double-1.0",
-      };
-      const inputFacts = { bytes: input.byteLength, sha256: inputSha256 };
-
-      if (directive.kind === "failure") {
-        return { error: directive.error, ok: false };
-      }
-      if (directive.kind === "original_compatible") {
-        const result = {
-          engine,
-          input: inputFacts,
-          job_id: job.job_id,
-          media: { ...media, content_type: job.declared_content_type },
-          output: null,
-          result: "original_compatible" as const,
-          status: "succeeded" as const,
-        };
-        verdictsByJob.set(job.job_id, result);
-        return { ok: true, result };
-      }
-
-      const produced = engineRenditionBytes(width, height, inputSha256);
-      const producedSha256 = await sha256Hex(produced);
-      if (harness.bodies.has(outputKey)) {
-        conflicts.push(outputKey);
-        if (distrusted && producedSha256 === distrusted.output!.sha256) {
-          return {
-            ok: true,
-            result: { ...distrusted, replayed: true },
-          };
-        }
-        return {
-          error: {
-            code: "output_exists",
-            message: "The rendition object already exists.",
-            retryable: false,
-          },
-          ok: false,
-        };
-      }
-
-      harness.put(outputKey, produced, "image/jpeg");
-      const output = {
-        bytes: directive.kind === "misreport_size" ? produced.byteLength + 1 : produced.byteLength,
-        content_type: "image/jpeg",
-        etag: producedSha256.slice(0, 32),
-        sha256: directive.kind === "misreport_checksum" ? "f".repeat(64) : producedSha256,
-      };
-      const result = {
-        engine,
-        input: inputFacts,
-        job_id: job.job_id,
-        media,
-        output,
-        result: "optimized" as const,
-        status: "succeeded" as const,
-      };
-      verdictsByJob.set(job.job_id, result);
-      return { ok: true, result };
-    },
-  };
-
-  const baseNamespace = fakeMediaProcessor(stub.process);
-  const namespace: NonNullable<AutomationEnv["MEDIA_PROCESSOR"]> = {
-    get: vi.fn((id: DurableObjectId) => baseNamespace.get(id)),
-    idFromName: vi.fn((name: string) => baseNamespace.idFromName(name)),
-  };
-
-  return { calls, conflicts, namespace, scripted, stub };
-}
-
-function processorEnv(processor: MediaProcessorHarness): AutomationEnv {
-  return {
-    ...env,
-    MEDIA_PROCESSOR: processor.namespace,
-    R2_ACCESS_KEY_ID: "test-r2-access-key",
-    R2_ACCOUNT_ID: "test-account",
-    R2_BUCKET_NAME: "medias-test-assets",
-    R2_SECRET_ACCESS_KEY: "test-r2-secret-access-key",
   };
 }
 
@@ -659,77 +466,6 @@ async function assetRenditions(assetId: string): Promise<RenditionRow[]> {
     );
     return result.rows;
   });
-}
-
-async function chargedObjectBytes(orgId: string): Promise<bigint> {
-  return runSystemTransaction(env, async (client) => {
-    const result = await client.query<{ charged: string }>(
-      `SELECT (COALESCE(SUM(GREATEST(COALESCE(object.bytes, 0),
-                                       COALESCE(object.reserved_bytes, 0))), 0)
-              + COALESCE((
-                  SELECT SUM(reservation.bytes)
-                  FROM asset_quota_reservations AS reservation
-                  WHERE reservation.org_id = $1
-                    AND reservation.state = 'reserved'
-                ), 0))::text AS charged
-       FROM asset_objects AS object
-       WHERE object.org_id = $1
-         AND object.status <> 'deleted'`,
-      [orgId],
-    );
-    return BigInt(result.rows[0]?.charged ?? "0");
-  });
-}
-
-async function pendingUploadFixture(options: {
-  assetId: string;
-  bytes: number;
-  title: string;
-}): Promise<number> {
-  const { assetId, bytes, title } = options;
-  const sessionId = `d6000000-0000-4000-8000-${assetId.slice(24)}`;
-  await runSystemTransaction(env, async (client) => {
-    await client.query(
-      `INSERT INTO assets
-         (id, org_id, brand_profile_id, uploaded_by, asset_type, title,
-          status)
-       VALUES ($1, $2, $3, $4, 'image', $5, 'pending_upload')`,
-      [assetId, organizationId, seededAlphaProfileId, userId, title],
-    );
-    await client.query(
-      `INSERT INTO asset_upload_sessions
-         (id, org_id, asset_id, uploaded_by, strategy, status, content_type,
-          file_size, object_key, expires_at)
-       VALUES ($1, $2, $3, $4, 'single', 'uploading', 'image/png', $5, $6,
-               now() + interval '1 hour')`,
-      [
-        sessionId,
-        organizationId,
-        assetId,
-        userId,
-        bytes,
-        `staging/${organizationId}/${assetId}/${sessionId}/upload.bin`,
-      ],
-    );
-    await client.query(
-      `INSERT INTO asset_objects
-         (org_id, asset_id, brand_profile_id, kind, r2_key, content_type,
-          status)
-       VALUES ($1, $2, $3, 'staging', $4, 'image/png', 'writing')`,
-      [
-        organizationId,
-        assetId,
-        seededAlphaProfileId,
-        `staging/${organizationId}/${assetId}/${sessionId}/upload.bin`,
-      ],
-    );
-    await client.query(
-      `INSERT INTO asset_quota_reservations (session_id, org_id, bytes)
-       VALUES ($1, $2, $3)`,
-      [sessionId, organizationId, bytes],
-    );
-  });
-  return bytes;
 }
 
 async function processingState(
@@ -917,6 +653,7 @@ const automationOutboxAggregateIds = [
 ];
 
 const automationFixtureAggregateFamilies = [
+  "41000000",
   "92000000",
   "93000000",
   "94000000",
@@ -1173,7 +910,12 @@ describeIntegration("Automation jobs with PostgreSQL", () => {
              reply_lease_expires_at = NULL, updated_at = now()
          WHERE id = '80000000-0000-4000-8000-000000000001'`,
       );
-      await client.query("DELETE FROM assets WHERE title LIKE 'Automation integration %'");
+      await client.query(
+        `DELETE FROM assets
+         WHERE title LIKE 'Automation integration %'
+            OR id::text LIKE ANY($1::text[])`,
+        [automationFixtureAggregateFamilies],
+      );
       await client.query("DELETE FROM distributions WHERE id = ANY($1::uuid[])", [
         automationDistributionFixtureIds,
       ]);
@@ -1420,1929 +1162,322 @@ describeIntegration("Automation jobs with PostgreSQL", () => {
     );
   });
 
-  it("promotes a staged upload through the native engine into a ready rendition", async () => {
-    const assetId = "92000000-0000-4000-8000-000000000010";
-    const eventId = "automation-integration-processing-e2e";
-    const profile = "image_auto_4096_long_edge";
+  it("promotes a publish-ready upload through structural inspection", async () => {
+    const assetId = "41000000-0000-4000-8000-000000000101";
+    const eventId = "92000000-0000-4000-8000-000000000101";
     const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { body, stagingKey } = await stagedUploadFixture({
+    await stagedUploadFixture({
       assetId,
       harness,
-      title: "Automation integration promoted",
+      title: "Automation integration container-free accept",
     });
-    const processorJob = assetJobProcessor(processorEnv(processor), harness.storage);
 
+    const processor = assetJobProcessor(env, harness.storage);
     await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(eventId, assetId))),
+      Effect.runPromise(processor.process(outboxMessage(eventId, assetId))),
     ).resolves.toBe("processed");
 
-    const originalKey = `${organizationId}/${assetId}/original`;
-    const readyKey = `${organizationId}/${assetId}/rendition-${profile}`;
-    const processingKey = `staging/${organizationId}/${assetId}/processing-${profile}`;
-    const produced = engineRenditionBytes(320, 240, await sha256Hex(body));
-
-    expect(processor.calls).toHaveLength(1);
-    const [call] = processor.calls;
-    expect(call?.deadlineSeconds).toBeGreaterThanOrEqual(5);
-    expect(call?.deadlineSeconds).toBeLessThanOrEqual(540);
-    expect(call).toMatchObject({
-      expectedSize: body.byteLength,
-      inputKey: originalKey,
-      jobId: `asset-media:${organizationId}:${assetId}:${profile}`,
-      maximumOutputBytes: imageReservationCeiling,
-      outputKey: processingKey,
-    });
-    expect(harness.bodies.get(originalKey)).toEqual(body);
-    expect(harness.bodies.get(readyKey)).toEqual(produced);
-    expect(harness.bodies.get(processingKey)).toEqual(produced);
-
     const inventory = await assetInventory(assetId);
-    const staged = inventory.find((row) => row.kind === "staging");
     const original = inventory.find((row) => row.kind === "original");
-    const supersededOutput = inventory.find(
-      (row) => row.kind === "rendition" && row.status === "superseded",
-    );
-    const readyOutput = inventory.find((row) => row.kind === "rendition" && row.status === "ready");
-    expect(staged).toMatchObject({ r2_key: stagingKey, status: "superseded" });
     expect(original).toMatchObject({
-      bytes: String(body.byteLength),
       content_type: "image/png",
-      r2_key: originalKey,
-      status: "ready",
-    });
-    expect(supersededOutput).toMatchObject({
-      bytes: String(produced.byteLength),
-      profile,
-      r2_key: processingKey,
-    });
-    expect(readyOutput).toMatchObject({
-      bytes: String(produced.byteLength),
-      content_type: "image/jpeg",
-      profile,
-      r2_key: readyKey,
-    });
-    expect(inventory).toHaveLength(4);
-
-    expect(call?.outputGrantDeadlineMs).toBeTypeOf("number");
-    expect(supersededOutput?.write_hold_until).toBeInstanceOf(Date);
-    const outputHoldMs = Number(supersededOutput?.write_hold_until);
-    const outputDeadlineMs = Number(call?.outputGrantDeadlineMs);
-    expect(outputDeadlineMs).toBeLessThanOrEqual(outputHoldMs);
-    expect(outputHoldMs - outputDeadlineMs).toBeLessThan(10_000);
-
-    const renditions = await assetRenditions(assetId);
-    expect(renditions).toHaveLength(1);
-    expect(renditions[0]).toMatchObject({
-      object_id: readyOutput?.id,
-      profile,
-      status: "ready",
-    });
-    expect(renditions.map((row) => row.object_id)).not.toContain(original?.id);
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
       height: 240,
       status: "ready",
       width: 320,
     });
-  });
-
-  it("bounds the minted output capability by the persisted write-hold deadline", async () => {
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-
-    const bound = new Date(Date.now() + 120_000);
-    const urls = await Effect.runPromise(
-      processorJobUrlsEffect(processorEnv(processor), {
-        inputKey: `${organizationId}/92000000-0000-4000-8000-000000000001/original`,
-        outputExpiresAt: bound,
-        outputKey:
-          "staging/20000000-0000-4000-8000-000000000001/92000000-0000-4000-8000-000000000001/processing-image_auto_4096_long_edge",
-      }),
-    );
-    const deadlineMs = grantDeadlineMsFromUrl(urls.output_url);
-    expect(deadlineMs).toBeTypeOf("number");
-    expect(deadlineMs!).toBeLessThanOrEqual(bound.getTime());
-    expect(bound.getTime() - deadlineMs!).toBeLessThan(2_000);
-    expect(new URL(urls.output_url).searchParams.get("X-Amz-SignedHeaders")).toBe(
-      "host;if-none-match",
-    );
-    expect(new URL(urls.input_url).searchParams.get("X-Amz-Expires")).toBe("900");
-
-    const exit = await Effect.runPromiseExit(
-      processorJobUrlsEffect(processorEnv(processor), {
-        inputKey: `${organizationId}/92000000-0000-4000-8000-000000000001/original`,
-        outputExpiresAt: new Date(Date.now() - 1_000),
-        outputKey:
-          "staging/20000000-0000-4000-8000-000000000001/92000000-0000-4000-8000-000000000001/processing-image_auto_4096_long_edge",
-      }),
-    );
-    expect(exit._tag).toBe("Failure");
-    const failure =
-      exit._tag === "Failure"
-        ? Option.getOrUndefined(Cause.findErrorOption(exit.cause))
-        : undefined;
-    expect(failure).toBeInstanceOf(NativeProcessorError);
-    expect(failure).toMatchObject({
-      code: "processor_unavailable",
-      message: expect.stringMatching(/elapsed/i),
-      retryable: true,
-    });
-  });
-
-  it("settles a redelivered event by adoption with no second engine run", async () => {
-    const assetId = "92000000-0000-4000-8000-000000000011";
-    const eventA = "automation-integration-processing-redeliver-a";
-    const eventB = "automation-integration-processing-redeliver-b";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { body, stagingKey } = await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration redelivery",
-    });
-    const originalKey = `${organizationId}/${assetId}/original`;
-    const readyKey = `${organizationId}/${assetId}/rendition-${profile}`;
-    const produced = engineRenditionBytes(320, 240, await sha256Hex(body));
-    harness.put(originalKey, body, "image/png");
-    harness.put(readyKey, produced, "image/jpeg");
-    const originalObjectId = await runSystemTransaction(env, async (client) => {
-      const original = await client.query<{ id: string }>(
-        `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, r2_key, bytes, etag,
-              sha256, content_type, status)
-           VALUES ($1, $2, $3, 'original', $4, $5, $6, $7, 'image/png', 'ready')
-           RETURNING id`,
-        [
-          organizationId,
-          assetId,
-          seededAlphaProfileId,
-          originalKey,
-          body.byteLength,
-          (await sha256Hex(body)).slice(0, 32),
-          await sha256Hex(body),
-        ],
-      );
-      const ready = await client.query<{ id: string }>(
-        `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, profile, r2_key, bytes,
-              etag, sha256, content_type, width, height, status)
-           VALUES ($1, $2, $3, 'rendition', $4, $5, $6, $7, $8, 'image/jpeg',
-                   320, 240, 'ready')
-           RETURNING id`,
-        [
-          organizationId,
-          assetId,
-          seededAlphaProfileId,
-          profile,
-          readyKey,
-          produced.byteLength,
-          (await sha256Hex(produced)).slice(0, 32),
-          await sha256Hex(produced),
-        ],
-      );
-      await client.query(
-        `INSERT INTO asset_renditions
-             (org_id, asset_id, brand_profile_id, profile, object_id, status)
-           VALUES ($1, $2, $3, $4, $5, 'ready'),
-                  ($1, $2, $3, 'original', $6, 'ready')`,
-        [
-          organizationId,
-          assetId,
-          seededAlphaProfileId,
-          profile,
-          ready.rows[0]!.id,
-          original.rows[0]!.id,
-        ],
-      );
-      return original.rows[0]!.id;
-    });
-    expect(originalObjectId).toMatch(/^[0-9a-f-]{36}$/);
-    const processorJob = assetJobProcessor(processorEnv(processor), harness.storage);
-
-    await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(eventA, assetId))),
-    ).resolves.toBe("processed");
-    await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(eventA, assetId))),
-    ).resolves.toBe("skipped");
-    await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(eventB, assetId))),
-    ).resolves.toBe("skipped");
-
-    expect(processor.calls).toHaveLength(0);
-    expect(harness.copies.filter((copy) => copy.destination === readyKey)).toHaveLength(0);
-    expect(harness.bodies.get(readyKey)).toEqual(produced);
-    const inventory = await assetInventory(assetId);
-    expect(
-      inventory.filter((row) => row.kind === "rendition" && row.status === "ready"),
-    ).toHaveLength(1);
-    expect(inventory.find((row) => row.kind === "staging")).toMatchObject({
-      r2_key: stagingKey,
-      status: "superseded",
-    });
-    await expect(processingState(assetId, eventA)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      status: "ready",
-    });
-    await expect(processingState(assetId, eventB)).resolves.toMatchObject({
-      event_outcome: "skipped",
-    });
-  });
-
-  it("converges a re-queued Asset with a committed rendition to 'ready' without re-running the engine", async () => {
-    const assetId = "92000000-0000-4000-8000-000000000012";
-    const eventId = "automation-integration-processing-requeued-adopt";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { body, stagingKey } = await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration requeued adoption",
-    });
-    const originalKey = `${organizationId}/${assetId}/original`;
-    const readyKey = `${organizationId}/${assetId}/rendition-${profile}`;
-    const produced = engineRenditionBytes(320, 240, await sha256Hex(body));
-    harness.put(originalKey, body, "image/png");
-    harness.put(readyKey, produced, "image/jpeg");
-    await runSystemTransaction(env, async (client) => {
-      await client.query(
-        `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, r2_key, bytes, etag,
-              sha256, content_type, status)
-           VALUES ($1, $2, $3, 'original', $4, $5, $6, $7, 'image/png', 'ready')`,
-        [
-          organizationId,
-          assetId,
-          seededAlphaProfileId,
-          originalKey,
-          body.byteLength,
-          (await sha256Hex(body)).slice(0, 32),
-          await sha256Hex(body),
-        ],
-      );
-      const ready = await client.query<{ id: string }>(
-        `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, profile, r2_key, bytes,
-              etag, sha256, content_type, width, height, status)
-           VALUES ($1, $2, $3, 'rendition', $4, $5, $6, $7, $8, 'image/jpeg',
-                   320, 240, 'ready')
-           RETURNING id`,
-        [
-          organizationId,
-          assetId,
-          seededAlphaProfileId,
-          profile,
-          readyKey,
-          produced.byteLength,
-          (await sha256Hex(produced)).slice(0, 32),
-          await sha256Hex(produced),
-        ],
-      );
-      await client.query(
-        `INSERT INTO asset_renditions
-             (org_id, asset_id, brand_profile_id, profile, object_id, status)
-           VALUES ($1, $2, $3, $4, $5, 'ready'),
-                  ($1, $2, $3, 'original', NULL, 'processing')`,
-        [organizationId, assetId, seededAlphaProfileId, profile, ready.rows[0]!.id],
-      );
-    });
-    const processorJob = assetJobProcessor(processorEnv(processor), harness.storage);
-
-    await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(eventId, assetId))),
-    ).resolves.toBe("processed");
-
-    expect(processor.calls).toHaveLength(0);
-    expect(harness.copies.filter((copy) => copy.destination === readyKey)).toHaveLength(0);
-    expect(harness.bodies.get(readyKey)).toEqual(produced);
-    const renditions = await assetRenditions(assetId);
-    expect(renditions.find((row) => row.profile === profile)).toMatchObject({
-      status: "ready",
-    });
-    expect(renditions.find((row) => row.profile === "original")).toMatchObject({
-      failure_code: "original_superseded",
-      object_id: null,
-      status: "failed",
-    });
-    expect(renditions.some((row) => row.status === "processing")).toBe(false);
-    expect((await assetInventory(assetId)).find((row) => row.kind === "staging")).toMatchObject({
-      r2_key: stagingKey,
-      status: "superseded",
-    });
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      height: 240,
-      status: "ready",
-      width: 320,
-    });
-  });
-
-  it("processes a single upload outbox event exactly once and prevents batch collisions from double-consuming quota", async () => {
-    const assetId = "92000000-0000-4000-8000-000000000009";
-    const eventId = "automation-integration-batch-collision";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { body } = await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration batch collision",
-    });
-    const chargedBefore = await chargedObjectBytes(organizationId);
-    const processorJob = assetJobProcessor(processorEnv(processor), harness.storage);
-    const message = outboxMessage(eventId, assetId);
-
-    const [firstOutcome, secondOutcome] = await Promise.allSettled([
-      Effect.runPromise(processorJob.process(message)),
-      Effect.runPromise(processorJob.process(message)),
-    ]);
-    const outcomes = [firstOutcome, secondOutcome].map((result) =>
-      result.status === "fulfilled"
-        ? result.value
-        : result.reason instanceof Error
-          ? result.reason.name
-          : String(result.reason),
-    );
-    expect(
-      outcomes.every(
-        (outcome) =>
-          outcome === "processed" || outcome === "skipped" || outcome === "RetryableJobError",
-      ),
-    ).toBe(true);
-    expect(outcomes.filter((outcome) => outcome === "processed")).toHaveLength(1);
-
-    await expect(Effect.runPromise(processorJob.process(message))).resolves.toBe("skipped");
-
-    expect(processor.calls).toHaveLength(1);
-    const produced = engineRenditionBytes(320, 240, await sha256Hex(body));
-    const chargedAfter = await chargedObjectBytes(organizationId);
-    expect(chargedAfter - chargedBefore).toBe(BigInt(body.byteLength + 2 * produced.byteLength));
-    const readyRenditions = (await assetInventory(assetId)).filter(
-      (row) => row.kind === "rendition" && row.status === "ready",
-    );
-    expect(readyRenditions).toHaveLength(1);
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      height: 240,
-      status: "ready",
-      width: 320,
-    });
-  });
-
-  it("reclaims an expired lease left after the durable event claim", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000017";
-    const eventId = "automation-integration-asset-post-claim-crash";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration post claim",
-    });
-    await runSystemTransaction(env, (client) =>
-      client.query(
-        `INSERT INTO async_job_events
-           (event_key, job_type, aggregate_id, outcome, attempt_count,
-            lease_expires_at, org_id, aggregate_type)
-         VALUES ($1, 'asset.processing.requested', $2, 'processing', 1,
-                 now() - INTERVAL '1 second', $3, 'asset')`,
-        [`outbox:${eventId}`, assetId, organizationId],
-      ),
-    );
-
-    await expect(
-      Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
-      ),
-    ).resolves.toBe("processed");
-
-    await expect(processingState(assetId, eventId)).resolves.toEqual({
-      attempt_count: 2,
-      event_outcome: "succeeded",
-      failure_code: null,
-      height: 240,
-      orphan_armed: false,
-      status: "ready",
-      width: 320,
-    });
-  });
-
-  it("adopts a promotion that committed its copy before its inventory rows", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000018";
-    const eventId = "automation-integration-processing-copy-adopt";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { body } = await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration promotion adoption",
-    });
-    const originalKey = `${organizationId}/${assetId}/original`;
-    harness.put(originalKey, body, "image/png");
-
-    await expect(
-      Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
-      ),
-    ).resolves.toBe("processed");
-
-    expect(harness.copies.filter((copy) => copy.destination === originalKey)).toHaveLength(0);
-    expect(harness.bodies.get(originalKey)).toEqual(body);
-    const inventory = await assetInventory(assetId);
-    const originals = inventory.filter((row) => row.kind === "original");
-    expect(originals).toHaveLength(1);
-    expect(originals[0]).toMatchObject({
-      bytes: String(body.byteLength),
-      r2_key: originalKey,
-      status: "ready",
-    });
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      status: "ready",
-    });
-    expect(processor.calls).toHaveLength(1);
-  });
-
-  it("recomputes an engine output that was never recorded", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000019";
-    const eventId = "automation-integration-processing-unrecorded";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration unrecorded output",
-    });
-    const processingKey = `staging/${organizationId}/${assetId}/processing-${profile}`;
-    harness.put(processingKey, png(64, 48), "image/jpeg");
-    await runSystemTransaction(env, async (client) => {
-      await client.query(
-        `INSERT INTO asset_objects
-           (org_id, asset_id, brand_profile_id, kind, profile, r2_key,
-            reserved_bytes, status, write_hold_until)
-         VALUES ($1, $2, $3, 'rendition', $4, $5, 26214400, 'writing',
-                 now() + INTERVAL '15 minutes')`,
-        [organizationId, assetId, seededAlphaProfileId, profile, processingKey],
-      );
-      await client.query(
-        `INSERT INTO asset_renditions
-           (org_id, asset_id, brand_profile_id, profile, status)
-         VALUES ($1, $2, $3, $4, 'processing')`,
-        [organizationId, assetId, seededAlphaProfileId, profile],
-      );
-    });
-
-    await expect(
-      Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
-      ),
-    ).resolves.toBe("processed");
-
-    expect(harness.deletes).toContain(processingKey);
-    expect(processor.calls).toHaveLength(1);
-    const inventory = await assetInventory(assetId);
-    expect(
-      inventory.find((row) => row.kind === "rendition" && row.status === "ready"),
-    ).toMatchObject({
-      r2_key: `${organizationId}/${assetId}/rendition-${profile}`,
-    });
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      status: "ready",
-    });
-  });
-
-  it("clears a partially recorded staging row back to a clean reservation", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000030";
-    const eventId = "automation-integration-processing-partial-record";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { body } = await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration partial record",
-    });
-    const processingKey = `staging/${organizationId}/${assetId}/processing-${profile}`;
-    const produced = engineRenditionBytes(320, 240, await sha256Hex(body));
-    harness.put(processingKey, produced, "image/jpeg");
-    await runSystemTransaction(env, async (client) => {
-      await client.query(
-        `INSERT INTO asset_objects
-           (org_id, asset_id, brand_profile_id, kind, profile, r2_key, bytes,
-            sha256, content_type, reserved_bytes, status, write_hold_until)
-         VALUES ($1, $2, $3, 'rendition', $4, $5, $6, $7, NULL, $8, 'writing',
-                 now() + INTERVAL '15 minutes')`,
-        [
-          organizationId,
-          assetId,
-          seededAlphaProfileId,
-          profile,
-          processingKey,
-          produced.byteLength,
-          await sha256Hex(produced),
-          imageReservationCeiling,
-        ],
-      );
-      await client.query(
-        `INSERT INTO asset_renditions
-           (org_id, asset_id, brand_profile_id, profile, status)
-         VALUES ($1, $2, $3, $4, 'processing')`,
-        [organizationId, assetId, seededAlphaProfileId, profile],
-      );
-    });
-    processor.scripted.push({
-      error: {
-        code: "engine_overloaded",
-        message: "engine is overloaded",
-        retryable: true,
-      },
-      kind: "failure",
-    });
-    const processorJob = assetJobProcessor(processorEnv(processor), harness.storage);
-    const message = outboxMessage(eventId, assetId);
-
-    await expect(Effect.runPromise(processorJob.process(message))).rejects.toThrow(
-      "engine is overloaded",
-    );
-
-    const cleared = (await assetInventory(assetId)).find(
-      (row) => row.kind === "rendition" && row.status === "writing",
-    );
-    expect(cleared).toMatchObject({
-      bytes: null,
-      content_type: null,
-      r2_key: processingKey,
-      reserved_bytes: String(imageReservationCeiling),
-      sha256: null,
-      status: "writing",
-    });
-    expect(harness.deletes).toContain(processingKey);
-    expect(processor.calls).toHaveLength(1);
-
-    await expect(Effect.runPromise(processorJob.process(message))).resolves.toBe("processed");
-    expect(processor.calls).toHaveLength(2);
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      height: 240,
-      status: "ready",
-      width: 320,
-    });
-  });
-
-  it("holds a crash-checkpoint output at its full reservation and retries it at full quota without a second charge", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000031";
-    const holderAssetId = "93000000-0000-4000-8000-000000000032";
-    const eventId = "automation-integration-processing-quota-checkpoint";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const storageCeiling = storageLimit;
-    try {
-      const { body } = await stagedUploadFixture({
-        assetId,
-        harness,
-        title: "Automation integration quota checkpoint",
-      });
-      const processingKey = `staging/${organizationId}/${assetId}/processing-${profile}`;
-      const produced = engineRenditionBytes(320, 240, await sha256Hex(png(320, 240)));
-      harness.put(processingKey, produced, "image/jpeg");
-      await runSystemTransaction(env, async (client) => {
-        await client.query(
-          `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, profile, r2_key, bytes,
-              sha256, content_type, width, height, reserved_bytes, status,
-              write_hold_until)
-           VALUES ($1, $2, $3, 'rendition', $4, $5, $6, $7, 'image/jpeg', 320,
-                   240, $8, 'writing', now() + INTERVAL '15 minutes')`,
-          [
-            organizationId,
-            assetId,
-            seededAlphaProfileId,
-            profile,
-            processingKey,
-            produced.byteLength,
-            await sha256Hex(produced),
-            imageReservationCeiling,
-          ],
-        );
-        await client.query(
-          `INSERT INTO asset_renditions
-             (org_id, asset_id, brand_profile_id, profile, status)
-           VALUES ($1, $2, $3, $4, 'processing')`,
-          [organizationId, assetId, seededAlphaProfileId, profile],
-        );
-      });
-      const chargedSoFar = await chargedObjectBytes(organizationId);
-      const holderBytes = storageCeiling - body.byteLength - Number(chargedSoFar);
-      await runSystemTransaction(env, async (client) => {
-        await client.query(
-          `INSERT INTO assets
-             (id, org_id, brand_profile_id, uploaded_by, asset_type, title,
-              status)
-           VALUES ($1, $2, $3, $4, 'image',
-                   'Automation integration quota holder', 'ready')`,
-          [holderAssetId, organizationId, seededAlphaProfileId, userId],
-        );
-        await client.query(
-          `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, r2_key, bytes,
-              content_type, status)
-           VALUES ($1, $2, $3, 'original', $4, $5, 'image/png', 'ready')`,
-          [
-            organizationId,
-            holderAssetId,
-            seededAlphaProfileId,
-            `${organizationId}/${holderAssetId}/original`,
-            holderBytes,
-          ],
-        );
-      });
-
-      expect(await chargedObjectBytes(organizationId)).toBe(chargedSoFar + BigInt(holderBytes));
-
-      const processorJob = assetJobProcessor(processorEnv(processor), harness.storage);
-      const message = outboxMessage(eventId, assetId);
-
-      await expect(Effect.runPromise(processorJob.process(message))).resolves.toBe("processed");
-
-      expect(processor.calls).toHaveLength(0);
-      const inventory = await assetInventory(assetId);
-      expect(inventory.find((row) => row.r2_key === processingKey)).toMatchObject({
-        bytes: String(produced.byteLength),
-        reserved_bytes: null,
-        status: "superseded",
-      });
-      expect(
-        inventory.find((row) => row.kind === "rendition" && row.status === "ready"),
-      ).toMatchObject({
-        bytes: String(produced.byteLength),
-        reserved_bytes: null,
-      });
-      expect(inventory.find((row) => row.status === "writing")).toBeUndefined();
-      expect(await chargedObjectBytes(organizationId)).toBe(
-        BigInt(storageCeiling) + BigInt(2 * produced.byteLength) - BigInt(imageReservationCeiling),
-      );
-      await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-        event_outcome: "succeeded",
-        status: "ready",
-      });
-    } finally {
-      await runSystemTransaction(env, (client) =>
-        client.query("DELETE FROM assets WHERE id = $1", [holderAssetId]),
-      );
-    }
-  });
-
-  it("adopts a recorded engine output instead of recomputing it", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000020";
-    const eventId = "automation-integration-processing-recorded";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { body } = await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration recorded output",
-    });
-    const processingKey = `staging/${organizationId}/${assetId}/processing-${profile}`;
-    const produced = engineRenditionBytes(320, 240, await sha256Hex(body));
-    harness.put(processingKey, produced, "image/jpeg");
-    await runSystemTransaction(env, async (client) => {
-      await client.query(
-        `INSERT INTO asset_objects
-           (org_id, asset_id, brand_profile_id, kind, profile, r2_key, bytes,
-            sha256, content_type, width, height, reserved_bytes, status,
-            write_hold_until)
-         VALUES ($1, $2, $3, 'rendition', $4, $5, $6, $7, 'image/jpeg', 320,
-                 240, 26214400, 'writing', now() + INTERVAL '15 minutes')`,
-        [
-          organizationId,
-          assetId,
-          seededAlphaProfileId,
-          profile,
-          processingKey,
-          produced.byteLength,
-          await sha256Hex(produced),
-        ],
-      );
-      await client.query(
-        `INSERT INTO asset_renditions
-           (org_id, asset_id, brand_profile_id, profile, status)
-         VALUES ($1, $2, $3, $4, 'processing')`,
-        [organizationId, assetId, seededAlphaProfileId, profile],
-      );
-    });
-
-    await expect(
-      Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
-      ),
-    ).resolves.toBe("processed");
-
-    expect(processor.calls).toHaveLength(0);
-    expect(harness.bodies.get(processingKey)).toEqual(produced);
-    expect(harness.bodies.get(`${organizationId}/${assetId}/rendition-${profile}`)).toEqual(
-      produced,
-    );
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      height: 240,
-      status: "ready",
-      width: 320,
-    });
-  });
-
-  it("keeps the reservation charged across a retryable engine failure", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000021";
-    const eventId = "automation-integration-processing-retryable";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration retryable failure",
-    });
-    const processingKey = `staging/${organizationId}/${assetId}/processing-${profile}`;
-    processor.scripted.push({
-      error: {
-        code: "engine_overloaded",
-        message: "engine is overloaded",
-        retryable: true,
-      },
-      kind: "failure",
-    });
-    const processorJob = assetJobProcessor(processorEnv(processor), harness.storage);
-    const message = outboxMessage(eventId, assetId);
-
-    await expect(Effect.runPromise(processorJob.process(message))).rejects.toThrow(
-      "engine is overloaded",
-    );
-
-    const duringFailure = await assetInventory(assetId);
-    const reservation = duringFailure.find(
-      (row) => row.kind === "rendition" && row.status === "writing",
-    );
-    expect(reservation).toMatchObject({
-      bytes: null,
-      r2_key: processingKey,
-      reserved_bytes: String(imageReservationCeiling),
-    });
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      event_outcome: "failed",
-      status: "processing",
-    });
-
-    await expect(Effect.runPromise(processorJob.process(message))).resolves.toBe("processed");
-    expect(processor.calls).toHaveLength(2);
-    const inventory = await assetInventory(assetId);
-    expect(inventory.find((row) => row.status === "writing")).toBeUndefined();
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      status: "ready",
-    });
-  });
-
-  it("fails permanently on a corrupt upload while preserving the charged original", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000022";
-    const eventId = "automation-integration-processing-permanent";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    await stagedUploadFixture({
-      assetId,
-      body: new TextEncoder().encode("not a png"),
-      harness,
-      title: "Automation integration permanent failure",
-    });
-    const readyKey = `${organizationId}/${assetId}/rendition-${profile}`;
-    const processorJob = assetJobProcessor(processorEnv(processor), harness.storage);
-
-    await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(eventId, assetId))),
-    ).resolves.toBe("processed");
-
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      failure_code: "corrupt_media",
-      orphan_armed: true,
-      status: "failed",
-    });
-    const inventory = await assetInventory(assetId);
-    expect(inventory.find((row) => row.status === "writing")).toBeUndefined();
-    expect(inventory.find((row) => row.kind === "original")).toMatchObject({
-      status: "ready",
-    });
-    expect(inventory.find((row) => row.r2_key === readyKey)).toBeUndefined();
-    const renditions = await assetRenditions(assetId);
-    expect(renditions.find((row) => row.profile === profile)).toMatchObject({
-      failure_code: "corrupt_media",
-      status: "failed",
-    });
-    expect(harness.bodies.has(readyKey)).toBe(false);
-    expect(processor.calls).toHaveLength(1);
-
-    const redelivery = "automation-integration-processing-permanent-redeliver";
-    await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(redelivery, assetId))),
-    ).resolves.toBe("skipped");
-    expect(processor.calls).toHaveLength(1);
-    expect(harness.bodies.has(readyKey)).toBe(false);
-  });
-
-  it("accepts the original when the engine reports no optimization benefit", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000023";
-    const eventId = "automation-integration-processing-no-benefit";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { body } = await stagedUploadFixture({
-      assetId,
-      contentType: "image/jpeg",
-      harness,
-      title: "Automation integration no benefit",
-    });
-    const chargedBefore = await chargedObjectBytes(organizationId);
-    processor.scripted.push({ kind: "original_compatible" });
-
-    await expect(
-      Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
-      ),
-    ).resolves.toBe("processed");
-
-    const inventory = await assetInventory(assetId);
-    const original = inventory.find((row) => row.kind === "original");
-    expect(
-      inventory.filter((row) => row.kind === "rendition" && row.status === "ready"),
-    ).toHaveLength(0);
-    const renditions = await assetRenditions(assetId);
-    expect(renditions.find((row) => row.profile === profile)).toMatchObject({
-      object_id: original?.id,
-      status: "ready",
-    });
-
-    const supersededOutput = inventory.find(
-      (row) => row.kind === "rendition" && row.status === "superseded",
-    );
-    expect(supersededOutput).toMatchObject({
-      bytes: null,
-      reserved_bytes: String(imageReservationCeiling),
-    });
-    const chargedAfter = await chargedObjectBytes(organizationId);
-    expect(chargedAfter - chargedBefore).toBe(BigInt(body.byteLength + imageReservationCeiling));
-    expect(harness.bodies.get(`${organizationId}/${assetId}/original`)).toEqual(body);
-    expect(harness.bodies.has(`${organizationId}/${assetId}/rendition-${profile}`)).toBe(false);
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      status: "ready",
-    });
-  });
-
-  it("settles a demoted 'original' rendition with the verdict so the orphan sweep can claim the asset", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000150";
-    const eventId = "automation-integration-processing-demoted-original";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration demoted original",
-    });
-    await runSystemTransaction(env, async (client) => {
-      await client.query(
-        `INSERT INTO asset_renditions
-           (org_id, asset_id, brand_profile_id, profile, status)
-         VALUES ($1, $2, $3, 'original', 'processing')`,
-        [organizationId, assetId, seededAlphaProfileId],
-      );
-    });
-    const processorJob = assetJobProcessor(processorEnv(processor), harness.storage);
-
-    await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(eventId, assetId))),
-    ).resolves.toBe("processed");
-
-    const renditions = await assetRenditions(assetId);
-    expect(renditions.find((row) => row.profile === profile)).toMatchObject({
-      status: "ready",
-    });
-    expect(renditions.find((row) => row.profile === "original")).toMatchObject({
-      failure_code: "original_superseded",
-      object_id: null,
-      status: "failed",
-    });
-    expect(renditions.some((row) => row.status === "processing")).toBe(false);
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      status: "ready",
-    });
-
-    const pinnedDeadlines = await runSystemTransaction(env, async (client) => {
-      const rows = await client.query<{
-        id: string;
-        orphan_delete_after: Date | null;
-        orphaned_at: Date | null;
-      }>(
-        `SELECT id, orphaned_at, orphan_delete_after
-         FROM assets
-         WHERE orphan_delete_after IS NOT NULL
-           AND id <> $1`,
-        [assetId],
-      );
-      await client.query(
-        `UPDATE assets
-         SET orphan_delete_after = now() + INTERVAL '30 days',
-             updated_at = now()
-         WHERE orphan_delete_after IS NOT NULL
-           AND id <> $1`,
-        [assetId],
-      );
-      await client.query(
-        `UPDATE assets
-         SET orphaned_at = now() - INTERVAL '8 days',
-             orphan_delete_after = now() - INTERVAL '1 day',
-             updated_at = now()
-         WHERE id = $1`,
-        [assetId],
-      );
-      await client.query(
-        `UPDATE assets
-         SET updated_at = now()
-         WHERE status IN ('processing', 'deleting')`,
-      );
-      return rows.rows;
-    });
-    try {
-      await expect(Effect.runPromise(processorJob.runMaintenance)).resolves.toMatchObject({
-        orphan_assets_claimed: 1,
-      });
-
-      await runSystemTransaction(env, async (client) => {
-        const claimed = await client.query<{
-          deletion_events: string;
-          status: string;
-        }>(
-          `SELECT asset.status,
-                  (SELECT count(*)::text FROM outbox_events AS event
-                   WHERE event.aggregate_id = asset.id
-                     AND event.topic = 'asset.deletion.requested')
-                    AS deletion_events
-           FROM assets AS asset
-           WHERE asset.id = $1`,
-          [assetId],
-        );
-        expect(claimed.rows[0]).toEqual({
-          deletion_events: "1",
-          status: "deleting",
-        });
-      });
-    } finally {
-      await runSystemTransaction(env, async (client) => {
-        for (const row of pinnedDeadlines) {
-          await client.query(
-            `UPDATE assets
-             SET orphaned_at = $2, orphan_delete_after = $3, updated_at = now()
-             WHERE id = $1`,
-            [row.id, row.orphaned_at, row.orphan_delete_after],
-          );
-        }
-      });
-    }
-  });
-
-  it("fails permanently when the engine misreports the written size", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000024";
-    const eventId = "automation-integration-processing-size-mismatch";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration size mismatch",
-    });
-    processor.scripted.push({ kind: "misreport_size" });
-
-    await expect(
-      Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
-      ),
-    ).resolves.toBe("processed");
-
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      failure_code: "output_size_mismatch",
-      orphan_armed: true,
-      status: "failed",
-    });
-    const inventory = await assetInventory(assetId);
-    expect(inventory.find((row) => row.status === "writing")).toBeUndefined();
-    expect(inventory.find((row) => row.kind === "original")).toMatchObject({
-      status: "ready",
-    });
-    expect(
-      inventory.find((row) => row.kind === "rendition" && row.status === "ready"),
-    ).toBeUndefined();
-    expect(harness.bodies.has(`${organizationId}/${assetId}/rendition-${profile}`)).toBe(false);
-  });
-
-  it("fails permanently when storage and the engine disagree on the checksum", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000025";
-    const eventId = "automation-integration-processing-checksum-race";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration checksum race",
-    });
-    processor.scripted.push({ kind: "misreport_checksum" });
-
-    await expect(
-      Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
-      ),
-    ).resolves.toBe("processed");
-
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      failure_code: "output_checksum_mismatch",
-      orphan_armed: true,
-      status: "failed",
-    });
-    const inventory = await assetInventory(assetId);
-    expect(inventory.find((row) => row.status === "writing")).toBeUndefined();
-    expect(inventory.find((row) => row.kind === "original")).toMatchObject({
-      status: "ready",
-    });
-  });
-
-  it("never overwrites a publish-ready object left by an earlier attempt", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000026";
-    const eventId = "automation-integration-processing-ready-race";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { body } = await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration ready race",
-    });
-    const processingKey = `staging/${organizationId}/${assetId}/processing-${profile}`;
-    const readyKey = `${organizationId}/${assetId}/rendition-${profile}`;
-    const produced = engineRenditionBytes(320, 240, await sha256Hex(body));
-    harness.put(processingKey, produced, "image/jpeg");
-    harness.put(readyKey, produced, "image/jpeg");
-    await runSystemTransaction(env, async (client) => {
-      await client.query(
-        `INSERT INTO asset_objects
-           (org_id, asset_id, brand_profile_id, kind, profile, r2_key, bytes,
-            sha256, content_type, width, height, reserved_bytes, status,
-            write_hold_until)
-         VALUES ($1, $2, $3, 'rendition', $4, $5, $6, $7, 'image/jpeg', 320,
-                 240, 26214400, 'writing', now() + INTERVAL '15 minutes')`,
-        [
-          organizationId,
-          assetId,
-          seededAlphaProfileId,
-          profile,
-          processingKey,
-          produced.byteLength,
-          await sha256Hex(produced),
-        ],
-      );
-      await client.query(
-        `INSERT INTO asset_renditions
-           (org_id, asset_id, brand_profile_id, profile, status)
-         VALUES ($1, $2, $3, $4, 'processing')`,
-        [organizationId, assetId, seededAlphaProfileId, profile],
-      );
-    });
-
-    await expect(
-      Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
-      ),
-    ).resolves.toBe("processed");
-
-    expect(harness.copies.filter((copy) => copy.destination === readyKey)).toHaveLength(0);
-    expect(harness.bodies.get(readyKey)).toEqual(produced);
-    expect(processor.calls).toHaveLength(0);
-    const inventory = await assetInventory(assetId);
-    expect(
-      inventory.filter((row) => row.kind === "rendition" && row.status === "ready"),
-    ).toHaveLength(1);
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      status: "ready",
-    });
-  });
-
-  it("fails permanently when no output capacity can be reserved", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000027";
-    const holderAssetId = "93000000-0000-4000-8000-000000000028";
-    const eventId = "automation-integration-processing-no-capacity";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    try {
-      await runSystemTransaction(env, async (client) => {
-        await client.query(
-          `INSERT INTO assets
-             (id, org_id, brand_profile_id, uploaded_by, asset_type, title,
-              status)
-           VALUES ($1, $2, $3, $4, 'image',
-                   'Automation integration capacity holder', 'ready')`,
-          [holderAssetId, organizationId, seededAlphaProfileId, userId],
-        );
-        await client.query(
-          `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, r2_key, bytes,
-              content_type, status)
-           VALUES ($1, $2, $3, 'original', $4, $5, 'image/png',
-                   'ready')`,
-          [
-            organizationId,
-            holderAssetId,
-            seededAlphaProfileId,
-            `${organizationId}/${holderAssetId}/original`,
-            storageLimit,
-          ],
-        );
-      });
-      await stagedUploadFixture({
-        assetId,
-        harness,
-        title: "Automation integration no capacity",
-      });
-
-      await expect(
-        Effect.runPromise(
-          assetJobProcessor(processorEnv(processor), harness.storage).process(
-            outboxMessage(eventId, assetId),
-          ),
-        ),
-      ).resolves.toBe("processed");
-
-      expect(processor.calls).toHaveLength(0);
-      const inventory = await assetInventory(assetId);
-      expect(
-        inventory.find((row) => row.kind === "rendition" || row.status === "writing"),
-      ).toBeUndefined();
-      await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-        failure_code: "storage_limit_reached",
-        orphan_armed: true,
-        status: "failed",
-      });
-      expect(harness.bodies.has(`${organizationId}/${assetId}/rendition-${profile}`)).toBe(false);
-    } finally {
-      await runSystemTransaction(env, (client) =>
-        client.query("DELETE FROM assets WHERE id = $1", [holderAssetId]),
-      );
-    }
-  });
-
-  it("fails permanently when the staged bytes no longer match the pinned identity", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000029";
-    const eventId = "automation-integration-processing-source-race";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { stagingKey } = await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration source race",
-    });
-    harness.put(stagingKey, png(160, 120), "image/png");
-
-    await expect(
-      Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
-      ),
-    ).resolves.toBe("processed");
-
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      failure_code: "source_checksum_changed",
-      orphan_armed: true,
-      status: "failed",
-    });
-    const inventory = await assetInventory(assetId);
-    expect(inventory.find((row) => row.kind === "original")).toBeUndefined();
-    expect(
-      inventory.find((row) => row.kind === "rendition" && row.status === "ready"),
-    ).toBeUndefined();
-    expect(harness.bodies.has(`${organizationId}/${assetId}/original`)).toBe(false);
-    expect(processor.calls).toHaveLength(0);
-  });
-  it("records the engine's decoded facts on an accepted original object", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000081";
-    const eventId = "automation-integration-processing-no-benefit-video";
-    const profile = "video_h264_aac_1920x1080";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { body } = await stagedUploadFixture({
-      assetId,
-      assetType: "video",
-      body: png(640, 360),
-      contentType: "video/mp4",
-      harness,
-      title: "Automation integration no benefit video",
-    });
-    processor.scripted.push({ kind: "original_compatible" });
-
-    await expect(
-      Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
-      ),
-    ).resolves.toBe("processed");
-
-    const original = (await assetInventory(assetId)).find((row) => row.kind === "original");
-    expect(original).toMatchObject({
-      bytes: String(body.byteLength),
-      content_type: "video/mp4",
-      status: "ready",
-    });
-    expect(Number(original?.duration_sec)).toBe(body.byteLength / 10);
-    expect(Number(original?.width)).toBe(640);
-    expect(Number(original?.height)).toBe(360);
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      height: 360,
-      status: "ready",
-      width: 640,
-    });
+    expect(inventory.filter((row) => row.kind === "rendition")).toHaveLength(0);
+    expect(inventory.find((row) => row.kind === "staging")?.status).toBe("superseded");
     expect(await assetRenditions(assetId)).toEqual([
       expect.objectContaining({
         object_id: original?.id,
-        profile,
+        profile: "image_auto_4096_long_edge",
         status: "ready",
       }),
     ]);
+    expect(await processingState(assetId, eventId)).toMatchObject({
+      event_outcome: "succeeded",
+      height: 240,
+      status: "ready",
+      width: 320,
+    });
+    expect(harness.copies).toHaveLength(1);
   });
 
-  it("counts a live upload reservation before granting any new capacity", async () => {
-    const controlAssetId = "93000000-0000-4000-8000-000000000071";
-    const blockedAssetId = "93000000-0000-4000-8000-000000000072";
-    const pendingAssetId = "93000000-0000-4000-8000-000000000073";
-    const holderAssetId = "93000000-0000-4000-8000-000000000074";
+  it("retires a pre-cutover processor reservation after original acceptance", async () => {
+    const assetId = "41000000-0000-4000-8000-000000000107";
+    const eventId = "92000000-0000-4000-8000-000000000107";
     const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const body = png(320, 240);
-    const sourceBytes = body.byteLength;
-    const ceiling = storageLimit;
-    const chargedBase = await chargedObjectBytes(organizationId);
-    try {
-      await runSystemTransaction(env, async (client) => {
-        await client.query(
-          `INSERT INTO assets
-             (id, org_id, brand_profile_id, uploaded_by, asset_type, title,
-              status)
-           VALUES ($1, $2, $3, $4, 'image',
-                   'Automation integration quota control', 'ready')`,
-          [holderAssetId, organizationId, seededAlphaProfileId, userId],
-        );
-        await client.query(
-          `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, r2_key, bytes,
-              content_type, status)
-           VALUES ($1, $2, $3, 'original', $4, $5, 'image/png', 'ready')`,
-          [
-            organizationId,
-            holderAssetId,
-            seededAlphaProfileId,
-            `${organizationId}/${holderAssetId}/original`,
-            ceiling - 2 * sourceBytes - Number(chargedBase),
-          ],
-        );
-      });
-      await stagedUploadFixture({
-        assetId: controlAssetId,
-        body,
-        harness,
-        title: "Automation integration quota control asset",
-      });
-      await expect(
-        Effect.runPromise(
-          assetJobProcessor(processorEnv(processor), harness.storage).process(
-            outboxMessage("automation-integration-processing-quota-control", controlAssetId),
-          ),
-        ),
-      ).resolves.toBe("processed");
-      expect(
-        (await assetInventory(controlAssetId)).find((row) => row.kind === "original"),
-      ).toMatchObject({ status: "ready" });
-      await expect(
-        processingState(controlAssetId, "automation-integration-processing-quota-control"),
-      ).resolves.toMatchObject({ failure_code: "storage_limit_reached" });
-
-      await pendingUploadFixture({
-        assetId: pendingAssetId,
-        bytes: 1,
-        title: "Automation integration pending upload",
-      });
-      await stagedUploadFixture({
-        assetId: blockedAssetId,
-        body,
-        harness,
-        title: "Automation integration quota blocked asset",
-      });
-      await expect(
-        Effect.runPromise(
-          assetJobProcessor(processorEnv(processor), harness.storage).process(
-            outboxMessage("automation-integration-processing-quota-blocked", blockedAssetId),
-          ),
-        ),
-      ).resolves.toBe("processed");
-
-      await expect(
-        processingState(blockedAssetId, "automation-integration-processing-quota-blocked"),
-      ).resolves.toMatchObject({
-        failure_code: "storage_limit_reached",
-        orphan_armed: true,
-        status: "failed",
-      });
-      const blocked = await assetInventory(blockedAssetId);
-      expect(blocked.find((row) => row.kind === "original")).toBeUndefined();
-      expect(blocked.find((row) => row.reserved_bytes !== null)).toBeUndefined();
-      expect(harness.bodies.has(`${organizationId}/${blockedAssetId}/original`)).toBe(false);
-      expect(processor.calls).toHaveLength(0);
-    } finally {
-      await runSystemTransaction(env, (client) =>
-        client.query("DELETE FROM assets WHERE id = ANY($1::uuid[])", [
-          [holderAssetId, pendingAssetId],
-        ]),
-      );
-    }
-  });
-
-  it("serializes concurrent source promotions so one cannot oversubscribe the other", async () => {
-    const firstAssetId = "93000000-0000-4000-8000-000000000075";
-    const secondAssetId = "93000000-0000-4000-8000-000000000076";
-    const holderAssetId = "93000000-0000-4000-8000-000000000077";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const body = png(320, 240);
-    const sourceBytes = body.byteLength;
-    const ceiling = storageLimit;
-    const chargedBase = await chargedObjectBytes(organizationId);
-    try {
-      await runSystemTransaction(env, async (client) => {
-        await client.query(
-          `INSERT INTO assets
-             (id, org_id, brand_profile_id, uploaded_by, asset_type, title,
-              status)
-           VALUES ($1, $2, $3, $4, 'image',
-                   'Automation integration promotion holder', 'ready')`,
-          [holderAssetId, organizationId, seededAlphaProfileId, userId],
-        );
-        await client.query(
-          `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, r2_key, bytes,
-              content_type, status)
-           VALUES ($1, $2, $3, 'original', $4, $5, 'image/png', 'ready')`,
-          [
-            organizationId,
-            holderAssetId,
-            seededAlphaProfileId,
-            `${organizationId}/${holderAssetId}/original`,
-            ceiling - 3 * sourceBytes - Number(chargedBase),
-          ],
-        );
-      });
-      await stagedUploadFixture({
-        assetId: firstAssetId,
-        body,
-        harness,
-        title: "Automation integration promotion first",
-      });
-      await stagedUploadFixture({
-        assetId: secondAssetId,
-        body,
-        harness,
-        title: "Automation integration promotion second",
-      });
-
-      await Promise.all([
-        Effect.runPromise(
-          assetJobProcessor(processorEnv(processor), harness.storage).process(
-            outboxMessage("automation-integration-processing-promotion-first", firstAssetId),
-          ),
-        ),
-        Effect.runPromise(
-          assetJobProcessor(processorEnv(processor), harness.storage).process(
-            outboxMessage("automation-integration-processing-promotion-second", secondAssetId),
-          ),
-        ),
-      ]);
-
-      const firstOriginal = (await assetInventory(firstAssetId)).find(
-        (row) => row.kind === "original",
-      );
-      const secondOriginal = (await assetInventory(secondAssetId)).find(
-        (row) => row.kind === "original",
-      );
-      expect([firstOriginal, secondOriginal].filter(Boolean)).toHaveLength(1);
-      const refused = [firstAssetId, secondAssetId].filter((id) =>
-        id === firstAssetId ? !firstOriginal : !secondOriginal,
-      );
-      expect(refused).toHaveLength(1);
-      await expect(
-        processingState(
-          refused[0]!,
-          refused[0] === firstAssetId
-            ? "automation-integration-processing-promotion-first"
-            : "automation-integration-processing-promotion-second",
-        ),
-      ).resolves.toMatchObject({
-        failure_code: "storage_limit_reached",
-        status: "failed",
-      });
-      expect(
-        (await assetInventory(refused[0]!)).find((row) => row.reserved_bytes !== null),
-      ).toBeUndefined();
-    } finally {
-      await runSystemTransaction(env, (client) =>
-        client.query("DELETE FROM assets WHERE id = $1", [holderAssetId]),
-      );
-    }
-  });
-
-  it("commits the rendition when headroom fits two real copies but not the media ceiling", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000082";
-    const holderAssetId = "93000000-0000-4000-8000-000000000083";
-    const eventId = "automation-integration-processing-headroom-two-copies";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    try {
-      const { body } = await stagedUploadFixture({
-        assetId,
-        harness,
-        title: "Automation integration headroom two copies",
-      });
-      const producedSha = await sha256Hex(engineRenditionBytes(320, 240, await sha256Hex(body)));
-      const outputBytes = 44;
-      const chargedSoFar = await chargedObjectBytes(organizationId);
-      const ceiling = BigInt(storageLimit);
-      const holderBytes = Number(ceiling - chargedSoFar) - body.byteLength - 2 * outputBytes;
-      await runSystemTransaction(env, async (client) => {
-        await client.query(
-          `INSERT INTO assets
-             (id, org_id, brand_profile_id, uploaded_by, asset_type, title,
-              status)
-           VALUES ($1, $2, $3, $4, 'image',
-                   'Automation integration headroom holder', 'ready')`,
-          [holderAssetId, organizationId, seededAlphaProfileId, userId],
-        );
-        await client.query(
-          `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, r2_key, bytes,
-              content_type, status)
-           VALUES ($1, $2, $3, 'original', $4, $5, 'image/png', 'ready')`,
-          [
-            organizationId,
-            holderAssetId,
-            seededAlphaProfileId,
-            `${organizationId}/${holderAssetId}/original`,
-            holderBytes,
-          ],
-        );
-      });
-
-      await expect(
-        Effect.runPromise(
-          assetJobProcessor(processorEnv(processor), harness.storage).process(
-            outboxMessage(eventId, assetId),
-          ),
-        ),
-      ).resolves.toBe("processed");
-
-      const inventory = await assetInventory(assetId);
-      const rendition = inventory.find((row) => row.kind === "rendition" && row.status === "ready");
-      expect(rendition).toMatchObject({
-        bytes: String(outputBytes),
-        reserved_bytes: null,
-        sha256: producedSha,
-      });
-      await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-        status: "ready",
-      });
-      expect(await chargedObjectBytes(organizationId)).toBe(ceiling);
-    } finally {
-      await runSystemTransaction(env, (client) =>
-        client.query("DELETE FROM assets WHERE id = $1", [holderAssetId]),
-      );
-    }
-  });
-
-  it("refuses the protected copy when headroom is under twice the real output", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000084";
-    const holderAssetId = "93000000-0000-4000-8000-000000000085";
-    const eventId = "automation-integration-processing-headroom-refused";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    try {
-      const { body } = await stagedUploadFixture({
-        assetId,
-        harness,
-        title: "Automation integration headroom refused",
-      });
-      const outputBytes = 44;
-      const chargedSoFar = await chargedObjectBytes(organizationId);
-      const ceiling = BigInt(storageLimit);
-      const holderBytes = Number(ceiling - chargedSoFar) - body.byteLength - 2 * outputBytes + 1;
-      await runSystemTransaction(env, async (client) => {
-        await client.query(
-          `INSERT INTO assets
-             (id, org_id, brand_profile_id, uploaded_by, asset_type, title,
-              status)
-           VALUES ($1, $2, $3, $4, 'image',
-                   'Automation integration headroom holder', 'ready')`,
-          [holderAssetId, organizationId, seededAlphaProfileId, userId],
-        );
-        await client.query(
-          `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, r2_key, bytes,
-              content_type, status)
-           VALUES ($1, $2, $3, 'original', $4, $5, 'image/png', 'ready')`,
-          [
-            organizationId,
-            holderAssetId,
-            seededAlphaProfileId,
-            `${organizationId}/${holderAssetId}/original`,
-            holderBytes,
-          ],
-        );
-      });
-
-      await expect(
-        Effect.runPromise(
-          assetJobProcessor(processorEnv(processor), harness.storage).process(
-            outboxMessage(eventId, assetId),
-          ),
-        ),
-      ).resolves.toBe("processed");
-
-      await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-        failure_code: "storage_limit_reached",
-        orphan_armed: true,
-        status: "failed",
-      });
-      const inventory = await assetInventory(assetId);
-      expect(
-        inventory.find((row) => row.kind === "rendition" && row.status === "ready"),
-      ).toBeUndefined();
-      expect(inventory.find((row) => row.status === "writing")).toBeUndefined();
-      expect(inventory.find((row) => row.r2_key.endsWith(`rendition-${profile}`))).toBeUndefined();
-      expect(harness.bodies.has(`${organizationId}/${assetId}/rendition-${profile}`)).toBe(false);
-    } finally {
-      await runSystemTransaction(env, (client) =>
-        client.query("DELETE FROM assets WHERE id = $1", [holderAssetId]),
-      );
-    }
-  });
-
-  it("adopts a settled staging output without double-charging on replay", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000086";
-    const eventId = "automation-integration-processing-settled-replay";
-    const profile = "image_auto_4096_long_edge";
-    const processingKey = `staging/${organizationId}/${assetId}/processing-${profile}`;
-    const readyKey = `${organizationId}/${assetId}/rendition-${profile}`;
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { body } = await stagedUploadFixture({
+    const staged = await stagedUploadFixture({
       assetId,
       harness,
-      title: "Automation integration settled replay",
+      title: "Automation integration pre-cutover reservation",
     });
-    const produced = engineRenditionBytes(320, 240, await sha256Hex(body));
-    const producedSha = await sha256Hex(produced);
-    harness.put(processingKey, produced, "image/jpeg");
+    const legacyKey = `${organizationId}/${assetId}/rendition-image_auto_4096_long_edge`;
     await runSystemTransaction(env, async (client) => {
       await client.query(
         `INSERT INTO asset_objects
            (org_id, asset_id, brand_profile_id, kind, profile, r2_key,
-            bytes, sha256, content_type, status, write_hold_until)
-         VALUES ($1, $2, $3, 'rendition', $4, $5, $6, $7, 'image/jpeg',
-                 'writing', now() + interval '1 hour')`,
-        [
-          organizationId,
-          assetId,
-          seededAlphaProfileId,
-          profile,
-          processingKey,
-          produced.byteLength,
-          producedSha,
-        ],
+            reserved_bytes, content_type, status, write_hold_until)
+         VALUES ($1, $2, $3, 'rendition', 'image_auto_4096_long_edge', $4,
+                 $5, 'image/png', 'writing', now() + interval '1 hour')`,
+        [organizationId, assetId, seededAlphaProfileId, legacyKey, staged.metadata.size],
       );
-      await client.query(
-        `INSERT INTO asset_renditions
-           (org_id, asset_id, brand_profile_id, profile, status)
-         VALUES ($1, $2, $3, $4, 'processing')
-         ON CONFLICT (asset_id, profile) DO NOTHING`,
-        [organizationId, assetId, seededAlphaProfileId, profile],
-      );
-    });
-    const chargedBefore = await chargedObjectBytes(organizationId);
-
-    await expect(
-      Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
-      ),
-    ).resolves.toBe("processed");
-
-    const inventory = await assetInventory(assetId);
-    expect(
-      inventory.find((row) => row.kind === "rendition" && row.status === "ready"),
-    ).toMatchObject({
-      bytes: String(produced.byteLength),
-      reserved_bytes: null,
-      r2_key: readyKey,
-      sha256: producedSha,
-    });
-    expect(await chargedObjectBytes(organizationId)).toBe(
-      chargedBefore + BigInt(body.byteLength + produced.byteLength),
-    );
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      status: "ready",
-    });
-    expect(processor.calls).toHaveLength(0);
-  });
-
-  it("re-arms the full reservation before clearing untrusted staged output", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000087";
-    const holderAssetId = "93000000-0000-4000-8000-000000000088";
-    const eventId = "automation-integration-processing-rearm-retry";
-    const profile = "image_auto_4096_long_edge";
-    const processingKey = `staging/${organizationId}/${assetId}/processing-${profile}`;
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    try {
-      const { body } = await stagedUploadFixture({
-        assetId,
-        harness,
-        title: "Automation integration re-arm retry",
-      });
-      const produced = engineRenditionBytes(320, 240, await sha256Hex(body));
-      const producedSha = await sha256Hex(produced);
-      harness.put(processingKey, produced, "image/jpeg");
-      await runSystemTransaction(env, async (client) => {
-        await client.query(
-          `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, profile, r2_key,
-              bytes, sha256, content_type, status, write_hold_until)
-           VALUES ($1, $2, $3, 'rendition', $4, $5, $6, $7, 'image/jpeg',
-                   'writing', now() + interval '1 hour')`,
-          [
-            organizationId,
-            assetId,
-            seededAlphaProfileId,
-            profile,
-            processingKey,
-            produced.byteLength,
-            producedSha,
-          ],
-        );
-        await client.query(
-          `INSERT INTO asset_renditions
-             (org_id, asset_id, brand_profile_id, profile, status)
-           VALUES ($1, $2, $3, $4, 'processing')
-           ON CONFLICT (asset_id, profile) DO NOTHING`,
-          [organizationId, assetId, seededAlphaProfileId, profile],
-        );
-      });
-      const chargedSoFar = await chargedObjectBytes(organizationId);
-      const ceiling = BigInt(storageLimit);
-      const holderBytes =
-        Number(ceiling - chargedSoFar) -
-        body.byteLength -
-        Number(imageReservationCeiling) +
-        produced.byteLength +
-        1;
-      await runSystemTransaction(env, async (client) => {
-        await client.query(
-          `INSERT INTO assets
-             (id, org_id, brand_profile_id, uploaded_by, asset_type, title,
-              status)
-           VALUES ($1, $2, $3, $4, 'image',
-                   'Automation integration re-arm holder', 'ready')`,
-          [holderAssetId, organizationId, seededAlphaProfileId, userId],
-        );
-        await client.query(
-          `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, r2_key, bytes,
-              content_type, status)
-           VALUES ($1, $2, $3, 'original', $4, $5, 'image/png', 'ready')`,
-          [
-            organizationId,
-            holderAssetId,
-            seededAlphaProfileId,
-            `${organizationId}/${holderAssetId}/original`,
-            holderBytes,
-          ],
-        );
-      });
-      harness.put(processingKey, png(160, 120), "image/jpeg");
-
-      await expect(
-        Effect.runPromise(
-          assetJobProcessor(processorEnv(processor), harness.storage).process(
-            outboxMessage(eventId, assetId),
-          ),
-        ),
-      ).rejects.toThrow("room to re-arm");
-
-      const duringFailure = await assetInventory(assetId);
-      expect(duringFailure.find((row) => row.r2_key === processingKey)).toMatchObject({
-        bytes: String(produced.byteLength),
-        reserved_bytes: null,
-        status: "writing",
-      });
-      expect(harness.bodies.has(processingKey)).toBe(true);
-
-      await runSystemTransaction(env, (client) =>
-        client.query("DELETE FROM assets WHERE id = $1", [holderAssetId]),
-      );
-      await expect(
-        Effect.runPromise(
-          assetJobProcessor(processorEnv(processor), harness.storage).process(
-            outboxMessage(eventId, assetId),
-          ),
-        ),
-      ).resolves.toBe("processed");
-
-      const rearmCall = processor.calls.find((call) => call.outputKey === processingKey);
-      expect(rearmCall?.maximumOutputBytes).toBe(Number(imageReservationCeiling));
-      const inventory = await assetInventory(assetId);
-      expect(
-        inventory.find((row) => row.kind === "rendition" && row.status === "ready"),
-      ).toMatchObject({
-        bytes: String(produced.byteLength),
-        reserved_bytes: null,
-      });
-      await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-        status: "ready",
-      });
-    } finally {
-      await runSystemTransaction(env, (client) =>
-        client.query("DELETE FROM assets WHERE id = $1", [holderAssetId]),
-      );
-    }
-  });
-
-  it("reserves the protected rendition key before copying into it", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000078";
-    const eventId = "automation-integration-processing-ready-reserved";
-    const profile = "image_auto_4096_long_edge";
-    const readyKey = `${organizationId}/${assetId}/rendition-${profile}`;
-    const processingKey = `staging/${readyKey.replace(`rendition-`, "processing-")}`;
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { body } = await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration ready copy reserved",
-    });
-    const chargedBeforePromotion = await chargedObjectBytes(organizationId);
-    let pendingRowAtCopyTime: InventoryRow | undefined;
-    harness.copyProbe.current = async ({ destination }) => {
-      if (destination !== readyKey) return;
-      pendingRowAtCopyTime = (await assetInventory(assetId)).find((row) => row.r2_key === readyKey);
-    };
-
-    await expect(
-      Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
-      ),
-    ).resolves.toBe("processed");
-
-    expect(pendingRowAtCopyTime).toMatchObject({
-      bytes: null,
-      status: "writing",
-    });
-    expect(pendingRowAtCopyTime?.reserved_bytes).toMatch(/^\d+$/);
-    const produced = harness.bodies.get(processingKey);
-    expect(pendingRowAtCopyTime?.reserved_bytes).toBe(String(produced?.byteLength));
-    expect(chargedBeforePromotion).toBeGreaterThan(0n);
-    const settled = (await assetInventory(assetId)).find((row) => row.r2_key === readyKey);
-    expect(settled).toMatchObject({
-      bytes: String(produced?.byteLength),
-      reserved_bytes: null,
-      status: "ready",
-    });
-    expect(harness.bodies.get(readyKey)).toEqual(produced);
-    expect(body.byteLength).toBeGreaterThan(0);
-  });
-
-  it("never publishes an original the engine refused to decode", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000079";
-    const eventId = "automation-integration-processing-original-unpublishable";
-    const originalKey = `${organizationId}/${assetId}/original`;
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    await stagedUploadFixture({
-      assetId,
-      body: new Uint8Array([1, 2, 3, 4]),
-      contentType: "image/png",
-      harness,
-      title: "Automation integration corrupt source",
     });
 
     await expect(
       Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
+        assetJobProcessor(env, harness.storage).process(outboxMessage(eventId, assetId)),
       ),
     ).resolves.toBe("processed");
 
-    const original = (await assetInventory(assetId)).find((row) => row.kind === "original");
-    expect(original).toMatchObject({ r2_key: originalKey, status: "ready" });
-    const renditions = await assetRenditions(assetId);
-    expect(renditions.filter((row) => row.status === "ready")).toHaveLength(0);
-    expect(renditions.map((row) => row.object_id)).not.toContain(original?.id);
-    expect(
-      harness.bodies.has(`${organizationId}/${assetId}/rendition-image_auto_4096_long_edge`),
-    ).toBe(false);
-    await expect(processingState(assetId, eventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      failure_code: "corrupt_media",
-      status: "failed",
+    expect(await processingState(assetId, eventId)).toMatchObject({ status: "ready" });
+    expect((await assetInventory(assetId)).find((row) => row.r2_key === legacyKey)).toMatchObject({
+      status: "superseded",
     });
-  });
 
-  it("adopts a protected copy that landed before its row was settled", async () => {
-    const assetId = "93000000-0000-4000-8000-000000000080";
-    const eventId = "automation-integration-processing-pending-copy";
-    const originalKey = `${organizationId}/${assetId}/original`;
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    const { body, metadata } = await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration pending original copy",
-    });
-    harness.put(originalKey, body, "image/png");
     await runSystemTransaction(env, async (client) => {
       await client.query(
-        `INSERT INTO asset_objects
-           (org_id, asset_id, brand_profile_id, kind, r2_key, reserved_bytes,
-            content_type, status, write_hold_until)
-         VALUES ($1, $2, $3, 'original', $4, $5, 'image/png', 'writing',
-                 now() + interval '15 minutes')`,
-        [organizationId, assetId, seededAlphaProfileId, originalKey, body.byteLength],
+        `UPDATE asset_objects
+         SET write_hold_until = now() - INTERVAL '1 minute'
+         WHERE r2_key = $1`,
+        [legacyKey],
       );
     });
-    const chargedBefore = await chargedObjectBytes(organizationId);
+    const maintenance = assetJobProcessor(env, harness.storage);
+    await Effect.runPromise(maintenance.runMaintenance);
+    expect((await assetInventory(assetId)).find((row) => row.r2_key === legacyKey)).toMatchObject({
+      status: "deleted",
+    });
+  });
+
+  it("replays a delivered inspection event without a second promotion", async () => {
+    const assetId = "41000000-0000-4000-8000-000000000102";
+    const eventId = "92000000-0000-4000-8000-000000000102";
+    const harness = objectStoreHarness();
+    await stagedUploadFixture({
+      assetId,
+      harness,
+      title: "Automation integration container-free replay",
+    });
+    const processor = assetJobProcessor(env, harness.storage);
+    const message = outboxMessage(eventId, assetId);
+
+    await expect(Effect.runPromise(processor.process(message))).resolves.toBe("processed");
+    await expect(Effect.runPromise(processor.process(message))).resolves.toBe("skipped");
+
+    expect(harness.copies).toHaveLength(1);
+    expect(await assetRenditions(assetId)).toHaveLength(1);
+    expect((await assetInventory(assetId)).filter((row) => row.kind === "original")).toHaveLength(
+      1,
+    );
+  });
+
+  it("rejects staging bytes whose checksum changed after verification", async () => {
+    const assetId = "41000000-0000-4000-8000-000000000105";
+    const eventId = "92000000-0000-4000-8000-000000000105";
+    const harness = objectStoreHarness();
+    const staged = await stagedUploadFixture({
+      assetId,
+      harness,
+      title: "Automation integration checksum mutation",
+    });
+    const mutated = png(320, 240).slice();
+    mutated[50] = (mutated[50] ?? 0) ^ 1;
+    harness.put(staged.stagingKey, mutated, "image/png");
 
     await expect(
       Effect.runPromise(
-        assetJobProcessor(processorEnv(processor), harness.storage).process(
-          outboxMessage(eventId, assetId),
-        ),
+        assetJobProcessor(env, harness.storage).process(outboxMessage(eventId, assetId)),
       ),
     ).resolves.toBe("processed");
 
+    expect(await processingState(assetId, eventId)).toMatchObject({
+      failure_code: "source_checksum_changed",
+      status: "failed",
+    });
+    expect(harness.copies).toEqual([]);
+    expect(
+      (await assetInventory(assetId)).some(
+        (row) => row.kind === "original" && row.status === "ready",
+      ),
+    ).toBe(false);
+  });
+
+  it("adopts a promotion copy whose acknowledgement was lost before settlement", async () => {
+    const assetId = "41000000-0000-4000-8000-000000000106";
+    const eventId = "92000000-0000-4000-8000-000000000106";
+    const harness = objectStoreHarness();
+    await stagedUploadFixture({
+      assetId,
+      harness,
+      title: "Automation integration promotion recovery",
+    });
+    const originalKey = `${organizationId}/${assetId}/original`;
+    let loseAcknowledgement = true;
+    harness.copyProbe.current = async ({ destination, source }) => {
+      if (!loseAcknowledgement) return;
+      loseAcknowledgement = false;
+      const sourceBody = harness.bodies.get(source);
+      if (!sourceBody) throw new Error("copy fixture source is missing");
+      harness.bodies.set(destination, new Uint8Array(sourceBody));
+      harness.types.set(destination, harness.types.get(source) ?? "image/png");
+      throw new Error("copy acknowledgement was lost after the write");
+    };
+    const message = outboxMessage(eventId, assetId);
+
+    await expect(
+      Effect.runPromise(assetJobProcessor(env, harness.storage).process(message)),
+    ).rejects.toThrow("copy acknowledgement was lost after the write");
+    expect(harness.bodies.has(originalKey)).toBe(true);
+    expect((await assetInventory(assetId)).find((row) => row.r2_key === originalKey)).toMatchObject(
+      {
+        status: "writing",
+      },
+    );
+
+    await expect(
+      Effect.runPromise(assetJobProcessor(env, harness.storage).process(message)),
+    ).resolves.toBe("processed");
+
     const inventory = await assetInventory(assetId);
-    const originals = inventory.filter((row) => row.kind === "original");
-    expect(originals).toHaveLength(1);
-    expect(originals[0]).toMatchObject({
-      bytes: String(body.byteLength),
-      etag: metadata.etag,
-      reserved_bytes: null,
+    const original = inventory.find((row) => row.kind === "original");
+    expect(original).toMatchObject({
+      height: 240,
       r2_key: originalKey,
       status: "ready",
+      width: 320,
     });
-    const chargedAfter = await chargedObjectBytes(organizationId);
-    const rendition = inventory.find((row) => row.kind === "rendition");
-    const output = rendition && harness.bodies.get(rendition.r2_key);
-    if (!output) throw new Error("The processing fixture produced no ready object");
-    expect(chargedAfter - chargedBefore).toBe(BigInt(2 * output.byteLength));
+    expect(await processingState(assetId, eventId)).toMatchObject({
+      event_outcome: "succeeded",
+      status: "ready",
+    });
+    expect(await assetRenditions(assetId)).toEqual([
+      expect.objectContaining({ object_id: original?.id, status: "ready" }),
+    ]);
+  });
+
+  it("rejects lost-ack adoption when staged bytes change without object checksums", async () => {
+    const assetId = "41000000-0000-4000-8000-000000000108";
+    const eventId = "92000000-0000-4000-8000-000000000108";
+    const harness = objectStoreHarness({ omitSha256: true });
+    const staged = await stagedUploadFixture({
+      assetId,
+      harness,
+      title: "Automation integration lost-ack etag drift",
+    });
+    const originalKey = `${organizationId}/${assetId}/original`;
+    let loseAcknowledgement = true;
+    harness.copyProbe.current = async ({ destination, source }) => {
+      if (!loseAcknowledgement) return;
+      loseAcknowledgement = false;
+      const sourceBody = harness.bodies.get(source);
+      if (!sourceBody) throw new Error("copy fixture source is missing");
+      harness.bodies.set(destination, new Uint8Array(sourceBody));
+      harness.types.set(destination, harness.types.get(source) ?? "image/png");
+      throw new Error("copy acknowledgement was lost after the write");
+    };
+    const message = outboxMessage(eventId, assetId);
+
+    await expect(
+      Effect.runPromise(assetJobProcessor(env, harness.storage).process(message)),
+    ).rejects.toThrow("copy acknowledgement was lost after the write");
+    expect(harness.bodies.has(originalKey)).toBe(true);
+
+    const overwritten = staged.body.slice();
+    overwritten[50] = (overwritten[50] ?? 0) ^ 1;
+    harness.put(staged.stagingKey, overwritten, "image/png");
+
+    await expect(
+      Effect.runPromise(assetJobProcessor(env, harness.storage).process(message)),
+    ).resolves.toBe("processed");
+
+    expect(await processingState(assetId, eventId)).toMatchObject({
+      failure_code: "source_identity_changed",
+      status: "failed",
+    });
+    expect(
+      (await assetInventory(assetId)).some(
+        (row) => row.kind === "original" && row.status === "ready",
+      ),
+    ).toBe(false);
+  });
+
+  it("fails malformed media permanently without promoting or creating a rendition object", async () => {
+    const assetId = "41000000-0000-4000-8000-000000000103";
+    const eventId = "92000000-0000-4000-8000-000000000103";
+    const harness = objectStoreHarness();
+    const staged = await stagedUploadFixture({
+      assetId,
+      body: new Uint8Array([1, 2, 3, 4]),
+      harness,
+      title: "Automation integration container-free malformed",
+    });
+
+    await expect(
+      Effect.runPromise(
+        assetJobProcessor(env, harness.storage).process(outboxMessage(eventId, assetId)),
+      ),
+    ).resolves.toBe("processed");
+
+    expect(await processingState(assetId, eventId)).toMatchObject({
+      event_outcome: "succeeded",
+      failure_code: "corrupt_media",
+      orphan_armed: true,
+      status: "failed",
+    });
+    expect(harness.copies).toEqual([]);
+    const inventory = await assetInventory(assetId);
+    expect(inventory.some((row) => row.kind === "rendition")).toBe(false);
+    expect(inventory.some((row) => row.kind === "original")).toBe(false);
+    expect(inventory.find((row) => row.kind === "staging")?.status).toBe("superseded");
+    expect(await assetRenditions(assetId)).toEqual([
+      expect.objectContaining({
+        failure_code: "corrupt_media",
+        object_id: null,
+        status: "failed",
+      }),
+    ]);
+
+    await runSystemTransaction(env, async (client) => {
+      await client.query(
+        `UPDATE asset_objects
+         SET write_hold_until = now() - INTERVAL '1 minute'
+         WHERE asset_id = $1 AND kind = 'staging'`,
+        [assetId],
+      );
+    });
+    await Effect.runPromise(assetJobProcessor(env, harness.storage).runMaintenance);
+    expect(harness.bodies.has(staged.stagingKey)).toBe(false);
+    expect((await assetInventory(assetId)).find((row) => row.kind === "staging")?.status).toBe(
+      "deleted",
+    );
+  });
+
+  it("fails oversized media permanently with the dimension verdict without copying", async () => {
+    const assetId = "41000000-0000-4000-8000-000000000104";
+    const eventId = "92000000-0000-4000-8000-000000000104";
+    const harness = objectStoreHarness();
+    await stagedUploadFixture({
+      assetId,
+      body: png(4097, 10),
+      harness,
+      title: "Automation integration container-free oversized",
+    });
+
+    await expect(
+      Effect.runPromise(
+        assetJobProcessor(env, harness.storage).process(outboxMessage(eventId, assetId)),
+      ),
+    ).resolves.toBe("processed");
+
+    expect(await processingState(assetId, eventId)).toMatchObject({
+      failure_code: "media_dimensions_exceeded",
+      status: "failed",
+    });
+    expect(harness.copies).toEqual([]);
+    const inventory = await assetInventory(assetId);
+    expect(inventory.some((row) => row.kind === "original")).toBe(false);
+    expect(inventory.find((row) => row.kind === "staging")?.status).toBe("superseded");
   });
 
   it("replays deletion when storage acknowledgement is lost", async () => {
@@ -3604,69 +1739,6 @@ describeIntegration("Automation jobs with PostgreSQL", () => {
     }
   });
 
-  it("quarantines invalid media through the engine verdict and completes deletion", async () => {
-    const invalidId = "92000000-0000-4000-8000-000000000003";
-    const deleteId = "92000000-0000-4000-8000-000000000004";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    await stagedUploadFixture({
-      assetId: invalidId,
-      body: new TextEncoder().encode("not a png"),
-      harness,
-      title: "Automation integration invalid",
-    });
-    const deleteKey = `${organizationId}/${deleteId}/original`;
-    await runSystemTransaction(env, async (client) => {
-      await client.query(
-        `INSERT INTO assets
-           (id, org_id, brand_profile_id, uploaded_by, asset_type, title,
-            file_size, mime_type, status)
-         VALUES ($1, $2, $4, $3, 'image', 'Automation integration deleting',
-                 24, 'image/png', 'deleting')`,
-        [deleteId, organizationId, userId, seededAlphaProfileId],
-      );
-      await client.query(
-        `INSERT INTO asset_objects
-           (org_id, asset_id, brand_profile_id, kind, r2_key, bytes,
-            content_type, status)
-         VALUES ($1, $2, $3, 'original', $4, 24, 'image/png', 'ready')`,
-        [organizationId, deleteId, seededAlphaProfileId, deleteKey],
-      );
-      await client.query(
-        `UPDATE usage_records
-         SET storage_bytes = storage_bytes + 24, updated_at = now()
-         WHERE org_id = $1 AND period = $2`,
-        [organizationId, currentUsagePeriod],
-      );
-    });
-    harness.put(deleteKey, png(8, 8), "image/png");
-    const processorJob = assetJobProcessor(processorEnv(processor), harness.storage);
-
-    const invalidMessage = outboxMessage("automation-integration-invalid", invalidId);
-    await expect(Effect.runPromise(processorJob.process(invalidMessage))).resolves.toBe(
-      "processed",
-    );
-    await expect(Effect.runPromise(processorJob.process(invalidMessage))).resolves.toBe("skipped");
-    await expect(
-      Effect.runPromise(
-        processorJob.process(
-          outboxMessage("automation-integration-delete", deleteId, "asset.deletion.requested"),
-        ),
-      ),
-    ).resolves.toBe("processed");
-    expect(harness.deletes).toEqual([deleteKey]);
-    await runSystemTransaction(env, async (client) => {
-      const result = await client.query<{ id: string; status: string }>(
-        "SELECT id, status FROM assets WHERE id IN ($1, $2) ORDER BY id",
-        [invalidId, deleteId],
-      );
-      expect(result.rows).toEqual([
-        { id: invalidId, status: "failed" },
-        { id: deleteId, status: "deleted" },
-      ]);
-    });
-  });
-
   it("aborts abandoned multipart uploads during maintenance while leaving DB state untouched", async () => {
     const assetId = "92000000-0000-4000-8000-000000000005";
     const sessionId = "92000000-0000-4000-8000-000000000006";
@@ -3858,216 +1930,6 @@ describeIntegration("Automation jobs with PostgreSQL", () => {
     });
   });
 
-  it("recomputes an engine verdict whose staged bytes the Worker deleted instead of replaying it", async () => {
-    const assetId = "92000000-0000-4000-8000-000000000094";
-    const eventId = "automation-integration-replay-deleted-output";
-    const retryEventId = "automation-integration-replay-deleted-output-retry";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration replay deleted output",
-    });
-    const processingKey = `staging/${organizationId}/${assetId}/processing-${profile}`;
-    const readyKey = `${organizationId}/${assetId}/rendition-${profile}`;
-    const processorJob = assetJobProcessor(processorEnv(processor), harness.storage);
-
-    await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(eventId, assetId))),
-    ).resolves.toBe("processed");
-
-    harness.bodies.delete(processingKey);
-    harness.types.delete(processingKey);
-    harness.bodies.delete(readyKey);
-    harness.types.delete(readyKey);
-    await runSystemTransaction(env, async (client) => {
-      await client.query(
-        `UPDATE asset_renditions
-         SET status = 'processing', object_id = NULL, failure_code = NULL,
-             failure_message = NULL, failure_at = NULL, updated_at = now()
-         WHERE asset_id = $1 AND profile = $2`,
-        [assetId, profile],
-      );
-      await client.query(
-        `DELETE FROM asset_objects
-         WHERE asset_id = $1 AND kind = 'rendition' AND status = 'ready'
-           AND r2_key <> $2`,
-        [assetId, processingKey],
-      );
-      await client.query(
-        `UPDATE asset_objects
-         SET bytes = NULL, etag = NULL, sha256 = NULL, content_type = NULL,
-             width = NULL, height = NULL, duration_sec = NULL,
-             reserved_bytes = $2, status = 'writing',
-             write_hold_until = now() + INTERVAL '1 hour', updated_at = now()
-         WHERE asset_id = $1 AND r2_key = $3`,
-        [assetId, imageReservationCeiling, processingKey],
-      );
-      await client.query(
-        `UPDATE assets SET status = 'processing', updated_at = now()
-         WHERE id = $1`,
-        [assetId],
-      );
-    });
-
-    await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(retryEventId, assetId))),
-    ).resolves.toBe("processed");
-
-    expect(harness.bodies.has(processingKey)).toBe(true);
-    expect(harness.bodies.has(readyKey)).toBe(true);
-    await expect(processingState(assetId, retryEventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      status: "ready",
-    });
-  });
-
-  it("replays the recorded verdict when a stale grant re-created byte-identical output", async () => {
-    const assetId = "92000000-0000-4000-8000-000000000095";
-    const eventId = "automation-integration-replay-identical-output";
-    const retryEventId = "automation-integration-replay-identical-output-retry";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration replay identical output",
-    });
-    const processingKey = `staging/${organizationId}/${assetId}/processing-${profile}`;
-    const readyKey = `${organizationId}/${assetId}/rendition-${profile}`;
-    const processorJob = assetJobProcessor(processorEnv(processor), harness.storage);
-
-    await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(eventId, assetId))),
-    ).resolves.toBe("processed");
-    const produced = harness.bodies.get(processingKey);
-    if (!produced) throw new Error("first run must have staged an output");
-
-    harness.bodies.delete(readyKey);
-    harness.types.delete(readyKey);
-    await runSystemTransaction(env, async (client) => {
-      await client.query(
-        `UPDATE asset_renditions
-         SET status = 'processing', object_id = NULL, failure_code = NULL,
-             failure_message = NULL, failure_at = NULL, updated_at = now()
-         WHERE asset_id = $1 AND profile = $2`,
-        [assetId, profile],
-      );
-      await client.query(
-        `DELETE FROM asset_objects
-         WHERE asset_id = $1 AND kind = 'rendition' AND status = 'ready'
-           AND r2_key <> $2`,
-        [assetId, processingKey],
-      );
-      await client.query(
-        `UPDATE asset_objects
-         SET bytes = NULL, etag = NULL, sha256 = NULL, content_type = NULL,
-             width = NULL, height = NULL, duration_sec = NULL,
-             reserved_bytes = $2, status = 'writing',
-             write_hold_until = now() + INTERVAL '1 hour', updated_at = now()
-         WHERE asset_id = $1 AND r2_key = $3`,
-        [assetId, imageReservationCeiling, processingKey],
-      );
-      await client.query(
-        `UPDATE assets SET status = 'processing', updated_at = now()
-         WHERE id = $1`,
-        [assetId],
-      );
-    });
-    const originalDelete = harness.storage.delete.bind(harness.storage);
-    harness.storage.delete = async (key: string) => {
-      await originalDelete(key);
-      if (key === processingKey) harness.put(processingKey, produced, "image/jpeg");
-    };
-
-    await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(retryEventId, assetId))),
-    ).resolves.toBe("processed");
-
-    expect(harness.bodies.get(readyKey)).toEqual(produced);
-    await expect(processingState(assetId, retryEventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      status: "ready",
-    });
-  });
-
-  it("fails permanently when re-created staging bytes carry a different stored digest", async () => {
-    const assetId = "92000000-0000-4000-8000-000000000096";
-    const eventId = "automation-integration-replay-foreign-output";
-    const retryEventId = "automation-integration-replay-foreign-output-retry";
-    const profile = "image_auto_4096_long_edge";
-    const harness = objectStoreHarness();
-    const processor = mediaProcessorNamespace(harness);
-    await stagedUploadFixture({
-      assetId,
-      harness,
-      title: "Automation integration replay foreign output",
-    });
-    const processingKey = `staging/${organizationId}/${assetId}/processing-${profile}`;
-    const readyKey = `${organizationId}/${assetId}/rendition-${profile}`;
-    const processorJob = assetJobProcessor(processorEnv(processor), harness.storage);
-
-    await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(eventId, assetId))),
-    ).resolves.toBe("processed");
-    const produced = harness.bodies.get(processingKey);
-    if (!produced) throw new Error("first run must have staged an output");
-
-    const foreign = new Uint8Array(produced.byteLength).fill(0xab);
-    harness.bodies.delete(readyKey);
-    harness.types.delete(readyKey);
-
-    await runSystemTransaction(env, async (client) => {
-      await client.query(
-        `UPDATE asset_renditions
-         SET status = 'processing', object_id = NULL, failure_code = NULL,
-             failure_message = NULL, failure_at = NULL, updated_at = now()
-         WHERE asset_id = $1`,
-        [assetId],
-      );
-      await client.query(
-        `DELETE FROM asset_objects
-         WHERE asset_id = $1 AND kind = 'rendition' AND status = 'ready'`,
-        [assetId],
-      );
-      await client.query(
-        `UPDATE asset_objects
-         SET bytes = NULL, etag = NULL, sha256 = NULL, content_type = NULL,
-             width = NULL, height = NULL, duration_sec = NULL,
-             reserved_bytes = $2, status = 'writing',
-             write_hold_until = now() + INTERVAL '1 hour', updated_at = now()
-         WHERE asset_id = $1 AND r2_key = $3`,
-        [assetId, imageReservationCeiling, processingKey],
-      );
-      await client.query(
-        `UPDATE assets SET status = 'processing', updated_at = now()
-         WHERE id = $1`,
-        [assetId],
-      );
-    });
-    const originalDelete = harness.storage.delete.bind(harness.storage);
-    harness.storage.delete = async (key: string) => {
-      await originalDelete(key);
-      if (key === processingKey) {
-        harness.put(processingKey, foreign, "image/jpeg");
-      }
-    };
-
-    await expect(
-      Effect.runPromise(processorJob.process(outboxMessage(retryEventId, assetId))),
-    ).resolves.toBe("processed");
-
-    expect(harness.bodies.has(readyKey)).toBe(false);
-    await expect(processingState(assetId, retryEventId)).resolves.toMatchObject({
-      event_outcome: "succeeded",
-      failure_code: "output_checksum_mismatch",
-      status: "failed",
-    });
-  });
-
   it("expires a stranded completing single-PUT session and a reservation that never staged an object", async () => {
     const completingAssetId = "92000000-0000-4000-8000-000000000097";
     const completingSessionId = "92000000-0000-4000-8000-000000000098";
@@ -4185,100 +2047,6 @@ describeIntegration("Automation jobs with PostgreSQL", () => {
         status: "deleting",
       });
     });
-  });
-
-  it("reclaims a superseded original after promotion once holds expire, preserving promoted and rendition bytes with exact quota settlement", async () => {
-    const assetId = "92000000-0000-4000-8000-000000000093";
-    const legacyKey = `legacy/${organizationId}/${assetId}/original.png`;
-    const canonicalKey = `${organizationId}/${assetId}/original`;
-    const renditionKey = `${organizationId}/${assetId}/rendition-image_auto_4096_long_edge`;
-    const originalBody = png(320, 240);
-    const originalBytes = originalBody.byteLength;
-
-    const harness = objectStoreHarness();
-    harness.put(legacyKey, originalBody, "image/png");
-
-    await runSystemTransaction(env, async (client) => {
-      await client.query(
-        `INSERT INTO assets
-           (id, org_id, brand_profile_id, uploaded_by, asset_type, title,
-            mime_type, file_size, status)
-         VALUES ($1, $2, $4, $3, 'image', 'Migrated asset promotion test',
-                 'image/png', $5, 'processing')`,
-        [assetId, organizationId, userId, seededAlphaProfileId, originalBytes],
-      );
-      await client.query(
-        `INSERT INTO asset_objects
-           (org_id, asset_id, brand_profile_id, kind, r2_key, bytes,
-            content_type, status, write_hold_until)
-         VALUES ($1, $2, $3, 'original', $4, $5, 'image/png', 'ready',
-                 now() - INTERVAL '1 hour')`,
-        [organizationId, assetId, seededAlphaProfileId, legacyKey, originalBytes],
-      );
-    });
-
-    const processorNs = mediaProcessorNamespace(harness);
-    const processor = assetJobProcessor(processorEnv(processorNs), harness.storage);
-
-    const outcome = await Effect.runPromise(
-      processor.process(outboxMessage("migrated-original-test-event", assetId)),
-    );
-    expect(outcome).toBe("processed");
-
-    const inventoryBefore = await assetInventory(assetId);
-    const legacyOriginal = inventoryBefore.find((row) => row.r2_key === legacyKey);
-    const promotedOriginal = inventoryBefore.find((row) => row.r2_key === canonicalKey);
-    const readyRendition = inventoryBefore.find((row) => row.r2_key === renditionKey);
-
-    expect(legacyOriginal).toMatchObject({
-      kind: "original",
-      status: "superseded",
-    });
-    expect(promotedOriginal).toMatchObject({
-      kind: "original",
-      status: "ready",
-    });
-    expect(readyRendition).toMatchObject({
-      kind: "rendition",
-      status: "ready",
-    });
-
-    const sweepHoldActive = await Effect.runPromise(processor.runMaintenance);
-    expect(sweepHoldActive.cleanup_errors).toBe(0);
-    const inventoryDuringHold = await assetInventory(assetId);
-    expect(inventoryDuringHold.find((row) => row.r2_key === legacyKey)?.status).toBe("superseded");
-    expect(harness.bodies.has(legacyKey)).toBe(true);
-
-    await runSystemTransaction(env, async (client) => {
-      await client.query(
-        `UPDATE asset_objects
-         SET write_hold_until = now() - INTERVAL '1 minute',
-             updated_at = now()
-         WHERE asset_id = $1 AND status = 'superseded'`,
-        [assetId],
-      );
-    });
-
-    const usageBeforeSweep = await chargedObjectBytes(organizationId);
-
-    const sweepHoldElapsed = await Effect.runPromise(processor.runMaintenance);
-    expect(sweepHoldElapsed.cleanup_errors).toBe(0);
-
-    const inventoryAfter = await assetInventory(assetId);
-    expect(inventoryAfter.find((row) => row.r2_key === legacyKey)?.status).toBe("deleted");
-    expect(inventoryAfter.find((row) => row.r2_key === canonicalKey)?.status).toBe("ready");
-    expect(inventoryAfter.find((row) => row.r2_key === renditionKey)?.status).toBe("ready");
-
-    expect(harness.bodies.has(legacyKey)).toBe(false);
-    expect(harness.bodies.has(canonicalKey)).toBe(true);
-    expect(harness.bodies.has(renditionKey)).toBe(true);
-
-    const usageAfterSweep = await chargedObjectBytes(organizationId);
-    expect(usageBeforeSweep).toBeGreaterThan(usageAfterSweep);
-
-    const repeatedSweep = await Effect.runPromise(processor.runMaintenance);
-    expect(repeatedSweep.cleanup_errors).toBe(0);
-    expect(await chargedObjectBytes(organizationId)).toBe(usageAfterSweep);
   });
 
   it("bounds each cleanup class across two maintenance sweeps", async () => {

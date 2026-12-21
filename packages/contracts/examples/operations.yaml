@@ -997,9 +997,6 @@ operations:
           status: running
         mail:
           configured: true
-        processor:
-          checked_at: 2026-01-02T00:00:00Z
-          status: online
         queues:
           - backlog_count: 1
             dead_letter: true

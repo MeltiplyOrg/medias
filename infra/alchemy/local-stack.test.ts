@@ -17,7 +17,7 @@ process.env.CLOUDFLARE_API_TOKEN ??= "local-stack-test-token";
 process.env.CLOUDFLARE_ACCOUNT_ID ??= "00000000000000000000000000000000";
 
 unitTest("runs every queue consumer against the local Workers on the default ports", () => {
-  const config = localStackConfig({}, "x64");
+  const config = localStackConfig({});
 
   expect(config.queues).toMatchObject({ attachConsumers: true, deliveryPaused: false });
   expect(config.api.local).toMatchObject({ host: "127.0.0.1", port: 8787, mail: true });
@@ -36,25 +36,22 @@ unitTest("keeps the automation Worker on loopback when the API host is network-w
   // A non-loopback MEDIAS_DEV_HOST makes local-env.sh set MEDIAS_API_HOST
   // to 0.0.0.0 so the browser-facing API is reachable; the queue-only
   // automation Worker must not follow it onto the network.
-  const config = localStackConfig({ MEDIAS_API_HOST: "0.0.0.0" }, "x64");
+  const config = localStackConfig({ MEDIAS_API_HOST: "0.0.0.0" });
 
   expect(config.api.local?.host).toBe("0.0.0.0");
   expect(config.automation.local?.host).toBe("127.0.0.1");
 });
 
 unitTest("takes ports, origins, and Provider settings from the environment", () => {
-  const config = localStackConfig(
-    {
-      MEDIAS_API_PORT: "9911",
-      APP_URL: "https://app.example.test",
-      ALLOWED_ORIGINS: "http://127.0.0.1:3000, https://app.example.test,",
-      TIKTOK_CLIENT_SECRET: "tiktok-test-secret",
-      PROVIDER_ORIGIN_TIKTOK_API: "http://127.0.0.1:9000",
-      PROVIDER_ORIGIN_TIKTOK_AUTH: "http://127.0.0.1:9001",
-      UNRELATED_SECRET: "never-forwarded",
-    },
-    "x64",
-  );
+  const config = localStackConfig({
+    MEDIAS_API_PORT: "9911",
+    APP_URL: "https://app.example.test",
+    ALLOWED_ORIGINS: "http://127.0.0.1:3000, https://app.example.test,",
+    TIKTOK_CLIENT_SECRET: "tiktok-test-secret",
+    PROVIDER_ORIGIN_TIKTOK_API: "http://127.0.0.1:9000",
+    PROVIDER_ORIGIN_TIKTOK_AUTH: "http://127.0.0.1:9001",
+    UNRELATED_SECRET: "never-forwarded",
+  });
 
   expect(config.api.allowedOrigins).toEqual(["http://127.0.0.1:3000", "https://app.example.test"]);
   expect(config.api.appUrl).toBe("https://app.example.test");
@@ -68,23 +65,8 @@ unitTest("takes ports, origins, and Provider settings from the environment", () 
   expect(JSON.stringify(config)).not.toContain("tiktok-test-secret");
 });
 
-unitTest("builds the processor natively only when the host platform is requested", () => {
-  const emulated = localStackConfig({}, "arm64").automation.localMediaProcessor;
-  const native = localStackConfig({ ALCHEMY_LOCAL_CONTAINER_PLATFORM: "host" }, "arm64").automation
-    .localMediaProcessor;
-  const disabled = localStackConfig({ MEDIAS_DEV_CONTAINERS: "false" }, "arm64").automation
-    .localMediaProcessor;
-
-  expect(emulated).toMatchObject({ enabled: true, buildArgs: {} });
-  expect(native).toMatchObject({
-    enabled: true,
-    buildArgs: { PROCESSOR_PLATFORM: "linux/arm64" },
-  });
-  expect(disabled).toEqual({ enabled: false });
-});
-
 unitTest("uses the controlled Provider entrypoints only for acceptance runs", () => {
-  const config = localStackConfig({ MEDIAS_DEV_ACCEPTANCE: "true" }, "x64");
+  const config = localStackConfig({ MEDIAS_DEV_ACCEPTANCE: "true" });
 
   expect(config.api.local?.main).toEndWith("workers/api/test-support/alchemy.ts");
   expect(config.automation.local?.main).toEndWith("workers/automation/test-support/alchemy.ts");
@@ -93,11 +75,7 @@ unitTest("uses the controlled Provider entrypoints only for acceptance runs", ()
 
 unitTest("rejects settings that would start a half-configured stack", () => {
   expect(() => localStackConfig({ MEDIAS_API_PORT: "http" })).toThrow("MEDIAS_API_PORT");
-  expect(() => localStackConfig({ MEDIAS_DEV_CONTAINERS: "yes" })).toThrow("MEDIAS_DEV_CONTAINERS");
   expect(() => localStackConfig({ OBJECT_STORAGE_PROVIDER: "s3" })).toThrow("S3_BUCKET");
-  expect(() =>
-    localStackConfig({ MEDIAS_DEV_ACCEPTANCE: "true", MEDIAS_DEV_CONTAINERS: "false" }),
-  ).toThrow("MEDIAS_DEV_CONTAINERS=true");
 });
 
 const deployHarness = Test.make({

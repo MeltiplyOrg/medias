@@ -2731,8 +2731,7 @@ export interface paths {
         };
         /**
          * Read self-host runtime operations status
-         * @description Returns queue backlog counts, dead-letter counts and identifiers, processor and
-         *     dispatcher statuses, cron delivery timestamps, and mail configuration state for a
+         * @description Returns queue backlog counts, dead-letter counts and identifiers, dispatcher status, cron delivery timestamps, and mail configuration state for a
          *     self-hosted installation. Job payloads, recipient addresses, tokens, and secrets are
          *     never exposed. Installation Owner only.
          */
@@ -3589,6 +3588,7 @@ export interface components {
              */
             brand_profile_id: string;
             filename: string;
+            /** @description Declared media type. Images accept image/jpeg, image/png, or image/webp; videos accept video/mp4. Uploaded bytes are verified asynchronously and must already be publish-ready. */
             content_type: string;
             file_size: number;
             title: string;
@@ -5222,11 +5222,6 @@ export interface components {
             };
             mail?: {
                 configured: boolean;
-            };
-            processor?: {
-                /** Format: date-time */
-                checked_at: string;
-                status: string;
             };
             queues?: components["schemas"]["RuntimeQueueStatus"][];
             schedules?: components["schemas"]["RuntimeScheduleStatus"][];

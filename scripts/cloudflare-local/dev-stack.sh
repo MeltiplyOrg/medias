@@ -9,9 +9,6 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 
 # shellcheck source=local-env.sh
 source "$repo_root/scripts/cloudflare-local/local-env.sh"
-# shellcheck source=container-runtime.sh
-source "$repo_root/scripts/cloudflare-local/container-runtime.sh"
-
 scope="${1:-full}"
 case "$scope" in
   full | backend | acceptance) ;;
@@ -26,28 +23,9 @@ load_local_env "$repo_root/.env"
 configure_local_network "$repo_root"
 
 export MEDIAS_DEV_ACCEPTANCE=false
-export MEDIAS_DEV_CONTAINERS="${MEDIAS_DEV_CONTAINERS:-true}"
 if [[ "$scope" == "acceptance" ]]; then
   export MEDIAS_DEV_ACCEPTANCE=true
-  if [[ "$MEDIAS_DEV_CONTAINERS" != "true" ]]; then
-    printf 'Acceptance publication runs need MEDIAS_DEV_CONTAINERS=true.\n' >&2
-    exit 1
-  fi
 fi
-case "$MEDIAS_DEV_CONTAINERS" in
-  true)
-    if ! require_container_runtime 'the local media processor'; then
-      printf 'Set MEDIAS_DEV_CONTAINERS=false to boot without processing.\n' >&2
-      exit 1
-    fi
-    ;;
-  false) ;;
-  *)
-    printf 'MEDIAS_DEV_CONTAINERS must be true or false, got: %s\n' \
-      "$MEDIAS_DEV_CONTAINERS" >&2
-    exit 1
-    ;;
-esac
 
 "$repo_root/scripts/cloudflare-local/database.sh" start
 postgres_endpoint="$(node "$repo_root/scripts/cloudflare-local/postgres-endpoint.mjs")"

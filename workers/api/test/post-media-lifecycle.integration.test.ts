@@ -1,7 +1,7 @@
 import { databaseOf, runnerFor } from "../test-support/bindings";
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
 import type { JwtIdentity } from "@medias/auth";
-import { fakeDurableObjectNamespace, storageShapeFromLayer } from "../test-support/fakes";
+import { storageShapeFromLayer } from "../test-support/fakes";
 import type { components } from "@medias/contracts/schema";
 import type { Queryable } from "@medias/database";
 import { NotFoundError } from "@medias/domain";
@@ -15,6 +15,7 @@ import {
 } from "@medias/storage";
 import { Effect, Schema } from "effect";
 import { createHash } from "node:crypto";
+import { deflateSync } from "node:zlib";
 import { afterAll, beforeEach, describe, expect, it } from "vite-plus/test";
 
 import { createApiApp } from "../src/app";
@@ -30,13 +31,8 @@ import {
   type AssetMaintenanceResult,
 } from "../../automation/src/assets";
 import { systemPoolFor as automationSystemPoolFor } from "../../automation/src/database";
-import type { AutomationEnv, MediaProcessorStub } from "../../automation/src/env";
+import type { AutomationEnv } from "../../automation/src/env";
 import type { OutboxMessage } from "../../automation/src/messages";
-import type {
-  MediaProcessorRpcOutcome,
-  NativeProcessorFailure,
-  NativeProcessorJob,
-} from "../../automation/src/native-processor";
 
 type Schemas = components["schemas"];
 type Asset = Schemas["Asset"];
@@ -231,96 +227,6 @@ function keyFromCapability(url: string): string {
   return decodeURIComponent(segments.slice(1).join("/"));
 }
 
-const engine = {
-  calls: [] as string[],
-  failure: null as NativeProcessorFailure | null,
-};
-
-function pngDimensions(bytes: Uint8Array) {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  return { height: view.getUint32(20), width: view.getUint32(16) };
-}
-
-function mediaProcessorNamespace(): DurableObjectNamespace<MediaProcessorStub> {
-  const process = async (job: NativeProcessorJob): Promise<MediaProcessorRpcOutcome> => {
-    engine.calls.push(job.job_id);
-    if (engine.failure) {
-      return { error: engine.failure, ok: false };
-    }
-    const inputKey = keyFromCapability(job.input_url);
-    const outputKey = keyFromCapability(job.output_url);
-    const source = harness.objects.get(inputKey);
-    if (!source) {
-      return {
-        error: {
-          code: "input_unavailable",
-          message: "The promoted original could not be read.",
-          retryable: true,
-        },
-        ok: false,
-      };
-    }
-    const contentType = job.profile.kind === "image" ? "image/jpeg" : "video/mp4";
-    const header =
-      job.profile.kind === "image"
-        ? [0xff, 0xd8, 0xff, 0xe0]
-        : [0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70];
-    const body = source.bytes.slice(0, Math.max(4, source.bytes.length >> 2));
-    const output = new Uint8Array([...header, ...body]);
-    if (harness.objects.has(outputKey)) {
-      harness.createOnlyKeys.push(outputKey);
-      return {
-        error: {
-          code: "output_exists",
-          message: "The rendition object already exists.",
-          retryable: false,
-        },
-        ok: false,
-      };
-    }
-    harness.createOnlyKeys.push(outputKey);
-    harness.objects.set(outputKey, { bytes: output, contentType });
-    const dimensions = pngDimensions(source.bytes);
-    return {
-      ok: true,
-      result: {
-        engine: {
-          duration_ms: 1,
-          ffmpeg: "lifecycle-boundary-double",
-          vips: "lifecycle-boundary-double",
-        },
-        input: {
-          bytes: source.bytes.length,
-          sha256: harness.sha256Of(source.bytes),
-        },
-        job_id: job.job_id,
-        media: {
-          animated: false,
-          content_type: contentType,
-          duration_seconds:
-            job.profile.kind === "video" ? containerDurationSeconds(source.bytes) : null,
-          frame_count: null,
-          has_audio: false,
-          height: dimensions.height,
-          width: dimensions.width,
-        },
-        output: {
-          bytes: output.length,
-          content_type: contentType,
-          etag: harness.metadataOf(outputKey)?.etag ?? null,
-          sha256: harness.sha256Of(output),
-        },
-        result: "optimized",
-        status: "succeeded",
-      },
-    };
-  };
-  return fakeDurableObjectNamespace<MediaProcessorStub>({
-    get: () => ({ process }),
-    idFromName: (name: string) => ({ name }),
-  });
-}
-
 const storageServiceLayer = createStorageServiceTest({
   createMultipartUpload: (key, contentType) =>
     Effect.succeed(harness.effectMultipart(key, `mpu-${key}`, contentType)),
@@ -370,7 +276,6 @@ const runBound = runnerFor(apiEnv);
 const automationEnv = {
   DB_SYSTEM: apiEnv.DB_SYSTEM,
   ENVIRONMENT: "test",
-  MEDIA_PROCESSOR: mediaProcessorNamespace(),
   R2_ACCESS_KEY_ID: "lifecycleaccesskeyid",
   R2_ACCOUNT_ID: "lifecycleaccount",
   R2_BUCKET_NAME: "lifecycle-bucket",
@@ -515,17 +420,116 @@ function attachmentIdsOf(body: unknown) {
   );
 }
 
-function pngBytes(width: number, height: number): Uint8Array {
-  const bytes = new Uint8Array(64);
-  bytes.set([137, 80, 78, 71, 13, 10, 26, 10]);
-  const view = new DataView(bytes.buffer);
-  view.setUint32(8, 13);
-  bytes.set([73, 72, 68, 82], 12);
-  view.setUint32(16, width);
-  view.setUint32(20, height);
-  bytes.set([8, 6, 0, 0, 0], 24);
-  bytes.fill(0x2a, 33);
-  return bytes;
+function crc32Bytes(bytes: readonly number[]): number {
+  let value = 0xffffffff;
+  for (const byte of bytes) {
+    value ^= byte;
+    for (let bit = 0; bit < 8; bit += 1) {
+      value = value & 1 ? (value >>> 1) ^ 0xedb88320 : value >>> 1;
+    }
+  }
+  return (value ^ 0xffffffff) >>> 0;
+}
+
+function u32Bytes(value: number): number[] {
+  return [(value >>> 24) & 0xff, (value >>> 16) & 0xff, (value >>> 8) & 0xff, value & 0xff];
+}
+
+function pngChunkBytes(type: string, payload: readonly number[] = []): number[] {
+  const body = [...type].map((character) => character.charCodeAt(0)).concat(payload);
+  return [...u32Bytes(payload.length), ...body, ...u32Bytes(crc32Bytes(body))];
+}
+
+function pngBytes(width: number, height: number, paddingLength = 0): Uint8Array {
+  const ihdr = [...u32Bytes(width), ...u32Bytes(height), 8, 6, 0, 0, 0];
+  const scanlines = new Uint8Array((width * 4 + 1) * height);
+  const idat = [...deflateSync(scanlines).values()];
+  const padding = paddingLength > 0 ? pngChunkBytes("zzZZ", Array(paddingLength).fill(0)) : [];
+  return Uint8Array.from([
+    137,
+    80,
+    78,
+    71,
+    13,
+    10,
+    26,
+    10,
+    ...pngChunkBytes("IHDR", ihdr),
+    ...pngChunkBytes("IDAT", idat),
+    ...padding,
+    ...pngChunkBytes("IEND"),
+  ]);
+}
+
+function asciiBytes(value: string): number[] {
+  return [...value].map((character) => character.charCodeAt(0));
+}
+
+function mediaBox(type: string, ...content: number[]): Uint8Array {
+  return Uint8Array.from([...u32Bytes(content.length + 8), ...asciiBytes(type), ...content]);
+}
+
+function timedMediaBox(type: "mdhd" | "mvhd", durationSeconds: number): Uint8Array {
+  return mediaBox(
+    type,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    ...u32Bytes(1000),
+    ...u32Bytes(durationSeconds * 1000),
+  );
+}
+
+function handlerBox(type: "soun" | "vide"): Uint8Array {
+  return mediaBox("hdlr", 0, 0, 0, 0, 0, 0, 0, 0, ...asciiBytes(type), 0, 0, 0, 0);
+}
+
+function sampleDescriptionBox(type: string): Uint8Array {
+  return mediaBox("stsd", 0, 0, 0, 0, 0, 0, 0, 1, ...mediaBox(type));
+}
+
+function trackBox(type: "soun" | "vide", codec: string, width = 0, height = 0): Uint8Array {
+  const header =
+    type === "vide"
+      ? mediaBox("tkhd", ...u32Bytes(width * 65536), ...u32Bytes(height * 65536))
+      : new Uint8Array();
+  const media = mediaBox(
+    "mdia",
+    ...timedMediaBox("mdhd", 12),
+    ...handlerBox(type),
+    ...mediaBox("minf", ...mediaBox("stbl", ...sampleDescriptionBox(codec))),
+  );
+  return mediaBox("trak", ...header, ...media);
+}
+
+function mp4Bytes(width: number, height: number, durationSeconds = 12): Uint8Array {
+  const fileType = mediaBox(
+    "ftyp",
+    ...asciiBytes("mp42"),
+    0,
+    0,
+    0,
+    0,
+    ...asciiBytes("mp42"),
+    ...asciiBytes("isom"),
+    ...asciiBytes("avc1"),
+  );
+  const movie = mediaBox(
+    "moov",
+    ...timedMediaBox("mvhd", durationSeconds),
+    ...trackBox("vide", "avc1", width, height),
+    ...trackBox("soun", "mp4a"),
+  );
+  return Uint8Array.from([...fileType, ...mediaBox("mdat", 0), ...movie]);
 }
 
 function containerBytes(size: number, majorBrand: string, durationSeconds = 12): Uint8Array {
@@ -545,15 +549,9 @@ function containerBytes(size: number, majorBrand: string, durationSeconds = 12):
   return bytes;
 }
 
-function containerDurationSeconds(bytes: Uint8Array): number {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  const timescale = view.getUint32(24);
-  return timescale > 0 ? view.getUint32(28) / timescale : 0;
-}
-
 const mediaKinds = {
   "image/png": { assetType: "image", extension: "png" },
-  "video/quicktime": { assetType: "video", extension: "mov" },
+  "video/mp4": { assetType: "video", extension: "mp4" },
 } as const;
 
 async function stagingKeyOf(assetId: string): Promise<string> {
@@ -1119,18 +1117,15 @@ async function resolveProviderMedia(resolution: "finish" | "lapse"): Promise<voi
 }
 
 async function processedAsset(options: { height?: number; title: string; width?: number }) {
-  const upload = await uploadAsset({ title: options.title });
-  harness.putBytes(
-    upload.stagingKey,
-    pngBytes(options.width ?? 64, options.height ?? 64),
-    "image/png",
-  );
+  const uploaded = pngBytes(options.width ?? 64, options.height ?? 64);
+  const upload = await uploadAsset({ declaredSize: uploaded.length, title: options.title });
+  harness.putBytes(upload.stagingKey, uploaded, "image/png");
   const finalized = await finalizeUpload(upload.sessionId);
   expect(finalized.status).toBe(202);
   expect((finalized.body as Asset).status).toBe("processing");
   await expect(deliver(upload.assetId, "asset.processing.requested")).resolves.toBe("processed");
   expect((await assetRow(upload.assetId)).status).toBe("ready");
-  expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(2);
+  expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(1);
   return upload;
 }
 
@@ -1168,64 +1163,33 @@ async function setRenditionState(
     await client.query(
       `UPDATE asset_renditions
           SET status = $2,
-              failure_code = CASE WHEN $2 = 'failed'
-                                  THEN 'native_processing_failed' END,
-              failure_message = CASE WHEN $2 = 'failed'
-                                      THEN 'The engine could not produce a rendition.'
-                                   END,
-              failure_at = CASE WHEN $2 = 'failed' THEN now() END,
               updated_at = now()
         WHERE asset_id = $1`,
       [assetId, state],
     );
-    await client.query(
-      `UPDATE asset_objects AS object
-          SET status = CASE WHEN $2 = 'failed' THEN 'deleting' ELSE 'ready' END,
-              updated_at = now()
-         FROM asset_renditions AS rendition
-        WHERE rendition.asset_id = $1
-          AND rendition.object_id = object.id`,
-      [assetId, state],
-    );
-  });
-}
-
-async function duplicateLiveRenditionProfiles(assetId: string): Promise<string[]> {
-  return systemTransaction(async (client) => {
-    const result = await client.query<{ profile: string }>(
-      `SELECT profile
-         FROM asset_objects
-        WHERE asset_id = $1
-          AND kind = 'rendition'
-          AND status IN ('writing', 'ready')
-        GROUP BY profile
-       HAVING COUNT(*) > 1`,
-      [assetId],
-    );
-    return result.rows.map((row) => row.profile);
   });
 }
 
 async function createForeignReadyVideo(profile: string): Promise<string> {
   const originalKey = `${foreignOrganizationId}/${foreignAssetId}/original`;
   const renditionKey = `${foreignOrganizationId}/${foreignAssetId}/rendition-${profile}`;
-  const original = containerBytes(96, "qt  ");
-  const rendition = containerBytes(80, "mp42");
-  harness.putBytes(originalKey, original, "video/quicktime");
+  const original = mp4Bytes(640, 480);
+  const rendition = mp4Bytes(640, 480);
+  harness.putBytes(originalKey, original, "video/mp4");
   harness.putBytes(renditionKey, rendition, "video/mp4");
   await systemTransaction(async (client) => {
     await client.query(
       `INSERT INTO assets (id, org_id, brand_profile_id, asset_type, title,
                            original_filename, mime_type, file_size, width, height,
                            status, finalized_at)
-       VALUES ($1, $2, $3, 'video', 'Foreign camera clip', 'foreign-clip.mov',
-               'video/quicktime', $4, 640, 480, 'ready', now())`,
+       VALUES ($1, $2, $3, 'video', 'Foreign camera clip', 'foreign-clip.mp4',
+               'video/mp4', $4, 640, 480, 'ready', now())`,
       [foreignAssetId, foreignOrganizationId, foreignBrandProfileId, original.length],
     );
     const objects = await client.query<{ id: string; kind: string }>(
       `INSERT INTO asset_objects (org_id, asset_id, brand_profile_id, kind, profile,
                                   r2_key, bytes, content_type, width, height, status)
-       VALUES ($1, $2, $3, 'original', NULL, $4, $5, 'video/quicktime',
+       VALUES ($1, $2, $3, 'original', NULL, $4, $5, 'video/mp4',
                640, 480, 'ready'),
               ($1, $2, $3, 'rendition', $6, $7, $8, 'video/mp4',
                640, 480, 'ready')
@@ -1258,23 +1222,23 @@ async function createForeignReadyVideo(profile: string): Promise<string> {
 }
 
 async function processedVideoAsset(options: { filename: string; title: string }) {
-  const payload = containerBytes(96, "qt  ");
+  const payload = mp4Bytes(640, 480);
   const upload = await uploadAsset({
-    contentType: "video/quicktime",
+    contentType: "video/mp4",
     declaredSize: payload.length,
     filename: options.filename,
     title: options.title,
   });
-  harness.putBytes(upload.stagingKey, payload, "video/quicktime");
+  harness.putBytes(upload.stagingKey, payload, "video/mp4");
   expect((await finalizeUpload(upload.sessionId)).status).toBe(202);
   await expect(deliver(upload.assetId, "asset.processing.requested")).resolves.toBe("processed");
   expect((await assetRow(upload.assetId)).status).toBe("ready");
-  expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(2);
+  expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(1);
   const asset = await api(`/api/v1/assets/${upload.assetId}`);
   expect(asset.status).toBe(200);
   expect(asset.body as Asset).toMatchObject({
     asset_type: "video",
-    mime_type: "video/quicktime",
+    mime_type: "video/mp4",
     status: "ready",
   });
   return upload;
@@ -1282,8 +1246,6 @@ async function processedVideoAsset(options: { filename: string; title: string })
 
 describeIntegration("post-owned media retention with PostgreSQL", () => {
   beforeEach(async () => {
-    engine.calls.length = 0;
-    engine.failure = null;
     harness.deleteFailures.clear();
     harness.abortedUploads.length = 0;
     await systemTransaction(async (client) => {
@@ -1393,7 +1355,7 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     const untouched = await assetRow(young.assetId);
     expect(untouched.status).toBe("ready");
     expect(untouched.orphan_delete_after).not.toBeNull();
-    expect(harness.protectedKeysFor(young.assetId)).toHaveLength(2);
+    expect(harness.protectedKeysFor(young.assetId)).toHaveLength(1);
     const claimable = (await objectRows(never.assetId)).filter(
       (object) => object.status !== "deleted",
     );
@@ -1414,7 +1376,7 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     await expect(deliver(never.assetId, "asset.deletion.requested")).resolves.toBe("skipped");
     expect(await recordedUsageBytes()).toBe(usageBefore - chargedBytes(claimable));
     expect((await assetRow(young.assetId)).status).toBe("ready");
-    expect(harness.protectedKeysFor(young.assetId)).toHaveLength(2);
+    expect(harness.protectedKeysFor(young.assetId)).toHaveLength(1);
   }, 90_000);
 
   it("keeps a saved draft's attachment and its bytes however old the upload is", async () => {
@@ -1431,7 +1393,7 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     expect(row.status).toBe("ready");
     expect(row.orphaned_at).toBeNull();
     expect(row.orphan_delete_after).toBeNull();
-    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(2);
+    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(1);
     expect(await residentCharge(upload.assetId)).toBeGreaterThan(0n);
 
     const reopened = await api(`/api/v1/posts/${post.id}`);
@@ -1445,7 +1407,7 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     expect(resaved.status).toBe(200);
     expect(attachmentIdsOf(resaved.body)).toEqual([upload.assetId]);
     expect((await assetRow(upload.assetId)).orphan_delete_after).toBeNull();
-    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(2);
+    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(1);
   }, 90_000);
 
   it("keeps a Post scheduled weeks ahead together with its scheduled Channel target", async () => {
@@ -1469,7 +1431,7 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
 
     expect((await assetRow(upload.assetId)).status).toBe("ready");
     expect((await assetRow(upload.assetId)).orphan_delete_after).toBeNull();
-    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(2);
+    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(1);
     const detail = await api(`/api/v1/posts/${post.id}`);
     expect((detail.body as Post).distributions[0]?.status).toBe("scheduled");
     expect(attachmentIdsOf(detail.body)).toEqual([upload.assetId]);
@@ -1500,7 +1462,7 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     await lapseWriterHolds(upload.assetId);
     await runMaintenance();
     expect((await assetRow(upload.assetId)).status).toBe("ready");
-    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(2);
+    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(1);
 
     await makeReclaimable(upload.assetId);
     const sweep = await runMaintenance();
@@ -1575,7 +1537,7 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     expect(response.status).toBe(409);
     expect(errorCode(response.body)).toBe("asset_in_use");
     expect((await assetRow(upload.assetId)).status).toBe("ready");
-    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(2);
+    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(1);
     expect(attachmentIdsOf((await api(`/api/v1/posts/${post.id}`)).body)).toEqual([upload.assetId]);
     const events = await systemTransaction(async (client) => {
       const result = await client.query<{ count: string }>(
@@ -1609,14 +1571,14 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     expect(retained.status).toBe("ready");
     expect(retained.orphaned_at).toBeNull();
     expect(retained.orphan_delete_after).toBeNull();
-    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(2);
+    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(1);
     const detail = await api(`/api/v1/posts/${second.id}`);
     expect(attachmentIdsOf(detail.body)).toEqual([upload.assetId]);
 
     await makeReclaimable(upload.assetId);
     await runMaintenance();
     expect((await assetRow(upload.assetId)).status).toBe("ready");
-    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(2);
+    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(1);
 
     const secondDeleted = await deletePost(second.id);
     expect(secondDeleted.status).toBe(200);
@@ -1625,57 +1587,46 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     expect(released.orphan_delete_after).not.toBeNull();
     await runMaintenance();
     expect((await assetRow(upload.assetId)).status).toBe("ready");
-    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(2);
+    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(1);
   }, 90_000);
 
-  it("records an actionable native-processing failure, keeps a draft's copy, and reclaims an unretained one after its grace", async () => {
+  it("records an actionable media-inspection failure, keeps a draft's copy, and reclaims an unretained one after its grace", async () => {
     const failOnce = async (title: string) => {
-      engine.failure = {
-        code: "unsupported_media",
-        message: "The uploaded file could not be decoded.",
-        retryable: false,
-      };
-      try {
-        const upload = await uploadAsset({ title });
-        harness.putBytes(upload.stagingKey, pngBytes(64, 64), "image/png");
-        expect((await finalizeUpload(upload.sessionId)).status).toBe(202);
-        await expect(deliver(upload.assetId, "asset.processing.requested")).resolves.toBe(
-          "processed",
-        );
-        const failed = await assetRow(upload.assetId);
-        expect(failed.status).toBe("failed");
-        expect(failed.failure_code).toBe("unsupported_media");
-        const concluded = await assetMessage(upload.assetId, "asset.processing.requested");
-        expect(await jobEventOutcome(concluded.event_id)).toBe("succeeded");
-        return upload;
-      } finally {
-        engine.failure = null;
-      }
+      const upload = await uploadAsset({ declaredSize: 4, title });
+      harness.putBytes(upload.stagingKey, new Uint8Array([0, 1, 2, 3]), "image/png");
+      expect((await finalizeUpload(upload.sessionId)).status).toBe(202);
+      await expect(deliver(upload.assetId, "asset.processing.requested")).resolves.toBe(
+        "processed",
+      );
+      const failed = await assetRow(upload.assetId);
+      expect(failed.status).toBe("failed");
+      expect(failed.failure_code).toBe("corrupt_media");
+      const concluded = await assetMessage(upload.assetId, "asset.processing.requested");
+      expect(await jobEventOutcome(concluded.event_id)).toBe("succeeded");
+      return upload;
     };
 
-    const kept = await failOnce("Lifecycle engine failure kept");
+    const kept = await failOnce("Lifecycle inspection failure kept");
     const post = await createPost({
       attachmentIds: [kept.assetId],
-      defaultText: "Failed attachment from the engine",
+      defaultText: "Failed attachment from inspection",
     });
     const visible = await api(`/api/v1/assets/${kept.assetId}`);
     expect(visible.status).toBe(200);
     expect((visible.body as Asset).failure).toMatchObject({
-      code: "unsupported_media",
+      code: "corrupt_media",
       retryable: false,
     });
     expect(harness.objects.has(kept.stagingKey)).toBe(true);
-    expect(await residentCharge(kept.assetId)).toBeGreaterThan(0n);
-    expect(harness.protectedKeysFor(kept.assetId)).toEqual([
-      `${organizationId}/${kept.assetId}/original`,
-    ]);
+    expect(harness.protectedKeysFor(kept.assetId)).toEqual([]);
 
     await makeReclaimable(kept.assetId);
     await runMaintenance();
     expect((await assetRow(kept.assetId)).status).toBe("failed");
-    expect(harness.objects.has(kept.stagingKey)).toBe(true);
+    expect(harness.objects.has(kept.stagingKey)).toBe(false);
+    expect(await residentCharge(kept.assetId)).toBe(0n);
 
-    const abandoned = await failOnce("Lifecycle engine failure abandoned");
+    const abandoned = await failOnce("Lifecycle inspection failure abandoned");
     expect((await assetRow(abandoned.assetId)).status).toBe("failed");
     await makeReclaimable(abandoned.assetId);
     const sweep = await runMaintenance();
@@ -1763,7 +1714,7 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
 
     expect((await assetRow(rendering.assetId)).status).toBe("ready");
     expect((await assetRow(publishing.assetId)).status).toBe("ready");
-    expect(harness.protectedKeysFor(publishing.assetId)).toHaveLength(2);
+    expect(harness.protectedKeysFor(publishing.assetId)).toHaveLength(1);
 
     await systemTransaction(async (client) => {
       await client.query(
@@ -1808,8 +1759,8 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     await runMaintenance();
     expect((await assetRow(retrying.assetId)).status).toBe("ready");
     expect((await assetRow(ambiguous.assetId)).status).toBe("ready");
-    expect(harness.protectedKeysFor(retrying.assetId)).toHaveLength(2);
-    expect(harness.protectedKeysFor(ambiguous.assetId)).toHaveLength(2);
+    expect(harness.protectedKeysFor(retrying.assetId)).toHaveLength(1);
+    expect(harness.protectedKeysFor(ambiguous.assetId)).toHaveLength(1);
 
     await resolveProviderMedia("lapse");
     await runMaintenance();
@@ -1880,7 +1831,7 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
         : { ...raced, reclaimed: await reclaim() },
     ).toEqual(
       retained
-        ? { saved: "fulfilled", status: "ready", protectedKeys: 2 }
+        ? { saved: "fulfilled", status: "ready", protectedKeys: 1 }
         : {
             saved: "rejected",
             status: "deleting",
@@ -1951,6 +1902,19 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
 
   it("releases each object's bytes once when a bucket delete fails midway and finishes on redelivery", async () => {
     const upload = await processedAsset({ title: "Lifecycle partial delete" });
+    const legacyKey = `${organizationId}/${upload.assetId}/legacy-rendition`;
+    const legacyBytes = pngBytes(16, 16);
+    harness.putBytes(legacyKey, legacyBytes, "image/png");
+    await systemTransaction(async (client) => {
+      await client.query(
+        `INSERT INTO asset_objects
+           (org_id, asset_id, brand_profile_id, kind, profile, r2_key, bytes,
+            content_type, width, height, status)
+         VALUES ($1, $2, $3, 'rendition', 'image_auto_4096_long_edge', $4, $5,
+                 'image/png', 16, 16, 'ready')`,
+        [organizationId, upload.assetId, brandProfileId, legacyKey, legacyBytes.length],
+      );
+    });
     await makeReclaimable(upload.assetId);
     await runMaintenance();
     expect((await assetRow(upload.assetId)).status).toBe("deleting");
@@ -2001,28 +1965,25 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
   }, 120_000);
 
   it("keeps approved and published media unchanged when a still-valid upload grant is replayed after promotion", async () => {
-    const upload = await uploadAsset({ title: "Lifecycle grant replay" });
     const uploaded = pngBytes(64, 64);
+    const upload = await uploadAsset({
+      declaredSize: uploaded.length,
+      title: "Lifecycle grant replay",
+    });
     harness.putBytes(upload.stagingKey, uploaded, "image/png");
     expect((await finalizeUpload(upload.sessionId)).status).toBe(202);
     await expect(deliver(upload.assetId, "asset.processing.requested")).resolves.toBe("processed");
-    engine.calls.length = 0;
 
     const post = await createPost({
       attachmentIds: [upload.assetId],
       defaultText: "Grant replay fixture",
     });
     const approvedKeys = harness.protectedKeysFor(upload.assetId);
-    expect(approvedKeys).toHaveLength(2);
+    expect(approvedKeys).toHaveLength(1);
     const approvedDigests = approvedKeys.map((key) => [
       key,
       harness.sha256Of(harness.bytesAt(key)!),
     ]);
-    expect(
-      harness.createOnlyKeys.filter((key) =>
-        key.startsWith(`staging/${organizationId}/${upload.assetId}/processing-`),
-      ),
-    ).toHaveLength(1);
     const inventoryBefore = await objectRows(upload.assetId);
     const detailBefore = await api(`/api/v1/posts/${post.id}`);
     const previewBefore = await api(`/api/v1/assets/${upload.assetId}/preview-url`);
@@ -2051,7 +2012,6 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     );
     await expect(runBound(processor.process(replay))).resolves.toBe("skipped");
     expect(await jobEventOutcome(replay.event_id)).toBe("skipped");
-    expect(engine.calls).toHaveLength(0);
     expect(harness.protectedKeysFor(upload.assetId)).toEqual(approvedKeys);
     expect(approvedKeys.map((key) => [key, harness.sha256Of(harness.bytesAt(key)!)])).toEqual(
       approvedDigests,
@@ -2066,8 +2026,11 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
   }, 120_000);
 
   it("reclaims a replayed upload once its writer window has lapsed, releasing the bytes once", async () => {
-    const upload = await uploadAsset({ title: "Lifecycle grant reclaim" });
     const uploaded = pngBytes(64, 64);
+    const upload = await uploadAsset({
+      declaredSize: uploaded.length,
+      title: "Lifecycle grant reclaim",
+    });
     harness.putBytes(upload.stagingKey, uploaded, "image/png");
     expect((await finalizeUpload(upload.sessionId)).status).toBe(202);
     await expect(deliver(upload.assetId, "asset.processing.requested")).resolves.toBe("processed");
@@ -2087,40 +2050,34 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     }
   }, 120_000);
 
-  it("previews an approved QuickTime upload through its ready MP4 rendition while downloads keep the original", async () => {
+  it("previews and downloads a publish-ready MP4 upload through its original object", async () => {
     const upload = await processedVideoAsset({
-      filename: "clip.mov",
-      title: "Lifecycle quicktime preview",
+      filename: "clip.mp4",
+      title: "Lifecycle MP4 preview",
     });
 
     const objects = await objectRows(upload.assetId);
     const original = objects.find((object) => object.kind === "original")!;
-    const rendition = objects.find((object) => object.kind === "rendition")!;
+    expect(objects.filter((object) => object.kind === "original")).toHaveLength(1);
+    expect(objects.some((object) => object.kind === "rendition")).toBe(false);
     expect(original).toMatchObject({
-      content_type: "video/quicktime",
-      status: "ready",
-    });
-    expect(rendition).toMatchObject({
       content_type: "video/mp4",
       status: "ready",
     });
     expect(await renditionRow(upload.assetId)).toMatchObject({
-      object_id: rendition.id,
+      object_id: original.id,
       status: "ready",
     });
 
     const preview = await signedMediaUrl(upload.assetId, "preview");
-    expect(keyFromCapability(preview)).toBe(rendition.r2_key);
-    expect(harness.metadataOf(rendition.r2_key)?.contentType).toBe("video/mp4");
-    expect(harness.sha256Of(harness.bytesAt(rendition.r2_key)!)).not.toBe(
-      harness.sha256Of(harness.bytesAt(original.r2_key)!),
-    );
+    expect(keyFromCapability(preview)).toBe(original.r2_key);
+    expect(harness.metadataOf(original.r2_key)?.contentType).toBe("video/mp4");
     expect(downloadFilenameOf(preview)).toBeNull();
 
     const download = await signedMediaUrl(upload.assetId, "download");
     expect(keyFromCapability(download)).toBe(original.r2_key);
-    expect(downloadFilenameOf(download)).toBe("clip.mov");
-    expect(harness.metadataOf(original.r2_key)?.contentType).toBe("video/quicktime");
+    expect(downloadFilenameOf(download)).toBe("clip.mp4");
+    expect(harness.metadataOf(original.r2_key)?.contentType).toBe("video/mp4");
 
     const post = await createPost({
       attachmentIds: [upload.assetId],
@@ -2141,10 +2098,10 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     }
   }, 120_000);
 
-  it("rejects preview and scheduling without a decoder-approved rendition while retaining original download", async () => {
+  it("rejects preview and scheduling while original inspection is unavailable while retaining download", async () => {
     const upload = await processedVideoAsset({
-      filename: "clip.mov",
-      title: "Lifecycle quicktime staging",
+      filename: "clip.mp4",
+      title: "Lifecycle MP4 staging",
     });
     const post = await createPost({
       attachmentIds: [upload.assetId],
@@ -2154,10 +2111,9 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     const original = objects.find((object) => object.kind === "original")!;
     expect(harness.bytesAt(upload.stagingKey)).toEqual(harness.bytesAt(original.r2_key));
 
-    const committedRendition = objects.find((object) => object.kind === "rendition")!;
+    expect((await renditionRow(upload.assetId)).object_id).toBe(original.id);
     for (const state of ["failed", "processing"] as const) {
       await setRenditionState(upload.assetId, state);
-      expect(await duplicateLiveRenditionProfiles(upload.assetId)).toEqual([]);
       const preview = await api(`/api/v1/assets/${upload.assetId}/preview-url`);
       expect(preview.status).toBe(409);
       expect(errorCode(preview.body)).toBe("invalid_state");
@@ -2173,9 +2129,8 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
     }
 
     await setRenditionState(upload.assetId, "ready");
-    expect(await duplicateLiveRenditionProfiles(upload.assetId)).toEqual([]);
     expect(keyFromCapability(await signedMediaUrl(upload.assetId, "preview"))).toBe(
-      committedRendition.r2_key,
+      original.r2_key,
     );
   }, 120_000);
 
@@ -2277,24 +2232,26 @@ describeIntegration("post-owned media retention with PostgreSQL", () => {
   }, 120_000);
 
   it("concludes the processing lease once the committed rendition exists", async () => {
-    const upload = await uploadAsset({ title: "Lifecycle lease conclusion" });
-    harness.putBytes(upload.stagingKey, pngBytes(64, 64), "image/png");
+    const uploaded = pngBytes(64, 64);
+    const upload = await uploadAsset({
+      declaredSize: uploaded.length,
+      title: "Lifecycle lease conclusion",
+    });
+    harness.putBytes(upload.stagingKey, uploaded, "image/png");
     expect((await finalizeUpload(upload.sessionId)).status).toBe(202);
     const message = await assetMessage(upload.assetId, "asset.processing.requested");
 
     await expect(runBound(processor.process(message))).resolves.toBe("processed");
     expect((await assetRow(upload.assetId)).status).toBe("ready");
-    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(2);
+    expect(harness.protectedKeysFor(upload.assetId)).toHaveLength(1);
     expect(await jobEventOutcome(message.event_id)).toBe("succeeded");
 
-    engine.calls.length = 0;
     await expect(runBound(processor.process(message))).resolves.toBe("skipped");
-    expect(engine.calls).toHaveLength(0);
     expect(await jobEventOutcome(message.event_id)).toBe("succeeded");
     expect((await assetRow(upload.assetId)).status).toBe("ready");
 
     const preview = await signedMediaUrl(upload.assetId, "preview");
-    expect(harness.metadataOf(keyFromCapability(preview))?.contentType).toBe("image/jpeg");
+    expect(harness.metadataOf(keyFromCapability(preview))?.contentType).toBe("image/png");
 
     await makeReclaimable(upload.assetId);
     await runMaintenance();
