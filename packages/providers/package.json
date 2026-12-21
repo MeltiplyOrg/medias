@@ -14,7 +14,7 @@
     "@medias/contracts": "workspace:*",
     "@medias/domain": "workspace:*",
     "@medias/observability": "workspace:*",
-    "effect": "4.2.0"
+    "effect": "4.2.1"
   },
   "devDependencies": {
     "@vitest/coverage-v8": "catalog:",
