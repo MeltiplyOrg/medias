@@ -75,7 +75,7 @@ services:
       retries: 12
 
   tunnel:
-    image: cloudflare/cloudflared:2026.11.2
+    image: cloudflare/cloudflared:2026.12.2
     restart: unless-stopped
     network_mode: service:runtime
     depends_on:
@@ -127,7 +127,7 @@ services:
       - caddy-config:/config
 
   tempo:
-    image: grafana/tempo:3.0.3
+    image: grafana/tempo:3.1.2
     profiles: [observability]
     command: ["-config.file=/etc/tempo.yaml"]
     volumes:
@@ -138,7 +138,7 @@ services:
     restart: unless-stopped
 
   smtp-test:
-    image: axllent/mailpit:v1.34.1
+    image: axllent/mailpit:v1.35.1
     profiles: [verification]
     ports:
       - "127.0.0.1:8025:8025"
