@@ -22,14 +22,9 @@ export interface PostDrawerSurface {
 export interface PostsDrawerProps {
   detail: PostDrawerSurface | null;
   composer?: PostDrawerSurface | null;
-  headerAction?: React.ReactNode;
 }
 
-export function PostsDrawer({
-  detail,
-  composer,
-  headerAction,
-}: PostsDrawerProps): React.ReactElement | null {
+export function PostsDrawer({ detail, composer }: PostsDrawerProps): React.ReactElement | null {
   const { t } = useI18n();
   const requested = detail?.open ? "detail" : composer?.open ? "composer" : null;
   const shown = useLatchedValue(requested);
@@ -53,12 +48,7 @@ export function PostsDrawer({
       title={surface.title}
       description={surface.description}
       breadcrumb={surface.breadcrumb}
-      actions={
-        <>
-          {headerAction}
-          {surface.actions}
-        </>
-      }
+      actions={surface.actions}
       closeLabel={t("Close")}
       dismissOnEmptyPress
       className={surface.wide ? "sm:max-w-260" : undefined}

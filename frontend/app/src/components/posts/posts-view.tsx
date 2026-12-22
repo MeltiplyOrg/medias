@@ -5,8 +5,7 @@ import { Button } from "@medias/ui/button";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
 import { ComposeRequestContext } from "@/components/layout/compose-request-context";
 import { BulkSelectionBar } from "@/components/layout/bulk-selection-bar";
-import { AlertCircle, Plus, Trash2, Ban } from "lucide-react";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
+import { AlertCircle, Trash2, Ban } from "lucide-react";
 
 import { useSessionScope } from "@/hooks/use-session-scope";
 import {
@@ -39,8 +38,8 @@ import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { PostGridCardView } from "./post-grid-card-view";
 import type { PostGroupBy } from "./post-groups";
 import { CalendarDateDetailDialog } from "./calendar-date-detail-dialog";
-import { DEFAULT_GRID_COLUMN_CLASS } from "./post-view-options";
 import { PostsDrawer } from "./posts-drawer";
+import { DEFAULT_GRID_COLUMN_CLASS } from "./post-view-options";
 import { usePostComposerSurface } from "./post-composer-surface";
 import { usePostDetailSurface } from "./post-detail-surface";
 import { PostsToolbar } from "./posts-toolbar";
@@ -923,28 +922,7 @@ export function PostsView({
         canSelect={canDeletePost}
       />
 
-      <PostsDrawer
-        detail={detailSurface}
-        composer={composerSurface}
-        headerAction={
-          canWriteContent && !(composerOpen && !detailPost) ? (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-7"
-                  aria-label={t("New Post")}
-                  onClick={handleCreatePost}
-                >
-                  <Plus className="size-4" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>{t("New Post")}</TooltipContent>
-            </Tooltip>
-          ) : undefined
-        }
-      />
+      <PostsDrawer detail={detailSurface} composer={composerSurface} />
 
       <IslandConfirm
         open={Boolean(pendingAction)}
