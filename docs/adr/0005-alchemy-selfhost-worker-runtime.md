@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted
+Accepted for the runtime-composition decision. The media-processing adapter portion is superseded: media inspection now runs structurally inside the automation Worker without a media processor service.
 
 ## Context
 
@@ -45,7 +45,7 @@ Shared pure Effect programs and Layers are the reusable unit. Production entrypo
 
 - `OAuthStateCoordinator` remains wire-compatible as a raw Durable Object RPC class. An Effect migration must preserve the exported class name, binding name, method names, argument order, and return payloads, or every consumer must move in the same change.
 - The self-host automation adapter keeps the SQLite queue broker and explicit POST delivery seam. It invokes queue and scheduled programs as application operations instead of relying on `AutomationEntrypoint` subclass construction or an external cron daemon.
-- `MediaProcessorContainer` remains a non-Docker HTTP client adapter.
+- At the time of this decision, `MediaProcessorContainer` remained a non-Docker HTTP client adapter; that adapter has since been removed with server-side media transformation.
 - The API adapter keeps HS256 `verifyAccessToken` as a self-host implementation of an `AccessVerifier`-style seam; production uses Cloudflare Access.
 
 ## Unsupported or constrained capabilities

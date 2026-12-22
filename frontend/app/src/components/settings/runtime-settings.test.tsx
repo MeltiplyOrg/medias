@@ -26,7 +26,6 @@ const runtime: InstallationRuntimeStatus = {
   ],
   dispatcher: { last_error_at: null, last_run_at: "2026-02-01T00:00:00.000Z", status: "running" },
   mail: { configured: true },
-  processor: { checked_at: "2026-02-01T00:00:00.000Z", status: "online" },
   queues: [
     {
       backlog_count: 2,

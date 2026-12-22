@@ -20,6 +20,7 @@ ba = "ba"
 fpr = "fpr"
 publicaly = "publicaly"
 trak = "trak"
+trun = "trun"
 unparseable = "unparseable"
 # German formal pronoun quoted in the i18n documentation.
 Sie = "Sie"

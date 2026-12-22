@@ -33,7 +33,7 @@ record its limits.
 | Cron                    | Durable hourly/daily schedule ledger invoking canonical scheduled handlers; missed slots coalesce after downtime           |
 | Email                   | Optional real SMTP transport; verification follows the mail configuration described below                                  |
 | Operator authentication | Private administrator-issued HMAC tokens, at most 15 minutes, instead of Cloudflare Access                                 |
-| Media processing        | Existing FFmpeg/libvips processor in a private container; no Docker socket                                                 |
+| Media verification      | Structural TypeScript inspection inside the automation Worker; publish-ready media only, no processor container            |
 | TLS                     | Optional Caddy profile in the same Compose file                                                                            |
 
 This is a **single-host** deployment, not a replacement for Cloudflare's global
@@ -91,11 +91,6 @@ Hyperdrive alone retains origin connections. The operator must not disable origi
 pooling to compensate for invocation-scoped driver ownership.
 
 ## Managed Worker operations
-
-The two-minute media-container idle timeout applies only after a Worker Durable
-Object/RPC request completes, never in the middle of a media job. Container
-restarts lose engine memory; the persisted job identity and idempotent stored
-output, not an in-memory engine cache, govern replay.
 
 Recurring Comment-body collection defaults off because there is no in-app Inbox.
 The managed Automation Worker accepts `RECURRING_COMMENTS_ENABLED=true` to opt in
@@ -257,7 +252,7 @@ runtime logs and the first asset upload for that failure; `admin.mjs probe-write
 The S3 service must implement conditional `CopyObject` (`If-None-Match: *`
 for the destination and `x-amz-copy-source-if-match` for the source), conditional
 PUT, and multipart uploads. These guards preserve immutable ready objects and
-create-only processor outputs; an S3-like service without them is not supported.
+create-only protected copies; an S3-like service without them is not supported.
 Configure bucket CORS to allow browser GETs and PUTs from the application origin,
 including `content-type` and the signed headers, and expose `ETag` for multipart
 uploads. GET allows signed original-media reads when copying a composition's
@@ -268,8 +263,8 @@ Workers, and retain the old endpoint until previously issued signed URLs expire.
 
 The hosted `object-storage-smoke` job in
 [CI](../.github/workflows/ci.yml) verifies switching through
-the application lifecycle with a disposable PostgreSQL database, real native
-media processing, R2, and MinIO. `bun run storage:s3:check` checks signatures
+the application lifecycle with a disposable PostgreSQL database, real structural
+media inspection, R2, and MinIO. `bun run storage:s3:check` checks signatures
 against the bundled gateway locally; that gateway does not support server-side
 copy. For full copy coverage, run the same command with `S3_CHECK_ENDPOINT`,
 `S3_CHECK_ACCESS_KEY`, `S3_CHECK_SECRET_KEY`, and optional `S3_CHECK_BUCKET`
@@ -406,7 +401,7 @@ readiness and release details.
 
 ## Published images and CI
 
-The main [CI workflow](../.github/workflows/ci.yml) builds and smoke-checks three
+The main [CI workflow](../.github/workflows/ci.yml) builds and smoke-checks two
 images when production inputs change, in parallel for Linux amd64 and ARM64.
 [Path rules](../scripts/ci/github-paths.json) select image checks for code,
 dependencies, migrations, Docker/Compose, and image-CI changes; documentation-only
@@ -414,7 +409,6 @@ PRs skip them.
 
 - `ghcr.io/meltiplyorg/medias-runtime`
 - `ghcr.io/meltiplyorg/medias-database`
-- `ghcr.io/meltiplyorg/medias-processor`
 
 Ordinary CI never publishes images, and its required `ci-gate` fails if image
 builds or smoke checks fail. The
@@ -466,8 +460,7 @@ cosign verify-attestation "$IMAGE@$DIGEST" --type cyclonedx \
 ```
 
 Verification must name this repository's release workflow and the immutable image
-digest. Repeat the same digest procedure for `medias-database` and
-`medias-processor`; use the native platform image digest when auditing the exact
+digest. Repeat the same digest procedure for `medias-database`; use the native platform image digest when auditing the exact
 architectural layer. The extracted `medias-runtime.cdx.json` is the CycloneDX
 inventory of packages in the multi-architecture image index. The matching release
 also carries `medias-*-sha-<commit>.cdx.json` assets.
@@ -535,8 +528,8 @@ a claimed job becomes eligible again after its 15-minute visibility lease. Do no
 remove a poison message without first understanding its failure.
 
 Named volumes contain PostgreSQL, runtime resources and broker state, and optional
-TLS certificates/configuration. For a consistent full backup, stop runtime and
-processor, dump PostgreSQL with a protected administrative connection, and archive
+TLS certificates/configuration. For a consistent full backup, stop the runtime,
+dump PostgreSQL with a protected administrative connection, and archive
 the stopped runtime volume together with `.env.selfhost`. Restore the matching
 application revision and both state stores before admitting traffic. Preserve
 encryption keys: losing `TOKEN_ENCRYPTION_KEY` makes stored Provider credentials
@@ -545,8 +538,8 @@ passwords already stored in PostgreSQL.
 
 Use `docker compose ... down` to stop while retaining volumes. **Do not use
 `down --volumes` on a real installation** unless intentionally deleting all data.
-Allow the configured 11-minute graceful stop for in-flight media jobs. Monitor
-`/api/v1/ready`, container health, logs, disk space, and queue backlog; local
+Allow the configured 11-minute graceful stop for in-flight queue and workflow work.
+Monitor `/api/v1/ready`, container health, logs, disk space, and queue backlog; local
 persistence cannot survive loss of its host without backups.
 
 The self-host acceptance suite restores a full disposable clone — PostgreSQL dump,

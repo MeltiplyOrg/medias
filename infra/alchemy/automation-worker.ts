@@ -1,4 +1,3 @@
-import { fileURLToPath } from "node:url";
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import type { Connection } from "@alchemy.run/cloudflare/Hyperdrive/Connection";
 import type { Bucket } from "@alchemy.run/cloudflare/R2/Bucket";
@@ -27,21 +26,8 @@ import {
   mediasWorkerObservabilityFor,
 } from "./worker-defaults";
 
-const mediaProcessorContext = fileURLToPath(
-  new URL("../../workers/automation/processor", import.meta.url),
-);
-
-export type LocalMediaProcessor =
-  | { readonly enabled: false }
-  | {
-      readonly enabled: true;
-      readonly buildArgs: Readonly<Record<string, string>>;
-      readonly env: Readonly<Record<string, string>>;
-    };
-
 export type AutomationWorkerConfig = ManagedWorkerRuntimeConfig & {
   readonly localDevMode?: "worker" | "external";
-  readonly localMediaProcessor?: LocalMediaProcessor;
 };
 
 export const defaultAutomationWorkerConfig = {
@@ -52,12 +38,6 @@ export function automationWorkerName(stage: ParsedStage) {
   if (stage.kind === "staging") return "medias-automation";
   if (stage.kind === "production") return "medias-automation-production";
   return `medias-automation-${dnsStageSuffix(stage)}`;
-}
-
-export function mediaProcessorName(stage: ParsedStage) {
-  return stage.kind === "staging"
-    ? "medias-media-processor"
-    : `medias-media-processor-${dnsStageSuffix(stage)}`;
 }
 
 export function replyWorkflowName(stage: ParsedStage) {
@@ -73,27 +53,6 @@ const queueFor = (queues: readonly WorkloadQueueTopology[], workload: WorkloadNa
   if (!topology) throw new TypeError(`missing queue topology for ${workload}`);
   return topology.queue;
 };
-
-function mediaProcessorBinding(stage: ParsedStage, local: LocalMediaProcessor | undefined) {
-  if (local?.enabled === false) {
-    return Cloudflare.DurableObject("MEDIA_PROCESSOR", {
-      className: "MediaProcessorContainer",
-      storage: "sqlite",
-    });
-  }
-  return Cloudflare.Container("MediaProcessorContainer", {
-    name: mediaProcessorName(stage),
-    className: "MediaProcessorContainer",
-    context: mediaProcessorContext,
-    dockerfile: "Dockerfile",
-    instanceType: "standard-3",
-    maxInstances: 4,
-    schedulingPolicy: "default",
-    ...(local === undefined
-      ? {}
-      : { build: { args: { ...local.buildArgs } }, env: { ...local.env } }),
-  });
-}
 
 export function automationWorkerResource(
   stage: ParsedStage,
@@ -145,7 +104,6 @@ export function automationWorkerResource(
           className: "AssetWorkflow",
           workflowName: assetWorkflowName(stage),
         }),
-        MEDIA_PROCESSOR: mediaProcessorBinding(stage, config.localMediaProcessor),
         ANALYTICS_QUEUE: queueFor(queues, "analytics"),
         ASSET_PROCESSING_QUEUE: queueFor(queues, "asset-processing"),
         CHANNEL_REVOCATION_QUEUE: queueFor(queues, "channel-revocation"),

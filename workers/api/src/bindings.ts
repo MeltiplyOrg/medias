@@ -43,10 +43,6 @@ interface SelfhostRuntimeStatus {
     readonly status: string;
   };
   readonly mail: { readonly configured: boolean };
-  readonly processor: {
-    readonly checked_at: string;
-    readonly status: string;
-  };
   readonly queues: readonly SelfhostQueueStatus[];
   readonly schedules: readonly {
     readonly cron: string;

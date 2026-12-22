@@ -17,11 +17,6 @@ export const ASSET_UPLOAD_POLICY = {
 } as const;
 
 const mediaRules = {
-  "image/gif": {
-    assetType: "image",
-    extensions: ["gif"],
-    maximum: 25 * 1024 * 1024,
-  },
   "image/jpeg": {
     assetType: "image",
     extensions: ["jpg", "jpeg"],
@@ -40,11 +35,6 @@ const mediaRules = {
   "video/mp4": {
     assetType: "video",
     extensions: ["mp4"],
-    maximum: 500 * 1024 * 1024,
-  },
-  "video/quicktime": {
-    assetType: "video",
-    extensions: ["mov"],
     maximum: 500 * 1024 * 1024,
   },
 } as const;
@@ -118,7 +108,10 @@ export function validateUpload(input: {
   }
   const contentType = (input.contentType.split(";", 1)[0] ?? "").trim().toLowerCase();
   if (!isAcceptedMediaType(contentType)) {
-    throw new AssetPolicyError("unsupported_media_type", "content_type is not supported");
+    throw new AssetPolicyError(
+      "unsupported_media_type",
+      "content_type is not supported; use image/jpeg, image/png, image/webp, or video/mp4",
+    );
   }
   const rule = mediaRules[contentType];
   if (input.assetType !== rule.assetType) {

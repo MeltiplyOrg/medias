@@ -57,7 +57,7 @@ describe("attachment phase", () => {
     const failed = attachmentEntry("first", {
       assetStatus: "failed",
       failureCode: "corrupt_media",
-      failureMessage: "ffmpeg stderr: /tmp/input.mov decode failed",
+      failureMessage: "inspection metadata: /tmp/input.mov decode failed",
       uploadStatus: "complete",
     });
     expect(attachmentPhase(failed, translate).message).toBe(
@@ -74,14 +74,14 @@ describe("attachment phase", () => {
       uploadStatus: "complete",
     });
     expect(attachmentPhase(failed, translate).message).toBe(
-      "This file type is not supported. Use a supported image or video format, then replace or remove this attachment.",
+      "This file type is not supported. Use JPEG, PNG, WebP, or MP4/H.264 with AAC or no audio, then replace or remove this attachment.",
     );
   });
 
-  it("does not expose legacy processor internals without a typed public cause", () => {
+  it("does not expose processing internals without a typed public cause", () => {
     const failed = attachmentEntry("first", {
       assetStatus: "failed",
-      failureMessage: "ffmpeg stderr: /tmp/input.mov decode failed",
+      failureMessage: "inspection metadata: /tmp/input.mov decode failed",
       uploadStatus: "complete",
     });
     expect(attachmentPhase(failed, translate).message).toBe(

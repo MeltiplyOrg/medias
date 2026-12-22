@@ -30,7 +30,6 @@ import {
   type AssetWorkflowPayload,
   type OutboxMessage,
 } from "../src/messages";
-import { PROCESSOR_CONTAINER_TIMEOUT_MS } from "../src/native-processor";
 import { workloadSettings } from "../src/queue-workloads";
 import { logRecords } from "./log-records";
 import { fakeObjectStore, fakeTransactionClient, type FakeQueryHandler } from "./test-doubles";
@@ -60,7 +59,7 @@ describe("asset processing", () => {
   it.each([
     [
       "image",
-      { code: "processing_failed", message: "ffmpeg stderr: /tmp/input.png exited 1" },
+      { code: "processing_failed", message: "inspection metadata: /tmp/input.png exited 1" },
       "This image could not be processed. Export it again and upload it again.",
     ],
     [
@@ -71,14 +70,19 @@ describe("asset processing", () => {
     [
       "video",
       { code: "unsupported_media", message: "unsupported media type" },
-      "This file type is not supported. Use a supported image or video format.",
+      "This file type is not supported. Use a JPEG, PNG, or WebP image, or an MP4/H.264 video with AAC or no audio.",
+    ],
+    [
+      "video",
+      { code: "media_inspection_limit_exceeded", message: "too many storage reads" },
+      "This video could not be processed. Export it again and upload it again.",
     ],
   ] as const)(
-    "sanitizes processor failure %# without server internals",
+    "sanitizes media inspection failure %# without server internals",
     (assetType, failure, expected) => {
       expect(publicAssetProcessingFailure(assetType, failure).message).toBe(expected);
       expect(publicAssetProcessingFailure(assetType, failure).message).not.toMatch(
-        /\/tmp|ffmpeg|stderr/,
+        /\/tmp|inspection|metadata/,
       );
     },
   );
@@ -94,7 +98,6 @@ describe("asset processing", () => {
           {
             asset_type: "document",
             brand_profile_id: "profile",
-            file_size: 10,
             id: "asset",
             mime_type: "application/pdf",
             org_id: "org",
@@ -135,7 +138,6 @@ describe("asset processing", () => {
           {
             asset_type: "image",
             brand_profile_id: "profile",
-            file_size: 10,
             id: "asset",
             mime_type: null,
             org_id: "org",
@@ -175,7 +177,7 @@ describe("asset processing", () => {
       failAssetInTransaction(
         client,
         "asset-1",
-        { objectId: "obj-1", renditionId: "rend-1" },
+        { renditionId: "rend-1" },
         { code: "processing_failed", message: "Failed" },
       ),
     );
@@ -258,13 +260,12 @@ describe("asset workflow steps", () => {
     expect(isAssetWorkflowPayload(null)).toBe(false);
   });
 
-  it("keeps the queue retry policy and gives the processor step room to finish", () => {
+  it("keeps the queue retry policy and bounds the media inspection step", () => {
     const settings = workloadSettings("asset-processing");
     expect(assetWorkflowStepConfig.retries.limit).toBe(settings.maxRetries);
     expect(assetWorkflowStepConfig.retries.delay).toBe(`${settings.retryDelay} seconds`);
     expect(assetWorkflowProduceStepConfig.retries.limit).toBe(settings.maxRetries);
-    expect(assetWorkflowProduceStepConfig.timeout).toBe("20 minutes");
-    expect(PROCESSOR_CONTAINER_TIMEOUT_MS).toBeLessThan(20 * 60 * 1000);
+    expect(assetWorkflowProduceStepConfig.timeout).toBe("5 minutes");
     expect(Object.values(assetWorkflowStepNames)).toHaveLength(
       new Set(Object.values(assetWorkflowStepNames)).size,
     );
@@ -279,7 +280,6 @@ describe("asset workflow steps", () => {
           {
             asset_type: "document",
             brand_profile_id: "profile",
-            file_size: 10,
             id: "asset",
             mime_type: "application/pdf",
             org_id: "org",
@@ -340,7 +340,6 @@ describe("asset workflow steps", () => {
             {
               asset_type: "image",
               brand_profile_id: "profile",
-              file_size: 10,
               id: "asset",
               mime_type: "image/png",
               org_id: "org",
@@ -417,16 +416,12 @@ describe("asset workflow steps", () => {
             {
               bytes: null,
               content_type: null,
-              duration_sec: null,
               etag: null,
-              height: null,
               id: "obj-1",
               r2_key: "staging/obj-1",
               reserved_bytes: 100,
               sha256: null,
               status: "writing",
-              width: null,
-              write_hold_until: new Date(Date.now() + 60_000),
             },
           ],
         });
@@ -436,7 +431,6 @@ describe("asset workflow steps", () => {
     const asset = {
       asset_type: "image",
       brand_profile_id: "profile",
-      file_size: 10,
       id: "asset",
       mime_type: "image/png",
       org_id: "org",
@@ -445,15 +439,7 @@ describe("asset workflow steps", () => {
       status: "processing",
     };
     const profile = await Effect.runPromise(profileForAsset(asset));
-    const reservation = {
-      charged: 100,
-      objectId: "obj-1",
-      profile: profile.name,
-      readyKey: "ready/obj-1",
-      renditionId: "rend-1",
-      stagingKey: "staging/obj-1",
-      writeHoldUntil: Date.now() + 60_000,
-    };
+    const reservation = { renditionId: "rend-1" };
     const source = {
       bytes: 10,
       contentType: "image/png",
@@ -469,6 +455,75 @@ describe("asset workflow steps", () => {
     expect(statements[0]).toContain("UPDATE assets");
     expect(statements[0]).toContain("updated_at = now()");
     expect(statements[0]).toContain("status = 'processing'");
+  });
+
+  it("rejects lost-ack adoption when staged etag changed mid-flight without checksums", async () => {
+    const validJpeg = Uint8Array.from([
+      0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x00, 0x10, 0x00, 0x10, 0x01, 0x01, 0x11, 0x00,
+      0xff, 0xda, 0x00, 0x08, 0x01, 0x01, 0x00, 0x00, 0x3f, 0x00, 0x10, 0xff, 0xd9,
+    ]);
+    mockQueries((sql) => {
+      if (sql.includes("SELECT status FROM assets")) {
+        return Effect.succeed({ rows: [{ status: "processing" }] });
+      }
+      if (sql.includes("FROM organizations")) {
+        return Effect.succeed({ rows: [{ id: "org" }] });
+      }
+      if (sql.includes("resident_bytes")) {
+        return Effect.succeed({ rows: [{ reserved_bytes: "0", resident_bytes: "0" }] });
+      }
+      if (sql.includes("RETURNING id, write_hold_until")) {
+        return Effect.succeed({ rows: [{ id: "orig-obj", write_hold_until: new Date() }] });
+      }
+      return Effect.succeed({ rows: [] });
+    });
+    const store = fakeObjectStore({
+      copyObject: async () => null,
+      head: async (key: string) => ({
+        contentType: "image/jpeg",
+        etag: key.startsWith("staging/") ? "etag-replayed" : "etag-preexisting",
+        key,
+        sha256: null,
+        size: validJpeg.length,
+        uploadedAt: new Date("2026-08-15T12:00:00Z"),
+      }),
+      readRange: async (_key: string, offset: number, maximumBytes: number) =>
+        validJpeg.subarray(offset, offset + maximumBytes),
+    });
+    const asset = {
+      asset_type: "image",
+      brand_profile_id: "profile",
+      id: "asset",
+      mime_type: "image/jpeg",
+      org_id: "org",
+      source_etag: "etag-original",
+      source_sha256: null,
+      status: "processing",
+    };
+    const profile = await Effect.runPromise(profileForAsset(asset));
+    const exit = await Effect.runPromiseExit(
+      produceRendition(
+        baseEnv,
+        store,
+        asset,
+        {
+          bytes: validJpeg.length,
+          contentType: "image/jpeg",
+          key: "staging/obj-1",
+          objectId: "obj-1",
+          promoted: false,
+          sourceEtag: "etag-original",
+          sourceSha256: null,
+        },
+        { renditionId: "rend-1" },
+        profile,
+      ),
+    );
+
+    const failureCode = Exit.isFailure(exit)
+      ? (Cause.squash(exit.cause) as { code?: string }).code
+      : null;
+    expect(failureCode).toBe("source_identity_changed");
   });
 
   it("finishes skipped without resolving when the asset is no longer processing", async () => {

@@ -197,10 +197,10 @@ seed_resources() {
   cat >"$RESOURCES" <<'EOF'
 container|c-own-postgres|medias-cloudflare-postgres-1|postgres18|medias-cloudflare
 container|c-own-tempo|medias-cloudflare-tempo-1|tempo3|medias-cloudflare
-container|c-proc-own|medias-cloudflare-run-1|cloudflare-dev/mediaprocessorcontainer|medias-cloudflare
+container|c-worker-own|medias-cloudflare-run-1|cloudflare-dev/automationworker|medias-cloudflare
 container|c-foreign|medias-deadbeef-postgres-1|postgres18|medias-deadbeef
 container|c-prefix-sib|medias-cloudflare-2-postgres-1|postgres18|medias-cloudflare-2
-container|c-proc-foreign|medias-deadbeef-run-1|cloudflare-dev/mediaprocessorcontainer|medias-deadbeef
+container|c-worker-foreign|medias-deadbeef-run-1|cloudflare-dev/automationworker|medias-deadbeef
 volume|medias-cloudflare_postgres|medias-cloudflare
 volume|medias-deadbeef_postgres|medias-deadbeef
 EOF
@@ -229,11 +229,11 @@ seed_resources
   ./scripts/cloudflare-local/teardown.sh
 ) >"$fixture/stdout" 2>"$fixture/stderr"
 
-for id in c-own-postgres c-own-tempo c-proc-own; do
+for id in c-own-postgres c-own-tempo c-worker-own; do
   assert_removed "$id"
 done
 assert_removed 'medias-cloudflare_postgres'
-for id in c-foreign c-prefix-sib c-proc-foreign; do
+for id in c-foreign c-prefix-sib c-worker-foreign; do
   assert_kept "$id"
 done
 assert_kept 'medias-deadbeef_postgres'
@@ -258,11 +258,11 @@ seed_resources
   env STUB_DOWN_NOOP=1 ./scripts/cloudflare-local/teardown.sh
 ) >"$fixture/stdout2" 2>"$fixture/stderr2"
 
-for id in c-own-postgres c-own-tempo c-proc-own; do
+for id in c-own-postgres c-own-tempo c-worker-own; do
   assert_removed "$id"
 done
 assert_removed 'medias-cloudflare_postgres'
-for id in c-foreign c-prefix-sib c-proc-foreign; do
+for id in c-foreign c-prefix-sib c-worker-foreign; do
   assert_kept "$id"
 done
 assert_kept 'medias-deadbeef_postgres'
@@ -282,11 +282,11 @@ seed_resources
   env COMPOSE_PROJECT_NAME=medias-deadbeef STUB_DOWN_NOOP=1 ./scripts/cloudflare-local/teardown.sh
 ) >"$fixture/stdout3" 2>"$fixture/stderr3"
 
-for id in c-foreign c-proc-foreign; do
+for id in c-foreign c-worker-foreign; do
   assert_removed "$id"
 done
 assert_removed 'medias-deadbeef_postgres'
-for id in c-own-postgres c-own-tempo c-proc-own c-prefix-sib; do
+for id in c-own-postgres c-own-tempo c-worker-own c-prefix-sib; do
   assert_kept "$id"
 done
 assert_kept 'medias-cloudflare_postgres'

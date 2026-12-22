@@ -16,7 +16,6 @@ const runtimeStatus = {
   ],
   dispatcher: { last_error_at: null, last_run_at: "2026-02-01T00:00:00.000Z", status: "running" },
   mail: { configured: true },
-  processor: { checked_at: "2026-02-01T00:00:00.000Z", status: "online" },
   queues: [
     {
       backlog_count: 2,
@@ -73,7 +72,7 @@ describe("installation runtime operations", () => {
     expect(JSON.parse(response.text).available).toBe(false);
   });
 
-  it("returns queue, processor, mail, cron, and dead-letter status to the owner", async () => {
+  it("returns queue, dispatcher, mail, cron, and dead-letter status to the owner", async () => {
     const response = await send({
       environment: environment({
         status: async () => ({

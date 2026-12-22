@@ -87,18 +87,7 @@ function RuntimeStatusCards({ language, runtime, t }: RuntimePresentationProps) 
     .reduce((total, queue) => total + queue.backlog_count, 0);
 
   return (
-    <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-      <div className="rounded-card border border-line bg-surface p-3">
-        <dt className="text-xs text-ink-3">{t("Processor")}</dt>
-        <dd className="mt-2">
-          <StatusPill tone={tone(runtime.processor?.status)}>
-            {statusLabel(runtime.processor?.status, t)}
-          </StatusPill>
-        </dd>
-        <dd className="mt-2 text-xs text-ink-3">
-          {t("Checked")} {dateTime(runtime.processor?.checked_at, language)}
-        </dd>
-      </div>
+    <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       <div className="rounded-card border border-line bg-surface p-3">
         <dt className="text-xs text-ink-3">{t("Dispatcher")}</dt>
         <dd className="mt-2">

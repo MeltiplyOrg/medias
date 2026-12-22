@@ -89,7 +89,7 @@ jobs:
           prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           mkdir -p "${{ runner.temp }}/published-images"
-          for component in runtime database processor; do
+          for component in runtime database; do
             zstd --decompress --stdout "$IMAGE_DIRECTORY/selfhost-$component-$IMAGE_ARCH.tar.zst" | docker load
             image="$prefix-$component"
             docker tag "$image:ci" "$image:sha-$GITHUB_SHA-$IMAGE_ARCH"
@@ -128,7 +128,6 @@ jobs:
         image:
           - { component: runtime }
           - { component: database }
-          - { component: processor }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -194,7 +193,6 @@ jobs:
         image:
           - { component: runtime }
           - { component: database }
-          - { component: processor }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -243,7 +241,7 @@ jobs:
           prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           mkdir -p "${{ runner.temp }}/image-indexes"
-          for component in runtime database processor; do
+          for component in runtime database; do
             image="$prefix-$component"
             amd64_digest=$(jq -r .digest "${{ runner.temp }}/published-images/$component-amd64.json")
             arm64_digest=$(jq -r .digest "${{ runner.temp }}/published-images/$component-arm64.json")
@@ -281,7 +279,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        component: [runtime, database, processor]
+        component: [runtime, database]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -369,7 +367,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        component: [runtime, database, processor]
+        component: [runtime, database]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -451,7 +449,7 @@ jobs:
           PUBLISH_LATEST: ${{ (github.event_name == 'release' && !github.event.release.prerelease) || (inputs.create-github-release == true && inputs.prerelease != true) }}
         run: |
           printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for component in runtime database processor; do
+          for component in runtime database; do
             metadata="${{ runner.temp }}/image-indexes/$component.json"
             image=$(jq -r .image "$metadata")
             signed_digest=$(jq -r .digest "$metadata")

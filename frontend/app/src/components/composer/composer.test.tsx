@@ -839,7 +839,7 @@ describe("Composer and collection scope", () => {
       download_url: null,
       failure: {
         code: "processing_failed",
-        message: "ffmpeg stderr: /tmp/private/input.mov exited 1",
+        message: "inspection metadata: /tmp/private/input.mov exited 1",
         retryable: false,
         last_occurred_at: "2026-01-01T00:00:00.000Z",
       },
@@ -849,7 +849,7 @@ describe("Composer and collection scope", () => {
     await act(async () => uploadControl.resolve?.(failedAsset));
 
     expect(await screen.findByText(/could not be processed/)).toBeVisible();
-    expect(screen.queryByText(/\/tmp\/private|ffmpeg stderr/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\/tmp\/private|inspection metadata/)).not.toBeInTheDocument();
     const retry = screen.getByRole("button", { name: "Retry upload of clip.mp4" });
     expect(retry.parentElement?.className).not.toContain("opacity-0");
     fireEvent.click(retry);
@@ -903,7 +903,7 @@ describe("Composer and collection scope", () => {
       failure: {
         code: "processing_failed",
         last_occurred_at: "2026-01-01T00:00:00.000Z",
-        message: "ffmpeg stderr: /tmp/private/input.png exited 1",
+        message: "inspection metadata: /tmp/private/input.png exited 1",
         retryable: false,
       },
       status: "failed",
@@ -924,7 +924,7 @@ describe("Composer and collection scope", () => {
     ).toBeVisible();
     expect(screen.getByRole("button", { name: "Replace attachment 1" })).toBeEnabled();
     expect(screen.queryByRole("button", { name: /Retry upload of/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(/\/tmp\/private|ffmpeg stderr/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/\/tmp\/private|inspection metadata/)).not.toBeInTheDocument();
 
     fireEvent.click(
       screen.getByRole("button", {

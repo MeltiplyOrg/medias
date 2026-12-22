@@ -307,7 +307,6 @@ export function createPreviewHandlers(options: PreviewOptions = {}) {
           status: "running",
         },
         mail: { configured: true },
-        processor: { checked_at: new Date().toISOString(), status: "online" },
         queues: runtimeQueues,
         schedules: [
           {

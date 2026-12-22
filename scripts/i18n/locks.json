@@ -1185,10 +1185,6 @@
       "sourceHash": "e610606cbd728514",
       "translationHash": "e95c2f40012cb605"
     },
-    "de::ui::This attachment could not be processed.": {
-      "sourceHash": "2a3987986cfeff58",
-      "translationHash": "23a238dbd69c45cb"
-    },
     "de::ui::Drag images or videos here, or use Add Media. Attachments keep their order.": {
       "sourceHash": "6db21a274cd29b44",
       "translationHash": "4d3431fadd391f5f"
@@ -3540,10 +3536,6 @@
     "es::ui::Retry upload of {name}": {
       "sourceHash": "e610606cbd728514",
       "translationHash": "36d9a0a3462a4038"
-    },
-    "es::ui::This attachment could not be processed.": {
-      "sourceHash": "2a3987986cfeff58",
-      "translationHash": "9989369760e084b4"
     },
     "es::ui::Drag images or videos here, or use Add Media. Attachments keep their order.": {
       "sourceHash": "6db21a274cd29b44",
@@ -5897,10 +5889,6 @@
       "sourceHash": "e610606cbd728514",
       "translationHash": "ec79810ebbd1894f"
     },
-    "fr::ui::This attachment could not be processed.": {
-      "sourceHash": "2a3987986cfeff58",
-      "translationHash": "d29930dfe601b928"
-    },
     "fr::ui::Drag images or videos here, or use Add Media. Attachments keep their order.": {
       "sourceHash": "6db21a274cd29b44",
       "translationHash": "f2e1281561ee1390"
@@ -8252,10 +8240,6 @@
     "it::ui::Retry upload of {name}": {
       "sourceHash": "e610606cbd728514",
       "translationHash": "1f14ea472574cf5a"
-    },
-    "it::ui::This attachment could not be processed.": {
-      "sourceHash": "2a3987986cfeff58",
-      "translationHash": "ed54a6282a9936e6"
     },
     "it::ui::Drag images or videos here, or use Add Media. Attachments keep their order.": {
       "sourceHash": "6db21a274cd29b44",
@@ -10609,10 +10593,6 @@
       "sourceHash": "e610606cbd728514",
       "translationHash": "80eb5a6e4852f2dd"
     },
-    "pt-BR::ui::This attachment could not be processed.": {
-      "sourceHash": "2a3987986cfeff58",
-      "translationHash": "de02e5d06110f009"
-    },
     "pt-BR::ui::Drag images or videos here, or use Add Media. Attachments keep their order.": {
       "sourceHash": "6db21a274cd29b44",
       "translationHash": "fdab0ff729c8781d"
@@ -12965,10 +12945,6 @@
       "sourceHash": "e610606cbd728514",
       "translationHash": "e591d0479523e70f"
     },
-    "vi::ui::This attachment could not be processed.": {
-      "sourceHash": "2a3987986cfeff58",
-      "translationHash": "dab07f404e49ed65"
-    },
     "vi::ui::Drag images or videos here, or use Add Media. Attachments keep their order.": {
       "sourceHash": "6db21a274cd29b44",
       "translationHash": "84df14f92dcab106"
@@ -15320,10 +15296,6 @@
     "zh::ui::Retry upload of {name}": {
       "sourceHash": "e610606cbd728514",
       "translationHash": "23a5a36cc42b07d6"
-    },
-    "zh::ui::This attachment could not be processed.": {
-      "sourceHash": "2a3987986cfeff58",
-      "translationHash": "3d23d425b9e53ee2"
     },
     "zh::ui::Drag images or videos here, or use Add Media. Attachments keep their order.": {
       "sourceHash": "6db21a274cd29b44",

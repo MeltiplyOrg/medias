@@ -73,7 +73,7 @@ test("configures a Queue, preserves two Posts after reload, and delivers through
     { displayName: channelName, platform: "threads", providerUserId: providerAccountId },
   ]);
   const queueName = `Acceptance Queue ${randomUUID().slice(0, 8)}`;
-  // Allow the real media processor and two submissions to settle before due work.
+  // Allow structural media inspection and two submissions to settle before due work.
   const firstInstant = new Date(Math.ceil((Date.now() + 240_000) / 60_000) * 60_000);
   const secondInstant = new Date(firstInstant.getTime() + 60_000);
   const created = await configurePublishingQueue(page, profileName, queueName, [

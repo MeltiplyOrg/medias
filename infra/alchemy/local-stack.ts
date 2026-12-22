@@ -1,7 +1,6 @@
 import { LOCAL_R2_S3_CREDENTIALS, LOCAL_R2_S3_PATH } from "@alchemy.run/cloudflare/R2/LocalS3";
 import * as Redacted from "effect/Redacted";
 
-import type { LocalMediaProcessor } from "./automation-worker";
 import type { LocalWorkerRuntime, ManagedWorkerRuntimeConfig } from "./managed-worker";
 import { defaultMediasStackConfig, type MediasStackConfig } from "./stack";
 
@@ -117,28 +116,10 @@ function objectStorage(env: LocalEnvironment, apiOrigin: string): LocalObjectSto
   };
 }
 
-function mediaProcessor(
-  env: LocalEnvironment,
-  apiOrigin: string,
-  hostArchitecture: string,
-): LocalMediaProcessor {
-  if (!flag(env, "MEDIAS_DEV_CONTAINERS", true)) return { enabled: false };
-  const native = value(env, "ALCHEMY_LOCAL_CONTAINER_PLATFORM") === "host";
-  const architecture = hostArchitecture === "arm64" ? "arm64" : "amd64";
-  return {
-    enabled: true,
-    buildArgs: native ? { PROCESSOR_PLATFORM: `linux/${architecture}` } : {},
-    env: { MEDIAS_LOCAL_STORAGE_ORIGIN: apiOrigin },
-  };
-}
-
 const acceptanceEntry = (worker: "api" | "automation") =>
   new URL(`../../workers/${worker}/test-support/alchemy.ts`, import.meta.url).href;
 
-export function localStackConfig(
-  env: LocalEnvironment,
-  hostArchitecture: string = process.arch,
-): MediasStackConfig {
+export function localStackConfig(env: LocalEnvironment): MediasStackConfig {
   const apiPort = port(env, "MEDIAS_API_PORT", 8787);
   const appPort = port(env, "MEDIAS_FRONTEND_PORT", 3000);
   const publicPort = port(env, "PUBLIC_SITE_DEV_PORT", 4321);
@@ -150,11 +131,6 @@ export function localStackConfig(
   const version = value(env, "VERSION") ?? defaultMediasStackConfig.api.version;
   const apiOrigin = `http://127.0.0.1:${apiPort}`;
   const storage = objectStorage(env, apiOrigin);
-  const processor = mediaProcessor(env, apiOrigin, hostArchitecture);
-  if (acceptance && !processor.enabled) {
-    throw new TypeError("acceptance runs require MEDIAS_DEV_CONTAINERS=true");
-  }
-
   const declaredMode = value(env, "DEPLOYMENT_MODE");
   if (declaredMode !== undefined && declaredMode !== "selfhost" && declaredMode !== "cloud") {
     throw new TypeError('DEPLOYMENT_MODE must be "selfhost" or "cloud"');
@@ -191,7 +167,6 @@ export function localStackConfig(
     automation: {
       ...runtime,
       local: workerRuntime("automation"),
-      localMediaProcessor: processor,
     },
     api: {
       ...runtime,

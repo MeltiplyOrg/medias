@@ -91,11 +91,10 @@ and port probes, Compose resources, tunnel credentials, home directories, and cg
 inputs inside the fixture so these checks cannot inspect or reap a developer's live
 stack.
 
-The native media processor runs as a `linux/amd64` Cloudflare Container using
-FFmpeg/libvips; ARM hosts need working amd64 emulation. Verify a real image with
-`./scripts/cloudflare-local/processor-smoke.sh`. No arbitrary-job public route is
-exposed: the Worker uses its internal Durable Object binding and short-lived,
-exact-object R2 capabilities.
+Media verification runs inside the Automation Worker as structural TypeScript
+inspection. Uploads must already be publish-ready JPEG, PNG, WebP, or MP4
+(H.264 video with AAC or no audio); no local container or FFmpeg service is
+required.
 
 Browser journeys use `make frontend-e2e-install` and `make frontend-test-e2e`.
 Provider-controlled publication journeys require the acceptance backend and

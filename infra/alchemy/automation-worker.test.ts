@@ -10,7 +10,6 @@ import {
   automationWorkerName,
   automationWorkerResource,
   defaultAutomationWorkerConfig,
-  mediaProcessorName,
   replyWorkflowName,
   type AutomationWorkerConfig,
 } from "./automation-worker";
@@ -92,15 +91,10 @@ const externalTestConfig = {
   localDevMode: "external" as const,
 };
 
-test("automation worker, media processor, and workflow names are DNS-safe and collision-free", () => {
+test("automation worker and workflow names are DNS-safe and collision-free", () => {
   expect(automationWorkerName(parseStageName("staging"))).toBe("medias-automation");
   expect(automationWorkerName(parseStageName("production"))).toBe("medias-automation-production");
   expect(automationWorkerName(parseStageName("pr-123"))).toBe("medias-automation-pr-123");
-  expect(mediaProcessorName(parseStageName("staging"))).toBe("medias-media-processor");
-  expect(mediaProcessorName(parseStageName("production"))).toBe(
-    "medias-media-processor-production",
-  );
-  expect(mediaProcessorName(parseStageName("pr-123"))).toBe("medias-media-processor-pr-123");
   expect(replyWorkflowName(parseStageName("staging"))).toBe("medias-reply-staging");
   expect(replyWorkflowName(parseStageName("production"))).toBe("medias-reply-production");
   expect(replyWorkflowName(parseStageName("pr-123"))).toBe("medias-reply-pr-123");
@@ -110,32 +104,27 @@ test("automation worker, media processor, and workflow names are DNS-safe and co
 
   const devOpenbot = parseStageName("dev_openbot");
   const devWorker = automationWorkerName(devOpenbot);
-  const devContainer = mediaProcessorName(devOpenbot);
   const devWorkflow = replyWorkflowName(devOpenbot);
   const devAssetWorkflow = assetWorkflowName(devOpenbot);
   expect(devWorker).toMatch(/^medias-automation-dev-openbot-[0-9a-f]{8}$/);
-  expect(devContainer).toMatch(/^medias-media-processor-dev-openbot-[0-9a-f]{8}$/);
   expect(devWorkflow).toMatch(/^medias-reply-dev-openbot-[0-9a-f]{8}$/);
   expect(devAssetWorkflow).toMatch(/^medias-asset-dev-openbot-[0-9a-f]{8}$/);
 
   const devUnderscore = parseStageName("dev_a_b");
   const devHyphen = parseStageName("dev_a-b");
   expect(automationWorkerName(devUnderscore)).not.toBe(automationWorkerName(devHyphen));
-  expect(mediaProcessorName(devUnderscore)).not.toBe(mediaProcessorName(devHyphen));
   expect(replyWorkflowName(devUnderscore)).not.toBe(replyWorkflowName(devHyphen));
   expect(assetWorkflowName(devUnderscore)).not.toBe(assetWorkflowName(devHyphen));
 
   const devLongOne = parseStageName("dev_aaaaaaaaaaaaaaaaaaaa_1");
   const devLongTwo = parseStageName("dev_aaaaaaaaaaaaaaaaaaaa_2");
   expect(automationWorkerName(devLongOne)).not.toBe(automationWorkerName(devLongTwo));
-  expect(mediaProcessorName(devLongOne)).not.toBe(mediaProcessorName(devLongTwo));
   expect(replyWorkflowName(devLongOne)).not.toBe(replyWorkflowName(devLongTwo));
   expect(assetWorkflowName(devLongOne)).not.toBe(assetWorkflowName(devLongTwo));
 
   for (const stage of [devOpenbot, devUnderscore, devHyphen, devLongOne, devLongTwo]) {
     for (const candidate of [
       automationWorkerName(stage),
-      mediaProcessorName(stage),
       replyWorkflowName(stage),
       assetWorkflowName(stage),
     ]) {
@@ -188,10 +177,6 @@ harness.test.provider(
         className: "AssetWorkflow",
         workflowName: assetWorkflowName(expectedStage),
       });
-      expect(env.MEDIA_PROCESSOR).toMatchObject({
-        "~alchemy/Container/ClassName": "MediaProcessorContainer",
-      });
-
       const queueBindings = {
         ANALYTICS_QUEUE: "AnalyticsQueue",
         ASSET_PROCESSING_QUEUE: "AssetProcessingQueue",
@@ -249,21 +234,7 @@ harness.test.provider(
       expect(wireBindingType(automationNode, "MAIL")).toBe("send_email");
       expect(wireBindingType(automationNode, "REPLY_WORKFLOW")).toBe("workflow");
       expect(wireBindingType(automationNode, "ASSET_WORKFLOW")).toBe("workflow");
-      expect(wireBindingType(automationNode, "MEDIA_PROCESSOR")).toBe("durable_object_namespace");
       expect(wireBindingType(automationNode, "ANALYTICS_QUEUE")).toBe("queue");
-
-      const containerNode = plan.resources["MediaProcessorContainer"];
-      expect(containerNode?.action).toBe("create");
-      const containerProps = propsOf(containerNode);
-      expect(containerProps).toMatchObject({
-        name: mediaProcessorName(expectedStage),
-        className: "MediaProcessorContainer",
-        dockerfile: "Dockerfile",
-        instanceType: "standard-3",
-        maxInstances: 4,
-        schedulingPolicy: "default",
-      });
-      expect(String(containerProps.context)).toEndWith("/workers/automation/processor");
     }),
   { timeout: 30_000 },
 );

@@ -178,8 +178,6 @@ EOF
 mkdir -p "$fixture/scripts/cloudflare-local"
 cp "$repo_root/scripts/cloudflare-local/local-env.sh" \
   "$fixture/scripts/cloudflare-local/local-env.sh"
-cp "$repo_root/scripts/cloudflare-local/container-runtime.sh" \
-  "$fixture/scripts/cloudflare-local/container-runtime.sh"
 cp "$repo_root/scripts/cloudflare-local/dev-tunnel.sh" \
   "$fixture/scripts/cloudflare-local/dev-tunnel.sh"
 cat >"$fixture/.env" <<'EOF'
@@ -262,7 +260,6 @@ expect_output "$fixture/r1.stdout" '[ok] API Worker healthy' health
 expect_output "$fixture/r1.stdout" '[ok] API Worker ready' ready
 expect_output "$fixture/r1.stdout" '[ok] Frontend dev server serving' frontend
 expect_output "$fixture/r1.stdout" 'fully healthy' summary
-expect_output "$fixture/r1.stdout" '[ok] local container runtime can execute linux/amd64' container-runtime
 expect_absent "$fixture/r1.stderr" '[error]' clean-stderr
 
 export CURL_STATE="api-up api-ready frontend-up unbaked"
@@ -280,7 +277,6 @@ printf 'threaded\n' >"$MEDIAS_CGROUP_ROOT/docker/cgroup.type"
 code=0
 run_doctor >"$fixture/r1b.stdout" 2>"$fixture/r1b.stderr" || code=$?
 expect_status 0 r1b
-expect_output "$fixture/r1b.stdout" "[note] $fixture/cgroup/docker/cgroup.type is threaded" cgroup-threaded
 expect_output "$fixture/r1b.stdout" 'fully healthy' summary
 expect_absent "$fixture/r1b.stderr" '[error]' clean-stderr
 printf 'domain\n' >"$MEDIAS_CGROUP_ROOT/docker/cgroup.type"
@@ -295,36 +291,6 @@ expect_status 2 r2
 expect_output "$fixture/r2.stdout" 'could not refresh this view' cross-check
 expect_output "$fixture/r2.stderr" 'live-stack problem(s)' summary-degraded
 
-export STUB_ARCH="arm64"
-export STUB_KERNEL="Darwin"
-code=0
-run_doctor >"$fixture/r2b.stdout" 2>"$fixture/r2b.stderr" || code=$?
-expect_status 2 r2b
-expect_output "$fixture/r2b.stdout" '[ok] local container runtime can execute linux/amd64' container-runtime
-unset STUB_ARCH STUB_KERNEL
-export STUB_ARCH="aarch64"
-export STUB_KERNEL="Linux"
-export STUB_DOCKER_ARCH="aarch64"
-export STUB_BUILDX_PLATFORMS="linux/arm64, linux/amd64, linux/amd64/v2"
-code=0
-run_doctor >"$fixture/r2c.stdout" 2>"$fixture/r2c.stderr" || code=$?
-expect_status 2 r2c
-expect_output "$fixture/r2c.stdout" '[ok] local container runtime can execute linux/amd64' container-runtime
-
-export STUB_BUILDX_PLATFORMS="linux/arm64"
-code=0
-run_doctor >"$fixture/r2d.stdout" 2>"$fixture/r2d.stderr" || code=$?
-expect_status 2 r2d
-expect_output "$fixture/r2d.stdout" '[note] no linux/amd64 execution on this aarch64 host' container-runtime
-expect_output "$fixture/r2d.stderr" 'docker run --privileged --rm tonistiigi/binfmt --install amd64' remediation
-export ALCHEMY_LOCAL_CONTAINER_PLATFORM=host
-code=0
-run_doctor >"$fixture/r2e.stdout" 2>"$fixture/r2e.stderr" || code=$?
-expect_status 2 r2e
-expect_output "$fixture/r2e.stdout" '[note] the media processor builds natively for aarch64' native-processor
-expect_absent "$fixture/r2e.stderr" 'tonistiigi/binfmt' native-processor
-unset ALCHEMY_LOCAL_CONTAINER_PLATFORM
-unset STUB_ARCH STUB_KERNEL STUB_DOCKER_ARCH STUB_BUILDX_PLATFORMS
 cat >"$fixture/bin/node" <<'EOF'
 #!/usr/bin/env bash
 case "${1:-}" in

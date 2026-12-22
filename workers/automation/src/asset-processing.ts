@@ -8,18 +8,10 @@ import {
   COMMUNITY_LIMITS,
   effectiveEntitlementLimits,
   errorMessage,
-  mediaUploadMaximum,
 } from "@medias/domain";
 import { readyObjectKey, type ObjectStore } from "@medias/storage";
-import {
-  PROCESSOR_CAPABILITY_TTL_SECONDS,
-  PROCESSOR_CONTAINER_TIMEOUT_MS,
-  NativeProcessorError,
-  invokeNativeProcessorEffect,
-  processorJobUrlsEffect,
-  type NativeProcessorProfile,
-} from "./native-processor";
-import { deleteObjectsAndSettleEffect, deleteStorageObjectEffect } from "./object-cleanup";
+import { inspectMedia, MediaInspectionError } from "./media-inspector";
+import { deleteObjectsAndSettleEffect } from "./object-cleanup";
 
 import { withSystemTransactionEffect } from "./database";
 import { assetLeaseSeconds, claimJobLease, finishJobLease } from "./job-lease";
@@ -27,55 +19,59 @@ import { RetryableJobError, TerminalJobError } from "./effect/index";
 import { entitlementsEnforced, type AutomationEnv } from "./env";
 import { AutomationError, automationError, toError as asError } from "./errors";
 
-const imageProfile: NativeProcessorProfile = {
+export interface MediaProfile {
+  readonly allowed_content_types: readonly string[];
+  readonly max_long_edge: number;
+  readonly name: string;
+}
+
+const PROTECTED_COPY_TTL_SECONDS = 900;
+
+const imageProfile: MediaProfile = {
   allowed_content_types: ["image/jpeg", "image/png", "image/webp"],
-  effort: 4,
-  kind: "image",
-  max_duration_seconds: null,
-  max_height: 4096,
-  max_width: 4096,
+  max_long_edge: 4096,
   name: "image_auto_4096_long_edge",
-  quality: 82,
 };
 
-const videoProfile: NativeProcessorProfile = {
+const videoProfile: MediaProfile = {
   allowed_content_types: ["video/mp4"],
-  effort: 4,
-  kind: "video",
-  max_duration_seconds: null,
-  max_height: 1080,
-  max_width: 1920,
+  max_long_edge: 1920,
   name: "video_h264_aac_1920x1080",
-  quality: 23,
 };
 
 const orphanGraceDays = assetOrphanGraceSeconds / (24 * 60 * 60);
 
-const processorJobDeadlineSeconds = PROCESSOR_CONTAINER_TIMEOUT_MS / 1_000 - 60;
-
-export interface AssetProcessingRow extends Record<string, unknown> {
-  asset_type: string;
-  brand_profile_id: string;
-  file_size: number | string | null;
-  id: string;
-  mime_type: string | null;
-  org_id: string;
-  source_etag: string | null;
-  source_sha256: string | null;
-  status: string;
-}
+export type ProcessingAsset = {
+  readonly asset_type: string;
+  readonly brand_profile_id: string;
+  readonly id: string;
+  readonly mime_type: string | null;
+  readonly org_id: string;
+  readonly source_etag: string | null;
+  readonly source_sha256: string | null;
+  readonly status: string;
+};
 
 interface ObjectRow extends Record<string, unknown> {
   bytes: number | string | null;
   content_type: string | null;
-  duration_sec: number | string | null;
   etag: string | null;
-  height: number | null;
   id: string;
   r2_key: string;
   reserved_bytes: number | string | null;
   sha256: string | null;
+}
+
+interface StagedObjectRow extends ObjectRow {
   status: string;
+}
+
+interface CommittedObjectRow extends Record<string, unknown> {
+  bytes: number | string | null;
+  content_type: string | null;
+  duration_sec: number | string | null;
+  height: number | null;
+  r2_key: string;
   width: number | null;
 }
 
@@ -84,38 +80,14 @@ export interface ProcessingSource {
   contentType: string;
   key: string;
   objectId: string;
+  promoted?: boolean;
+  sourceEtag?: string | null;
+  sourceSha256?: string | null;
+  supersedeOriginalId?: string | null;
 }
 
 export interface ProfileReservation {
-  readonly charged: number;
-  readonly objectId: string;
-  readonly profile: string;
-  readonly readyKey: string;
   readonly renditionId: string;
-  readonly stagingKey: string;
-  readonly writeHoldUntil: number;
-}
-
-interface ProcessedOutput {
-  bytes: number;
-  contentType: string;
-  durationSeconds: number | null;
-  etag: string | null;
-  height: number | null;
-  sha256: string | null;
-  width: number | null;
-}
-
-function asJobError(cause: unknown): RetryableJobError | TerminalJobError {
-  if (cause instanceof NativeProcessorError) {
-    return cause.retryable
-      ? new RetryableJobError({ cause: cause.code, message: cause.message })
-      : new TerminalJobError({ code: cause.code, message: cause.message });
-  }
-  return new RetryableJobError({
-    cause: cause instanceof Error ? cause.name : "processor_error",
-    message: errorMessage(cause, String(cause)),
-  });
 }
 
 function bytesOf(value: unknown): number {
@@ -125,8 +97,8 @@ function bytesOf(value: unknown): number {
 }
 
 export function profileForAsset(
-  asset: AssetProcessingRow,
-): Effect.Effect<NativeProcessorProfile, TerminalJobError> {
+  asset: ProcessingAsset,
+): Effect.Effect<MediaProfile, TerminalJobError> {
   if (asset.asset_type === "video") return Effect.succeed(videoProfile);
   if (asset.asset_type === "image") return Effect.succeed(imageProfile);
   return Effect.fail(
@@ -137,18 +109,15 @@ export function profileForAsset(
   );
 }
 
-function processingStagingKey(organizationId: string, assetId: string, profile: string): string {
-  return `staging/${readyObjectKey(organizationId, assetId, `processing-${profile}`)}`;
-}
-
-function renditionReadyKey(organizationId: string, assetId: string, profile: string): string {
-  return readyObjectKey(organizationId, assetId, `rendition-${profile}`);
-}
-
 function verifyObject(
   objectStore: ObjectStore,
   key: string,
-  expected: { bytes: number; contentType: string },
+  expected: {
+    bytes: number;
+    contentType: string;
+    etag?: string | null;
+    sha256?: string | null;
+  },
 ): Effect.Effect<
   { etag: string | null; sha256: string | null },
   RetryableJobError | TerminalJobError
@@ -187,14 +156,25 @@ function verifyObject(
         }),
       );
     }
+    if (expected.sha256 && live.sha256 && expected.sha256 !== live.sha256) {
+      return yield* Effect.fail(
+        new TerminalJobError({
+          code: "source_checksum_changed",
+          message:
+            "The uploaded file's checksum changed after verification. Upload the file again.",
+        }),
+      );
+    }
+    if (expected.etag && live.etag !== expected.etag) {
+      return yield* Effect.fail(
+        new TerminalJobError({
+          code: "source_identity_changed",
+          message:
+            "The uploaded file no longer matches the bytes that were verified. Upload the file again.",
+        }),
+      );
+    }
     return { etag: live.etag ?? null, sha256: live.sha256 ?? null };
-  });
-}
-
-function deleteObject(objectStore: ObjectStore, key: string): Effect.Effect<boolean, never> {
-  return Effect.match(deleteStorageObjectEffect(objectStore, key, { checkBeforeDelete: true }), {
-    onFailure: () => false,
-    onSuccess: () => true,
   });
 }
 
@@ -259,22 +239,15 @@ function lockCapacityWindow(
   });
 }
 
-function reserveProtectedCopy(
+function reserveOriginalPromotion(
   env: AutomationEnv,
-  asset: AssetProcessingRow,
+  asset: ProcessingAsset,
   destination: {
     key: string;
-    kind: "original" | "rendition";
-    releaseFrom?: {
-      bytes: number;
-      expectedReservedBytes: number;
-      objectId: string;
-    } | null;
     supersede?: {
       holdSeconds: number;
       objectId: string;
-    } | null;
-    profile: string | null;
+    };
     reservedBytes: number;
   },
 ): Effect.Effect<{ objectId: string }, Error> {
@@ -294,50 +267,6 @@ function reserveProtectedCopy(
         );
       }
       const window = yield* lockCapacityWindow(client, asset.org_id, env);
-      let releasedBytes = 0;
-      if (destination.releaseFrom) {
-        const released = yield* client.query<{ id: string }>(
-          `UPDATE asset_objects
-           SET reserved_bytes = NULL, updated_at = now()
-           WHERE id = $1
-             AND status = 'writing'
-             AND bytes = $2
-             AND reserved_bytes IS NOT DISTINCT FROM $3
-           RETURNING id`,
-          [
-            destination.releaseFrom.objectId,
-            destination.releaseFrom.bytes,
-            destination.releaseFrom.expectedReservedBytes,
-          ],
-        );
-        if (!released.rows[0]) {
-          const sourceRow = (yield* client.query<{
-            bytes: number | string | null;
-            reserved_bytes: number | string | null;
-            status: string;
-          }>(
-            `SELECT bytes, reserved_bytes, status
-               FROM asset_objects WHERE id = $1`,
-            [destination.releaseFrom.objectId],
-          )).rows[0];
-          const alreadySettled =
-            sourceRow?.status === "writing" &&
-            sourceRow.reserved_bytes === null &&
-            bytesOf(sourceRow.bytes) === destination.releaseFrom.bytes;
-          if (!alreadySettled) {
-            return yield* Effect.fail(
-              new TerminalJobError({
-                code: "output_reservation_conflict",
-                message:
-                  "The staged output's reservation changed underneath this attempt. Try again.",
-              }),
-            );
-          }
-        } else {
-          releasedBytes =
-            destination.releaseFrom.expectedReservedBytes - destination.releaseFrom.bytes;
-        }
-      }
       if (destination.supersede) {
         const superseded = yield* client.query<{ id: string }>(
           `UPDATE asset_objects
@@ -374,33 +303,31 @@ function reserveProtectedCopy(
         const headroom =
           window.ceiling === null
             ? destination.reservedBytes
-            : Math.max(0, window.ceiling - (window.charged - releasedBytes));
+            : Math.max(0, window.ceiling - window.charged);
         if (headroom < destination.reservedBytes) {
           return yield* Effect.fail(
             new TerminalJobError({
               code: "storage_limit_reached",
               message:
-                "Optimizing this file needs storage space that is not available. Remove other media and try again.",
+                "Promoting this file needs storage space that is not available. Remove other media and try again.",
             }),
           );
         }
         yield* client.query(
           `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, profile, r2_key,
+             (org_id, asset_id, brand_profile_id, kind, r2_key,
               reserved_bytes, content_type, status, write_hold_until)
-           VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'writing',
-                   now() + make_interval(secs => $9))
+           VALUES ($1, $2, $3, 'original', $4, $5, $6, 'writing',
+                   now() + make_interval(secs => $7))
            ON CONFLICT DO NOTHING`,
           [
             asset.org_id,
             asset.id,
             asset.brand_profile_id,
-            destination.kind,
-            destination.profile,
             destination.key,
             destination.reservedBytes,
             asset.mime_type,
-            PROCESSOR_CAPABILITY_TTL_SECONDS,
+            PROTECTED_COPY_TTL_SECONDS,
           ],
         );
       }
@@ -413,7 +340,7 @@ function reserveProtectedCopy(
              updated_at = now()
          WHERE asset_id = $1 AND r2_key = $3 AND status = 'writing'
          RETURNING id, write_hold_until`,
-        [asset.id, PROCESSOR_CAPABILITY_TTL_SECONDS, destination.key],
+        [asset.id, PROTECTED_COPY_TTL_SECONDS, destination.key],
       );
       const row = held.rows[0];
       if (!row) {
@@ -428,7 +355,7 @@ function reserveProtectedCopy(
   ).pipe(Effect.mapError(asError));
 }
 
-function settleProtectedCopy(
+function settleOriginalPromotion(
   env: AutomationEnv,
   objectId: string,
   measured: {
@@ -437,7 +364,6 @@ function settleProtectedCopy(
     etag: string | null;
     sha256: string | null;
   },
-  profile: string | null,
 ): Effect.Effect<void, Error> {
   return withSystemTransactionEffect(env, (client) =>
     Effect.gen(function* () {
@@ -449,15 +375,14 @@ function settleProtectedCopy(
              etag = $3,
              sha256 = $4,
              content_type = $5,
-             profile = COALESCE(profile, $6),
              updated_at = now()
          WHERE id = $1 AND status = 'writing'
          RETURNING id`,
-        [objectId, measured.bytes, measured.etag, measured.sha256, measured.contentType, profile],
+        [objectId, measured.bytes, measured.etag, measured.sha256, measured.contentType],
       );
       if (!settled.rows[0]) {
         return yield* Effect.fail(
-          new AutomationError({ message: "the pending protected copy was already settled" }),
+          new AutomationError({ message: "the pending original promotion was already settled" }),
         );
       }
     }),
@@ -467,7 +392,7 @@ function settleProtectedCopy(
 export function resolveSource(
   env: AutomationEnv,
   objectStore: ObjectStore,
-  asset: AssetProcessingRow,
+  asset: ProcessingAsset,
 ): Effect.Effect<ProcessingSource, Error> {
   return Effect.gen(function* () {
     const originalKey = readyObjectKey(asset.org_id, asset.id, "original");
@@ -475,7 +400,7 @@ export function resolveSource(
       client
         .query<ObjectRow>(
           `SELECT id, r2_key, bytes, reserved_bytes, etag, sha256,
-                  content_type, status
+                  content_type
            FROM asset_objects
            WHERE asset_id = $1 AND kind = 'original' AND status = 'ready'
            ORDER BY created_at DESC
@@ -486,7 +411,7 @@ export function resolveSource(
     ).pipe(Effect.mapError(asError));
     const staged = yield* withSystemTransactionEffect(env, (client) =>
       client
-        .query<ObjectRow>(
+        .query<StagedObjectRow>(
           `SELECT id, r2_key, bytes, reserved_bytes, etag, sha256,
                   content_type, status
            FROM asset_objects
@@ -509,25 +434,19 @@ export function resolveSource(
           }),
         );
       }
-      const verified = yield* verifyObject(objectStore, originalKey, {
+      const pinnedSha = staged?.sha256 ?? asset.source_sha256;
+      yield* verifyObject(objectStore, originalKey, {
         bytes: expectedBytes,
         contentType,
+        etag: committedOriginal.etag,
+        sha256: pinnedSha,
       });
-      const pinnedSha = staged?.sha256 ?? asset.source_sha256;
-      if (pinnedSha && verified.sha256 && pinnedSha !== verified.sha256) {
-        return yield* Effect.fail(
-          new TerminalJobError({
-            code: "source_checksum_changed",
-            message:
-              "The stored media's checksum changed after verification. Upload the file again.",
-          }),
-        );
-      }
       return {
         bytes: expectedBytes,
         contentType,
         key: committedOriginal.r2_key,
         objectId: committedOriginal.id,
+        promoted: true,
       };
     }
 
@@ -541,7 +460,7 @@ export function resolveSource(
       client
         .query<ObjectRow>(
           `SELECT id, r2_key, bytes, reserved_bytes, etag, sha256,
-                  content_type, status
+                  content_type
            FROM asset_objects
            WHERE asset_id = $1 AND kind = 'original' AND status = 'superseded'
              AND write_hold_until > now()
@@ -565,32 +484,46 @@ export function resolveSource(
       );
     }
 
+    const pinnedSourceEtag = sourceRow.etag ?? (sourceRow === staged ? asset.source_etag : null);
+    const pinnedSourceSha = sourceRow.sha256 ?? staged?.sha256 ?? asset.source_sha256;
     const sourceVerified = yield* verifyObject(objectStore, sourceRow.r2_key, {
       bytes: sourceBytes,
       contentType: sourceRow.content_type,
+      etag: pinnedSourceEtag,
+      sha256: pinnedSourceSha,
     });
-    const pinnedSourceSha = sourceRow.sha256 ?? staged?.sha256 ?? asset.source_sha256;
-    if (pinnedSourceSha && sourceVerified.sha256 && pinnedSourceSha !== sourceVerified.sha256) {
-      return yield* Effect.fail(
-        new TerminalJobError({
-          code: "source_checksum_changed",
-          message:
-            "The uploaded file's checksum changed after verification. Upload the file again.",
-        }),
-      );
-    }
 
-    const reserved = yield* reserveProtectedCopy(env, asset, {
+    return {
+      bytes: sourceBytes,
+      contentType: sourceRow.content_type,
+      key: sourceRow.r2_key,
+      objectId: sourceRow.id,
+      promoted: false,
+      sourceEtag: pinnedSourceEtag ?? sourceVerified.etag,
+      sourceSha256: pinnedSourceSha ?? sourceVerified.sha256,
+      supersedeOriginalId:
+        committedOriginal && committedOriginal.r2_key !== originalKey ? committedOriginal.id : null,
+    } satisfies ProcessingSource;
+  });
+}
+
+function promoteSourceToOriginal(
+  env: AutomationEnv,
+  objectStore: ObjectStore,
+  asset: ProcessingAsset,
+  source: ProcessingSource,
+): Effect.Effect<{ readonly objectId: string }, Error> {
+  return Effect.gen(function* () {
+    const originalKey = readyObjectKey(asset.org_id, asset.id, "original");
+    const reserved = yield* reserveOriginalPromotion(env, asset, {
       key: originalKey,
-      kind: "original",
-      profile: null,
-      reservedBytes: sourceBytes,
-      ...(committedOriginal && committedOriginal.r2_key !== originalKey
+      reservedBytes: source.bytes,
+      ...(source.supersedeOriginalId
         ? {
             supersede: {
               holdSeconds:
                 ASSET_UPLOAD_POLICY.sessionTtlSeconds + ASSET_UPLOAD_POLICY.signedUrlTtlSeconds,
-              objectId: committedOriginal.id,
+              objectId: source.supersedeOriginalId,
             },
           }
         : {}),
@@ -606,16 +539,25 @@ export function resolveSource(
       );
     }
 
+    const copied = yield* Effect.tryPromise({
+      catch: automationError("asset processing operation failed"),
+      try: () =>
+        copy(source.key, originalKey, {
+          contentType: source.contentType,
+          ifDestinationAbsent: true,
+          ifSourceEtagMatches: source.sourceEtag ?? undefined,
+        }),
+    });
+    if (!copied) {
+      yield* verifyObject(objectStore, source.key, {
+        bytes: source.bytes,
+        contentType: source.contentType,
+        etag: source.sourceEtag ?? null,
+        sha256: source.sourceSha256 ?? null,
+      });
+    }
     const promoted =
-      (yield* Effect.tryPromise({
-        catch: automationError("asset processing operation failed"),
-        try: () =>
-          copy(sourceRow.r2_key, originalKey, {
-            contentType: sourceRow.content_type ?? undefined,
-            ifDestinationAbsent: true,
-            ifSourceEtagMatches: sourceRow.etag ?? asset.source_etag ?? undefined,
-          }),
-      })) ??
+      copied ??
       (yield* Effect.tryPromise({
         catch: automationError("asset processing operation failed"),
         try: () => objectStore.head(originalKey),
@@ -630,30 +572,18 @@ export function resolveSource(
       );
     }
     const verified = yield* verifyObject(objectStore, originalKey, {
-      bytes: sourceBytes,
-      contentType: sourceRow.content_type,
+      bytes: source.bytes,
+      contentType: source.contentType,
+      etag: copied?.etag ?? promoted.etag ?? null,
+      sha256: source.sourceSha256 ?? null,
     });
-    if (pinnedSourceSha && verified.sha256 && pinnedSourceSha !== verified.sha256) {
-      return yield* Effect.fail(
-        new TerminalJobError({
-          code: "source_checksum_changed",
-          message:
-            "The uploaded file's checksum changed after verification. Upload the file again.",
-        }),
-      );
-    }
 
-    yield* settleProtectedCopy(
-      env,
-      reserved.objectId,
-      {
-        bytes: sourceBytes,
-        contentType: sourceRow.content_type,
-        etag: promoted.etag ?? verified.etag,
-        sha256: pinnedSourceSha ?? verified.sha256,
-      },
-      null,
-    );
+    yield* settleOriginalPromotion(env, reserved.objectId, {
+      bytes: source.bytes,
+      contentType: source.contentType,
+      etag: promoted.etag ?? verified.etag,
+      sha256: source.sourceSha256 ?? verified.sha256,
+    });
     yield* withSystemTransactionEffect(env, (client) =>
       client.query(
         `UPDATE assets
@@ -663,125 +593,17 @@ export function resolveSource(
       ),
     ).pipe(Effect.mapError(asError));
 
-    const objectId = reserved.objectId;
-
-    return {
-      bytes: sourceBytes,
-      contentType: sourceRow.content_type,
-      key: originalKey,
-      objectId,
-    } satisfies ProcessingSource;
+    return { objectId: reserved.objectId };
   });
 }
 
-export function reserveOutputs(
+export function reserveRendition(
   env: AutomationEnv,
-  asset: AssetProcessingRow,
-  profile: NativeProcessorProfile,
+  asset: ProcessingAsset,
+  profile: MediaProfile,
 ): Effect.Effect<ProfileReservation, Error> {
   return withSystemTransactionEffect(env, (client) =>
     Effect.gen(function* () {
-      const window = yield* lockCapacityWindow(client, asset.org_id, env);
-      const { ceiling, charged } = window;
-      const fileCeiling = mediaUploadMaximum(asset.mime_type);
-      if (fileCeiling === null) {
-        return yield* Effect.fail(
-          new TerminalJobError({
-            code: "declared_media_type_unsupported",
-            message: "The uploaded file's media type cannot be processed.",
-          }),
-        );
-      }
-      const stagingKey = processingStagingKey(asset.org_id, asset.id, profile.name);
-      const adopted = yield* client.query<{
-        bytes: number | string | null;
-        reserved_bytes: number | string | null;
-      }>(
-        `SELECT bytes, reserved_bytes
-         FROM asset_objects
-         WHERE asset_id = $1 AND r2_key = $2 AND status = 'writing'`,
-        [asset.id, stagingKey],
-      );
-      const adoptedReservation = adopted.rows[0];
-      const reusesReservation = adoptedReservation !== undefined;
-      const headroom = ceiling === null ? fileCeiling : Math.max(0, ceiling - charged);
-      const adoptedBytes = bytesOf(adoptedReservation?.bytes);
-      const adoptedReserved = bytesOf(adoptedReservation?.reserved_bytes);
-      const needsReservation = !reusesReservation || (adoptedBytes < 1 && adoptedReserved < 1);
-      const reservationBytes =
-        adoptedBytes > 0
-          ? adoptedBytes
-          : adoptedReserved > 0
-            ? adoptedReserved
-            : Math.min(fileCeiling, headroom);
-      if (needsReservation && reservationBytes < 1) {
-        return yield* Effect.fail(
-          new TerminalJobError({
-            code: "storage_limit_reached",
-            message:
-              "Optimizing this file needs storage space that is not available. Remove other media and try again.",
-          }),
-        );
-      }
-
-      if (!reusesReservation) {
-        yield* client.query(
-          `INSERT INTO asset_objects
-             (org_id, asset_id, brand_profile_id, kind, profile, r2_key,
-              reserved_bytes, content_type, status, write_hold_until)
-           VALUES ($1, $2, $3, 'rendition', $4, $5, $6, NULL, 'writing',
-                   now() + make_interval(secs => $7))
-           ON CONFLICT DO NOTHING`,
-          [
-            asset.org_id,
-            asset.id,
-            asset.brand_profile_id,
-            profile.name,
-            stagingKey,
-            reservationBytes,
-            PROCESSOR_CAPABILITY_TTL_SECONDS,
-          ],
-        );
-      }
-      const object = yield* client.query<ObjectRow>(
-        `SELECT id, r2_key, bytes, reserved_bytes, etag, sha256,
-                content_type, status
-         FROM asset_objects
-         WHERE asset_id = $1 AND r2_key = $2`,
-        [asset.id, stagingKey],
-      );
-      const objectRow = object.rows[0];
-      if (!objectRow) {
-        return yield* Effect.fail(
-          new AutomationError({
-            message: "the reserved rendition object could not be inventoried",
-          }),
-        );
-      }
-      if (objectRow.status !== "writing") {
-        return yield* Effect.fail(
-          new RetryableJobError({
-            cause: "reservation_already_settled",
-            message: "A previous processing attempt already settled this reservation.",
-          }),
-        );
-      }
-
-      const held = yield* client.query<{ write_hold_until: Date }>(
-        `UPDATE asset_objects
-         SET write_hold_until = GREATEST(
-               COALESCE(write_hold_until, now()),
-               now() + make_interval(secs => $2)
-             ),
-             reserved_bytes = CASE
-               WHEN bytes IS NULL AND reserved_bytes IS NULL THEN $3
-               ELSE reserved_bytes
-             END,
-             updated_at = now()
-         WHERE id = $1 AND status = 'writing'
-         RETURNING write_hold_until`,
-        [objectRow.id, PROCESSOR_CAPABILITY_TTL_SECONDS, reservationBytes],
-      );
       const rendition = yield* client.query<{ id: string }>(
         `INSERT INTO asset_renditions
            (org_id, asset_id, brand_profile_id, profile, status)
@@ -801,200 +623,9 @@ export function reserveOutputs(
           new AutomationError({ message: "the rendition row could not be inventoried" }),
         );
       }
-      const hold = held.rows[0]?.write_hold_until;
-      if (!(hold instanceof Date)) {
-        return yield* Effect.fail(
-          new AutomationError({
-            message: "the reserved rendition's write hold could not be read",
-          }),
-        );
-      }
-      return {
-        charged:
-          Math.max(bytesOf(objectRow.bytes), bytesOf(objectRow.reserved_bytes)) || reservationBytes,
-        objectId: objectRow.id,
-        profile: profile.name,
-        readyKey: renditionReadyKey(asset.org_id, asset.id, profile.name),
-        renditionId,
-        stagingKey,
-        writeHoldUntil: hold.getTime(),
-      } satisfies ProfileReservation;
+      return { renditionId } satisfies ProfileReservation;
     }),
   ).pipe(Effect.mapError(asError));
-}
-
-function adoptInterruptedOutput(
-  env: AutomationEnv,
-  objectStore: ObjectStore,
-  asset: AssetProcessingRow,
-  reservation: ProfileReservation,
-): Effect.Effect<
-  | { readonly output: ProcessedOutput; readonly reservation: ProfileReservation }
-  | { readonly output: null; readonly reservation: ProfileReservation },
-  Error
-> {
-  return Effect.gen(function* () {
-    const row = yield* withSystemTransactionEffect(env, (client) =>
-      client
-        .query<ObjectRow>(
-          `SELECT id, r2_key, bytes, reserved_bytes, etag, sha256,
-                  content_type, status, width, height, duration_sec
-           FROM asset_objects
-           WHERE id = $1`,
-          [reservation.objectId],
-        )
-        .pipe(Effect.map((result) => result.rows[0])),
-    ).pipe(Effect.mapError(asError));
-    const bytes = bytesOf(row?.bytes);
-    if (!row || row.status !== "writing" || bytes === 0 || !row.content_type) {
-      const rearmed = yield* clearStagingForRetry(env, objectStore, asset, reservation);
-      return {
-        output: null,
-        reservation: {
-          ...reservation,
-          charged: rearmed.reservedBytes,
-          writeHoldUntil: rearmed.writeHoldUntil,
-        },
-      };
-    }
-    const recorded: ProcessedOutput = {
-      bytes,
-      contentType: row.content_type,
-      durationSeconds: row.duration_sec === null ? null : Number(row.duration_sec),
-      etag: row.etag,
-      height: row.height,
-      sha256: row.sha256,
-      width: row.width,
-    };
-    const live = yield* Effect.tryPromise({
-      catch: automationError("asset processing operation failed"),
-      try: () => objectStore.head(reservation.stagingKey),
-    });
-    if (
-      !live ||
-      live.size !== recorded.bytes ||
-      live.contentType?.toLowerCase() !== recorded.contentType.toLowerCase() ||
-      (recorded.sha256 !== null && live.sha256 !== null && live.sha256 !== recorded.sha256) ||
-      (recorded.etag !== null && live.etag !== recorded.etag)
-    ) {
-      const rearmed = yield* clearStagingForRetry(env, objectStore, asset, reservation);
-      return {
-        output: null,
-        reservation: {
-          ...reservation,
-          charged: rearmed.reservedBytes,
-          writeHoldUntil: rearmed.writeHoldUntil,
-        },
-      };
-    }
-    return { output: recorded, reservation };
-  });
-}
-
-function clearStagingForRetry(
-  env: AutomationEnv,
-  objectStore: ObjectStore,
-  asset: AssetProcessingRow,
-  reservation: ProfileReservation,
-): Effect.Effect<{ reservedBytes: number; writeHoldUntil: number }, Error> {
-  return Effect.gen(function* () {
-    const fileCeiling = mediaUploadMaximum(asset.mime_type);
-    if (fileCeiling === null) {
-      return yield* Effect.fail(
-        new TerminalJobError({
-          code: "declared_media_type_unsupported",
-          message: "The uploaded file's media type cannot be processed.",
-        }),
-      );
-    }
-    const rearmed = yield* withSystemTransactionEffect(env, (client) =>
-      Effect.gen(function* () {
-        const window = yield* lockCapacityWindow(client, asset.org_id, env);
-        const current = yield* client.query<{
-          bytes: number | string | null;
-          reserved_bytes: number | string | null;
-          write_hold_until: Date | null;
-        }>(
-          `SELECT bytes, reserved_bytes, write_hold_until
-           FROM asset_objects
-           WHERE id = $1 AND status = 'writing' FOR UPDATE`,
-          [reservation.objectId],
-        );
-        const row = current.rows[0];
-        if (!row) {
-          return yield* Effect.fail(
-            new RetryableJobError({
-              cause: "reservation_state_changed",
-              message:
-                "The processing reservation changed underneath this attempt; the attempt will retry.",
-            }),
-          );
-        }
-        const existingHold =
-          row.write_hold_until instanceof Date ? row.write_hold_until.getTime() : null;
-        if (row.reserved_bytes !== null) {
-          return {
-            reservedBytes: bytesOf(row.reserved_bytes),
-            writeHoldUntil: existingHold ?? Date.now(),
-          };
-        }
-        const rowCharge = Math.max(bytesOf(row.bytes), bytesOf(row.reserved_bytes));
-        const roomForReservation =
-          window.ceiling === null ? fileCeiling : window.ceiling - (window.charged - rowCharge);
-        if (roomForReservation < fileCeiling) {
-          return yield* Effect.fail(
-            new RetryableJobError({
-              cause: "capacity_rearm_unavailable",
-              message:
-                "This workspace does not have room to re-arm the processing reservation; the attempt will retry.",
-            }),
-          );
-        }
-        const armed = yield* client.query<{ write_hold_until: Date }>(
-          `UPDATE asset_objects
-           SET reserved_bytes = $2,
-               write_hold_until = GREATEST(
-                 COALESCE(write_hold_until, now()),
-                 now() + make_interval(secs => $3)
-               ),
-               updated_at = now()
-           WHERE id = $1 AND status = 'writing'
-           RETURNING write_hold_until`,
-          [reservation.objectId, fileCeiling, PROCESSOR_CAPABILITY_TTL_SECONDS],
-        );
-        const hold = armed.rows[0]?.write_hold_until;
-        if (!(hold instanceof Date)) {
-          return yield* Effect.fail(
-            new RetryableJobError({
-              cause: "reservation_state_changed",
-              message:
-                "The processing reservation changed underneath this attempt; the attempt will retry.",
-            }),
-          );
-        }
-        return { reservedBytes: fileCeiling, writeHoldUntil: hold.getTime() };
-      }),
-    ).pipe(Effect.mapError(asError));
-    if (!(yield* deleteObject(objectStore, reservation.stagingKey))) {
-      return yield* Effect.fail(
-        new RetryableJobError({
-          cause: "staging_output_stuck",
-          message:
-            "An interrupted processing attempt left a file that could not be cleared; the job will retry.",
-        }),
-      );
-    }
-    yield* withSystemTransactionEffect(env, (client) =>
-      client.query(
-        `UPDATE asset_objects
-         SET bytes = NULL, etag = NULL, sha256 = NULL, content_type = NULL,
-             width = NULL, height = NULL, duration_sec = NULL, updated_at = now()
-         WHERE id = $1 AND status = 'writing'`,
-        [reservation.objectId],
-      ),
-    ).pipe(Effect.mapError(asError));
-    return rearmed;
-  });
 }
 
 function touchAssetUpdatedAt(
@@ -1015,187 +646,75 @@ function touchAssetUpdatedAt(
 export function produceRendition(
   env: AutomationEnv,
   objectStore: ObjectStore,
-  asset: AssetProcessingRow,
+  asset: ProcessingAsset,
   source: ProcessingSource,
-  initialReservation: ProfileReservation,
-  profile: NativeProcessorProfile,
+  reservation: ProfileReservation,
+  profile: MediaProfile,
 ): Effect.Effect<void, Error> {
   return Effect.gen(function* () {
     yield* withSystemTransactionEffect(env, (client) =>
       touchAssetUpdatedAt(client, asset.id, asset.org_id),
     ).pipe(Effect.mapError(asError));
-    let reservation = initialReservation;
-    const adopted = yield* adoptInterruptedOutput(env, objectStore, asset, reservation);
-    reservation = adopted.reservation;
-    let output = adopted.output;
 
-    if (!output) {
-      if (reservation.writeHoldUntil <= Date.now()) {
-        return yield* Effect.fail(
-          new RetryableJobError({
-            cause: "write_hold_elapsed",
-            message:
-              "The processing window elapsed before the job started; the attempt will retry.",
-          }),
-        );
-      }
-      const urls = yield* processorJobUrlsEffect(env, {
-        inputKey: source.key,
-        outputExpiresAt: new Date(reservation.writeHoldUntil),
-        outputKey: reservation.stagingKey,
-      }).pipe(Effect.mapError(asJobError));
-      if (reservation.writeHoldUntil <= Date.now()) {
-        return yield* Effect.fail(
-          new RetryableJobError({
-            cause: "write_hold_elapsed",
-            message:
-              "The processing window elapsed while capabilities were being minted; the attempt will retry.",
-          }),
-        );
-      }
-      const verdict = yield* invokeNativeProcessorEffect(env, {
-        asset_id: asset.id,
-        deadline_seconds: processorJobDeadlineSeconds,
-        declared_content_type: source.contentType,
-        expected_checksum: asset.source_sha256,
-        expected_size: source.bytes,
-        input_url: urls.input_url,
-        job_id: `asset-media:${asset.org_id}:${asset.id}:${profile.name}`,
-        maximum_output_bytes: reservation.charged,
-        output_url: urls.output_url,
-        profile,
-      }).pipe(Effect.mapError(asJobError));
-
-      if (verdict.result === "original_compatible") {
-        yield* commitOriginalAccepted(env, asset, reservation, source.objectId, verdict.media);
-        return;
-      }
-      const producedOutput = verdict.output;
-      if (!producedOutput) {
-        return yield* Effect.fail(
-          new AutomationError({
-            message: "the processor reported an optimized result without an output",
-          }),
-        );
-      }
-      output = yield* verifyProducedOutput(objectStore, reservation, {
-        media: verdict.media,
-        output: producedOutput,
-      });
-      yield* recordVerifiedOutput(env, reservation, output);
-    }
-
-    yield* promoteAndCommit(env, objectStore, asset, reservation, output);
-  });
-}
-
-function verifyProducedOutput(
-  objectStore: ObjectStore,
-  reservation: ProfileReservation,
-  verdict: {
-    media: {
-      duration_seconds: number | null;
-      height: number | null;
-      width: number | null;
-    };
-    output: {
-      bytes: number;
-      content_type: string;
-      etag: string | null;
-      sha256: string;
-    };
-  },
-): Effect.Effect<ProcessedOutput, Error> {
-  return Effect.gen(function* () {
-    const live = yield* Effect.tryPromise({
-      catch: automationError("asset processing operation failed"),
-      try: () => objectStore.head(reservation.stagingKey),
-    });
-    if (!live) {
+    const readRange = objectStore.readRange?.bind(objectStore);
+    if (!readRange) {
       return yield* Effect.fail(
         new RetryableJobError({
-          cause: "output_missing",
-          message: "The processed file was not written; the job will retry.",
+          cause: "range_read_unsupported",
+          message: "Object storage cannot inspect the uploaded media.",
         }),
       );
     }
-    if (live.size !== verdict.output.bytes) {
-      return yield* Effect.fail(
-        new TerminalJobError({
-          code: "output_size_mismatch",
-          message: "The processed file did not match the size the processor reported.",
-        }),
-      );
-    }
-    if (live.contentType?.toLowerCase() !== verdict.output.content_type.toLowerCase()) {
-      return yield* Effect.fail(
-        new TerminalJobError({
-          code: "output_type_mismatch",
-          message: "The processed file did not match the media type the processor reported.",
-        }),
-      );
-    }
-    if (verdict.output.sha256 && live.sha256 && verdict.output.sha256 !== live.sha256) {
-      return yield* Effect.fail(
-        new TerminalJobError({
-          code: "output_checksum_mismatch",
-          message: "The processed file did not match the checksum the processor reported.",
-        }),
-      );
-    }
-    const digestProven =
-      verdict.output.sha256 === live.sha256 ||
-      (verdict.output.etag !== null && verdict.output.etag === live.etag);
-    if (!digestProven) {
-      return yield* Effect.fail(
-        new TerminalJobError({
-          code: "output_checksum_mismatch",
-          message:
-            "The stored output's digest could not be proven to match the processor's report.",
-        }),
-      );
-    }
-    return {
-      bytes: live.size,
-      contentType: verdict.output.content_type,
-      durationSeconds: verdict.media.duration_seconds,
-      etag: live.etag,
-      height: verdict.media.height,
-      sha256: verdict.output.sha256,
-      width: verdict.media.width,
-    };
-  });
-}
+    const inspected = yield* Effect.tryPromise({
+      catch: (cause) => {
+        if (cause instanceof MediaInspectionError) {
+          return new TerminalJobError({ code: cause.code, message: cause.message });
+        }
+        return new RetryableJobError({
+          cause: "media_inspection_failed",
+          message: errorMessage(cause, "The uploaded media could not be inspected."),
+        });
+      },
+      try: () =>
+        inspectMedia(
+          (offset, maximumBytes) => readRange(source.key, offset, maximumBytes),
+          source.bytes,
+          source.contentType,
+        ),
+    });
 
-function recordVerifiedOutput(
-  env: AutomationEnv,
-  reservation: ProfileReservation,
-  output: ProcessedOutput,
-): Effect.Effect<void, Error> {
-  return withSystemTransactionEffect(env, (client) =>
-    client.query(
-      `UPDATE asset_objects
-       SET bytes = $2, sha256 = $3, content_type = $4,
-           width = $5, height = $6, duration_sec = $7, etag = $8,
-           updated_at = now()
-       WHERE id = $1 AND status = 'writing'`,
-      [
-        reservation.objectId,
-        output.bytes,
-        output.sha256,
-        output.contentType,
-        output.width,
-        output.height,
-        output.durationSeconds,
-        output.etag,
-      ],
-    ),
-  ).pipe(Effect.mapError(asError));
+    if (!profile.allowed_content_types.includes(inspected.contentType)) {
+      return yield* Effect.fail(
+        new TerminalJobError({
+          code: "unsupported_media",
+          message: `The uploaded ${inspected.contentType} file is not accepted as publish-ready media. Convert it before uploading.`,
+        }),
+      );
+    }
+    if (Math.max(inspected.width, inspected.height) > profile.max_long_edge) {
+      return yield* Effect.fail(
+        new TerminalJobError({
+          code: "media_dimensions_exceeded",
+          message: `The uploaded media is ${inspected.width}×${inspected.height}; resize it to a long edge of at most ${profile.max_long_edge} pixels before uploading.`,
+        }),
+      );
+    }
+    const originalObjectId =
+      source.promoted === false
+        ? (yield* promoteSourceToOriginal(env, objectStore, asset, source)).objectId
+        : source.objectId;
+    yield* commitOriginalAccepted(env, asset, reservation, originalObjectId, {
+      content_type: inspected.contentType,
+      duration_seconds: inspected.durationSeconds,
+      height: inspected.height,
+      width: inspected.width,
+    });
+  });
 }
 
 const demotedOriginalSuperseded = {
   code: "original_superseded",
-  message: "The committed optimized rendition superseded this unverified original reference.",
+  message: "The committed verified rendition superseded this unverified original reference.",
 } as const;
 
 function settleDemotedOriginalRendition(
@@ -1219,7 +738,7 @@ function settleDemotedOriginalRendition(
 
 function markAssetReady(
   client: EffectTransactionClient,
-  asset: AssetProcessingRow,
+  asset: ProcessingAsset,
   media: {
     durationSeconds: number | null;
     height: number | null;
@@ -1240,135 +759,9 @@ function markAssetReady(
     .pipe(Effect.map(() => undefined));
 }
 
-function promoteAndCommit(
-  env: AutomationEnv,
-  objectStore: ObjectStore,
-  asset: AssetProcessingRow,
-  reservation: ProfileReservation,
-  output: ProcessedOutput,
-): Effect.Effect<void, Error> {
-  return Effect.gen(function* () {
-    const copy = objectStore.copyObject?.bind(objectStore);
-    if (!copy) {
-      return yield* Effect.fail(
-        new RetryableJobError({
-          cause: "copy_unsupported",
-          message: "Object storage cannot promote the processed file.",
-        }),
-      );
-    }
-    const staged = yield* Effect.tryPromise({
-      catch: automationError("asset processing operation failed"),
-      try: () => objectStore.head(reservation.stagingKey),
-    });
-    if (!staged || staged.size !== output.bytes) {
-      return yield* Effect.fail(
-        new RetryableJobError({
-          cause: "staging_output_missing",
-          message: "The processed file is no longer in storage; the job will retry.",
-        }),
-      );
-    }
-    const readyReservation = yield* reserveProtectedCopy(env, asset, {
-      key: reservation.readyKey,
-      kind: "rendition",
-      releaseFrom: {
-        bytes: output.bytes,
-        expectedReservedBytes: reservation.charged,
-        objectId: reservation.objectId,
-      },
-      profile: null,
-      reservedBytes: output.bytes,
-    });
-
-    const promoted =
-      (yield* Effect.tryPromise({
-        catch: automationError("asset processing operation failed"),
-        try: () =>
-          copy(reservation.stagingKey, reservation.readyKey, {
-            contentType: output.contentType,
-            ifDestinationAbsent: true,
-            ifSourceEtagMatches: staged.etag ?? undefined,
-          }),
-      })) ??
-      (yield* Effect.tryPromise({
-        catch: automationError("asset processing operation failed"),
-        try: () => objectStore.head(reservation.readyKey),
-      }));
-    if (!promoted) {
-      return yield* Effect.fail(
-        new RetryableJobError({
-          cause: "promotion_failed",
-          message: "The processed file could not be promoted; the job will retry.",
-        }),
-      );
-    }
-    const ready = yield* verifyObject(objectStore, reservation.readyKey, {
-      bytes: output.bytes,
-      contentType: output.contentType,
-    });
-
-    yield* withSystemTransactionEffect(env, (client) =>
-      Effect.gen(function* () {
-        yield* client.query(`SELECT id FROM assets WHERE id = $1 FOR UPDATE`, [asset.id]);
-        yield* client.query(
-          `UPDATE asset_objects
-           SET status = 'superseded', reserved_bytes = NULL,
-               etag = $2, updated_at = now()
-           WHERE id = $1 AND status = 'writing' AND bytes IS NOT NULL`,
-          [reservation.objectId, ready.etag],
-        );
-        const readyObject = yield* client.query<{ id: string }>(
-          `UPDATE asset_objects
-           SET status = 'ready',
-               bytes = $2,
-               reserved_bytes = NULL,
-               profile = COALESCE(profile, $3),
-               etag = $4,
-               sha256 = $5,
-               content_type = $6,
-               width = $7,
-               height = $8,
-               duration_sec = $9,
-               updated_at = now()
-           WHERE id = $1 AND status = 'writing'
-           RETURNING id`,
-          [
-            readyReservation.objectId,
-            output.bytes,
-            reservation.profile,
-            ready.etag,
-            output.sha256,
-            output.contentType,
-            output.width,
-            output.height,
-            output.durationSeconds,
-          ],
-        );
-        const readyObjectId = readyObject.rows[0]?.id;
-        if (!readyObjectId) {
-          return yield* Effect.fail(
-            new AutomationError({ message: "the promoted rendition could not be inventoried" }),
-          );
-        }
-        yield* client.query(
-          `UPDATE asset_renditions
-           SET status = 'ready', object_id = $2,
-               failure_code = NULL, failure_message = NULL, failure_at = NULL,
-               updated_at = now()
-           WHERE id = $1`,
-          [reservation.renditionId, readyObjectId],
-        );
-        yield* settleDemotedOriginalRendition(client, asset.id, demotedOriginalSuperseded);
-        yield* markAssetReady(client, asset, output);
-      }),
-    ).pipe(Effect.mapError(asError));
-  });
-}
-
 function commitOriginalAccepted(
   env: AutomationEnv,
-  asset: AssetProcessingRow,
+  asset: ProcessingAsset,
   reservation: ProfileReservation,
   originalObjectId: string,
   media: {
@@ -1381,12 +774,6 @@ function commitOriginalAccepted(
   return withSystemTransactionEffect(env, (client) =>
     Effect.gen(function* () {
       yield* client.query(`SELECT id FROM assets WHERE id = $1 FOR UPDATE`, [asset.id]);
-      yield* client.query(
-        `UPDATE asset_objects
-         SET status = 'superseded', updated_at = now()
-         WHERE id = $1 AND status = 'writing'`,
-        [reservation.objectId],
-      );
       yield* client.query(
         `UPDATE asset_objects
          SET width = $2, height = $3, duration_sec = $4, content_type = $5,
@@ -1402,6 +789,15 @@ function commitOriginalAccepted(
          WHERE id = $1`,
         [reservation.renditionId, originalObjectId],
       );
+      yield* client.query(
+        `UPDATE asset_objects
+         SET status = 'superseded', updated_at = now()
+         WHERE asset_id = $1
+           AND kind = 'rendition'
+           AND status = 'writing'
+           AND reserved_bytes IS NOT NULL`,
+        [asset.id],
+      );
       yield* settleDemotedOriginalRendition(client, asset.id, demotedOriginalSuperseded);
       yield* markAssetReady(client, asset, {
         durationSeconds: media.duration_seconds,
@@ -1412,9 +808,12 @@ function commitOriginalAccepted(
   ).pipe(Effect.mapError(asError));
 }
 
-export function retireStaging(env: AutomationEnv, assetId: string): Effect.Effect<void, Error> {
-  return withSystemTransactionEffect(env, (client) =>
-    client.query(
+function retireStagingInTransaction(
+  client: EffectTransactionClient,
+  assetId: string,
+): Effect.Effect<void, DatabaseError> {
+  return client
+    .query(
       `UPDATE asset_objects
        SET status = 'superseded',
            write_hold_until = GREATEST(
@@ -1433,12 +832,17 @@ export function retireStaging(env: AutomationEnv, assetId: string): Effect.Effec
        WHERE asset_id = $1 AND kind = 'staging'
          AND status IN ('writing', 'ready')`,
       [assetId, ASSET_UPLOAD_POLICY.signedUrlTtlSeconds],
-    ),
+    )
+    .pipe(Effect.asVoid);
+}
+
+export function retireStaging(env: AutomationEnv, assetId: string): Effect.Effect<void, Error> {
+  return withSystemTransactionEffect(env, (client) =>
+    retireStagingInTransaction(client, assetId),
   ).pipe(Effect.mapError(asError));
 }
 
 const unsupportedProcessingCodes = new Set([
-  "declared_media_type_unsupported",
   "unsupported_asset_type",
   "unsupported_media",
   "unsupported_media_type",
@@ -1457,7 +861,8 @@ export function publicAssetProcessingFailure(
   if (unsupportedProcessingCodes.has(failure.code)) {
     return {
       code: failure.code,
-      message: "This file type is not supported. Use a supported image or video format.",
+      message:
+        "This file type is not supported. Use a JPEG, PNG, or WebP image, or an MP4/H.264 video with AAC or no audio.",
     };
   }
   if (failure.code === "corrupt_media") {
@@ -1475,7 +880,7 @@ export function publicAssetProcessingFailure(
 export function failAssetInTransaction(
   client: EffectTransactionClient,
   assetId: string,
-  reservation: Pick<ProfileReservation, "objectId" | "renditionId"> | undefined,
+  reservation: Pick<ProfileReservation, "renditionId"> | undefined,
   failure: { code: string; message: string },
   assetType = "image",
 ): Effect.Effect<void, DatabaseError> {
@@ -1483,12 +888,6 @@ export function failAssetInTransaction(
   return Effect.gen(function* () {
     yield* client.query(`SELECT id FROM assets WHERE id = $1 FOR UPDATE`, [assetId]);
     if (reservation) {
-      yield* client.query(
-        `UPDATE asset_objects
-         SET status = 'superseded', updated_at = now()
-         WHERE id = $1 AND status = 'writing'`,
-        [reservation.objectId],
-      );
       yield* client.query(
         `UPDATE asset_renditions
          SET status = 'failed', failure_code = $2, failure_message = $3,
@@ -1511,6 +910,20 @@ export function failAssetInTransaction(
        WHERE asset_id = $1
          AND status = 'writing'
          AND reserved_bytes IS NOT NULL`,
+      [assetId],
+    );
+    yield* retireStagingInTransaction(client, assetId);
+    yield* client.query(
+      `UPDATE asset_objects AS object
+       SET status = 'superseded', updated_at = now()
+       WHERE object.asset_id = $1
+         AND object.kind = 'original'
+         AND object.status = 'ready'
+         AND NOT EXISTS (
+           SELECT 1
+           FROM asset_renditions AS rendition
+           WHERE rendition.object_id = object.id
+         )`,
       [assetId],
     );
     yield* settleDemotedOriginalRendition(client, assetId, publicFailure);
@@ -1540,18 +953,6 @@ export function failAssetInTransaction(
   });
 }
 
-export type ProcessingAsset = {
-  readonly asset_type: string;
-  readonly brand_profile_id: string;
-  readonly file_size: number | string | null;
-  readonly id: string;
-  readonly mime_type: string | null;
-  readonly org_id: string;
-  readonly source_etag: string | null;
-  readonly source_sha256: string | null;
-  readonly status: string;
-};
-
 export type AssetProcessingClaim =
   | { readonly state: "claimed"; readonly asset: ProcessingAsset }
   | { readonly state: "missing" | "processing" | "settled" };
@@ -1573,9 +974,9 @@ export function claimAssetProcessingJob(
         orgId: organizationId,
       });
       if (lease !== "claimed") return { state: lease } satisfies AssetProcessingClaim;
-      const loaded = yield* client.query<AssetProcessingRow>(
+      const loaded = yield* client.query<ProcessingAsset>(
         `SELECT id, org_id, brand_profile_id, asset_type, status,
-                file_size, mime_type, source_etag, source_sha256
+                mime_type, source_etag, source_sha256
          FROM assets
          WHERE id = $1 AND org_id = $2`,
         [assetId, organizationId],
@@ -1591,7 +992,6 @@ export function claimAssetProcessingJob(
       const asset: ProcessingAsset = {
         asset_type: row.asset_type,
         brand_profile_id: row.brand_profile_id,
-        file_size: row.file_size,
         id: row.id,
         mime_type: row.mime_type,
         org_id: row.org_id,
@@ -1619,7 +1019,7 @@ export function finishAssetProcessingJob(
 export function markAssetProcessingFailed(
   env: AutomationEnv,
   eventKey: string,
-  asset: AssetProcessingRow,
+  asset: ProcessingAsset,
   reservation: ProfileReservation | undefined,
   failure: { readonly code: string; readonly message: string },
 ): Effect.Effect<void, Error> {
@@ -1634,15 +1034,14 @@ export function markAssetProcessingFailed(
 export function adoptCommittedRendition(
   env: AutomationEnv,
   objectStore: ObjectStore,
-  asset: AssetProcessingRow,
-  profile: NativeProcessorProfile,
+  asset: ProcessingAsset,
+  profile: MediaProfile,
 ): Effect.Effect<boolean, Error> {
   return Effect.gen(function* () {
     const committed = yield* withSystemTransactionEffect(env, (client) =>
       client
-        .query<ObjectRow>(
-          `SELECT object.id, object.r2_key, object.bytes, object.reserved_bytes,
-                  object.etag, object.sha256, object.content_type, object.status,
+        .query<CommittedObjectRow>(
+          `SELECT object.r2_key, object.bytes, object.content_type,
                   object.width, object.height, object.duration_sec
            FROM asset_renditions AS rendition
            JOIN asset_objects AS object
@@ -1694,12 +1093,20 @@ export function releaseStaleProcessingStaging(
                AND (
                  object.kind <> 'original'
                  OR (
-                   EXISTS (
-                     SELECT 1
-                     FROM asset_objects AS live
-                     WHERE live.asset_id = object.asset_id
-                       AND live.kind = 'original'
-                       AND live.status = 'ready'
+                   (
+                     EXISTS (
+                       SELECT 1
+                       FROM asset_objects AS live
+                       WHERE live.asset_id = object.asset_id
+                         AND live.kind = 'original'
+                         AND live.status = 'ready'
+                     )
+                     OR EXISTS (
+                       SELECT 1
+                       FROM assets AS failed_asset
+                       WHERE failed_asset.id = object.asset_id
+                         AND failed_asset.status = 'failed'
+                     )
                    )
                    AND NOT EXISTS (
                      SELECT 1

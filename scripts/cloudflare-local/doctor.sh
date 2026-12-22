@@ -38,12 +38,6 @@ section() { printf '\n== %s ==\n' "$1"; }
 source "$repo_root/scripts/cloudflare-local/local-env.sh"
 load_local_env "$repo_root/.env"
 
-# The media processor runs in a linux/amd64 Cloudflare Container; `alchemy dev`
-# builds and starts that image with the local Docker daemon, so a host without
-# amd64 execution can boot the stack but never process media.
-# shellcheck source=container-runtime.sh
-source "$repo_root/scripts/cloudflare-local/container-runtime.sh"
-
 api_port="${MEDIAS_API_PORT:-8787}"
 frontend_port="${MEDIAS_FRONTEND_PORT:-3000}"
 postgres_port="${MEDIAS_CLOUDFLARE_POSTGRES_PORT:-5433}"
@@ -86,23 +80,6 @@ record fail "Bun 1.5.0" check_bun_version
 record fail "Alchemy $expected_alchemy_version" check_alchemy_version
 record fail "Docker daemon reachable" docker info
 record fail "Docker Compose available" docker compose version
-
-if [[ "${ALCHEMY_LOCAL_CONTAINER_PLATFORM:-}" == "host" ]]; then
-  note "the media processor builds natively for $(uname -m) (ALCHEMY_LOCAL_CONTAINER_PLATFORM=host)"
-elif container_emulation_ready; then
-  ok "local container runtime can execute $(container_image_platform)"
-else
-  note "no $(container_image_platform) execution on this $(uname -m) host; the media processor cannot run locally"
-  hint "$(container_emulation_hint)"
-fi
-
-# runc applies Docker's CPU/memory flags only inside a cgroup v2 domain.
-if container_cgroup_limits_ready; then
-  ok "local container runtime can enforce processor CPU/memory limits"
-else
-  note "$(container_daemon_cgroup)/cgroup.type is threaded; the processor smoke cannot enforce its CPU/memory envelope"
-  hint "$(container_cgroup_hint)"
-fi
 
 if command -v cloudflared >/dev/null 2>&1; then
   if "$repo_root/scripts/cloudflare-local/dev-tunnel.sh" named-possible; then
@@ -147,7 +124,6 @@ warn_renamed_env() {
 }
 warn_renamed_env WRANGLER_DEV_PORT MEDIAS_API_PORT
 warn_renamed_env WRANGLER_DEV_IP MEDIAS_API_HOST
-warn_renamed_env WRANGLER_DEV_ENABLE_CONTAINERS MEDIAS_DEV_CONTAINERS
 warn_renamed_env WRANGLER_DEV_APP_URL APP_URL
 warn_renamed_env WRANGLER_DEV_ALLOWED_ORIGINS ALLOWED_ORIGINS
 warn_renamed_env CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_DB_AUTHENTICATED MEDIAS_DEV_AUTHENTICATED_DATABASE_URL

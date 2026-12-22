@@ -25,7 +25,7 @@ Before a public release:
 4. Review the complete release file set for secrets, customer data, artwork rights, and dependency notices. Include only assets with established provenance and permission to redistribute.
 5. Review every Git ref and historical object included in a source release, not just the current files. A current dependency inventory does not establish the rights to historical dependencies or assets.
 
-Source-only releases exclude installed dependencies, browser builds, Worker bundles, container images, installed native libraries, and database exports. Original generated media test fixtures are source test data, not redistributed FFmpeg/libvips executables. Built artifacts require the additional review below.
+Source-only releases exclude installed dependencies, browser builds, Worker bundles, container images, installed native libraries, and database exports. Built artifacts require the additional review below.
 
 ## Development tools
 
@@ -41,21 +41,21 @@ For each actual release artifact, preserve the copyright/license notices for the
 
 Run `bun run notices` to regenerate the checked-in browser and public-site bundles at `frontend/app/public/third-party-notices.txt` and `frontend/public/public/third-party-notices.txt`. The app HTML declares the bundle with `rel="license"`; the public footer links to it. Each bundle reproduces Medias's [GNU Affero General Public License](../LICENSE.md) first, so the permissive dependency notices cannot be mistaken for a grant to Medias material. The generator then reads the installed production graph, embeds shipped license files, includes copied interface code (shadcn, Lucide/Feather, and the permission-only Gr8r adaptation), and supplies canonical LGPL/GPL text for native `libvips`. Regenerate after every dependency change.
 
-The JavaScript gate is a review aid, not artifact-level clearance. The generated bundles cover npm and copied-interface works; they do not certify native binaries, container base images, or FFmpeg codecs. The SBOM alone is not a notice or source-compliance package.
+The JavaScript gate is a review aid, not artifact-level clearance. The generated bundles cover npm and copied-interface works; they do not certify native binaries or container base images. The SBOM alone is not a notice or source-compliance package.
 
 ## Native binaries and container images
 
-The media-processor Dockerfile installs FFmpeg and libvips through Alpine; JavaScript packages can also install native components such as sharp/libvips. These are outside a JavaScript-manifest-only inventory. Publishing a Dockerfile is different from distributing the resulting image.
+JavaScript packages can install native components such as sharp/libvips. These are outside a JavaScript-manifest-only inventory. Publishing a Dockerfile is different from distributing the resulting image.
 
 For every image/binary release:
 
 - Record the exact image digest, OS, architecture, installed package versions, build configuration, and dependencies from the **built artifact**, not just an Alpine release name.
-- Preserve copyright and license texts for FFmpeg, libvips, codecs, and their transitive native libraries. Alpine's FFmpeg package can contain GPL- and LGPL-covered code; do not label the whole image LGPL or PolyForm. The canonical [`LGPL-3.0-or-later`](../LICENSES/LGPL-3.0-or-later.txt) and [`GPL-3.0-or-later`](../LICENSES/GPL-3.0-or-later.txt) texts cover the libvips fallback used by the notice generator; they do not replace the corresponding-source obligation.
+- Preserve copyright and license texts for native libraries and their transitive native libraries. Do not label the whole image LGPL or PolyForm. The canonical [`LGPL-3.0-or-later`](../LICENSES/LGPL-3.0-or-later.txt) and [`GPL-3.0-or-later`](../LICENSES/GPL-3.0-or-later.txt) texts cover the libvips fallback used by the notice generator; they do not replace the corresponding-source obligation.
 - Provide the exact corresponding source, patches, build/install scripts, and any relinking/install information required by the applicable GPL/LGPL versions using a license-compliant distribution method. A package URL, generic upstream checkout, SBOM, or unsupported promise to supply source is not automatically sufficient.
-- Keep those third-party rights separate from Medias's terms. Review the actual subprocess/linking boundaries; invocation of FFmpeg as a separate executable does not by itself determine every combined-work question.
+- Keep those third-party rights separate from Medias's terms. Review the actual subprocess/linking boundaries.
 - Review codec patents and trademark permissions separately from copyright licensing.
 
-Primary references: [Alpine 3.23 FFmpeg package](https://pkgs.alpinelinux.org/package/v3.23/community/x86_64/ffmpeg), [FFmpeg legal guidance](https://ffmpeg.org/legal.html), [libvips license](https://github.com/libvips/libvips/blob/master/COPYING), [GNU GPL FAQ](https://www.gnu.org/licenses/gpl-faq.html), and [MPL 2.0 FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
+Primary references: [libvips license](https://github.com/libvips/libvips/blob/master/COPYING), [GNU GPL FAQ](https://www.gnu.org/licenses/gpl-faq.html), and [MPL 2.0 FAQ](https://www.mozilla.org/en-US/MPL/2.0/FAQ/).
 
 No native image or binary redistribution package is certified by this document. Do not
 publish such artifacts until their exact-version notices and source obligations are satisfied.
