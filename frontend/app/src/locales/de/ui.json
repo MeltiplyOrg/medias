@@ -621,7 +621,6 @@
   "No caption": "Keine Bildunterschrift",
   "No channels connected yet": "Noch keine Kanäle verbunden",
   "No platforms match “{query}”.": "Keine Plattformen passen zu „{query}“.",
-  "No posts found matching the active filters.": "Keine Beiträge gefunden, die zu den aktiven Filtern passen.",
   "No posts match filters": "Keine Beiträge passen zu Filtern",
   "No posts scheduled for this day yet. Click below to schedule one.": "Noch keine Beiträge für diesen Tag geplant. Klicken Sie unten, um einen zu planen.",
   "No social channels connected for this profile.": "Für dieses Profil sind noch keine Social-Kanäle verbunden.",
@@ -1538,5 +1537,7 @@
   "Past due": "Überfällig",
   "Trialing": "In der Testphase",
   "Plan": "Tarif",
-  "Password and two-factor": "Passwort und Zwei-Faktor"
+  "Password and two-factor": "Passwort und Zwei-Faktor",
+  "No posts yet": "Noch keine Beiträge",
+  "Posts you create appear here.": "Hier erscheinen die Beiträge, die du erstellst."
 }

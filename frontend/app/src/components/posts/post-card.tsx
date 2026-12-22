@@ -144,9 +144,20 @@ export const PostCard = React.memo(function PostCard({
       <div className="flex min-w-0 items-center gap-2 py-2 pl-3 pr-2">
         <AvatarGenerated seed={profileName} className="size-8 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-(length:--font-size-ui) font-semibold leading-tight">
-            {profileName}
-          </p>
+          <div className="flex min-w-0 items-center gap-1">
+            <p className="min-w-0 flex-1 truncate text-(length:--font-size-ui) font-semibold leading-tight">
+              {profileName}
+            </p>
+            <PostCardMenu postId={postId} {...actions} />
+            <SelectionCheckbox
+              className="relative z-10 shrink-0 pointer-coarse:-mr-1"
+              inputClassName="size-4"
+              label={t("Select post")}
+              checked={selected}
+              disabled={selectionDisabled}
+              onChange={(event) => onToggleSelection(postId, isShiftEvent(event.nativeEvent))}
+            />
+          </div>
           <p className="flex min-w-0 items-center gap-1.5 text-(length:--font-size-micro) text-ink-3">
             <StatusBadge status={normalizePostStatus(post)} compact />
             <span aria-hidden="true">·</span>
@@ -155,15 +166,6 @@ export const PostCard = React.memo(function PostCard({
             </time>
           </p>
         </div>
-        <PostCardMenu postId={postId} {...actions} />
-        <SelectionCheckbox
-          className="relative z-10 shrink-0 pointer-coarse:-mr-1"
-          inputClassName="size-4"
-          label={t("Select post")}
-          checked={selected}
-          disabled={selectionDisabled}
-          onChange={(event) => onToggleSelection(postId, isShiftEvent(event.nativeEvent))}
-        />
       </div>
       <Button
         variant="bare"

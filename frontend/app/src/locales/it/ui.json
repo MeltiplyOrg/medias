@@ -621,7 +621,6 @@
   "No caption": "Nessuna didascalia",
   "No channels connected yet": "Nessun canale connesso ancora",
   "No platforms match “{query}”.": "Nessuna piattaforma corrisponde a \"{query}\".",
-  "No posts found matching the active filters.": "Nessuna pubblicazione trovata che corrisponde ai filtri attivi.",
   "No posts match filters": "Nessuna pubblicazione corrisponde ai filtri",
   "No posts scheduled for this day yet. Click below to schedule one.": "Nessuna pubblicazione programmata per questo giorno ancora. Clicca qui sotto per programmarne una.",
   "No social channels connected for this profile.": "Nessun canale sociale connesso per questo profilo.",
@@ -1538,5 +1537,7 @@
   "Past due": "Pagamento scaduto",
   "Trialing": "In prova",
   "Plan": "Piano",
-  "Password and two-factor": "Password e due fattori"
+  "Password and two-factor": "Password e due fattori",
+  "No posts yet": "Nessun post per ora",
+  "Posts you create appear here.": "I post che crei compaiono qui."
 }

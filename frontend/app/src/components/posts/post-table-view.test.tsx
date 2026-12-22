@@ -57,6 +57,7 @@ function tableProps(): PostTableViewProps {
     posts: [],
     isLoading: true,
     footer: null,
+    emptyState: null,
     sortKey: "date-desc",
     brandProfiles: [],
     groupBy: "status",
@@ -167,6 +168,7 @@ describe("PostTableView analytics", () => {
             posts={[row]}
             isLoading={false}
             footer={null}
+            emptyState={null}
             sortKey="date-desc"
             brandProfiles={[]}
             groupBy="none"

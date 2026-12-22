@@ -5,7 +5,7 @@ import { Button } from "@medias/ui/button";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
 import { ComposeRequestContext } from "@/components/layout/compose-request-context";
 import { BulkSelectionBar } from "@/components/layout/bulk-selection-bar";
-import { AlertCircle, Trash2, Ban } from "lucide-react";
+import { AlertCircle, Trash2, Ban, LayoutGrid, Rows3 } from "lucide-react";
 
 import { useSessionScope } from "@/hooks/use-session-scope";
 import {
@@ -40,6 +40,7 @@ import { PostsDrawer } from "./posts-drawer";
 import { DEFAULT_GRID_COLUMN_CLASS } from "./post-view-options";
 import { usePostComposerSurface } from "./post-composer-surface";
 import { usePostDetailSurface } from "./post-detail-surface";
+import { PostsEmpty } from "./posts-empty";
 import { PostsToolbar } from "./posts-toolbar";
 import {
   filterAndSortPosts,
@@ -641,6 +642,28 @@ export function PostsView({
     if (!result.isError) setRequestedGridPage(gridPage + 1);
   };
 
+  const filtered =
+    statusFilter.length > 0 ||
+    selectedPlatforms.length > 0 ||
+    profileFilter.length > 0 ||
+    dateFilter !== "all" ||
+    searchQuery.trim() !== "";
+  const clearFilters = () => {
+    setStatusFilter([]);
+    setSelectedPlatforms([]);
+    handleProfileFilterChange([]);
+    setDateFilter("all");
+    setSearchQuery("");
+  };
+  const emptyState = !queryError && (
+    <PostsEmpty
+      icon={viewMode === "table" ? Rows3 : LayoutGrid}
+      filtered={filtered}
+      onClearFilters={clearFilters}
+    />
+  );
+  const paged = gridPage > 0 || lastGridPage > 0 || postsQuery.hasNextPage;
+
   const pagination = !isLoading && viewMode !== "calendar" && (
     <div className="flex flex-col items-center gap-2 py-4">
       {postsQuery.isFetchNextPageError && (
@@ -659,44 +682,47 @@ export function PostsView({
           </Button>
         </Alert>
       )}
-      {viewMode === "grid" ? (
-        <nav aria-label={t("Posts")} className="flex flex-wrap items-center justify-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={gridPage === 0 || postsQuery.isFetching || bulkDeleteBusy}
-            onClick={() => setRequestedGridPage(gridPage - 1)}
-          >
-            {t("Previous page")}
-          </Button>
-          <span className="text-xs tabular-nums text-ink-3" aria-live="polite">
-            {t("Page {page}", { page: gridPage + 1 })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={
-              (gridPage >= lastGridPage && !postsQuery.hasNextPage) ||
-              postsQuery.isFetching ||
-              bulkDeleteBusy
-            }
-            onClick={() => void nextGridPage()}
-          >
-            {postsQuery.isFetchingNextPage ? t("Loading…") : t("Next page")}
-          </Button>
-        </nav>
-      ) : (
-        (postsQuery.hasNextPage || postsQuery.isFetchNextPageError) && (
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={postsQuery.isFetching || bulkDeleteBusy}
-            onClick={() => void postsQuery.fetchNextPage({ cancelRefetch: false })}
-          >
-            {postsQuery.isFetchingNextPage ? t("Loading…") : t("Load more")}
-          </Button>
-        )
-      )}
+      {viewMode === "grid"
+        ? paged && (
+            <nav
+              aria-label={t("Posts")}
+              className="flex flex-wrap items-center justify-center gap-2"
+            >
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={gridPage === 0 || postsQuery.isFetching || bulkDeleteBusy}
+                onClick={() => setRequestedGridPage(gridPage - 1)}
+              >
+                {t("Previous page")}
+              </Button>
+              <span className="text-xs tabular-nums text-ink-3" aria-live="polite">
+                {t("Page {page}", { page: gridPage + 1 })}
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={
+                  (gridPage >= lastGridPage && !postsQuery.hasNextPage) ||
+                  postsQuery.isFetching ||
+                  bulkDeleteBusy
+                }
+                onClick={() => void nextGridPage()}
+              >
+                {postsQuery.isFetchingNextPage ? t("Loading…") : t("Next page")}
+              </Button>
+            </nav>
+          )
+        : (postsQuery.hasNextPage || postsQuery.isFetchNextPageError) && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={postsQuery.isFetching || bulkDeleteBusy}
+              onClick={() => void postsQuery.fetchNextPage({ cancelRefetch: false })}
+            >
+              {postsQuery.isFetchingNextPage ? t("Loading…") : t("Load more")}
+            </Button>
+          )}
     </div>
   );
 
@@ -829,6 +855,7 @@ export function PostsView({
         gridColumnClass={gridColumnClass}
         page={gridPage}
         footer={pagination}
+        emptyState={emptyState}
         brandProfiles={brandProfiles}
         canMutate={canWriteContent}
         canDelete={canDeletePost}
@@ -846,6 +873,7 @@ export function PostsView({
         posts={processedPosts}
         isLoading={isLoading}
         footer={pagination}
+        emptyState={emptyState}
         sortKey={sortKey}
         brandProfiles={brandProfiles}
         groupBy={groupBy}

@@ -621,7 +621,6 @@
   "No caption": "Sem legenda",
   "No channels connected yet": "Nenhum canal conectado ainda",
   "No platforms match “{query}”.": "Nenhum plataforma corresponde a “{query}”.",
-  "No posts found matching the active filters.": "Nenhuma publicação encontrada correspondendo aos filtros ativos.",
   "No posts match filters": "Nenhuma publicação corresponde aos filtros",
   "No posts scheduled for this day yet. Click below to schedule one.": "Nenhuma publicação agendada para este dia ainda. Clique abaixo para agendar uma.",
   "No social channels connected for this profile.": "Nenhum canal social conectado para este perfil.",
@@ -1538,5 +1537,7 @@
   "Past due": "Pagamento atrasado",
   "Trialing": "Em avaliação",
   "Plan": "Plano",
-  "Password and two-factor": "Senha e dois fatores"
+  "Password and two-factor": "Senha e dois fatores",
+  "No posts yet": "Ainda não há publicações",
+  "Posts you create appear here.": "As publicações que você criar aparecem aqui."
 }

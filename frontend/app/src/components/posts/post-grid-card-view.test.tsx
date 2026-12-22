@@ -16,6 +16,7 @@ const props: PostGridCardViewProps = {
   gridColumnClass: "grid-cols-1",
   page: 1,
   footer: null,
+  emptyState: <p>Nothing here</p>,
   brandProfiles: [],
   canMutate: true,
   canDelete: () => true,
@@ -51,6 +52,6 @@ describe("PostGridCardView loading", () => {
     );
     expect(view.container.querySelector("[data-measured-skeleton]")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
-    expect(screen.getByText("No posts match filters")).toBeInTheDocument();
+    expect(screen.getByText("Nothing here")).toBeInTheDocument();
   });
 });

@@ -621,7 +621,6 @@
   "No caption": "Không có chú thích",
   "No channels connected yet": "Chưa kết nối kênh nào",
   "No platforms match “{query}”.": "Không có nền tảng nào khớp với “{query}”.",
-  "No posts found matching the active filters.": "Không tìm thấy bài viết nào khớp với bộ lọc đang hoạt động.",
   "No posts match filters": "Không có bài viết nào khớp bộ lọc",
   "No posts scheduled for this day yet. Click below to schedule one.": "Chưa có bài viết nào được lên lịch cho ngày này. Bấm dưới đây để lên lịch một bài.",
   "No social channels connected for this profile.": "Chưa có kênh mạng xã hội nào được kết nối cho hồ sơ này.",
@@ -1538,5 +1537,7 @@
   "Past due": "Quá hạn thanh toán",
   "Trialing": "Đang dùng thử",
   "Plan": "Gói",
-  "Password and two-factor": "Mật khẩu và xác thực hai lớp"
+  "Password and two-factor": "Mật khẩu và xác thực hai lớp",
+  "No posts yet": "Chưa có bài đăng nào",
+  "Posts you create appear here.": "Các bài đăng bạn tạo sẽ hiện ở đây."
 }

@@ -4,7 +4,6 @@ import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { SelectionCheckbox } from "@medias/ui/input";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
-import { Empty, EmptyDescription } from "@medias/ui/empty";
 import {
   SortableTableHead,
   Table,
@@ -49,6 +48,7 @@ export interface PostTableViewProps extends PostSelectionProps {
   posts: PostRow[];
   isLoading: boolean;
   footer: React.ReactNode;
+  emptyState: React.ReactNode;
   sortKey: PostSortKey;
   brandProfiles: BrandProfile[];
   groupBy: PostGroupBy;
@@ -220,6 +220,7 @@ export const PostTableView = React.memo(function PostTableView({
   posts,
   isLoading,
   footer,
+  emptyState,
   sortKey,
   brandProfiles,
   groupBy,
@@ -471,9 +472,7 @@ export const PostTableView = React.memo(function PostTableView({
         />
       )}
       {!isLoading && posts.length === 0 && (
-        <Empty className="sticky left-0 w-full px-4">
-          <EmptyDescription>{t("No posts found matching the active filters.")}</EmptyDescription>
-        </Empty>
+        <div className="sticky left-0 flex w-full px-4">{emptyState}</div>
       )}
       {!isLoading && <div className="sticky left-0 w-full px-4">{footer}</div>}
     </div>

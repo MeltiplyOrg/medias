@@ -621,7 +621,6 @@
   "No caption": "Pas de légende",
   "No channels connected yet": "Aucun canal connecté pour le moment",
   "No platforms match “{query}”.": "Aucune plateforme ne correspond à « {query} ».",
-  "No posts found matching the active filters.": "Aucune publication trouvée correspondant aux filtres actifs.",
   "No posts match filters": "Aucune publication ne correspond aux filtres",
   "No posts scheduled for this day yet. Click below to schedule one.": "Aucune publication planifiée pour ce jour. Cliquez ci-dessous pour en planifier une.",
   "No social channels connected for this profile.": "Aucun canal social connecté pour ce profil.",
@@ -1538,5 +1537,7 @@
   "Past due": "En retard de paiement",
   "Trialing": "En période d’essai",
   "Plan": "Forfait",
-  "Password and two-factor": "Mot de passe et double authentification"
+  "Password and two-factor": "Mot de passe et double authentification",
+  "No posts yet": "Aucune publication pour le moment",
+  "Posts you create appear here.": "Les publications que vous créez s’affichent ici."
 }

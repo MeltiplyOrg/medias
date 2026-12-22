@@ -1761,10 +1761,6 @@
       "sourceHash": "4d2540d162944320",
       "translationHash": "b9fb4705cc4727cb"
     },
-    "de::ui::No posts found matching the active filters.": {
-      "sourceHash": "e9061deeba1f4bce",
-      "translationHash": "2be13856fd608d8f"
-    },
     "de::ui::No posts match filters": {
       "sourceHash": "723adb4a2554f523",
       "translationHash": "42af46259a3ce8c8"
@@ -4124,10 +4120,6 @@
     "es::ui::No platforms match “{query}”.": {
       "sourceHash": "4d2540d162944320",
       "translationHash": "eed1010683393f89"
-    },
-    "es::ui::No posts found matching the active filters.": {
-      "sourceHash": "e9061deeba1f4bce",
-      "translationHash": "7a3c223e49bc2a91"
     },
     "es::ui::No posts match filters": {
       "sourceHash": "723adb4a2554f523",
@@ -6489,10 +6481,6 @@
       "sourceHash": "4d2540d162944320",
       "translationHash": "ebf9d6d5ef729a60"
     },
-    "fr::ui::No posts found matching the active filters.": {
-      "sourceHash": "e9061deeba1f4bce",
-      "translationHash": "9f1bf1baf262a5b0"
-    },
     "fr::ui::No posts match filters": {
       "sourceHash": "723adb4a2554f523",
       "translationHash": "c2255d4bfc51b1fe"
@@ -8852,10 +8840,6 @@
     "it::ui::No platforms match “{query}”.": {
       "sourceHash": "4d2540d162944320",
       "translationHash": "ab651a1dee8228a8"
-    },
-    "it::ui::No posts found matching the active filters.": {
-      "sourceHash": "e9061deeba1f4bce",
-      "translationHash": "13dc24f8108e786e"
     },
     "it::ui::No posts match filters": {
       "sourceHash": "723adb4a2554f523",
@@ -11217,10 +11201,6 @@
       "sourceHash": "4d2540d162944320",
       "translationHash": "4acb4da2e3eecfb3"
     },
-    "pt-BR::ui::No posts found matching the active filters.": {
-      "sourceHash": "e9061deeba1f4bce",
-      "translationHash": "845c593e7f8d25df"
-    },
     "pt-BR::ui::No posts match filters": {
       "sourceHash": "723adb4a2554f523",
       "translationHash": "ddd7b7b20ee4441b"
@@ -13581,10 +13561,6 @@
       "sourceHash": "4d2540d162944320",
       "translationHash": "6ee03772f9208ad1"
     },
-    "vi::ui::No posts found matching the active filters.": {
-      "sourceHash": "e9061deeba1f4bce",
-      "translationHash": "0d57a959e7cdbeef"
-    },
     "vi::ui::No posts match filters": {
       "sourceHash": "723adb4a2554f523",
       "translationHash": "7286603904d0600f"
@@ -15944,10 +15920,6 @@
     "zh::ui::No platforms match “{query}”.": {
       "sourceHash": "4d2540d162944320",
       "translationHash": "2f9b939c8ecd3412"
-    },
-    "zh::ui::No posts found matching the active filters.": {
-      "sourceHash": "e9061deeba1f4bce",
-      "translationHash": "3a48a563c68df1a3"
     },
     "zh::ui::No posts match filters": {
       "sourceHash": "723adb4a2554f523",

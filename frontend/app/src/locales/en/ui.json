@@ -621,7 +621,6 @@
   "No caption": "No caption",
   "No channels connected yet": "No channels connected yet",
   "No platforms match “{query}”.": "No platforms match “{query}”.",
-  "No posts found matching the active filters.": "No posts found matching the active filters.",
   "No posts match filters": "No posts match filters",
   "No posts scheduled for this day yet. Click below to schedule one.": "No posts scheduled for this day yet. Click below to schedule one.",
   "No social channels connected for this profile.": "No social channels connected for this profile.",
@@ -1538,5 +1537,7 @@
   "Past due": "Past due",
   "Trialing": "Trialing",
   "Plan": "Plan",
-  "Password and two-factor": "Password and two-factor"
+  "Password and two-factor": "Password and two-factor",
+  "No posts yet": "No posts yet",
+  "Posts you create appear here.": "Posts you create appear here."
 }

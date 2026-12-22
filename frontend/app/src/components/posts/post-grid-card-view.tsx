@@ -1,7 +1,5 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from "react";
-import { LayoutGrid } from "lucide-react";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
-import { Empty, EmptyIcon, EmptyTitle, EmptyDescription } from "@medias/ui/empty";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 import { GRID_VIEWPORT_CLASS } from "./post-view-options";
@@ -16,6 +14,7 @@ export interface PostGridCardViewProps extends PostSelectionProps {
   gridColumnClass: string;
   page: number;
   footer: React.ReactNode;
+  emptyState: React.ReactNode;
   brandProfiles: BrandProfile[];
   canMutate: boolean;
   canDelete: (post: PostRow) => boolean;
@@ -30,6 +29,7 @@ export const PostGridCardView = React.memo(function PostGridCardView({
   gridColumnClass,
   page,
   footer,
+  emptyState,
   brandProfiles,
   canMutate,
   canDelete,
@@ -87,15 +87,7 @@ export const PostGridCardView = React.memo(function PostGridCardView({
   if (posts.length === 0)
     return (
       <div ref={attachViewport} className={GRID_VIEWPORT_CLASS}>
-        <Empty className="m-auto border-0">
-          <EmptyIcon>
-            <LayoutGrid className="size-5" />
-          </EmptyIcon>
-          <EmptyTitle>{t("No posts match filters")}</EmptyTitle>
-          <EmptyDescription>
-            {t("Try adjusting your search query, status, or date range filters.")}
-          </EmptyDescription>
-        </Empty>
+        {emptyState}
         {footer}
       </div>
     );
