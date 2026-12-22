@@ -147,7 +147,7 @@ export function AuditLogTable({
               <TopToolbarButton label={filters.action || t("All actions")} className="w-full" />
             }
             ariaLabel={t("Action")}
-            contentClassName="w-72"
+            contentClassName="max-w-72"
           />
         </div>
         <div className="w-44 max-w-full">

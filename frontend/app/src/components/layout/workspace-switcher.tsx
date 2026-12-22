@@ -59,7 +59,7 @@ export function WorkspaceSwitcher({
         side={collapsed ? "right" : "bottom"}
         align="start"
         sideOffset={8}
-        className="w-65"
+        className="max-w-65"
         aria-label={t("Switch workspace")}
       >
         {workspaces.map((workspace, index) => {

@@ -483,9 +483,12 @@ html.theme-changing *::after {
     animation: menu-surface-out 120ms var(--ease-exit) both;
   }
 
-  [data-menu-surface][data-menu-fit-trigger="dropdown"],
+  [data-menu-surface][data-menu-fit-trigger="dropdown"] {
+    min-width: max(9rem, var(--anchor-width, 0px));
+  }
+
   [data-menu-surface][data-menu-fit-trigger="select"] {
-    min-width: max(200px, var(--anchor-width, 0px));
+    min-width: var(--anchor-width, 9rem);
   }
 
   [data-menu-item] {

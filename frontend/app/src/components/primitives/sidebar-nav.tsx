@@ -359,7 +359,7 @@ export function SidebarNav({
               align="start"
               sideOffset={8}
               highlight={false}
-              className="w-65"
+              className="max-w-65"
               aria-label={t("Account menu")}
             >
               <div className="flex min-w-0 items-center gap-2.5 px-2 pb-2.5 pt-2">
