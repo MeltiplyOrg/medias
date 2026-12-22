@@ -392,7 +392,7 @@ export const PostTableView = React.memo(function PostTableView({
     <div
       ref={scrollRef}
       className={cn(
-        "min-h-0 flex-1 overflow-auto pb-6 [scrollbar-gutter:stable]",
+        "min-h-0 flex-1 overflow-auto pb-16 [scrollbar-gutter:stable]",
         selectedIds.size > 0 && "pb-32",
       )}
     >

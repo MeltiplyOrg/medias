@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronRight, Menu, Search } from "lucide-react";
 import { useWorkspace } from "@/context/workspace.context";
@@ -14,6 +14,9 @@ import { useI18n } from "@/lib/i18n";
 import { WorkspaceSearch } from "./workspace-search";
 import { RecoverableText } from "./recoverable-text";
 import { TopBarActionsContext } from "./top-bar-actions-context";
+import { ComposeRequestContext, createComposeRequests } from "./compose-request-context";
+import { WorkspaceIsland } from "./workspace-island";
+import { IslandContext } from "./island-context";
 
 interface NavigationShellProps {
   currentView: WorkspaceView;
@@ -44,6 +47,21 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
     setMobileMenuOpen(false);
   };
   const pageTitle = t(workspaceNavItem(currentView).label);
+  const [composeRequests] = useState(createComposeRequests);
+  const [islandSlot, setIslandSlot] = useState<HTMLDivElement | null>(null);
+  const [islandClaims, setIslandClaims] = useState(0);
+  const claimIsland = useCallback(() => {
+    setIslandClaims((claims) => claims + 1);
+    return () => setIslandClaims((claims) => claims - 1);
+  }, []);
+  const island = useMemo(
+    () => ({ slot: islandSlot, claim: claimIsland }),
+    [claimIsland, islandSlot],
+  );
+  const createPost = () => {
+    composeRequests.request();
+    if (currentView !== "posts") handleNavClick("posts");
+  };
 
   useEffect(() => {
     document.title = `${pageTitle} — Medias`;
@@ -135,10 +153,22 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
         >
           <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
             <TopBarActionsContext.Provider value={actionsSlot}>
-              {children}
+              <ComposeRequestContext.Provider value={composeRequests}>
+                <IslandContext.Provider value={island}>{children}</IslandContext.Provider>
+              </ComposeRequestContext.Provider>
             </TopBarActionsContext.Provider>
           </div>
         </main>
+      </div>
+      <div inert={mobileMenuOpen}>
+        <WorkspaceIsland
+          claimed={islandClaims > 0}
+          slotRef={setIslandSlot}
+          currentView={currentView}
+          onNavigate={handleNavClick}
+          onSearch={() => setSearchFromTrigger(true)}
+          onCreatePost={createPost}
+        />
       </div>
       <MobileNavigationSidebar
         open={mobileMenuOpen}

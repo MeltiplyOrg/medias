@@ -562,7 +562,7 @@ export default function QueuesPage() {
         )
       }
     >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:overflow-hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-16 lg:overflow-hidden">
         <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
           <Select
             value={activeProfileId ?? ""}

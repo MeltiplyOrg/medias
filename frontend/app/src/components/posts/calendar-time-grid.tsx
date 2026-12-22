@@ -150,7 +150,7 @@ export function CalendarTimeGrid({
     <div
       ref={attach}
       data-lenis-prevent=""
-      className="min-h-0 flex-1 overflow-auto overscroll-contain"
+      className="min-h-0 flex-1 overflow-auto overscroll-contain pb-16"
       aria-busy={isLoading}
     >
       <div className="min-w-196">

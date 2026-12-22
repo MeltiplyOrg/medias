@@ -311,7 +311,7 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
             <div
               ref={scrollRef}
               className={cn(
-                "min-h-0 flex-1 overflow-auto overscroll-contain",
+                "min-h-0 flex-1 overflow-auto overscroll-contain pb-16",
                 selectionActive && "pb-32",
               )}
             >

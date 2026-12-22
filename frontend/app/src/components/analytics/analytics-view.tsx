@@ -49,7 +49,7 @@ import type { Platform } from "@/types";
 
 function AnalyticsBody({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto" data-lenis-prevent>
+    <div className="min-h-0 flex-1 overflow-y-auto pb-16" data-lenis-prevent>
       <div className="flex w-full flex-col gap-3 px-4 pb-8 pt-3 sm:px-6">{children}</div>
     </div>
   );

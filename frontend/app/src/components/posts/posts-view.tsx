@@ -1,9 +1,9 @@
 import { reportFrontendError } from "@/lib/frontend-telemetry";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback, useMemo, useContext, useEffect } from "react";
 import { useWorkspace } from "@/context/workspace.context";
 import { Button } from "@medias/ui/button";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
-import { TopBarButton } from "@/components/layout/top-bar-button";
+import { ComposeRequestContext } from "@/components/layout/compose-request-context";
 import { BulkSelectionBar } from "@/components/layout/bulk-selection-bar";
 import { AlertCircle, Plus, Trash2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
@@ -561,6 +561,15 @@ export function PostsView({
     setComposerOpen(true);
   }, [composerOpen]);
 
+  const composeRequests = useContext(ComposeRequestContext);
+  useEffect(
+    () =>
+      composeRequests.subscribe(() => {
+        if (canWriteContent) handleCreatePost();
+      }),
+    [canWriteContent, composeRequests, handleCreatePost],
+  );
+
   const handleComposerOpenChange = useCallback((open: boolean) => {
     if (open) return;
     setComposerOpen(false);
@@ -860,14 +869,7 @@ export function PostsView({
     );
 
   return (
-    <WorkspaceSurface
-      title={t("Posts")}
-      actions={
-        canWriteContent ? (
-          <TopBarButton icon={Plus} label={t("Create post")} onClick={handleCreatePost} />
-        ) : undefined
-      }
-    >
+    <WorkspaceSurface title={t("Posts")}>
       {queryError && (isCalendarMode || !postsQuery.isFetchNextPageError) && (
         <Alert variant="destructive" className="items-center">
           <AlertCircle className="size-4 shrink-0" aria-hidden="true" />

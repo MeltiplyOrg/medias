@@ -69,12 +69,7 @@ export function WorkspaceShellSample() {
             <span className="size-3.5" />
             <span className="hidden sm:inline">{t("Search or jump to…")}</span>
           </Button>
-          <div className="flex items-center justify-end gap-2">
-            <Button size="sm" skullet-block="">
-              <span className="size-4" />
-              {t("Create post")}
-            </Button>
-          </div>
+          <div className="flex items-center justify-end gap-2"></div>
         </div>
         <WorkspaceSurface title={t("Posts")}>
           <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-2.25 sm:px-6">

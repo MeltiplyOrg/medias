@@ -24,6 +24,7 @@ export const CANONICAL_FLAT_OWNERS = Object.freeze({
   cookienotice: "ui",
   centerdialog: "ui",
   dropdownmenu: "ui",
+  dynamicisland: "ui",
   empty: "ui",
   input: "ui",
   measuredskeleton: "ui",

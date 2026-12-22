@@ -159,8 +159,8 @@
 }
 
 @media (width < 768px) {
-  body:has([data-selection-dock]) .tst-viewport[data-position="bottom-right"] {
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 56px);
+  .tst-viewport[data-position="bottom-right"] {
+    bottom: calc(env(safe-area-inset-bottom) + 72px);
   }
 }
 

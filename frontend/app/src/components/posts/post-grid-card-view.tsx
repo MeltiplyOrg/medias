@@ -24,7 +24,7 @@ export interface PostGridCardViewProps extends PostSelectionProps {
   onViewDetails: (postId: string) => void;
 }
 
-const GRID_VIEWPORT_CLASS = "min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-3.5 sm:px-6";
+const GRID_VIEWPORT_CLASS = "min-h-0 flex-1 overflow-y-auto px-4 pb-16 pt-3.5 sm:px-6";
 
 export const PostGridCardView = React.memo(function PostGridCardView({
   posts,
@@ -110,7 +110,7 @@ export const PostGridCardView = React.memo(function PostGridCardView({
       </div>
     );
   return (
-    <div ref={attachViewport} className={cn(GRID_VIEWPORT_CLASS, selectedIds.size > 0 && "pb-32")}>
+    <div ref={attachViewport} className={GRID_VIEWPORT_CLASS}>
       <div className={cn("grid gap-3", gridColumnClass)}>
         {posts.map((post) => {
           const profile = profiles.get(post.brandProfileId);

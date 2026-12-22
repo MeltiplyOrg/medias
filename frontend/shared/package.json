@@ -12,6 +12,7 @@
     "./card": "./src/components/ui/card.tsx",
     "./center-alert-dialog": "./src/components/ui/center-alert-dialog.tsx",
     "./center-dialog": "./src/components/ui/center-dialog.tsx",
+    "./dynamic-island": "./src/components/ui/dynamic-island.tsx",
     "./dropdown-menu": "./src/components/ui/dropdown-menu.tsx",
     "./empty": "./src/components/ui/empty.tsx",
     "./input": "./src/components/ui/input.tsx",

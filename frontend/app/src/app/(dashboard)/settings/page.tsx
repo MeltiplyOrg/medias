@@ -577,7 +577,7 @@ export default function SettingsPage(): React.ReactElement {
           </section>
         </TabsContent>
 
-        <TabsContent value="workspace" className="mt-0 min-h-0 flex-1 overflow-y-auto pr-1">
+        <TabsContent value="workspace" className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 pr-1">
           <section aria-labelledby="workspace-heading" className="max-w-2xl space-y-6">
             <div className="space-y-1">
               <h2 id="workspace-heading" className="text-sm font-semibold text-ink">
@@ -689,7 +689,7 @@ export default function SettingsPage(): React.ReactElement {
           </section>
         </TabsContent>
 
-        <TabsContent value="runtime" className="mt-0 min-h-0 flex-1 overflow-y-auto pr-1">
+        <TabsContent value="runtime" className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 pr-1">
           <RuntimeSettings enabled={isInstallationOwner} />
         </TabsContent>
 
