@@ -9,10 +9,15 @@ import {
   provisionControlledChannels,
   readLiveControlledCopies,
   scriptControlledFailures,
+  showChannel,
   tickScheduledDispatcher,
 } from "./publication-fixtures";
 import { attachmentTitle, publicationVideoFixture } from "./media-fixtures";
-import { openIsolatedOwnerWorkspace, waitForWorkspace } from "./workspace-session";
+import {
+  openIsolatedOwnerWorkspace,
+  selectBreadcrumbProfile,
+  waitForWorkspace,
+} from "./workspace-session";
 
 type Schemas = components["schemas"];
 test.use({ actionTimeout: 30_000 });
@@ -65,10 +70,8 @@ test("configures a Queue, preserves two Posts after reload, and delivers through
   const providerAccountId = controlledProviderAccountId("threads");
   const channelName = `Queue acceptance Threads ${providerAccountId}`;
   await page.goto("/queues");
-  await page.getByRole("combobox", { name: "Queue Brand Profile", exact: true }).click();
-  const createdProfile = page.getByRole("option").filter({ hasText: workspace.credentials.name });
-  const profileName = (await createdProfile.innerText()).trim();
-  await createdProfile.click();
+  const { profileName } = workspace;
+  await selectBreadcrumbProfile(page, profileName);
   const provisioned = await provisionControlledChannels(request, profileName, [
     { displayName: channelName, platform: "threads", providerUserId: providerAccountId },
   ]);
@@ -114,6 +117,7 @@ test("configures a Queue, preserves two Posts after reload, and delivers through
       exact: true,
     });
     const override = `Queue Channel caption ${index}`;
+    await showChannel(page, channelName);
     await channelEditor
       .locator(`#channel-override-text-${provisioned.channels[0].id}`)
       .fill(override);
@@ -157,8 +161,7 @@ test("configures a Queue, preserves two Posts after reload, and delivers through
 
   await page.goto("/queues");
   await page.reload();
-  await page.getByRole("combobox", { name: "Queue Brand Profile", exact: true }).click();
-  await page.getByRole("option", { name: profileName, exact: true }).click();
+  await selectBreadcrumbProfile(page, profileName);
   await page
     .getByRole("region", { name: "Publishing Queues", exact: true })
     .getByRole("button", { name: queueName, exact: true })

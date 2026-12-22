@@ -5,6 +5,7 @@ import type { APIRequestContext, Locator, Page, Response } from "@playwright/tes
 
 import { expect } from "@playwright/test";
 import { Schema } from "effect";
+import { selectBreadcrumbProfile } from "./workspace-session";
 
 export interface ControlledPublication {
   accountId: string;
@@ -260,8 +261,7 @@ export async function configurePublishingQueue(
   instants: readonly Date[],
 ): Promise<Response> {
   await page.goto("/queues");
-  await page.getByRole("combobox", { name: "Queue Brand Profile", exact: true }).click();
-  await page.getByRole("option", { name: profileName, exact: true }).click();
+  await selectBreadcrumbProfile(page, profileName);
   await page.getByRole("button", { name: "Create Queue", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Create Queue", exact: true });
   await editor.getByLabel("Queue name", { exact: true }).fill(queueName);

@@ -235,6 +235,15 @@ const dashboardSurfaces = [
   },
 ];
 
+async function selectProfile(page, profile) {
+  await page
+    .getByRole("navigation", { name: "Breadcrumb", exact: true })
+    .locator('button[aria-haspopup="menu"]')
+    .last()
+    .click();
+  await page.getByRole("menuitemradio").filter({ hasText: profile }).click();
+}
+
 async function verifyDashboardSurface(browser, origin, { path, hold, label, tab, profile }) {
   const context = await browser.newContext({ viewport: viewports.desktop });
   await context.addInitScript(gateRead, hold);
@@ -243,8 +252,7 @@ async function verifyDashboardSurface(browser, origin, { path, hold, label, tab,
     await page.goto(`${origin}${path}`);
     if (tab) await page.getByRole("tab", { name: tab, exact: true }).click();
     if (profile) {
-      await page.getByRole("combobox", { name: "Queue Brand Profile", exact: true }).click();
-      await page.getByRole("option", { name: profile, exact: true }).click();
+      await selectProfile(page, profile);
     }
     const skeleton = page.locator(`main [data-measured-skeleton="${label}"]`);
     await expect(skeleton.locator("[skullet-layer]").first()).toBeAttached();
@@ -316,8 +324,7 @@ async function verifyDevBoxTools(browser, origin, { path, label, loaded, heightD
     await page.goto(`${origin}${path}`);
     await page.getByRole("button", { name: "Reject optional", exact: true }).click();
     if (profile) {
-      await page.getByRole("combobox", { name: "Queue Brand Profile", exact: true }).click();
-      await page.getByRole("option", { name: profile, exact: true }).click();
+      await selectProfile(page, profile);
     }
     const content = loaded(page);
     await expect(content).toBeVisible();
