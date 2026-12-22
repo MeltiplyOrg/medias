@@ -22,7 +22,7 @@ export function CookiePreferencesSettings(): React.ReactElement {
       actions={
         <span aria-live="polite">
           <StatusPill tone={functional ? "green" : "neutral"} dot={false}>
-            <span className="text-ink-3">{t("Current choice")}:</span>
+            <span className="text-ink-3">{t("Current choice")}:</span>{" "}
             <span>
               {functional ? t("Allowed") : rejected ? t("Rejected") : t("Not chosen yet")}
             </span>

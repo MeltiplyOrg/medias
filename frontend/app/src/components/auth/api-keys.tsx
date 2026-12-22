@@ -40,9 +40,14 @@ function ApiKeyItem({ item, onRevoke }: { item: KeyInfo; onRevoke: (key: KeyInfo
       </p>
       {item.state === "active" && (
         <>
-          <p>
-            {t("Effective permissions")}: {item.effective_permissions.map(label).join(", ") || "—"}
-          </p>
+          {item.permissions.some(
+            (permission) => !item.effective_permissions.includes(permission),
+          ) && (
+            <p>
+              {t("Effective permissions")}:{" "}
+              {item.effective_permissions.map(label).join(", ") || "—"}
+            </p>
+          )}
           <Button type="button" variant="outline" size="sm" onClick={() => onRevoke(item)}>
             {t("Revoke key")}
           </Button>
