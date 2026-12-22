@@ -34,7 +34,7 @@ Foundation, not component libraries: Tailwind CSS v4 (MIT) for styling via share
 
 ## Already in `@medias/ui` (check first)
 
-Canonical inventory is the `exports` map in [`shared/package.json`](./shared/package.json). In short: `ui/` controls (alert, avatar, badge, button, card, center-alert-dialog, center-dialog, cookie-notice, dropdown-menu, empty, input, listbox, measured-skeleton, popover, select, side-dialog, switch, table, tabs, textarea, time-input, tooltip), `atoms/` (segmented-control, status-pill, morphing-text), `primitives/` (sliding-highlight, use-reduced-motion), and root modules (toast, effects, theme controller/preference/bootstrap/transition, animated-icons, platform-icons, preference-icons, brand-mark, copy-text, cookie-consent, sidebar-glide-highlight).
+Canonical inventory is the `exports` map in [`shared/package.json`](./shared/package.json). In short: `ui/` controls (alert, avatar, badge, button, card, center-dialog, dynamic-island, dynamic-island-confirm, cookie-notice, dropdown-menu, empty, input, listbox, measured-skeleton, popover, select, side-dialog, switch, table, tabs, textarea, time-input, tooltip), `atoms/` (segmented-control, status-pill, morphing-text), `primitives/` (sliding-highlight, use-reduced-motion), and root modules (toast, effects, theme controller/preference/bootstrap/transition, animated-icons, platform-icons, preference-icons, brand-mark, copy-text, cookie-consent, sidebar-glide-highlight).
 
 ## Checked external libraries
 

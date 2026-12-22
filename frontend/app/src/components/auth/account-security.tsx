@@ -4,20 +4,12 @@ import { deepEqual, useBlocker } from "@tanstack/react-router";
 import { Button } from "@medias/ui/button";
 import { Input } from "@medias/ui/input";
 import { Alert } from "@medias/ui/alert";
-import {
-  CenterAlertDialog,
-  CenterAlertDialogAction,
-  CenterAlertDialogCancel,
-  CenterAlertDialogContent,
-  CenterAlertDialogDescription,
-  CenterAlertDialogFooter,
-  CenterAlertDialogHeader,
-  CenterAlertDialogTitle,
-} from "@medias/ui/center-alert-dialog";
 import { useMediasAuth } from "./auth-provider";
 import { ApiKeys } from "./api-keys";
 import { BackupCodesPanel } from "./backup-codes-panel";
 import { PasswordField } from "./password-field";
+import { IslandConfirm } from "@/components/layout/island-confirm";
+import { ShieldOff } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { useI18n } from "@/lib/i18n";
 import { SectionCard } from "@medias/ui/section-card";
@@ -329,34 +321,22 @@ export function AccountSecurity(): React.ReactElement {
           workspaceId={workspaceId}
         />
       )}
-      <CenterAlertDialog
+      <IslandConfirm
         open={confirmDisableOpen}
-        onOpenChange={(open) => !busy && setConfirmDisableOpen(open)}
-      >
-        <CenterAlertDialogContent>
-          <CenterAlertDialogHeader>
-            <CenterAlertDialogTitle>{t("Disable two-factor")}</CenterAlertDialogTitle>
-            <CenterAlertDialogDescription>
-              {t(
-                "Protect your account. Changes to your password or authenticator sign out previous sessions.",
-              )}
-            </CenterAlertDialogDescription>
-          </CenterAlertDialogHeader>
-          <CenterAlertDialogFooter>
-            <CenterAlertDialogCancel disabled={busy}>{t("Cancel")}</CenterAlertDialogCancel>
-            <CenterAlertDialogAction
-              disabled={busy}
-              onClick={(event) => {
-                event.preventDefault();
-                setConfirmDisableOpen(false);
-                void act("disable");
-              }}
-            >
-              {t("Disable two-factor")}
-            </CenterAlertDialogAction>
-          </CenterAlertDialogFooter>
-        </CenterAlertDialogContent>
-      </CenterAlertDialog>
+        icon={ShieldOff}
+        title={t("Disable two-factor")}
+        description={t(
+          "Protect your account. Changes to your password or authenticator sign out previous sessions.",
+        )}
+        cancelLabel={t("Cancel")}
+        confirmLabel={t("Disable two-factor")}
+        busy={busy}
+        onCancel={() => setConfirmDisableOpen(false)}
+        onConfirm={() => {
+          setConfirmDisableOpen(false);
+          void act("disable");
+        }}
+      />
     </section>
   );
 }

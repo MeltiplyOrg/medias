@@ -10,16 +10,6 @@ import {
   CenterDialogTitle,
   CenterDialogTrigger,
 } from "@medias/ui/center-dialog";
-import {
-  CenterAlertDialog,
-  CenterAlertDialogAction,
-  CenterAlertDialogCancel,
-  CenterAlertDialogContent,
-  CenterAlertDialogDescription,
-  CenterAlertDialogFooter,
-  CenterAlertDialogHeader,
-  CenterAlertDialogTitle,
-} from "@medias/ui/center-alert-dialog";
 
 function OrdinaryDialog({ closeLabel }: { closeLabel?: string }): React.ReactElement {
   return (
@@ -37,24 +27,6 @@ function OrdinaryDialog({ closeLabel }: { closeLabel?: string }): React.ReactEle
         </label>
       </CenterDialogContent>
     </CenterDialog>
-  );
-}
-
-function DestructiveDialog(): React.ReactElement {
-  const [open, setOpen] = React.useState(true);
-  return (
-    <CenterAlertDialog open={open} onOpenChange={setOpen}>
-      <CenterAlertDialogContent>
-        <CenterAlertDialogHeader>
-          <CenterAlertDialogTitle>Delete profile?</CenterAlertDialogTitle>
-          <CenterAlertDialogDescription>This cannot be undone.</CenterAlertDialogDescription>
-        </CenterAlertDialogHeader>
-        <CenterAlertDialogFooter>
-          <CenterAlertDialogCancel>Cancel</CenterAlertDialogCancel>
-          <CenterAlertDialogAction>Delete profile</CenterAlertDialogAction>
-        </CenterAlertDialogFooter>
-      </CenterAlertDialogContent>
-    </CenterAlertDialog>
   );
 }
 
@@ -99,29 +71,6 @@ function CallerDirectedDialog(): React.ReactElement {
           <input ref={fieldRef} aria-label="Directed name" defaultValue="Original" />
         </CenterDialogContent>
       </CenterDialog>
-    </>
-  );
-}
-
-function ControlledDestructiveDialog(): React.ReactElement {
-  const [open, setOpen] = React.useState(false);
-  return (
-    <>
-      <button type="button" onClick={() => setOpen(true)}>
-        Delete controlled profile
-      </button>
-      <CenterAlertDialog open={open} onOpenChange={setOpen}>
-        <CenterAlertDialogContent>
-          <CenterAlertDialogHeader>
-            <CenterAlertDialogTitle>Delete controlled profile?</CenterAlertDialogTitle>
-            <CenterAlertDialogDescription>This cannot be undone.</CenterAlertDialogDescription>
-          </CenterAlertDialogHeader>
-          <CenterAlertDialogFooter>
-            <CenterAlertDialogCancel>Cancel</CenterAlertDialogCancel>
-            <CenterAlertDialogAction>Delete profile</CenterAlertDialogAction>
-          </CenterAlertDialogFooter>
-        </CenterAlertDialogContent>
-      </CenterAlertDialog>
     </>
   );
 }
@@ -225,57 +174,5 @@ describe("ordinary centered dialog dismissal", () => {
     await openOrdinaryDialog();
 
     expect(screen.getByRole("button", { name: "Dismiss editor" })).toBeInTheDocument();
-  });
-});
-
-describe("destructive centered dialog dismissal", () => {
-  it("focuses Cancel and keeps the confirmation open on outside pointer interaction", async () => {
-    render(<DestructiveDialog />);
-    const cancel = screen.getByRole("button", { name: "Cancel" });
-    await waitFor(() => {
-      expect(cancel).toHaveFocus();
-    });
-
-    await pointerSequenceOnBackdrop();
-
-    expect(screen.getByRole("alertdialog", { name: "Delete profile?" })).toBeInTheDocument();
-    expect(cancel).toHaveFocus();
-  });
-
-  it("still cancels on Escape", async () => {
-    render(<DestructiveDialog />);
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
-    });
-
-    await act(async () => {
-      fireEvent.keyDown(document, { key: "Escape" });
-    });
-
-    await waitFor(() => {
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    });
-  });
-
-  it("returns focus to the controlled opener after cancelling", async () => {
-    render(<ControlledDestructiveDialog />);
-    const opener = screen.getByRole("button", { name: "Delete controlled profile" });
-    await act(async () => {
-      opener.focus();
-      fireEvent.click(opener);
-    });
-    await waitFor(() => {
-      expect(screen.getByRole("alertdialog")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: "Cancel" })).toHaveFocus();
-    });
-
-    await act(async () => {
-      fireEvent.keyDown(document, { key: "Escape" });
-    });
-
-    await waitFor(() => {
-      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-    });
-    expect(opener).toHaveFocus();
   });
 });

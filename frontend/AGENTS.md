@@ -11,7 +11,7 @@ Applies to every change under `frontend/` (`app/`, `public/`, `shared/`). Read t
 - **Shared layouts, not page markup.** Grouped content is a `SectionCard` (with `SettingList` or `FieldList`); a screen outside the workspace shell is `StandalonePage` and usually `StandalonePanel`.
 - **Nothing flashes.** A skeleton is for the first load; a refiltered list keeps its rows, dimmed and `inert`, until the new ones arrive. Edge panels slide in solid, never faded over the page.
 - **Press never repaints a card.** A card-sized hit area is `Button variant="bare"`; hover may change its border or lift it.
-- **Page actions live in the bottom island.** `IslandAction` inside `PageIsland`: Create post by default, a page control where the page has a better one (Analytics range), and Post destroy confirmations.
+- **Page actions live in the bottom island.** `IslandAction` inside `PageIsland`: Create post by default, a page control where the page has a better one (Analytics range), and destructive confirmations.
 
 ## Non-negotiables for every component
 
@@ -27,7 +27,7 @@ What is already in use, and which external libraries have been assessed for adop
 
 ## Where components live
 
-- `frontend/shared/src/components/ui/` — canonical controls (button, input, select, dialogs, toast, `MeasuredSkeleton`, …) wrapping ui-sdk primitives. The only two dialogs are `center-dialog` (+ `center-alert-dialog`) and `side-dialog`; a full-screen stage with no panel of its own (the Calendar fan ring) is `CenterStageContent` inside `center-dialog`. Post and composer actions that destroy work confirm in `DynamicIslandConfirm` (`dynamic-island-confirm`), used through the app's `IslandConfirm`.
+- `frontend/shared/src/components/ui/` — canonical controls (button, input, select, dialogs, toast, `MeasuredSkeleton`, …) wrapping ui-sdk primitives. The only two dialogs are `center-dialog` and `side-dialog`; a full-screen stage with no panel of its own (the Calendar fan ring) is `CenterStageContent` inside `center-dialog`. Every action that destroys or revokes something confirms in `DynamicIslandConfirm` (`dynamic-island-confirm`), used through the app's `IslandConfirm`; there is no centred alert dialog.
 - `frontend/shared/src/components/atoms/` and `primitives/` — small shared building blocks and hooks (e.g. `sliding-highlight`, `use-reduced-motion`); `public/` — Astro-facing shared components (e.g. `BrandMark`). Theme, toast, icons, fonts, and CSS tokens live as flat modules at the `shared/` root.
 - `frontend/app/src/components/<domain>/` — app feature compositions, with their hooks/state/tests co-located. The retired app `ui/`, `atoms/`, and `primitives/` dirs take no new files (sanctioned exceptions: `platform-icon`, `sidebar-nav`, `top-toolbar-button`).
 - `frontend/public/src/components/` — public-site/docs components (Astro + React islands), composing shared components rather than re-implementing them.

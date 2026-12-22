@@ -3,16 +3,6 @@ import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "
 import { Trash2 } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import {
-  CenterAlertDialog,
-  CenterAlertDialogAction,
-  CenterAlertDialogCancel,
-  CenterAlertDialogContent,
-  CenterAlertDialogDescription,
-  CenterAlertDialogFooter,
-  CenterAlertDialogHeader,
-  CenterAlertDialogTitle,
-} from "@medias/ui/center-alert-dialog";
-import {
   CenterDialog,
   CenterDialogContent,
   CenterDialogDescription,
@@ -21,6 +11,7 @@ import {
   CenterDialogTitle,
 } from "@medias/ui/center-dialog";
 import { Input } from "@medias/ui/input";
+import { IslandConfirm } from "@/components/layout/island-confirm";
 import { BrandProfileColorPicker } from "@/components/workspace/brand-profile-color-picker";
 import {
   CodepointCount,
@@ -171,6 +162,7 @@ function BrandProfileDialogForm({
   const handleConfirmDelete = useCallback(() => {
     if (!profile || isSubmitting) return;
 
+    setDeleteConfirmOpen(false);
     deleteMutation.mutate(profile.id, {
       onSuccess: () => {
         if (selectedBrandProfileId === profile.id) {
@@ -306,27 +298,17 @@ function BrandProfileDialogForm({
         </CenterDialogFooter>
       </BrandProfileDialogActions>
 
-      <CenterAlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
-        <CenterAlertDialogContent>
-          <CenterAlertDialogHeader>
-            <CenterAlertDialogTitle>{t("Delete Brand Profile")}</CenterAlertDialogTitle>
-            <CenterAlertDialogDescription>
-              {t(
-                "Deleting this Brand Profile permanently deletes its posts and asset records and disconnects its channels. Scheduled and queued work is cancelled, but attempts already running on a platform may still publish. This cannot be undone.",
-              )}
-            </CenterAlertDialogDescription>
-          </CenterAlertDialogHeader>
-          <CenterAlertDialogFooter>
-            <CenterAlertDialogCancel>{t("Cancel")}</CenterAlertDialogCancel>
-            <CenterAlertDialogAction
-              onClick={handleConfirmDelete}
-              disabled={deleteMutation.isPending}
-            >
-              {deleteMutation.isPending ? t("Deleting…") : t("Delete profile")}
-            </CenterAlertDialogAction>
-          </CenterAlertDialogFooter>
-        </CenterAlertDialogContent>
-      </CenterAlertDialog>
+      <IslandConfirm
+        open={deleteConfirmOpen}
+        title={t("Delete Brand Profile")}
+        description={t(
+          "Deleting this Brand Profile permanently deletes its posts and asset records and disconnects its channels. Scheduled and queued work is cancelled, but attempts already running on a platform may still publish. This cannot be undone.",
+        )}
+        cancelLabel={t("Cancel")}
+        confirmLabel={t("Delete profile")}
+        onCancel={() => setDeleteConfirmOpen(false)}
+        onConfirm={handleConfirmDelete}
+      />
     </CenterDialogContent>
   );
 }

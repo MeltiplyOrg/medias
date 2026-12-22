@@ -21,8 +21,11 @@ export interface DynamicIslandConfirmProps {
   icon?: LucideIcon;
   extraAction?: { label: ReactNode; onSelect: () => void };
   busy?: boolean;
+  confirmDisabled?: boolean;
+  children?: ReactNode;
   onCancel: () => void;
   onConfirm: () => void;
+  onClosed?: () => void;
 }
 
 function ConfirmActions({
@@ -30,8 +33,12 @@ function ConfirmActions({
   confirmLabel,
   extraAction,
   busy,
+  confirmDisabled,
   onConfirm,
-}: Pick<DynamicIslandConfirmProps, "cancelLabel" | "confirmLabel" | "extraAction" | "onConfirm"> & {
+}: Pick<
+  DynamicIslandConfirmProps,
+  "cancelLabel" | "confirmLabel" | "confirmDisabled" | "extraAction" | "onConfirm"
+> & {
   busy: boolean;
 }) {
   return (
@@ -57,12 +64,35 @@ function ConfirmActions({
       <Button
         variant="destructive"
         size="default"
-        disabled={busy}
+        disabled={busy || confirmDisabled}
         className="flex-1 rounded-full focus-visible:ring-offset-island"
         onClick={onConfirm}
       >
         {confirmLabel}
       </Button>
+    </div>
+  );
+}
+
+function ConfirmHeader({
+  title,
+  description,
+  icon: Icon,
+}: Pick<DynamicIslandConfirmProps, "title" | "description"> & { icon: LucideIcon }) {
+  return (
+    <div className="flex flex-col items-center gap-2 text-center">
+      <span
+        aria-hidden="true"
+        className="flex size-12 shrink-0 items-center justify-center rounded-full bg-destructive text-destructive-foreground transition duration-300 ease-out starting:scale-50 starting:opacity-0 motion-reduce:transition-none"
+      >
+        <Icon className="size-6" />
+      </span>
+      <AlertDialogTitle className="text-base font-semibold text-island-ink">
+        {title}
+      </AlertDialogTitle>
+      <AlertDialogDescription className="text-sm leading-snug text-island-ink/65">
+        {description}
+      </AlertDialogDescription>
     </div>
   );
 }
@@ -76,8 +106,11 @@ export function DynamicIslandConfirm({
   icon: Icon = Trash2,
   extraAction,
   busy = false,
+  confirmDisabled,
+  children,
   onCancel,
   onConfirm,
+  onClosed,
 }: DynamicIslandConfirmProps) {
   const contentRef = useRef<HTMLDivElement | null>(null);
   const findCancel = useCallback(
@@ -103,6 +136,7 @@ export function DynamicIslandConfirm({
     <AlertDialog
       open={open}
       onOpenChange={(next) => !next && cancel()}
+      onOpenChangeComplete={(next) => !next && onClosed?.()}
       container={typeof document === "undefined" ? undefined : document.body}
     >
       <AlertDialogBackdrop
@@ -119,25 +153,14 @@ export function DynamicIslandConfirm({
         data-lenis-prevent=""
         className="flex w-96 max-w-full flex-col gap-4 p-5 outline-none"
       >
-        <div className="flex flex-col items-center gap-2 text-center">
-          <span
-            aria-hidden="true"
-            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-destructive text-destructive-foreground transition duration-300 ease-out starting:scale-50 starting:opacity-0 motion-reduce:transition-none"
-          >
-            <Icon className="size-6" />
-          </span>
-          <AlertDialogTitle className="text-base font-semibold text-island-ink">
-            {title}
-          </AlertDialogTitle>
-          <AlertDialogDescription className="text-sm leading-snug text-island-ink/65">
-            {description}
-          </AlertDialogDescription>
-        </div>
+        <ConfirmHeader title={title} description={description} icon={Icon} />
+        {children}
         <ConfirmActions
           cancelLabel={cancelLabel}
           confirmLabel={confirmLabel}
           extraAction={extraAction}
           busy={busy}
+          confirmDisabled={confirmDisabled}
           onConfirm={onConfirm}
         />
       </AlertDialogContent>

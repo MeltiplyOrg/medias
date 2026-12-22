@@ -1,6 +1,7 @@
 import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { PLATFORM_IDS } from "@medias/domain";
+import { IslandConfirm } from "@/components/layout/island-confirm";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import {
@@ -44,16 +45,6 @@ import { Alert } from "@medias/ui/alert";
 import { toast } from "@medias/ui/toast";
 import { FilterSelect } from "@medias/ui/select";
 import { useLatchedValue } from "@medias/ui/use-latched-value";
-import {
-  CenterAlertDialog,
-  CenterAlertDialogAction,
-  CenterAlertDialogCancel,
-  CenterAlertDialogContent,
-  CenterAlertDialogDescription,
-  CenterAlertDialogFooter,
-  CenterAlertDialogHeader,
-  CenterAlertDialogTitle,
-} from "@medias/ui/center-alert-dialog";
 import {
   CenterDialog,
   CenterDialogContent,
@@ -940,70 +931,40 @@ export function ChannelsView() {
         </CenterDialogContent>
       </CenterDialog>
 
-      <CenterAlertDialog
+      <IslandConfirm
         open={disconnectTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) setDisconnectTarget(null);
-        }}
-      >
-        <CenterAlertDialogContent>
-          <CenterAlertDialogHeader>
-            <CenterAlertDialogTitle>
-              {t("Disconnect {platform}?", {
-                platform: shownDisconnectTarget
-                  ? (shownDisconnectTarget.display_name ??
-                    platformDisplayName(shownDisconnectTarget.platform))
-                  : "",
-              })}
-            </CenterAlertDialogTitle>
-            <CenterAlertDialogDescription>
-              {t(
-                "Scheduled and queued posts for this channel will stop publishing. You can reconnect it at any time.",
-              )}
-            </CenterAlertDialogDescription>
-          </CenterAlertDialogHeader>
-          <CenterAlertDialogFooter>
-            <CenterAlertDialogCancel>{t("Cancel")}</CenterAlertDialogCancel>
-            <CenterAlertDialogAction
-              onClick={() => void handleConfirmDisconnect()}
-              disabled={disconnectMutation.isPending}
-            >
-              {disconnectMutation.isPending ? t("Disconnecting…") : t("Disconnect")}
-            </CenterAlertDialogAction>
-          </CenterAlertDialogFooter>
-        </CenterAlertDialogContent>
-      </CenterAlertDialog>
+        icon={Unplug}
+        title={t("Disconnect {platform}?", {
+          platform: shownDisconnectTarget
+            ? (shownDisconnectTarget.display_name ??
+              platformDisplayName(shownDisconnectTarget.platform))
+            : "",
+        })}
+        description={t(
+          "Scheduled and queued posts for this channel will stop publishing. You can reconnect it at any time.",
+        )}
+        cancelLabel={t("Cancel")}
+        confirmLabel={disconnectMutation.isPending ? t("Disconnecting…") : t("Disconnect")}
+        busy={disconnectMutation.isPending}
+        onCancel={() => setDisconnectTarget(null)}
+        onConfirm={() => void handleConfirmDisconnect()}
+      />
 
-      <CenterAlertDialog
+      <IslandConfirm
         open={bulkTargets !== null}
-        onOpenChange={(open) => {
-          if (!open && !bulkRunning) setBulkTargets(null);
-        }}
-      >
-        <CenterAlertDialogContent>
-          <CenterAlertDialogHeader>
-            <CenterAlertDialogTitle>
-              {pt("channels.bulkDisconnect.confirm", channelsBulkDisconnectConfirmMessage, {
-                count: shownBulkTargets?.length ?? 0,
-              })}
-            </CenterAlertDialogTitle>
-            <CenterAlertDialogDescription>
-              {t(
-                "Scheduled and queued posts for these channels will stop publishing. You can reconnect them at any time.",
-              )}
-            </CenterAlertDialogDescription>
-          </CenterAlertDialogHeader>
-          <CenterAlertDialogFooter>
-            <CenterAlertDialogCancel disabled={bulkRunning}>{t("Cancel")}</CenterAlertDialogCancel>
-            <CenterAlertDialogAction
-              onClick={() => void handleConfirmBulkDisconnect()}
-              disabled={bulkRunning}
-            >
-              {bulkRunning ? t("Disconnecting…") : t("Disconnect")}
-            </CenterAlertDialogAction>
-          </CenterAlertDialogFooter>
-        </CenterAlertDialogContent>
-      </CenterAlertDialog>
+        icon={Unplug}
+        title={pt("channels.bulkDisconnect.confirm", channelsBulkDisconnectConfirmMessage, {
+          count: shownBulkTargets?.length ?? 0,
+        })}
+        description={t(
+          "Scheduled and queued posts for these channels will stop publishing. You can reconnect them at any time.",
+        )}
+        cancelLabel={t("Cancel")}
+        confirmLabel={bulkRunning ? t("Disconnecting…") : t("Disconnect")}
+        busy={bulkRunning}
+        onCancel={() => setBulkTargets(null)}
+        onConfirm={() => void handleConfirmBulkDisconnect()}
+      />
 
       {isAdmin && (
         <BulkSelectionBar

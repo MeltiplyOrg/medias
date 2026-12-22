@@ -7,16 +7,6 @@ import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { Button } from "@medias/ui/button";
 import {
-  CenterAlertDialog,
-  CenterAlertDialogAction,
-  CenterAlertDialogCancel,
-  CenterAlertDialogContent,
-  CenterAlertDialogDescription,
-  CenterAlertDialogFooter,
-  CenterAlertDialogHeader,
-  CenterAlertDialogTitle,
-} from "@medias/ui/center-alert-dialog";
-import {
   CenterDialog,
   CenterDialogContent,
   CenterDialogDescription,
@@ -32,6 +22,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@medias/ui/dropdown-menu";
+import { DynamicIslandConfirm } from "@medias/ui/dynamic-island-confirm";
 import { Popover, PopoverContent, PopoverTrigger } from "@medias/ui/popover";
 import { SideDialog } from "@medias/ui/side-dialog";
 
@@ -111,113 +102,6 @@ describe("dialog family on UI SDK behaviors", () => {
     expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
   });
 
-  it("blocks outside dismissal on CenterAlertDialog, focuses Cancel, and cancels on Escape", async () => {
-    function AlertHarness() {
-      const [open, setOpen] = React.useState(false);
-      return (
-        <>
-          <Button type="button" onClick={() => setOpen(true)}>
-            Delete workspace
-          </Button>
-          <CenterAlertDialog open={open} onOpenChange={setOpen}>
-            <CenterAlertDialogContent>
-              <CenterAlertDialogHeader>
-                <CenterAlertDialogTitle>Delete workspace?</CenterAlertDialogTitle>
-                <CenterAlertDialogDescription>
-                  All drafts will be removed permanently.
-                </CenterAlertDialogDescription>
-              </CenterAlertDialogHeader>
-              <CenterAlertDialogFooter>
-                <CenterAlertDialogCancel>Cancel</CenterAlertDialogCancel>
-                <CenterAlertDialogAction>Delete permanently</CenterAlertDialogAction>
-              </CenterAlertDialogFooter>
-            </CenterAlertDialogContent>
-          </CenterAlertDialog>
-        </>
-      );
-    }
-
-    const { container } = render(<AlertHarness />);
-    const opener = screen.getByRole("button", { name: "Delete workspace" });
-    const focusSpy = vi.spyOn(opener, "focus");
-
-    opener.focus();
-    fireEvent.click(opener);
-
-    const dialog = await screen.findByRole("alertdialog", { name: "Delete workspace?" });
-    expect(dialog).toHaveAttribute("aria-modal", "true");
-    expect(dialog).toHaveAccessibleDescription("All drafts will be removed permanently.");
-
-    const cancel = screen.getByRole("button", { name: "Cancel" });
-    const action = screen.getByRole("button", { name: "Delete permanently" });
-    await waitFor(() => expect(cancel).toHaveFocus());
-
-    action.focus();
-    fireEvent.keyDown(action, { key: "Tab" });
-    expect(cancel).toHaveFocus();
-
-    const backdrop = document.querySelector("[data-dialog-backdrop]");
-    if (!(backdrop instanceof HTMLElement)) throw new Error("alert backdrop missing");
-    fireEvent.pointerDown(backdrop, { button: 0 });
-    fireEvent.pointerUp(backdrop, { button: 0 });
-    fireEvent.click(backdrop);
-
-    expect(screen.getByRole("alertdialog", { name: "Delete workspace?" })).toBeInTheDocument();
-    expect(cancel).toHaveFocus();
-
-    await expectAxeClean(container);
-
-    fireEvent.keyDown(dialog, { key: "Escape" });
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-    expect(opener).toHaveFocus();
-    expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
-  });
-
-  it("respects preventDefault on CenterAlertDialogAction and closes when not prevented", async () => {
-    const onConfirm = vi.fn();
-    function AsyncConfirmHarness() {
-      const [open, setOpen] = React.useState(true);
-      const [block, setBlock] = React.useState(true);
-      return (
-        <CenterAlertDialog open={open} onOpenChange={setOpen}>
-          <CenterAlertDialogContent>
-            <CenterAlertDialogHeader>
-              <CenterAlertDialogTitle>Confirm queue removal</CenterAlertDialogTitle>
-              <CenterAlertDialogDescription>
-                Queue slots will be freed.
-              </CenterAlertDialogDescription>
-            </CenterAlertDialogHeader>
-            <CenterAlertDialogFooter>
-              <CenterAlertDialogCancel>Cancel</CenterAlertDialogCancel>
-              <CenterAlertDialogAction
-                onClick={(event) => {
-                  onConfirm();
-                  if (block) {
-                    event.preventDefault();
-                    setBlock(false);
-                  }
-                }}
-              >
-                Remove
-              </CenterAlertDialogAction>
-            </CenterAlertDialogFooter>
-          </CenterAlertDialogContent>
-        </CenterAlertDialog>
-      );
-    }
-
-    render(<AsyncConfirmHarness />);
-    const remove = await screen.findByRole("button", { name: "Remove" });
-
-    fireEvent.click(remove);
-    expect(onConfirm).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole("alertdialog", { name: "Confirm queue removal" })).toBeInTheDocument();
-
-    fireEvent.click(remove);
-    expect(onConfirm).toHaveBeenCalledTimes(2);
-    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
-  });
-
   it("keeps SideDialog non-modal with untrapped focus, ignores outside clicks, and restores opener focus", async () => {
     function SideDialogHarness() {
       const [open, setOpen] = React.useState(false);
@@ -280,7 +164,7 @@ describe("dialog family on UI SDK behaviors", () => {
     expect(opener).toHaveFocus();
   });
 
-  it("restores nested CenterAlertDialog opener focus after backdrop click and Escape even when parent was inert", async () => {
+  it("returns focus into a centered dialog after its nested confirmation is cancelled", async () => {
     function NestedAlertHarness() {
       const [editorOpen, setEditorOpen] = React.useState(false);
       const [confirmOpen, setConfirmOpen] = React.useState(false);
@@ -300,18 +184,15 @@ describe("dialog family on UI SDK behaviors", () => {
                   Delete profile
                 </Button>
               </CenterDialogFooter>
-              <CenterAlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-                <CenterAlertDialogContent>
-                  <CenterAlertDialogHeader>
-                    <CenterAlertDialogTitle>Delete Brand Profile</CenterAlertDialogTitle>
-                    <CenterAlertDialogDescription>Permanent action.</CenterAlertDialogDescription>
-                  </CenterAlertDialogHeader>
-                  <CenterAlertDialogFooter>
-                    <CenterAlertDialogCancel>Cancel</CenterAlertDialogCancel>
-                    <CenterAlertDialogAction>Confirm</CenterAlertDialogAction>
-                  </CenterAlertDialogFooter>
-                </CenterAlertDialogContent>
-              </CenterAlertDialog>
+              <DynamicIslandConfirm
+                open={confirmOpen}
+                title="Delete Brand Profile"
+                description="Permanent action."
+                cancelLabel="Cancel"
+                confirmLabel="Confirm"
+                onCancel={() => setConfirmOpen(false)}
+                onConfirm={() => setConfirmOpen(false)}
+              />
             </CenterDialogContent>
           </CenterDialog>
         </>
@@ -332,13 +213,8 @@ describe("dialog family on UI SDK behaviors", () => {
     const cancel = screen.getByRole("button", { name: "Cancel" });
     await waitFor(() => expect(cancel).toHaveFocus());
 
-    const backdrops = document.querySelectorAll("[data-dialog-backdrop]");
-    const alertBackdrop = backdrops[backdrops.length - 1];
-    if (!(alertBackdrop instanceof HTMLElement)) throw new Error("alert backdrop missing");
-    fireEvent.mouseDown(alertBackdrop, { button: 0 });
-    fireEvent.click(alertBackdrop);
-    expect(confirmation).toBeInTheDocument();
-    expect(cancel).toHaveFocus();
+    expect(confirmation).toHaveAccessibleDescription("Permanent action.");
+    await expectAxeClean(confirmation);
 
     fireEvent.keyDown(confirmation, { key: "Escape" });
     await waitFor(() =>
@@ -394,7 +270,7 @@ describe("dialog family on UI SDK behaviors", () => {
     expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
   });
 
-  it("arbitrates Escape across nested CenterAlertDialog, DropdownMenu, and Popover layers", async () => {
+  it("arbitrates Escape across a nested confirmation, DropdownMenu, and Popover layers", async () => {
     function NestedStackHarness() {
       const [centerOpen, setCenterOpen] = React.useState(true);
       const [alertOpen, setAlertOpen] = React.useState(false);
@@ -421,20 +297,15 @@ describe("dialog family on UI SDK behaviors", () => {
               <Button type="button" onClick={() => setAlertOpen(true)}>
                 Delete draft
               </Button>
-              <CenterAlertDialog open={alertOpen} onOpenChange={setAlertOpen}>
-                <CenterAlertDialogContent>
-                  <CenterAlertDialogHeader>
-                    <CenterAlertDialogTitle>Delete draft?</CenterAlertDialogTitle>
-                    <CenterAlertDialogDescription>
-                      This removes the draft.
-                    </CenterAlertDialogDescription>
-                  </CenterAlertDialogHeader>
-                  <CenterAlertDialogFooter>
-                    <CenterAlertDialogCancel>Keep draft</CenterAlertDialogCancel>
-                    <CenterAlertDialogAction>Confirm delete</CenterAlertDialogAction>
-                  </CenterAlertDialogFooter>
-                </CenterAlertDialogContent>
-              </CenterAlertDialog>
+              <DynamicIslandConfirm
+                open={alertOpen}
+                title="Delete draft?"
+                description="This removes the draft."
+                cancelLabel="Keep draft"
+                confirmLabel="Confirm delete"
+                onCancel={() => setAlertOpen(false)}
+                onConfirm={() => setAlertOpen(false)}
+              />
             </CenterDialogContent>
           </CenterDialog>
           <SideDialog open={sideOpen} onOpenChange={setSideOpen} title="Side drawer">
@@ -545,26 +416,6 @@ describe("dialog family on UI SDK behaviors", () => {
     fireEvent.click(backdrop);
     expect(onInteractOutside).toHaveBeenCalledTimes(2);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-  });
-
-  it("focuses CenterAlertDialogCancel by default even when Action precedes it in DOM order", async () => {
-    render(
-      <CenterAlertDialog open onOpenChange={() => undefined}>
-        <CenterAlertDialogContent>
-          <CenterAlertDialogHeader>
-            <CenterAlertDialogTitle>Confirm order</CenterAlertDialogTitle>
-            <CenterAlertDialogDescription>Action comes first in DOM.</CenterAlertDialogDescription>
-          </CenterAlertDialogHeader>
-          <CenterAlertDialogFooter>
-            <CenterAlertDialogAction>Delete</CenterAlertDialogAction>
-            <CenterAlertDialogCancel>Keep</CenterAlertDialogCancel>
-          </CenterAlertDialogFooter>
-        </CenterAlertDialogContent>
-      </CenterAlertDialog>,
-    );
-
-    const cancelButton = await screen.findByRole("button", { name: "Keep" });
-    await waitFor(() => expect(cancelButton).toHaveFocus());
   });
 
   it("respects onCloseAutoFocus veto without restoring focus to the opener", async () => {

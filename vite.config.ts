@@ -357,7 +357,7 @@ export default defineConfig({
                     "@medias/ui/right-side-dialog",
                   ],
                   message:
-                    "Medias has two dialog types: @medias/ui/center-dialog (+ center-alert-dialog for confirmations) and @medias/ui/side-dialog.",
+                    "Medias has two dialog types: @medias/ui/center-dialog and @medias/ui/side-dialog; destructive confirmations use IslandConfirm.",
                 },
               ],
             },

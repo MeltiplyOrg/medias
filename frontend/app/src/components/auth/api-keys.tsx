@@ -2,17 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@medias/ui/button";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { SectionCard, SettingList } from "@medias/ui/section-card";
-import {
-  CenterAlertDialog,
-  CenterAlertDialogAction,
-  CenterAlertDialogCancel,
-  CenterAlertDialogContent,
-  CenterAlertDialogDescription,
-  CenterAlertDialogFooter,
-  CenterAlertDialogHeader,
-  CenterAlertDialogTitle,
-} from "@medias/ui/center-alert-dialog";
 import type { components, operations } from "@medias/contracts/schema";
+import { IslandConfirm } from "@/components/layout/island-confirm";
+import { useLatchedValue } from "@medias/ui/use-latched-value";
+import { Ban } from "lucide-react";
 import { listApiKeys, revokeApiKey } from "@/lib/api";
 import { runQueryEffect } from "@/lib/effect/runtime";
 import { useI18n } from "@/lib/i18n";
@@ -72,36 +65,26 @@ function RevokeApiKeyDialog({
   target: KeyInfo | undefined;
 }) {
   const { t } = useI18n();
+  const shown = useLatchedValue(target);
   return (
-    <CenterAlertDialog
+    <IslandConfirm
       open={!!target}
-      onOpenChange={onOpenChange}
-      onOpenChangeComplete={(open) => {
-        if (!open) onCloseComplete();
-      }}
+      icon={Ban}
+      title={t("Revoke key")}
+      description={shown && `${shown.name} · ${shown.id}`}
+      cancelLabel={t("Cancel")}
+      confirmLabel={t("Revoke key")}
+      busy={busy}
+      onCancel={() => onOpenChange(false)}
+      onConfirm={onConfirm}
+      onClosed={onCloseComplete}
     >
-      <CenterAlertDialogContent>
-        <CenterAlertDialogHeader>
-          <CenterAlertDialogTitle>{t("Revoke key")}</CenterAlertDialogTitle>
-          <CenterAlertDialogDescription>
-            {target?.name} · {target?.id}
-          </CenterAlertDialogDescription>
-        </CenterAlertDialogHeader>
-        {revokeFailed && <p role="alert">{t("Could not revoke key. Try again.")}</p>}
-        <CenterAlertDialogFooter>
-          <CenterAlertDialogCancel disabled={busy}>{t("Cancel")}</CenterAlertDialogCancel>
-          <CenterAlertDialogAction
-            disabled={busy}
-            onClick={(event) => {
-              event.preventDefault();
-              onConfirm();
-            }}
-          >
-            {t("Revoke key")}
-          </CenterAlertDialogAction>
-        </CenterAlertDialogFooter>
-      </CenterAlertDialogContent>
-    </CenterAlertDialog>
+      {revokeFailed && (
+        <p role="alert" className="text-center text-sm">
+          {t("Could not revoke key. Try again.")}
+        </p>
+      )}
+    </IslandConfirm>
   );
 }
 

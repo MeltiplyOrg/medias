@@ -1,8 +1,9 @@
 import { errorMessage, isWorkspaceRole } from "@medias/domain";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Navigate } from "@tanstack/react-router";
-import { Crown, MoreHorizontal, UserPlus } from "lucide-react";
+import { Crown, MoreHorizontal, UserPlus, UserMinus } from "lucide-react";
 
+import { IslandConfirm } from "@/components/layout/island-confirm";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { workspaceRoleLabel } from "@/lib/format";
@@ -33,15 +34,6 @@ import { toast } from "@medias/ui/toast";
 import { AvatarGenerated } from "@medias/ui/avatar";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
-import {
-  CenterAlertDialog,
-  CenterAlertDialogCancel,
-  CenterAlertDialogContent,
-  CenterAlertDialogDescription,
-  CenterAlertDialogFooter,
-  CenterAlertDialogHeader,
-  CenterAlertDialogTitle,
-} from "@medias/ui/center-alert-dialog";
 import {
   CenterDialog,
   CenterDialogContent,
@@ -772,113 +764,83 @@ export default function SettingsPage(): React.ReactElement {
         </CenterDialogContent>
       </CenterDialog>
 
-      <CenterAlertDialog
+      <IslandConfirm
         open={removeTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) setRemoveTarget(null);
+        icon={UserMinus}
+        title={t("Remove this member?")}
+        description={t(
+          "Their Workspace membership is removed and the Seat is freed. The account and its content attribution remain.",
+        )}
+        cancelLabel={t("Cancel")}
+        confirmLabel={removeMember.isPending ? t("Removing…") : t("Remove member")}
+        busy={removeMember.isPending}
+        onCancel={() => setRemoveTarget(null)}
+        onConfirm={() => {
+          if (!removeTarget) return;
+          removeMember.mutate(
+            { memberId: removeTarget.user_id, workspaceId },
+            {
+              onError: failureToast(t("The member could not be removed")),
+              onSuccess: () => {
+                setRemoveTarget(null);
+                toast(t("Member removed"), {
+                  description: t("The Workspace membership was removed."),
+                  variant: "success",
+                });
+              },
+            },
+          );
         }}
-      >
-        <CenterAlertDialogContent aria-describedby={undefined}>
-          <CenterAlertDialogHeader>
-            <CenterAlertDialogTitle>{t("Remove this member?")}</CenterAlertDialogTitle>
-            <CenterAlertDialogDescription>
-              {t(
-                "Their Workspace membership is removed and the Seat is freed. The account and its content attribution remain.",
-              )}
-            </CenterAlertDialogDescription>
-          </CenterAlertDialogHeader>
-          <CenterAlertDialogFooter>
-            <CenterAlertDialogCancel>{t("Cancel")}</CenterAlertDialogCancel>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={removeMember.isPending || !removeTarget}
-              onClick={() => {
-                if (!removeTarget) return;
-                removeMember.mutate(
-                  { memberId: removeTarget.user_id, workspaceId },
-                  {
-                    onError: failureToast(t("The member could not be removed")),
-                    onSuccess: () => {
-                      setRemoveTarget(null);
-                      toast(t("Member removed"), {
-                        description: t("The Workspace membership was removed."),
-                        variant: "success",
-                      });
-                    },
-                  },
-                );
-              }}
-            >
-              {removeMember.isPending ? t("Removing…") : t("Remove member")}
-            </Button>
-          </CenterAlertDialogFooter>
-        </CenterAlertDialogContent>
-      </CenterAlertDialog>
+      />
 
-      <CenterAlertDialog
+      <IslandConfirm
         open={deleteTarget !== null}
-        onOpenChange={(open) => {
-          if (!open) setDeleteTarget(null);
+        title={t("Delete this account?")}
+        description={t(
+          "This permanently removes the account and its sessions. Workspace content stays intact.",
+        )}
+        cancelLabel={t("Cancel")}
+        confirmLabel={deleteMember.isPending ? t("Deleting…") : t("Delete account")}
+        busy={deleteMember.isPending}
+        confirmDisabled={
+          !deleteTarget ||
+          deleteConfirmation.trim().toLowerCase() !== deleteTarget.email.toLowerCase()
+        }
+        onCancel={() => setDeleteTarget(null)}
+        onConfirm={() => {
+          if (!deleteTarget) return;
+          deleteMember.mutate(
+            {
+              confirmEmail: deleteTarget.email,
+              memberId: deleteTarget.user_id,
+              workspaceId,
+            },
+            {
+              onError: failureToast(t("The account could not be deleted")),
+              onSuccess: () => {
+                setDeleteTarget(null);
+                toast(t("Account deleted"), {
+                  description: t("The membership and credentials were removed."),
+                  variant: "success",
+                });
+              },
+            },
+          );
         }}
       >
-        <CenterAlertDialogContent aria-describedby={undefined}>
-          <CenterAlertDialogHeader>
-            <CenterAlertDialogTitle>{t("Delete this account?")}</CenterAlertDialogTitle>
-            <CenterAlertDialogDescription>
-              {t(
-                "This permanently removes the account and its sessions. Workspace content stays intact.",
-              )}
-            </CenterAlertDialogDescription>
-          </CenterAlertDialogHeader>
-          {deleteTarget && (
-            <div className="space-y-2">
-              <label htmlFor="delete-confirm" className="text-sm font-medium text-ink">
-                {t("Type {email} to confirm", { email: deleteTarget.email })}
-              </label>
-              <Input
-                id="delete-confirm"
-                value={deleteConfirmation}
-                onChange={(event) => setDeleteConfirmation(event.target.value)}
-              />
-            </div>
-          )}
-          <CenterAlertDialogFooter>
-            <CenterAlertDialogCancel>{t("Cancel")}</CenterAlertDialogCancel>
-            <Button
-              type="button"
-              variant="destructive"
-              disabled={
-                deleteMember.isPending ||
-                !deleteTarget ||
-                deleteConfirmation.trim().toLowerCase() !== deleteTarget.email.toLowerCase()
-              }
-              onClick={() => {
-                if (!deleteTarget) return;
-                deleteMember.mutate(
-                  {
-                    confirmEmail: deleteTarget.email,
-                    memberId: deleteTarget.user_id,
-                    workspaceId,
-                  },
-                  {
-                    onError: failureToast(t("The account could not be deleted")),
-                    onSuccess: () => {
-                      setDeleteTarget(null);
-                      toast(t("Account deleted"), {
-                        description: t("The membership and credentials were removed."),
-                        variant: "success",
-                      });
-                    },
-                  },
-                );
-              }}
-            >
-              {deleteMember.isPending ? t("Deleting…") : t("Delete account")}
-            </Button>
-          </CenterAlertDialogFooter>
-        </CenterAlertDialogContent>
-      </CenterAlertDialog>
+        {deleteTarget && (
+          <div className="space-y-2 text-center">
+            <label htmlFor="delete-confirm" className="text-sm font-medium">
+              {t("Type {email} to confirm", { email: deleteTarget.email })}
+            </label>
+            <Input
+              id="delete-confirm"
+              value={deleteConfirmation}
+              onChange={(event) => setDeleteConfirmation(event.target.value)}
+            />
+          </div>
+        )}
+      </IslandConfirm>
 
       <CenterDialog open={transferOpen} onOpenChange={setTransferOpen}>
         <CenterDialogContent closeLabel={t("Close")} aria-describedby={undefined}>

@@ -4,12 +4,6 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { CenterDialog, CenterDialogContent, CenterDialogTitle } from "@medias/ui/center-dialog";
-import {
-  CenterAlertDialog,
-  CenterAlertDialogCancel,
-  CenterAlertDialogContent,
-  CenterAlertDialogTitle,
-} from "@medias/ui/center-alert-dialog";
 
 function ProfileFlow(): React.ReactElement {
   const [confirm, setConfirm] = React.useState(false);
@@ -24,12 +18,14 @@ function ProfileFlow(): React.ReactElement {
         <button type="button" onClick={() => setConfirm(true)}>
           Delete profile
         </button>
-        <CenterAlertDialog open={confirm} onOpenChange={setConfirm}>
-          <CenterAlertDialogContent aria-describedby={undefined}>
-            <CenterAlertDialogTitle>Delete profile?</CenterAlertDialogTitle>
-            <CenterAlertDialogCancel>Keep profile</CenterAlertDialogCancel>
-          </CenterAlertDialogContent>
-        </CenterAlertDialog>
+        <CenterDialog open={confirm} onOpenChange={setConfirm}>
+          <CenterDialogContent aria-describedby={undefined}>
+            <CenterDialogTitle>Delete profile?</CenterDialogTitle>
+            <button type="button" onClick={() => setConfirm(false)}>
+              Keep profile
+            </button>
+          </CenterDialogContent>
+        </CenterDialog>
       </CenterDialogContent>
     </CenterDialog>
   );
@@ -53,12 +49,12 @@ describe("centered dialog handoff accessibility", () => {
     fireEvent.change(input, { target: { value: "Edited profile" } });
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete profile" })));
-    expect(screen.getByRole("alertdialog", { name: "Delete profile?" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Delete profile?" })).toBeInTheDocument();
     expect(screen.queryByRole("textbox", { name: "Profile name" })).not.toBeInTheDocument();
     expect(screen.getAllByRole("heading", { name: "Delete profile?" })).toHaveLength(1);
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Keep profile" })));
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Delete profile?" })).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "Profile name" })).toBe(input);
     expect(input).toHaveValue("Edited profile");
     expect(screen.getAllByRole("heading", { name: "Edit profile" })).toHaveLength(1);
@@ -86,12 +82,14 @@ describe("centered dialog handoff accessibility", () => {
               </CenterDialog>
             </div>
             <div>
-              <CenterAlertDialog open={third} onOpenChange={setThird}>
-                <CenterAlertDialogContent aria-describedby={undefined}>
-                  <CenterAlertDialogTitle>Third alert</CenterAlertDialogTitle>
-                  <CenterAlertDialogCancel>Close third</CenterAlertDialogCancel>
-                </CenterAlertDialogContent>
-              </CenterAlertDialog>
+              <CenterDialog open={third} onOpenChange={setThird}>
+                <CenterDialogContent aria-describedby={undefined}>
+                  <CenterDialogTitle>Third dialog</CenterDialogTitle>
+                  <button type="button" onClick={() => setThird(false)}>
+                    Close third
+                  </button>
+                </CenterDialogContent>
+              </CenterDialog>
             </div>
           </CenterDialogContent>
         </CenterDialog>
@@ -103,10 +101,10 @@ describe("centered dialog handoff accessibility", () => {
     expect(screen.getByRole("dialog", { name: "Second dialog" })).toBeInTheDocument();
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Open third" })));
-    expect(screen.getByRole("alertdialog", { name: "Third alert" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Third dialog" })).toBeInTheDocument();
 
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Close third" })));
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Third dialog" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Second dialog" })).toBeInTheDocument();
   });
 });

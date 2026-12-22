@@ -283,11 +283,12 @@ test("keeps centered dialog dismissal and destructive focus distinct", async ({
     path: testInfo.outputPath("shared-components-alert-desktop.png"),
   });
 
-  await page
-    .locator('[data-dialog-backdrop][data-state="open"]')
-    .last()
-    .click({ position: { x: 8, y: 8 } });
-  await expect(confirmation).toBeVisible();
+  await page.mouse.click(8, 8);
+  await expect(confirmation).toBeHidden();
+  await expect(editor).toBeVisible();
+  await expect(deleteTrigger).toBeFocused();
+  await deleteTrigger.click();
+  await expect(cancel).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(confirmation).toBeHidden();
   await expect(editor).toBeVisible();

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, useEffectEvent } 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { fromDate, parseDate, toCalendarDate } from "@internationalized/date";
 import { canonicalizeTimeZone } from "@medias/domain";
-import { CalendarClock, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarClock, MoreHorizontal, Pencil, Plus, Trash2, Ban } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { Empty, EmptyDescription, EmptyIcon } from "@medias/ui/empty";
 import { Input } from "@medias/ui/input";
@@ -28,16 +28,7 @@ import {
   CenterDialogDescription,
   CenterDialogFooter,
 } from "@medias/ui/center-dialog";
-import {
-  CenterAlertDialog,
-  CenterAlertDialogContent,
-  CenterAlertDialogHeader,
-  CenterAlertDialogTitle,
-  CenterAlertDialogDescription,
-  CenterAlertDialogFooter,
-  CenterAlertDialogCancel,
-  CenterAlertDialogAction,
-} from "@medias/ui/center-alert-dialog";
+import { IslandConfirm } from "@/components/layout/island-confirm";
 import { useMediasAuth } from "@/components/auth/auth-provider";
 import { useWorkspace } from "@/context/workspace.context";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
@@ -774,46 +765,31 @@ export default function QueuesPage() {
           onOpenChange={setEditorOpen}
         />
       )}
-      <CenterAlertDialog
+      <IslandConfirm
         open={confirmOpen}
-        onOpenChange={(open) => {
-          if (!busy) setConfirmOpen(open);
-        }}
+        icon={confirmation?.kind === "remove" ? Ban : Trash2}
+        title={confirmation?.kind === "remove" ? t("Remove from Queue?") : t("Delete Queue?")}
+        description={
+          confirmation?.kind === "remove"
+            ? t(
+                "This cancels unclaimed pending Channel delivery and releases its slot. Post text, Assets and settings remain; other reservations do not move.",
+              )
+            : t(
+                "Only a Queue with no unresolved Posts can be deleted. Historical membership and Platform outcomes remain unchanged.",
+              )
+        }
+        cancelLabel={t("Cancel")}
+        confirmLabel={busy ? t("Working…") : t("Confirm")}
+        busy={busy}
+        onCancel={() => setConfirmOpen(false)}
+        onConfirm={() => void confirm()}
       >
-        <CenterAlertDialogContent>
-          <CenterAlertDialogHeader>
-            <CenterAlertDialogTitle>
-              {confirmation?.kind === "remove" ? t("Remove from Queue?") : t("Delete Queue?")}
-            </CenterAlertDialogTitle>
-            <CenterAlertDialogDescription>
-              {confirmation?.kind === "remove"
-                ? t(
-                    "This cancels unclaimed pending Channel delivery and releases its slot. Post text, Assets and settings remain; other reservations do not move.",
-                  )
-                : t(
-                    "Only a Queue with no unresolved Posts can be deleted. Historical membership and Platform outcomes remain unchanged.",
-                  )}
-            </CenterAlertDialogDescription>
-          </CenterAlertDialogHeader>
-          {actionError && (
-            <Alert variant="destructive" role="alert">
-              {actionError}
-            </Alert>
-          )}
-          <CenterAlertDialogFooter>
-            <CenterAlertDialogCancel disabled={busy}>{t("Cancel")}</CenterAlertDialogCancel>
-            <CenterAlertDialogAction
-              disabled={busy}
-              onClick={(event) => {
-                event.preventDefault();
-                void confirm();
-              }}
-            >
-              {busy ? t("Working…") : t("Confirm")}
-            </CenterAlertDialogAction>
-          </CenterAlertDialogFooter>
-        </CenterAlertDialogContent>
-      </CenterAlertDialog>
+        {actionError && (
+          <p role="alert" className="text-center text-sm">
+            {actionError}
+          </p>
+        )}
+      </IslandConfirm>
     </WorkspaceSurface>
   );
 }

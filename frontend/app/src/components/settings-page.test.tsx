@@ -12,7 +12,7 @@ import {
   settingsDraftKey,
 } from "@/lib/settings-drafts";
 
-const { inviteMutation, mutation, workspace } = vi.hoisted(() => {
+const { deleteMutation, inviteMutation, mutation, removeMutation, workspace } = vi.hoisted(() => {
   const workspace = {
     canManageSettings: true,
     canManageConfiguration: true,
@@ -30,7 +30,9 @@ const { inviteMutation, mutation, workspace } = vi.hoisted(() => {
   };
   const mutation = () => ({ isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() });
   const inviteMutation = { isPending: false, mutate: vi.fn(), mutateAsync: vi.fn() };
-  return { inviteMutation, mutation, workspace };
+  const removeMutation = mutation();
+  const deleteMutation = mutation();
+  return { deleteMutation, inviteMutation, mutation, removeMutation, workspace };
 });
 
 vi.mock("@/context/workspace.context", () => ({
@@ -164,10 +166,10 @@ vi.mock("@/lib/queries", () => ({
   useResendWorkspaceInvitation: mutation,
   useRevokeWorkspaceInvitation: mutation,
   useUpdateWorkspaceMember: mutation,
-  useRemoveWorkspaceMember: mutation,
+  useRemoveWorkspaceMember: () => removeMutation,
   useSuspendInstallationMember: mutation,
   useReactivateInstallationMember: mutation,
-  useDeleteInstallationMember: mutation,
+  useDeleteInstallationMember: () => deleteMutation,
   useTransferInstallationOwnership: mutation,
   useRenameWorkspace: mutation,
 }));
@@ -327,6 +329,48 @@ describe("settings administration surface", () => {
     fireEvent.pointerDown(screen.getByRole("button", { name: "Actions for Gamma Editor" }));
     expect(screen.getByRole("menuitem", { name: "Remove" })).toBeInTheDocument();
     expect(screen.getByRole("menuitem", { name: "Delete account" })).toBeInTheDocument();
+  });
+
+  async function openMemberAction(action: string) {
+    await renderSettings();
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Actions for Gamma Editor" }));
+    fireEvent.click(screen.getByRole("menuitem", { name: action }));
+    return screen.findByRole("alertdialog");
+  }
+
+  it("removes a member only after the confirmation", async () => {
+    const confirmation = await openMemberAction("Remove");
+    expect(confirmation).toHaveAccessibleName("Remove this member?");
+    expect(removeMutation.mutate).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Remove member" }));
+    expect(removeMutation.mutate).toHaveBeenCalledWith(
+      {
+        memberId: "10000000-0000-4000-8000-000000000003",
+        workspaceId: workspace.user.orgId,
+      },
+      expect.anything(),
+    );
+  });
+
+  it("deletes an account only after its email is typed", async () => {
+    const confirmation = await openMemberAction("Delete account");
+    expect(confirmation).toHaveAccessibleName("Delete this account?");
+    const confirm = screen.getByRole("button", { name: "Delete account" });
+    expect(confirm).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText("Type gamma@medias.local to confirm"), {
+      target: { value: "Gamma@medias.local " },
+    });
+    fireEvent.click(confirm);
+    expect(deleteMutation.mutate).toHaveBeenCalledWith(
+      {
+        confirmEmail: "gamma@medias.local",
+        memberId: "10000000-0000-4000-8000-000000000003",
+        workspaceId: workspace.user.orgId,
+      },
+      expect.anything(),
+    );
   });
 
   it("hides installation lifecycle actions from a non-owner admin", async () => {
