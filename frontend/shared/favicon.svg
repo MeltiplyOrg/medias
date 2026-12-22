@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 146">
   <style>
     :root {
-      fill: #1d1c1a;
+      fill: #141414;
     }
     .accent {
       fill: #4b5bd6;

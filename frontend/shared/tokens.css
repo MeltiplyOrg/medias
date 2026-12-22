@@ -59,20 +59,20 @@
   --z-devbox: 2147483000;
   --z-devbox-overlay: calc(var(--z-devbox) + 1);
 
-  --page: #fbfaf8;
-  --canvas: #f4f3f0;
+  --page: #f7f6f5;
+  --canvas: #f7f6f5;
   --surface: #ffffff;
-  --inset: #f7f6f3;
-  --hover: #f6f5f2;
-  --hover-2: #eeede9;
+  --inset: #efefef;
+  --hover: #efefef;
+  --hover-2: #e7e7e7;
   --field: #ffffff;
-  --ink: #1d1c1a;
-  --ink-2: #57544e;
-  --ink-3: #6b6760;
+  --ink: #141414;
+  --ink-2: #3e3e3e;
+  --ink-3: #626262;
   --charcoal: var(--ink-2);
-  --line: #e9e7e2;
-  --line-strong: #dad7d0;
-  --line-soft: #f0eeea;
+  --line: #e7e7e7;
+  --line-strong: #d4d4d4;
+  --line-soft: #efefef;
   --grid-line: var(--line);
 
   --accent: #4b5bd6;
@@ -83,14 +83,14 @@
   --orange: #8f5e0e;
   --red: #b23c30;
   --teal: #1e8580;
-  --gray: #8a867e;
-  --green-tint: color-mix(in srgb, var(--green) 11%, transparent);
+  --gray: #7d7d7d;
+  --green-tint: #dcf2e3;
   --orange-tint: color-mix(in srgb, var(--orange) 12%, transparent);
   --red-tint: color-mix(in srgb, var(--red) 10%, transparent);
   --accent-tint-solid: color-mix(in srgb, var(--accent) 10%, var(--surface));
   --green-tint-solid: color-mix(in srgb, var(--green) 11%, var(--surface));
   --red-tint-solid: color-mix(in srgb, var(--red) 10%, var(--surface));
-  --overlay: #181613;
+  --overlay: #141414;
   --ink-inverse: #ffffff;
 
   --platform-facebook: #1877f2;
@@ -105,11 +105,11 @@
   --tooltip-border: var(--ink-2);
   --tooltip-radius: 5px;
   --shadow-hairline: 0 0 0 1px var(--line);
-  --shadow-btn: 0 1px 2px rgb(28 25 20 / 5%);
-  --shadow-card: 0 1px 2px rgb(28 25 20 / 4%);
-  --shadow-raised: 0 4px 12px rgb(28 25 20 / 8%);
-  --shadow-overlay: 0 12px 32px -8px rgb(28 25 20 / 16%), 0 2px 6px -2px rgb(28 25 20 / 6%);
-  --shadow-inset-field: inset 0 1px 2px rgb(28 25 20 / 4%);
+  --shadow-btn: 0 1px 2px rgb(20 20 20 / 5%);
+  --shadow-card: 0 1px 2px rgb(20 20 20 / 4%);
+  --shadow-raised: 0 4px 12px rgb(20 20 20 / 8%);
+  --shadow-overlay: 0 12px 32px -8px rgb(20 20 20 / 16%), 0 2px 6px -2px rgb(20 20 20 / 6%);
+  --shadow-inset-field: inset 0 1px 2px rgb(20 20 20 / 4%);
   --radius-chip: 4px;
   --radius-control: 6px;
   --radius-card: 8px;
