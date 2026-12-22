@@ -600,12 +600,19 @@ test("analytics charts have no vendored chart exemptions", () => {
 });
 
 test("router boundaries use redirects, route errors, and native preloading", () => {
-  const indexRoute = readFileSync(join(repositoryRoot, "frontend/app/src/routes/index.tsx"), "utf8");
+  const indexRoute = readFileSync(
+    join(repositoryRoot, "frontend/app/src/routes/index.tsx"),
+    "utf8",
+  );
   assert.match(indexRoute, /beforeLoad: redirectToPosts/);
   assert.doesNotMatch(indexRoute, /<Navigate\b/, "index route must redirect before render");
   const catchAllRoute = readFileSync(join(repositoryRoot, "frontend/app/src/routes/$.tsx"), "utf8");
   assert.match(catchAllRoute, /component: NotFoundPage/);
-  assert.doesNotMatch(catchAllRoute, /<Navigate\b/, "catch-all route must not redirect during render");
+  assert.doesNotMatch(
+    catchAllRoute,
+    /<Navigate\b/,
+    "catch-all route must not redirect during render",
+  );
   for (const file of [
     "frontend/app/src/routes/_authenticated.tsx",
     "frontend/app/src/routes/_authenticated.posts.tsx",
@@ -748,13 +755,18 @@ test("the hand-built skeleton stays retired", () => {
     ];
     assert.deepEqual(
       placeholders.map((match) => match[1]),
-      file === boot ? ["ws-boot-pulse"] : [],
-      `${file}: only the pre-JavaScript boot frame may animate a placeholder`,
+      [],
+      `${file}: MeasuredSkeleton is the only animated placeholder`,
     );
     if (file !== boot) assert.doesNotMatch(read(file), /ws-boot/, file);
   }
 
   const document = read("frontend/app/index.html");
+  assert.doesNotMatch(
+    document,
+    /<i[\s>]|ws-boot-bar/,
+    "the boot frame draws no placeholder shapes, so only one skeleton is ever seen",
+  );
   const used = new Set([...document.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(" ")));
   const styled = new Set([...read(boot).matchAll(/\.(ws-boot[\w-]*)/g)].map((match) => match[1]));
   assert.deepEqual(

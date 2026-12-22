@@ -35,6 +35,13 @@ export function workspaceNavItems(placement: WorkspaceNavPlacement): readonly Wo
   return WORKSPACE_NAV_ITEMS.filter((item) => item.placement === placement);
 }
 
+export const PROFILE_SCOPED_VIEWS: ReadonlySet<WorkspaceView> = new Set([
+  "posts",
+  "analytics",
+  "channels",
+  "queues",
+]);
+
 export function workspaceNavItem(view: WorkspaceView): WorkspaceNavItem {
   return WORKSPACE_NAV_ITEMS.find((item) => item.id === view) ?? WORKSPACE_NAV_ITEMS[0];
 }

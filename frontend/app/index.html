@@ -18,38 +18,14 @@
          FIRST VIEWPORT: 252px rail, 46px top bar, aligned title/toolbar/collection.
          FORM: User-pinned Gr8r Studio 904205c626918ee96054eb35495c394a60c0c601.
          FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance -->
-    <!-- Boot frame: the one hand-built loading state. It paints before any script runs, so
-         the measured skeleton cannot draw it. Its geometry lives in `globals.css` (`.ws-boot*`). -->
+    <!-- Boot frame: paints before any script runs. It draws no placeholder shapes, so the measured
+         skeleton is the only loading state. Its geometry lives in `globals.css` (`.ws-boot*`). -->
     <div id="root">
       <div class="ws-boot" role="status" aria-busy="true">
         <span class="sr-only">Loading Medias…</span>
-        <div class="ws-boot-rail">
-          <div class="ws-boot-brand">
-            <i class="ws-boot-bar ws-boot-mark"></i>
-            <i class="ws-boot-bar ws-boot-name"></i>
-          </div>
-          <i class="ws-boot-bar ws-boot-heading"></i>
-          <i class="ws-boot-bar ws-boot-nav"></i>
-          <i class="ws-boot-bar ws-boot-nav"></i>
-        </div>
+        <div class="ws-boot-rail"></div>
         <div class="ws-boot-main">
-          <div class="ws-boot-topbar">
-            <i class="ws-boot-bar ws-boot-crumb"></i>
-            <i class="ws-boot-bar ws-boot-search"></i>
-          </div>
-          <div class="ws-boot-content">
-            <i class="ws-boot-bar ws-boot-title"></i>
-            <i class="ws-boot-bar ws-boot-subtitle"></i>
-            <div class="ws-boot-toolbar">
-              <i class="ws-boot-bar ws-boot-field"></i>
-              <i class="ws-boot-bar ws-boot-chip"></i>
-              <i class="ws-boot-bar ws-boot-chip"></i>
-              <i class="ws-boot-bar ws-boot-switch"></i>
-            </div>
-            <div class="ws-boot-rows">
-              <i></i><i></i><i></i><i></i><i></i><i></i> <i></i><i></i><i></i><i></i><i></i><i></i>
-            </div>
-          </div>
+          <div class="ws-boot-topbar"></div>
         </div>
       </div>
     </div>

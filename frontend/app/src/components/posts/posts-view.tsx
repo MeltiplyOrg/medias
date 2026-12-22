@@ -39,6 +39,7 @@ import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { PostGridCardView } from "./post-grid-card-view";
 import type { PostGroupBy } from "./post-groups";
 import { CalendarDateDetailDialog } from "./calendar-date-detail-dialog";
+import { DEFAULT_GRID_COLUMN_CLASS } from "./post-view-options";
 import { PostsDrawer } from "./posts-drawer";
 import { usePostComposerSurface } from "./post-composer-surface";
 import { usePostDetailSurface } from "./post-detail-surface";
@@ -802,7 +803,7 @@ export function PostsView({
           ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
           : columns === 5
             ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
-            : "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4";
+            : DEFAULT_GRID_COLUMN_CLASS;
 
   const viewModeContent =
     viewMode === "calendar" ? (

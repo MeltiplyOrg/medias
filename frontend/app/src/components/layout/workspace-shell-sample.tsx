@@ -1,21 +1,15 @@
 import { Button } from "@medias/ui/button";
+import { cn } from "@medias/ui/utils";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
+import { PostGridSample } from "@/components/posts/post-grid-sample";
+import {
+  DEFAULT_GRID_COLUMN_CLASS,
+  GRID_VIEWPORT_CLASS,
+} from "@/components/posts/post-view-options";
 import { useI18n } from "@/lib/i18n";
+import { PROFILE_SCOPED_VIEWS, resolveWorkspaceView, workspaceNavItem } from "@/lib/navigation";
 
-const SAMPLE_CAPTIONS = [
-  "Autumn collection launch announcement",
-  "Behind the scenes from the studio",
-  "Weekly planning notes",
-  "A short note on craft",
-  "Customer story: the first month",
-  "Release notes",
-  "Editor sprint recap",
-  "Pre-publish checklist",
-  "Tonight on the feed",
-  "Three hooks worth testing",
-  "Studio reset",
-  "Launch recap",
-];
+const ignore = () => {};
 
 function SampleNavRow({ label }: { label: string }) {
   return (
@@ -28,6 +22,8 @@ function SampleNavRow({ label }: { label: string }) {
 
 export function WorkspaceShellSample() {
   const { t } = useI18n();
+  const currentView = resolveWorkspaceView(window.location.pathname);
+  const title = t(workspaceNavItem(currentView).label);
   return (
     <div className="flex size-full overflow-hidden">
       <div className="hidden h-full w-sidebar shrink-0 flex-col bg-canvas lg:flex">
@@ -38,6 +34,7 @@ export function WorkspaceShellSample() {
           </span>
         </div>
         <div className="min-h-0 flex-1 px-2">
+          <SampleNavRow label={t("Medias Workspace")} />
           <SampleNavRow label={t("Search or jump to…")} />
           <div className="mt-3.5 px-2 py-1.25 text-(length:--font-size-micro) font-semibold uppercase tracking-wide">
             {t("Workspace")}
@@ -58,7 +55,13 @@ export function WorkspaceShellSample() {
             <span className="size-control shrink-0 bg-muted lg:hidden" />
             <span className="size-5 shrink-0 bg-muted lg:hidden" />
             <span className="hidden text-base sm:inline">{t("Workspace")}</span>
-            <span className="text-base font-semibold">{t("Posts")}</span>
+            {PROFILE_SCOPED_VIEWS.has(currentView) && (
+              <>
+                <span className="ml-4 size-6 shrink-0 rounded-full bg-muted" />
+                <span className="truncate text-base">{t("All Brand Profiles")}</span>
+              </>
+            )}
+            <span className="ml-4 text-base font-semibold">{title}</span>
           </div>
           <Button
             variant="outline"
@@ -69,23 +72,26 @@ export function WorkspaceShellSample() {
             <span className="size-3.5" />
             <span className="hidden sm:inline">{t("Search or jump to…")}</span>
           </Button>
-          <div className="flex items-center justify-end gap-2"></div>
         </div>
-        <WorkspaceSurface title={t("Posts")}>
-          <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-2.25 sm:px-6">
-            <span className="h-control-sm w-full bg-muted pointer-coarse:h-11 sm:w-auto sm:flex-1" />
-            <span className="ml-auto h-control-sm w-24 bg-muted pointer-coarse:h-11" />
-            <span className="h-control-sm w-20 bg-muted pointer-coarse:h-11" />
-          </div>
-          {SAMPLE_CAPTIONS.map((caption) => (
-            <div
-              key={caption}
-              className="flex h-9 shrink-0 items-center gap-3 border-b border-line px-4 text-(length:--font-size-ui) sm:px-6"
-            >
-              <span className="size-3.5 bg-muted" />
-              <span className="truncate">{caption}</span>
-            </div>
-          ))}
+        <WorkspaceSurface title={title}>
+          {currentView === "posts" && (
+            <>
+              <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 py-2.25 sm:px-6">
+                <span className="h-control-sm w-full bg-muted pointer-coarse:h-11 sm:w-auto sm:flex-1" />
+                <span className="ml-auto h-control-sm w-24 bg-muted pointer-coarse:h-11" />
+                <span className="h-control-sm w-16 bg-muted pointer-coarse:h-11" />
+              </div>
+              <div className={cn(GRID_VIEWPORT_CLASS, "overflow-hidden")}>
+                <PostGridSample
+                  gridColumnClass={DEFAULT_GRID_COLUMN_CLASS}
+                  onToggleSelection={ignore}
+                  onViewDetails={ignore}
+                  onEdit={ignore}
+                  onDelete={ignore}
+                />
+              </div>
+            </>
+          )}
         </WorkspaceSurface>
       </div>
     </div>

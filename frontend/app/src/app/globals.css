@@ -191,182 +191,34 @@
   background: var(--page);
 }
 
-.ws-boot-bar,
-.ws-boot-rows > i::before {
-  display: block;
-  background: var(--muted);
-  border-radius: var(--radius-chip);
-  animation: ws-boot-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-@keyframes ws-boot-pulse {
-  50% {
-    opacity: 0.5;
-  }
-}
-
 .ws-boot-rail {
   display: none;
-  flex-direction: column;
   flex-shrink: 0;
   width: var(--workspace-sidebar-width);
-  padding: 0 8px;
-  border-right: 1px solid var(--line);
   background: var(--canvas);
 }
 
 @media (min-width: 1024px) {
   .ws-boot-rail {
-    display: flex;
+    display: block;
   }
 }
 
-.ws-boot-brand {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: var(--workspace-topbar-height);
-  margin: 0 -8px;
-  padding: 0 12px;
-}
-
-.ws-boot-mark {
-  width: 22px;
-  height: 22px;
-}
-
-.ws-boot-name {
-  width: 96px;
-  height: 12px;
-}
-
-.ws-boot-heading {
-  width: 56px;
-  height: 8px;
-  margin: 14px 8px 7px;
-}
-
-.ws-boot-nav {
-  height: var(--control-height);
-  margin-bottom: 4px;
-}
-
 .ws-boot-main {
-  display: flex;
   flex: 1;
   min-width: 0;
-  flex-direction: column;
-  overflow: hidden;
+  background: var(--surface);
 }
 
 .ws-boot-topbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
   height: 3.25rem;
-  padding: 0 12px;
   border-bottom: 1px solid var(--line);
-  background: var(--surface);
 }
 
 @media (min-width: 640px) {
   .ws-boot-topbar {
     height: var(--workspace-topbar-height);
-    padding: 0 24px;
   }
-}
-
-.ws-boot-crumb {
-  width: 132px;
-  height: 11px;
-}
-
-.ws-boot-search {
-  width: 196px;
-  height: 26px;
-  margin-left: auto;
-  border-radius: var(--radius-control);
-}
-
-.ws-boot-content {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-  gap: 10px;
-  padding: 16px 16px 0;
-  background: var(--surface);
-}
-
-@media (min-width: 640px) {
-  .ws-boot-content {
-    padding: 24px 24px 0;
-  }
-}
-
-.ws-boot-title {
-  width: 128px;
-  height: 22px;
-}
-
-.ws-boot-subtitle {
-  width: 264px;
-  height: 12px;
-}
-
-.ws-boot-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--line);
-}
-
-.ws-boot-field {
-  width: 208px;
-  height: 26px;
-  border-radius: var(--radius-control);
-}
-
-.ws-boot-chip {
-  width: 64px;
-  height: 26px;
-  border-radius: var(--radius-control);
-}
-
-.ws-boot-switch {
-  width: 168px;
-  height: 26px;
-  margin-left: auto;
-  border-radius: var(--radius-control);
-}
-
-.ws-boot-rows {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  flex-direction: column;
-}
-
-.ws-boot-rows > i {
-  height: 36px;
-  border-bottom: 1px solid var(--line);
-}
-
-.ws-boot-rows > i::before {
-  width: 58%;
-  height: 12px;
-  margin-top: 12px;
-}
-
-.ws-boot-rows > i:nth-child(3n)::before {
-  width: 44%;
-}
-
-.ws-boot-rows > i:nth-child(4n)::before {
-  width: 68%;
 }
 
 thead th {

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { ChevronRight, Menu, Search } from "lucide-react";
 import { useWorkspace } from "@/context/workspace.context";
 import { SidebarNav } from "@/components/primitives/sidebar-nav";
-import { workspaceNavItem, type WorkspaceView } from "@/lib/navigation";
+import { workspaceNavItem, type WorkspaceView, PROFILE_SCOPED_VIEWS } from "@/lib/navigation";
 import { Button } from "@medias/ui/button";
 import { BrandMark } from "@medias/ui/brand-mark";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
@@ -19,8 +19,6 @@ import { WorkspaceIsland } from "./workspace-island";
 import { IslandContext } from "./island-context";
 import { BrandProfileCrumb } from "./brand-profile-crumb";
 import { useIslandHost } from "./use-island-host";
-
-const PROFILE_SCOPED_VIEWS = new Set<WorkspaceView>(["posts", "analytics", "channels", "queues"]);
 
 interface NavigationShellProps {
   currentView: WorkspaceView;

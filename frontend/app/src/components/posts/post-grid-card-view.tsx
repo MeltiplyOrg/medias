@@ -4,6 +4,7 @@ import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { Empty, EmptyIcon, EmptyTitle, EmptyDescription } from "@medias/ui/empty";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
+import { GRID_VIEWPORT_CLASS } from "./post-view-options";
 import { PostCard } from "./post-card";
 import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
 import type { BrandProfile, PostRow, PostSelectionProps } from "./types";
@@ -22,8 +23,6 @@ export interface PostGridCardViewProps extends PostSelectionProps {
   onDelete: (postId: string) => void;
   onViewDetails: (postId: string) => void;
 }
-
-const GRID_VIEWPORT_CLASS = "min-h-0 flex-1 overflow-y-auto px-4 pb-16 pt-3.5 sm:px-6";
 
 export const PostGridCardView = React.memo(function PostGridCardView({
   posts,
