@@ -25,21 +25,28 @@ const appUrl = process.env.APP_URL?.trim() || "https://medias.meltiply.com";
       document.addEventListener("astro:before-swap", (event) => {
         const currentRoot = document.documentElement;
         const nextRoot = event.newDocument.documentElement;
-        const pagePreference = currentRoot.getAttribute(
-          themePreferenceAttribute,
-        );
-        if (pagePreference === null)
+        const declaredPalette = nextRoot.getAttribute("data-palette");
+        if (declaredPalette !== null) {
           nextRoot.removeAttribute(themePreferenceAttribute);
-        else nextRoot.setAttribute(themePreferenceAttribute, pagePreference);
-        nextRoot.classList.toggle(
-          "dark",
-          currentRoot.classList.contains("dark"),
-        );
-        nextRoot.setAttribute(
-          "data-palette",
-          currentRoot.classList.contains("dark") ? "dark" : "light",
-        );
-        nextRoot.style.colorScheme = currentRoot.style.colorScheme;
+          nextRoot.classList.remove("dark");
+          nextRoot.style.colorScheme = declaredPalette;
+        } else {
+          const pagePreference = currentRoot.getAttribute(
+            themePreferenceAttribute,
+          );
+          if (pagePreference === null)
+            nextRoot.removeAttribute(themePreferenceAttribute);
+          else nextRoot.setAttribute(themePreferenceAttribute, pagePreference);
+          nextRoot.classList.toggle(
+            "dark",
+            currentRoot.classList.contains("dark"),
+          );
+          nextRoot.setAttribute(
+            "data-palette",
+            currentRoot.classList.contains("dark") ? "dark" : "light",
+          );
+          nextRoot.style.colorScheme = currentRoot.style.colorScheme;
+        }
         nextRoot.toggleAttribute(
           "data-cookie-functional",
           currentRoot.hasAttribute("data-cookie-functional"),

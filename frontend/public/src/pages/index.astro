@@ -2,7 +2,6 @@
 import { ArrowRight, ArrowUpRight, CalendarDays, Check, Layers3, Star } from "lucide-react";
 import BrandMark from "@medias/ui/public/brand-mark";
 import { CookieNotice } from "@medias/ui/cookie-notice";
-import ThemeBootstrap from "@medias/ui/theme-bootstrap";
 import favicon from "@medias/ui/favicon.svg?url";
 import claudeIcon from "../assets/brand/claude.svg?url";
 import codexIcon from "../assets/brand/codex.svg?url";
@@ -10,7 +9,6 @@ import grokbotIcon from "../assets/brand/grokbot.svg?url";
 import opencodeIcon from "../assets/brand/opencode.svg?url";
 import GithubIcon from "../components/github-icon.astro";
 import LandingPhoto from "../components/landing-photo.astro";
-import { ThemeToggle } from "../components/theme-toggle";
 import { HeroAvatars } from "../components/hero-avatars";
 import astroIcon from "../assets/tech/astro-banner.svg?url";
 import cloudflareBannerIcon from "../assets/tech/cloudflare-banner.svg?url";
@@ -59,7 +57,7 @@ const workflow = [
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang="en" data-palette="light">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -72,7 +70,6 @@ const workflow = [
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
     <meta name="twitter:card" content="summary" />
-    <ThemeBootstrap siteUrls={[appUrl]} />
   </head>
   <body>
     <div class="landing">
@@ -99,7 +96,6 @@ const workflow = [
             </a>
             <a class="landing-link header-login" href={signIn}>Log in</a>
             <a class="landing-link landing-primary" href={signIn}>Get started <ArrowUpRight size={14} /></a>
-            <ThemeToggle client:load />
           </div>
         </div>
       </header>

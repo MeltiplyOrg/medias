@@ -79,34 +79,16 @@ test.describe("public site verification", () => {
     }
     expect(await page.locator(".preview-main form, .preview-main input").count()).toBe(0);
 
-    const toDark = page.getByRole("button", { name: "Switch to dark theme", exact: true });
-    await toDark.click();
-    await expect(page.locator("html")).toHaveClass(/dark/);
-    await expect(
-      page.getByRole("button", { name: "Switch to light theme", exact: true }),
-    ).toBeVisible();
+    await expect(page.getByRole("button", { name: /Switch to .* theme/ })).toHaveCount(0);
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    await expect(page.locator("html")).toHaveAttribute("data-palette", "light");
     await page.reload();
-    await expect(page.locator("html")).toHaveClass(/dark/);
-    const transferredHref = await page.evaluate(() => {
-      const anchor = document.querySelector<HTMLAnchorElement>(".preview-main a.button");
-      if (!anchor) return null;
-      let href = "";
-      anchor.addEventListener(
-        "click",
-        (event) => {
-          event.preventDefault();
-          href = anchor.href;
-        },
-        { once: true },
-      );
-      anchor.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-      return href;
-    });
-    expect(new URL(transferredHref!).searchParams.get("medias-theme")).toBe("dark");
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    await expect(page.locator("html")).toHaveAttribute("data-palette", "light");
     await page.screenshot({
       animations: "disabled",
       fullPage: true,
-      path: testInfo.outputPath("public-landing-dark-1440.png"),
+      path: testInfo.outputPath("public-landing-light-1440.png"),
     });
 
     await page.setViewportSize({ width: 390, height: 844 });
@@ -129,7 +111,7 @@ test.describe("public site verification", () => {
     await page.screenshot({
       animations: "disabled",
       fullPage: true,
-      path: testInfo.outputPath("public-landing-dark-390.png"),
+      path: testInfo.outputPath("public-landing-light-390.png"),
     });
   });
 
@@ -194,7 +176,9 @@ test.describe("public site verification", () => {
     });
     await page.getByRole("link", { name: "meltiply.com/medias", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${origin.replace(/\/$/, "")}/?$`));
-    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.locator("html")).not.toHaveClass(/dark/);
+    await expect(page.locator("html")).toHaveAttribute("data-palette", "light");
+    await expect(page.getByRole("button", { name: /Switch to .* theme/ })).toHaveCount(0);
 
     await page.goto(publicPath(origin, "/docs/not-a-guide"));
     await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();

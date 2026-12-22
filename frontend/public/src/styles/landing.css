@@ -22,22 +22,6 @@
   color-scheme: light;
 }
 
-[data-palette="dark"] .landing {
-  --color-paper: #121212;
-  --color-carbon: #f4f3f1;
-  --color-tile-gray: #1f1f1f;
-  --color-mist: #2b2b2b;
-  --color-graphite: #e9e7e3;
-  --color-steel: #9c9892;
-  --color-white: #1b1b1b;
-  --color-electric-blue: #8e9af3;
-  --color-ship-bg: #1e4630;
-  --color-ship-dot: #4ade80;
-  --color-agent-bg: #1d2f52;
-  --color-agent-dot: #7aa5ff;
-  color-scheme: dark;
-}
-
 .landing-width {
   width: min(1160px, calc(100% - 96px));
   margin-inline: auto;
@@ -80,11 +64,6 @@
 
 .landing ::selection {
   color: var(--color-white);
-  background: var(--color-electric-blue);
-}
-
-[data-palette="dark"] .landing ::selection {
-  color: #141414;
   background: var(--color-electric-blue);
 }
 
