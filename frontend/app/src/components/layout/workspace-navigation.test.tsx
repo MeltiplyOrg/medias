@@ -371,6 +371,38 @@ describe("workspace navigation selection", () => {
     expect(mocks.workspace.setSelectedBrandProfileId).toHaveBeenCalledWith("profile-a");
   });
 
+  it("folds Brand Profile folders in the rail and remembers which were open", async () => {
+    writeCookieConsent({ functional: true });
+    mocks.workspace.brandProfiles = [
+      { id: "profile-a", name: "Alpha Brand" },
+      { id: "profile-b", name: "Beta Brand" },
+    ];
+    mocks.workspace.integrations = ["profile-a", "profile-b"].map((profile) => ({
+      id: `channel-${profile}`,
+      brand_profile_id: profile,
+      platform: "youtube",
+      platform_user_id: profile,
+      display_name: `Videos of ${profile}`,
+      connection_status: "connected",
+    }));
+    await renderWorkspace();
+    const sidebar = () =>
+      within(screen.getByRole("complementary", { name: "Workspace navigation" }));
+    fireEvent.click(sidebar().getByRole("button", { name: "Show channels of Beta Brand" }));
+
+    fireEvent.click(sidebar().getByRole("button", { name: "Collapse sidebar" }));
+    await waitFor(() => expect(sidebar().queryByText(/Videos of/)).toBeNull());
+
+    fireEvent.click(sidebar().getByRole("button", { name: "Expand sidebar" }));
+    expect(await sidebar().findByText("Videos of profile-a")).toBeInTheDocument();
+    expect(sidebar().queryByText("Videos of profile-b")).toBeNull();
+
+    cleanup();
+    await renderWorkspace();
+    expect(sidebar().getByText("Videos of profile-a")).toBeInTheDocument();
+    expect(sidebar().queryByText("Videos of profile-b")).toBeNull();
+  });
+
   it("lists each Brand Profile's own channels inside its folder", async () => {
     mocks.workspace.brandProfiles = [{ id: "profile-a", name: "Alpha Brand" }];
     mocks.workspace.integrations = [

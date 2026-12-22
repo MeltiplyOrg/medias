@@ -74,7 +74,6 @@ export function SidebarBrandFolders({
         <Button
           variant="ghost"
           size="icon"
-          data-glide-ignore=""
           inert={collapsed}
           onClick={onManage}
           aria-label={t("Manage Brand Profiles")}
@@ -128,14 +127,15 @@ function BrandFolder({
   const channels = integrations.filter((account) => account.brand_profile_id === profile.id);
 
   return (
-    <Collapsible open={open} onOpenChange={onOpenChange}>
+    <Collapsible open={open && !collapsed} onOpenChange={onOpenChange}>
       <div className="relative">
         <SidebarRow
           collapsed={collapsed}
           tip={profile.name}
           aria-pressed={selected}
           onClick={() => {
-            if (selected) onOpenChange(!open);
+            if (collapsed) onSelect();
+            else if (selected) onOpenChange(!open);
             else {
               onSelect();
               onOpenChange(true);
@@ -158,7 +158,6 @@ function BrandFolder({
           <Button
             variant="ghost"
             size="icon"
-            data-glide-ignore=""
             inert={collapsed}
             aria-label={t("Show channels of {name}", { name: profile.name })}
             className={cn(

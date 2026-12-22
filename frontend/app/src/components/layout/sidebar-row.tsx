@@ -1,8 +1,9 @@
-import { forwardRef, type ReactNode, type RefObject } from "react";
+import { forwardRef, type ReactNode } from "react";
+import { m } from "motion/react";
 import { ChevronDown, Ellipsis } from "lucide-react";
 import { Button, type ButtonProps } from "@medias/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@medias/ui/collapsible";
-import { SlidingHighlight } from "@medias/ui/sliding-highlight";
+import { useReducedMotionPreference } from "@medias/ui/use-reduced-motion";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
 import { cn } from "@medias/ui/utils";
 
@@ -25,10 +26,9 @@ export const SidebarRow = forwardRef<HTMLButtonElement, SidebarRowProps>(
           variant="ghost"
           data-sidebar-item={glide ? "" : undefined}
           data-glide-ignore={glide ? undefined : ""}
-          data-selected={active ? "" : undefined}
           className={cn(
             "relative z-10 h-control w-full justify-start gap-0 pr-0 pl-1.5 text-left text-(length:--font-size-ui) font-normal hover:bg-transparent",
-            active && "font-medium text-ink",
+            active && "z-1 font-medium text-ink",
             className,
           )}
           {...props}
@@ -40,17 +40,18 @@ export const SidebarRow = forwardRef<HTMLButtonElement, SidebarRowProps>(
 );
 SidebarRow.displayName = "SidebarRow";
 
-export function SidebarActiveRail({
-  containerRef,
-}: {
-  containerRef: RefObject<HTMLElement | null>;
-}) {
+const PILL_SPRING = { type: "spring", stiffness: 420, damping: 32, mass: 0.8 } as const;
+
+export function SidebarActivePill({ layoutId, view }: { layoutId: string; view: string }) {
+  const reducedMotion = useReducedMotionPreference();
   return (
-    <SlidingHighlight
-      containerRef={containerRef}
-      itemSelector="[data-sidebar-item]"
-      activeSelector="[data-selected]"
-      className="border-0 bg-surface shadow-btn dark:bg-hover-2 dark:shadow-none"
+    <m.span
+      aria-hidden="true"
+      data-sidebar-active-pill=""
+      layoutId={layoutId}
+      layoutDependency={view}
+      transition={reducedMotion ? { duration: 0 } : PILL_SPRING}
+      className="absolute inset-0 -z-10 rounded-control bg-surface shadow-btn dark:bg-hover-2 dark:shadow-none"
     />
   );
 }
@@ -98,12 +99,7 @@ export function SidebarSection({
   return (
     <Collapsible open={open} onOpenChange={onOpenChange}>
       <CollapsibleTrigger>
-        <SidebarRow
-          collapsed={collapsed}
-          tip={label}
-          glide={false}
-          className="group/section mt-3 h-7 text-ink-3"
-        >
+        <SidebarRow collapsed={collapsed} tip={label} className="group/section mt-3 h-7 text-ink-3">
           <span
             className={cn(
               "min-w-0 truncate text-(length:--font-size-micro) font-semibold uppercase tracking-wide",
