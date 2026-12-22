@@ -300,139 +300,139 @@ export function DevBox({
     pillDragRef.current = null;
   };
 
-  if (state.hidden) return null;
-
   return (
     <>
-      <div
-        ref={panelRef}
-        data-devbox
-        role="region"
-        aria-label="Medias DevBox"
-        className={cn(
-          "fixed z-(--z-devbox) font-sans text-ink",
-          state.position === null && "bottom-4 left-4",
-          state.collapsed
-            ? "rounded-full border border-tooltip-border bg-tooltip-bg text-tooltip-fg shadow-overlay"
-            : "max-h-(--overlay-max-height) w-[380px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-window border border-line bg-surface shadow-overlay",
-        )}
-        style={state.position ? { left: state.position.x, top: state.position.y } : undefined}
-      >
-        {state.collapsed ? (
-          <button
-            type="button"
-            onClick={() => {
-              if (suppressClickRef.current) {
-                suppressClickRef.current = false;
-                return;
-              }
-              update({ collapsed: false });
-            }}
-            onPointerDown={onPillDragStart}
-            onPointerMove={onPillDragMove}
-            onPointerUp={onPillDragEnd}
-            onPointerCancel={onPillDragEnd}
-            className="flex cursor-grab touch-none items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium active:cursor-grabbing"
-            aria-label="Expand DevBox"
-          >
-            <Wrench className="size-3.5" aria-hidden />
-            DevBox
-          </button>
-        ) : (
-          <div className="flex flex-col">
-            <div
-              className="flex cursor-grab touch-none items-center gap-1 rounded-t-window border-b border-line bg-inset px-2 py-1.5 active:cursor-grabbing"
-              onPointerDown={onDragStart}
-              onPointerMove={onDragMove}
-              onPointerUp={onDragEnd}
-              onPointerCancel={onDragEnd}
-            >
-              <GripVertical className="size-3.5 text-ink-3" aria-hidden />
-              <span className="text-[12px] font-semibold">DevBox</span>
-              <span className="ml-auto flex items-center gap-0.5">
-                <button
-                  type="button"
-                  aria-label="Collapse DevBox"
-                  onClick={() => update({ collapsed: true })}
-                  className="rounded-chip p-1 text-ink-3 hover:bg-hover hover:text-ink"
-                >
-                  <Minus className="size-3.5" aria-hidden />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Hide DevBox"
-                  onClick={() => update({ hidden: true })}
-                  className="rounded-chip p-1 text-ink-3 hover:bg-hover hover:text-ink"
-                >
-                  <X className="size-3.5" aria-hidden />
-                </button>
-              </span>
-            </div>
-
-            <Tabs
-              value={activeTab}
-              onValueChange={(tab) => {
-                if (isDevBoxTab(tab)) update({ tab });
+      {!state.hidden && (
+        <div
+          ref={panelRef}
+          data-devbox
+          role="region"
+          aria-label="Medias DevBox"
+          className={cn(
+            "fixed z-(--z-devbox) font-sans text-ink",
+            state.position === null && "bottom-4 left-4",
+            state.collapsed
+              ? "rounded-full border border-tooltip-border bg-tooltip-bg text-tooltip-fg shadow-overlay"
+              : "max-h-(--overlay-max-height) w-[380px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-window border border-line bg-surface shadow-overlay",
+          )}
+          style={state.position ? { left: state.position.x, top: state.position.y } : undefined}
+        >
+          {state.collapsed ? (
+            <button
+              type="button"
+              onClick={() => {
+                if (suppressClickRef.current) {
+                  suppressClickRef.current = false;
+                  return;
+                }
+                update({ collapsed: false });
               }}
+              onPointerDown={onPillDragStart}
+              onPointerMove={onPillDragMove}
+              onPointerUp={onPillDragEnd}
+              onPointerCancel={onPillDragEnd}
+              className="flex cursor-grab touch-none items-center gap-1.5 px-3 py-1.5 text-[12px] font-medium active:cursor-grabbing"
+              aria-label="Expand DevBox"
             >
-              <TabsList
-                aria-label="DevBox tools"
-                className="h-auto flex-nowrap justify-start gap-1 overflow-x-auto rounded-none border-b border-line bg-transparent px-2 py-1.5 text-inherit"
-                indicatorClassName="inset-y-1.5 rounded-control border-transparent bg-ink shadow-none"
+              <Wrench className="size-3.5" aria-hidden />
+              DevBox
+            </button>
+          ) : (
+            <div className="flex flex-col">
+              <div
+                className="flex cursor-grab touch-none items-center gap-1 rounded-t-window border-b border-line bg-inset px-2 py-1.5 active:cursor-grabbing"
+                onPointerDown={onDragStart}
+                onPointerMove={onDragMove}
+                onPointerUp={onDragEnd}
+                onPointerCancel={onDragEnd}
               >
-                {tabs.map((tab) => (
-                  <TabsTrigger
-                    key={tab}
-                    value={tab}
-                    className="shrink-0 rounded-control px-1.5 py-1 text-[11px] font-medium whitespace-nowrap text-ink-3 transition-colors hover:bg-hover hover:text-ink-2 data-[state=active]:text-surface data-[state=active]:hover:bg-transparent"
+                <GripVertical className="size-3.5 text-ink-3" aria-hidden />
+                <span className="text-[12px] font-semibold">DevBox</span>
+                <span className="ml-auto flex items-center gap-0.5">
+                  <button
+                    type="button"
+                    aria-label="Collapse DevBox"
+                    onClick={() => update({ collapsed: true })}
+                    className="rounded-chip p-1 text-ink-3 hover:bg-hover hover:text-ink"
                   >
-                    {tabLabels[tab]}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
+                    <Minus className="size-3.5" aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Hide DevBox"
+                    onClick={() => update({ hidden: true })}
+                    className="rounded-chip p-1 text-ink-3 hover:bg-hover hover:text-ink"
+                  >
+                    <X className="size-3.5" aria-hidden />
+                  </button>
+                </span>
+              </div>
 
-              <TabsContent
-                value="skeletons"
-                className="mt-0 max-h-[420px] overflow-y-auto p-3 focus-visible:ring-0"
+              <Tabs
+                value={activeTab}
+                onValueChange={(tab) => {
+                  if (isDevBoxTab(tab)) update({ tab });
+                }}
               >
-                <SkeletonsTab
-                  latency={state.latency}
-                  onLatencyChange={(latency) => update({ latency })}
-                  queryClient={queryClient}
-                  agentation={state.feedbackTool}
-                  onAgentationChange={(feedbackTool) => update({ feedbackTool })}
-                />
-              </TabsContent>
-              <TabsContent
-                value="trace"
-                className="mt-0 max-h-[420px] overflow-y-auto p-3 focus-visible:ring-0"
-              >
-                <TraceTab queryClient={queryClient} />
-              </TabsContent>
-              <TabsContent
-                value="helpers"
-                className="mt-0 max-h-[420px] overflow-y-auto p-3 focus-visible:ring-0"
-              >
-                <HelpersTab />
-              </TabsContent>
-              <TabsContent
-                value="routes"
-                className="mt-0 max-h-[420px] overflow-y-auto p-3 focus-visible:ring-0"
-              >
-                <RoutesTab />
-              </TabsContent>
-              {previewControls && (
+                <TabsList
+                  aria-label="DevBox tools"
+                  className="h-auto flex-nowrap justify-start gap-1 overflow-x-auto rounded-none border-b border-line bg-transparent px-2 py-1.5 text-inherit"
+                  indicatorClassName="inset-y-1.5 rounded-control border-transparent bg-ink shadow-none"
+                >
+                  {tabs.map((tab) => (
+                    <TabsTrigger
+                      key={tab}
+                      value={tab}
+                      className="shrink-0 rounded-control px-1.5 py-1 text-[11px] font-medium whitespace-nowrap text-ink-3 transition-colors hover:bg-hover hover:text-ink-2 data-[state=active]:text-surface data-[state=active]:hover:bg-transparent"
+                    >
+                      {tabLabels[tab]}
+                    </TabsTrigger>
+                  ))}
+                </TabsList>
+
                 <TabsContent
-                  value="preview"
+                  value="skeletons"
                   className="mt-0 max-h-[420px] overflow-y-auto p-3 focus-visible:ring-0"
                 >
-                  {previewControls}
+                  <SkeletonsTab
+                    latency={state.latency}
+                    onLatencyChange={(latency) => update({ latency })}
+                    queryClient={queryClient}
+                    agentation={state.feedbackTool}
+                    onAgentationChange={(feedbackTool) => update({ feedbackTool })}
+                  />
                 </TabsContent>
-              )}
-            </Tabs>
-          </div>
-        )}
-      </div>
+                <TabsContent
+                  value="trace"
+                  className="mt-0 max-h-[420px] overflow-y-auto p-3 focus-visible:ring-0"
+                >
+                  <TraceTab queryClient={queryClient} />
+                </TabsContent>
+                <TabsContent
+                  value="helpers"
+                  className="mt-0 max-h-[420px] overflow-y-auto p-3 focus-visible:ring-0"
+                >
+                  <HelpersTab />
+                </TabsContent>
+                <TabsContent
+                  value="routes"
+                  className="mt-0 max-h-[420px] overflow-y-auto p-3 focus-visible:ring-0"
+                >
+                  <RoutesTab />
+                </TabsContent>
+                {previewControls && (
+                  <TabsContent
+                    value="preview"
+                    className="mt-0 max-h-[420px] overflow-y-auto p-3 focus-visible:ring-0"
+                  >
+                    {previewControls}
+                  </TabsContent>
+                )}
+              </Tabs>
+            </div>
+          )}
+        </div>
+      )}
 
       {feedbackToolShown && (
         <Suspense
