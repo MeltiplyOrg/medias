@@ -183,9 +183,9 @@ export function QueueEditor({
         <CenterDialogHeader>
           <CenterDialogTitle>{queue ? t("Edit Queue") : t("Create Queue")}</CenterDialogTitle>
           <CenterDialogDescription>
-            {t(
-              "Recurring slots assign times automatically. Editing this plan does not move existing reservations.",
-            )}
+            {queue
+              ? t("Editing this plan does not move existing reservations.")
+              : t("Recurring slots assign times automatically.")}
           </CenterDialogDescription>
         </CenterDialogHeader>
         <form
@@ -217,9 +217,7 @@ export function QueueEditor({
               disabled={busy}
             />
             <p className="text-xs text-ink-3">
-              {t(
-                "Use an IANA timezone, for example America/New_York. Nonexistent DST slots are skipped; repeated times use the later occurrence.",
-              )}
+              {t("Nonexistent DST slots are skipped; repeated times use the later occurrence.")}
             </p>
             <div className="space-y-2" role="group" aria-label={t("Weekly slots")}>
               <div className="max-h-72 space-y-2 overflow-y-auto overscroll-contain pr-1">

@@ -198,7 +198,6 @@
   "Unfilled slot": "Khung giờ chưa lấp",
   "{filled} filled · {empty} unfilled": "{filled} đã lấp · {empty} chưa lấp",
   "Queues": "Hàng đợi",
-  "Recurring slots assign times automatically. Editing this plan does not move existing reservations.": "Các khung giờ định kỳ tự động gán thời gian. Chỉnh sửa kế hoạch này không làm thay đổi các lượt đặt chỗ hiện có.",
   "Remove from Queue": "Xóa khỏi hàng đợi",
   "Remove from Queue?": "Xóa khỏi hàng đợi?",
   "Remove slot {number}": "Xóa khung giờ {number}",
@@ -206,7 +205,6 @@
   "Save Queue": "Lưu hàng đợi",
   "Slot time {number}": "Thời gian khung giờ {number}",
   "This cancels unclaimed pending Channel delivery and releases its slot. Post text, Assets and settings remain; other reservations do not move.": "Thao tác này hủy các lượt gửi tới kênh đang chờ và chưa được nhận xử lý, đồng thời giải phóng khung giờ. Văn bản, tài nguyên và cài đặt được giữ lại; các lượt đặt chỗ khác không thay đổi.",
-  "Use an IANA timezone, for example America/New_York. Nonexistent DST slots are skipped; repeated times use the later occurrence.": "Dùng múi giờ IANA, ví dụ America/New_York. Bỏ qua khung giờ không tồn tại do đổi giờ mùa hè; với giờ lặp lại, dùng lần xuất hiện sau.",
   "Weekday {number}": "Ngày trong tuần {number}",
   "Weekly slots": "Khung giờ hằng tuần",
   "Working…": "Đang xử lý…",
@@ -663,7 +661,6 @@
   "Search posts...": "Tìm kiếm bài viết...",
   "Select privacy": "Chọn quyền riêng tư",
   "Shared Content": "Nội dung chung",
-  "Social Channels": "Kênh xã hội",
   "Submission Error": "Lỗi gửi",
   "Tags (comma separated, max 500 chars combined)": "Thẻ (phân tách bằng dấu phẩy, tối đa 500 ký tự tổng)",
   "Targeting {count} channel(s)": "Đối tượng {count} kênh",
@@ -1539,5 +1536,8 @@
   "Plan": "Gói",
   "Password and two-factor": "Mật khẩu và xác thực hai lớp",
   "No posts yet": "Chưa có bài đăng nào",
-  "Posts you create appear here.": "Các bài đăng bạn tạo sẽ hiện ở đây."
+  "Posts you create appear here.": "Các bài đăng bạn tạo sẽ hiện ở đây.",
+  "Recurring slots assign times automatically.": "Các khung giờ định kỳ tự động gán thời gian.",
+  "Editing this plan does not move existing reservations.": "Chỉnh sửa kế hoạch này không làm thay đổi các lượt đặt chỗ hiện có.",
+  "Nonexistent DST slots are skipped; repeated times use the later occurrence.": "Bỏ qua khung giờ không tồn tại do đổi giờ mùa hè; với giờ lặp lại, dùng lần xuất hiện sau."
 }

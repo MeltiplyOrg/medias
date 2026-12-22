@@ -198,7 +198,6 @@
   "Unfilled slot": "Unfilled slot",
   "{filled} filled · {empty} unfilled": "{filled} filled · {empty} unfilled",
   "Queues": "Queues",
-  "Recurring slots assign times automatically. Editing this plan does not move existing reservations.": "Recurring slots assign times automatically. Editing this plan does not move existing reservations.",
   "Remove from Queue": "Remove from Queue",
   "Remove from Queue?": "Remove from Queue?",
   "Remove slot {number}": "Remove slot {number}",
@@ -206,7 +205,6 @@
   "Save Queue": "Save Queue",
   "Slot time {number}": "Slot time {number}",
   "This cancels unclaimed pending Channel delivery and releases its slot. Post text, Assets and settings remain; other reservations do not move.": "This cancels unclaimed pending Channel delivery and releases its slot. Post text, Assets and settings remain; other reservations do not move.",
-  "Use an IANA timezone, for example America/New_York. Nonexistent DST slots are skipped; repeated times use the later occurrence.": "Use an IANA timezone, for example America/New_York. Nonexistent DST slots are skipped; repeated times use the later occurrence.",
   "Weekday {number}": "Weekday {number}",
   "Weekly slots": "Weekly slots",
   "Working…": "Working…",
@@ -663,7 +661,6 @@
   "Search posts...": "Search posts...",
   "Select privacy": "Select privacy",
   "Shared Content": "Shared Content",
-  "Social Channels": "Social Channels",
   "Submission Error": "Submission Error",
   "Tags (comma separated, max 500 chars combined)": "Tags (comma separated, max 500 chars combined)",
   "Targeting {count} channel(s)": "Targeting {count} channel(s)",
@@ -1539,5 +1536,8 @@
   "Plan": "Plan",
   "Password and two-factor": "Password and two-factor",
   "No posts yet": "No posts yet",
-  "Posts you create appear here.": "Posts you create appear here."
+  "Posts you create appear here.": "Posts you create appear here.",
+  "Recurring slots assign times automatically.": "Recurring slots assign times automatically.",
+  "Editing this plan does not move existing reservations.": "Editing this plan does not move existing reservations.",
+  "Nonexistent DST slots are skipped; repeated times use the later occurrence.": "Nonexistent DST slots are skipped; repeated times use the later occurrence."
 }

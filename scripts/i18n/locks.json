@@ -1933,10 +1933,6 @@
       "sourceHash": "71dcb79381f3bf95",
       "translationHash": "56f9bb8053612bb5"
     },
-    "de::ui::Social Channels": {
-      "sourceHash": "85062ddf65db275e",
-      "translationHash": "016b9f3e833d1611"
-    },
     "de::ui::Submission Error": {
       "sourceHash": "1570797cbdfa6586",
       "translationHash": "0d3dbe8e0c1fbca5"
@@ -4292,10 +4288,6 @@
     "es::ui::Shared Content": {
       "sourceHash": "71dcb79381f3bf95",
       "translationHash": "ea8f123f0ab90217"
-    },
-    "es::ui::Social Channels": {
-      "sourceHash": "85062ddf65db275e",
-      "translationHash": "1027962bab896d5e"
     },
     "es::ui::Submission Error": {
       "sourceHash": "1570797cbdfa6586",
@@ -6653,10 +6645,6 @@
       "sourceHash": "71dcb79381f3bf95",
       "translationHash": "f384770b9c0688bd"
     },
-    "fr::ui::Social Channels": {
-      "sourceHash": "85062ddf65db275e",
-      "translationHash": "3db4c791e0248eee"
-    },
     "fr::ui::Submission Error": {
       "sourceHash": "1570797cbdfa6586",
       "translationHash": "a54ab93ed87bcabd"
@@ -9012,10 +9000,6 @@
     "it::ui::Shared Content": {
       "sourceHash": "71dcb79381f3bf95",
       "translationHash": "66fa304ee26c1de0"
-    },
-    "it::ui::Social Channels": {
-      "sourceHash": "85062ddf65db275e",
-      "translationHash": "194d41a6e77af66e"
     },
     "it::ui::Submission Error": {
       "sourceHash": "1570797cbdfa6586",
@@ -11373,10 +11357,6 @@
       "sourceHash": "71dcb79381f3bf95",
       "translationHash": "7a48e438f06a8055"
     },
-    "pt-BR::ui::Social Channels": {
-      "sourceHash": "85062ddf65db275e",
-      "translationHash": "df48e7df1146085b"
-    },
     "pt-BR::ui::Submission Error": {
       "sourceHash": "1570797cbdfa6586",
       "translationHash": "dc4875969ec70d32"
@@ -13733,10 +13713,6 @@
       "sourceHash": "71dcb79381f3bf95",
       "translationHash": "019c3bc9cf51d47c"
     },
-    "vi::ui::Social Channels": {
-      "sourceHash": "85062ddf65db275e",
-      "translationHash": "81a4898d7438bd35"
-    },
     "vi::ui::Submission Error": {
       "sourceHash": "1570797cbdfa6586",
       "translationHash": "62f88dbf20444ab0"
@@ -16092,10 +16068,6 @@
     "zh::ui::Shared Content": {
       "sourceHash": "71dcb79381f3bf95",
       "translationHash": "31322435f92bf1a7"
-    },
-    "zh::ui::Social Channels": {
-      "sourceHash": "85062ddf65db275e",
-      "translationHash": "8f43e5be785794df"
     },
     "zh::ui::Submission Error": {
       "sourceHash": "1570797cbdfa6586",

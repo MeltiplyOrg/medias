@@ -675,7 +675,7 @@ describe("Channels table contract", () => {
 
     const connectDialog = screen.getByRole("dialog", { name: "Connect social account" });
     expect(connectDialog).toBeVisible();
-    expect(within(connectDialog).getByRole("textbox", { name: "Social Channels" })).toBeVisible();
+    expect(within(connectDialog).getByRole("textbox", { name: "Search platforms…" })).toBeVisible();
     expect(within(connectDialog).getByPlaceholderText("Search platforms…")).toBeVisible();
     expect(within(connectDialog).queryByRole("combobox")).not.toBeInTheDocument();
   });
@@ -1352,9 +1352,9 @@ describe("Posts surfaces", () => {
     fireEvent.change(screen.getByRole("textbox", { name: "Search posts..." }), {
       target: { value: "Grid item 0" },
     });
-    expect(screen.getByText("Page 1")).toBeVisible();
     expect(screen.getByText("Grid item 0")).toBeVisible();
-    expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
+    expect(screen.getAllByRole("article")).toHaveLength(1);
+    expect(screen.queryByRole("button", { name: "Previous page" })).not.toBeInTheDocument();
     expect(queryResults.posts.fetchNextPage).not.toHaveBeenCalled();
   });
 

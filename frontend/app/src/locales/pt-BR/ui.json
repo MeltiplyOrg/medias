@@ -198,7 +198,6 @@
   "Unfilled slot": "Horário não ocupado",
   "{filled} filled · {empty} unfilled": "{filled} ocupados · {empty} livres",
   "Queues": "Filas",
-  "Recurring slots assign times automatically. Editing this plan does not move existing reservations.": "Os horários recorrentes atribuem os horários automaticamente. Editar este plano não altera as reservas existentes.",
   "Remove from Queue": "Remover da fila",
   "Remove from Queue?": "Remover da fila?",
   "Remove slot {number}": "Remover horário {number}",
@@ -206,7 +205,6 @@
   "Save Queue": "Salvar fila",
   "Slot time {number}": "Hora do horário {number}",
   "This cancels unclaimed pending Channel delivery and releases its slot. Post text, Assets and settings remain; other reservations do not move.": "Isso cancela os envios pendentes aos canais que ainda não foram iniciados e libera o horário. O texto, os arquivos e as configurações permanecem; outras reservas não mudam.",
-  "Use an IANA timezone, for example America/New_York. Nonexistent DST slots are skipped; repeated times use the later occurrence.": "Use um fuso horário IANA, como America/New_York. Horários inexistentes na mudança de horário de verão são ignorados; horários repetidos usam a ocorrência posterior.",
   "Weekday {number}": "Dia da semana {number}",
   "Weekly slots": "Horários semanais",
   "Working…": "Processando…",
@@ -663,7 +661,6 @@
   "Search posts...": "Pesquisar publicações...",
   "Select privacy": "Selecionar privacidade",
   "Shared Content": "Conteúdo Compartilhado",
-  "Social Channels": "Canais Sociais",
   "Submission Error": "Erro de Envio",
   "Tags (comma separated, max 500 chars combined)": "Tags (separadas por vírgula, máximo 500 caracteres combinados)",
   "Targeting {count} channel(s)": "Alvejando {count} canal(is)",
@@ -1539,5 +1536,8 @@
   "Plan": "Plano",
   "Password and two-factor": "Senha e dois fatores",
   "No posts yet": "Ainda não há publicações",
-  "Posts you create appear here.": "As publicações que você criar aparecem aqui."
+  "Posts you create appear here.": "As publicações que você criar aparecem aqui.",
+  "Recurring slots assign times automatically.": "Os horários recorrentes atribuem os horários automaticamente.",
+  "Editing this plan does not move existing reservations.": "Editar este plano não altera as reservas existentes.",
+  "Nonexistent DST slots are skipped; repeated times use the later occurrence.": "Horários inexistentes na mudança de horário de verão são ignorados; horários repetidos usam a ocorrência posterior."
 }

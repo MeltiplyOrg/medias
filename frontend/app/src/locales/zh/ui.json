@@ -198,7 +198,6 @@
   "Unfilled slot": "未占用时段",
   "{filled} filled · {empty} unfilled": "{filled} 已占用 · {empty} 空闲",
   "Queues": "队列",
-  "Recurring slots assign times automatically. Editing this plan does not move existing reservations.": "循环时段会自动分配时间。编辑此计划不会移动已有预约。",
   "Remove from Queue": "移出队列",
   "Remove from Queue?": "移出队列？",
   "Remove slot {number}": "移除时段 {number}",
@@ -206,7 +205,6 @@
   "Save Queue": "保存队列",
   "Slot time {number}": "时段 {number} 的时间",
   "This cancels unclaimed pending Channel delivery and releases its slot. Post text, Assets and settings remain; other reservations do not move.": "这会取消尚未领取的待处理频道投递并释放时段。帖子文本、素材和设置会保留，其他预约不会移动。",
-  "Use an IANA timezone, for example America/New_York. Nonexistent DST slots are skipped; repeated times use the later occurrence.": "使用 IANA 时区，例如 America/New_York。夏令时切换中不存在的时段会被跳过，重复时间采用较晚的一次。",
   "Weekday {number}": "星期 {number}",
   "Weekly slots": "每周时段",
   "Working…": "正在处理…",
@@ -663,7 +661,6 @@
   "Search posts...": "搜索帖子...",
   "Select privacy": "选择隐私设置",
   "Shared Content": "共享内容",
-  "Social Channels": "社交频道",
   "Submission Error": "提交错误",
   "Tags (comma separated, max 500 chars combined)": "标签（逗号分隔，总字符数最多 500 个）",
   "Targeting {count} channel(s)": "正在定位 {count} 个频道",
@@ -1539,5 +1536,8 @@
   "Plan": "套餐",
   "Password and two-factor": "密码与双重验证",
   "No posts yet": "还没有帖子",
-  "Posts you create appear here.": "你创建的帖子会显示在这里。"
+  "Posts you create appear here.": "你创建的帖子会显示在这里。",
+  "Recurring slots assign times automatically.": "循环时段会自动分配时间。",
+  "Editing this plan does not move existing reservations.": "编辑此计划不会移动已有预约。",
+  "Nonexistent DST slots are skipped; repeated times use the later occurrence.": "夏令时切换中不存在的时段会被跳过，重复时间采用较晚的一次。"
 }

@@ -198,7 +198,6 @@
   "Unfilled slot": "Fascia non occupata",
   "{filled} filled · {empty} unfilled": "{filled} occupate · {empty} libere",
   "Queues": "Code",
-  "Recurring slots assign times automatically. Editing this plan does not move existing reservations.": "Le fasce ricorrenti assegnano gli orari automaticamente. Modificare questo piano non sposta le prenotazioni esistenti.",
   "Remove from Queue": "Rimuovi dalla coda",
   "Remove from Queue?": "Rimuovere dalla coda?",
   "Remove slot {number}": "Rimuovi fascia oraria {number}",
@@ -206,7 +205,6 @@
   "Save Queue": "Salva coda",
   "Slot time {number}": "Ora della fascia {number}",
   "This cancels unclaimed pending Channel delivery and releases its slot. Post text, Assets and settings remain; other reservations do not move.": "Questo annulla gli invii ai canali in attesa non ancora presi in carico e libera la fascia oraria. Testo, risorse e impostazioni restano invariati; le altre prenotazioni non si spostano.",
-  "Use an IANA timezone, for example America/New_York. Nonexistent DST slots are skipped; repeated times use the later occurrence.": "Usa un fuso orario IANA, ad esempio America/New_York. Le fasce inesistenti al cambio dell'ora vengono saltate; per gli orari ripetuti si usa la seconda occorrenza.",
   "Weekday {number}": "Giorno della settimana {number}",
   "Weekly slots": "Fasce settimanali",
   "Working…": "Elaborazione…",
@@ -663,7 +661,6 @@
   "Search posts...": "Cerca pubblicazioni...",
   "Select privacy": "Seleziona privacy",
   "Shared Content": "Contenuti condivisi",
-  "Social Channels": "Canali social",
   "Submission Error": "Errore di invio",
   "Tags (comma separated, max 500 chars combined)": "Tag (separati da virgola, max 500 caratteri totali)",
   "Targeting {count} channel(s)": "Targeting {count} canale(i)",
@@ -1539,5 +1536,8 @@
   "Plan": "Piano",
   "Password and two-factor": "Password e due fattori",
   "No posts yet": "Nessun post per ora",
-  "Posts you create appear here.": "I post che crei compaiono qui."
+  "Posts you create appear here.": "I post che crei compaiono qui.",
+  "Recurring slots assign times automatically.": "Le fasce ricorrenti assegnano gli orari automaticamente.",
+  "Editing this plan does not move existing reservations.": "Modificare questo piano non sposta le prenotazioni esistenti.",
+  "Nonexistent DST slots are skipped; repeated times use the later occurrence.": "Le fasce inesistenti al cambio dell'ora vengono saltate; per gli orari ripetuti si usa la seconda occorrenza."
 }

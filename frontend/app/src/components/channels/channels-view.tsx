@@ -36,7 +36,6 @@ import { Empty, EmptyIcon, EmptyTitle, EmptyDescription } from "@medias/ui/empty
 import { MorphingText } from "@medias/ui/morphing-text";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@medias/ui/tabs";
 import { BrandProfileDirectory } from "@/components/workspace/brand-profile-directory";
-import { Badge } from "@medias/ui/badge";
 import { Button } from "@medias/ui/button";
 import { Card } from "@medias/ui/card";
 
@@ -82,29 +81,23 @@ import { AlertCircle, Check, Plus, Share2, Unplug, UserPlus } from "lucide-react
 import { cn } from "@medias/ui/utils";
 
 interface PlatformPresentation {
-  category: "social" | "video";
   description: string;
 }
 
 const PLATFORM_PRESENTATION: Record<Platform, PlatformPresentation> = {
   instagram: {
-    category: "social",
     description: "Feed posts, Reels, and carousels",
   },
   facebook: {
-    category: "social",
     description: "Facebook Pages and community groups",
   },
   youtube: {
-    category: "video",
     description: "Long-form videos and YouTube Shorts",
   },
   tiktok: {
-    category: "video",
     description: "Short-form videos with custom sound and caption settings",
   },
   threads: {
-    category: "social",
     description: "Text threads, single photos, and link posts",
   },
 };
@@ -854,13 +847,9 @@ export function ChannelsView() {
 
           <div className="min-w-0 space-y-4 py-2">
             <div className="space-y-3">
-              <label htmlFor="platform-search" className="block text-xs font-semibold text-ink">
-                {t("Social Channels")}
-              </label>
-
               <TopToolbarSearch
                 id="platform-search"
-                ariaLabel={null}
+                ariaLabel={t("Search platforms…")}
                 value={search}
                 onChange={setSearch}
                 placeholder={t("Search platforms…")}
@@ -897,17 +886,9 @@ export function ChannelsView() {
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                           <PlatformIcon provider={platform.id} className="size-8 shrink-0" />
                           <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="text-(length:--font-size-ui) font-semibold text-ink">
-                                {platform.name}
-                              </span>
-                              <Badge
-                                variant="secondary"
-                                className="font-mono text-(length:--font-size-micro) uppercase"
-                              >
-                                {platform.category}
-                              </Badge>
-                            </div>
+                            <p className="text-(length:--font-size-ui) font-semibold text-ink">
+                              {platform.name}
+                            </p>
                             <p className="mt-0.5 max-w-sm truncate text-xs text-ink-2">
                               {platform.description}
                             </p>

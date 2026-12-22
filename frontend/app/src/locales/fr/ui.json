@@ -198,7 +198,6 @@
   "Unfilled slot": "Créneau inoccupé",
   "{filled} filled · {empty} unfilled": "{filled} occupés · {empty} libres",
   "Queues": "Files",
-  "Recurring slots assign times automatically. Editing this plan does not move existing reservations.": "Les créneaux récurrents attribuent les heures automatiquement. Modifier ce plan ne déplace pas les réservations existantes.",
   "Remove from Queue": "Retirer de la file",
   "Remove from Queue?": "Retirer de la file ?",
   "Remove slot {number}": "Retirer le créneau {number}",
@@ -206,7 +205,6 @@
   "Save Queue": "Enregistrer la file",
   "Slot time {number}": "Heure du créneau {number}",
   "This cancels unclaimed pending Channel delivery and releases its slot. Post text, Assets and settings remain; other reservations do not move.": "Cela annule les envois aux canaux en attente non pris en charge et libère le créneau. Le texte, les médias et les paramètres restent conservés ; les autres réservations ne bougent pas.",
-  "Use an IANA timezone, for example America/New_York. Nonexistent DST slots are skipped; repeated times use the later occurrence.": "Utilisez un fuseau IANA, par exemple America/New_York. Les créneaux inexistants lors du changement d'heure sont ignorés ; les heures répétées utilisent la seconde occurrence.",
   "Weekday {number}": "Jour de la semaine {number}",
   "Weekly slots": "Créneaux hebdomadaires",
   "Working…": "Traitement…",
@@ -663,7 +661,6 @@
   "Search posts...": "Rechercher des publications...",
   "Select privacy": "Sélectionner la confidentialité",
   "Shared Content": "Contenu partagé",
-  "Social Channels": "Canaux sociaux",
   "Submission Error": "Erreur de soumission",
   "Tags (comma separated, max 500 chars combined)": "Tags (séparés par des virgules, 500 caractères max au total)",
   "Targeting {count} channel(s)": "Ciblage de {count} canal(aux)",
@@ -1539,5 +1536,8 @@
   "Plan": "Forfait",
   "Password and two-factor": "Mot de passe et double authentification",
   "No posts yet": "Aucune publication pour le moment",
-  "Posts you create appear here.": "Les publications que vous créez s’affichent ici."
+  "Posts you create appear here.": "Les publications que vous créez s’affichent ici.",
+  "Recurring slots assign times automatically.": "Les créneaux récurrents attribuent les heures automatiquement.",
+  "Editing this plan does not move existing reservations.": "Modifier ce plan ne déplace pas les réservations existantes.",
+  "Nonexistent DST slots are skipped; repeated times use the later occurrence.": "Les créneaux inexistants lors du changement d'heure sont ignorés ; les heures répétées utilisent la seconde occurrence."
 }

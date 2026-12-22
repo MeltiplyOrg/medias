@@ -198,7 +198,6 @@
   "Unfilled slot": "Unbelegtes Zeitfenster",
   "{filled} filled · {empty} unfilled": "{filled} belegt · {empty} frei",
   "Queues": "Warteschlangen",
-  "Recurring slots assign times automatically. Editing this plan does not move existing reservations.": "Wiederkehrende Zeitfenster weisen Zeiten automatisch zu. Änderungen an diesem Plan verschieben bestehende Reservierungen nicht.",
   "Remove from Queue": "Aus Warteschlange entfernen",
   "Remove from Queue?": "Aus Warteschlange entfernen?",
   "Remove slot {number}": "Zeitfenster {number} entfernen",
@@ -206,7 +205,6 @@
   "Save Queue": "Warteschlange speichern",
   "Slot time {number}": "Uhrzeit für Zeitfenster {number}",
   "This cancels unclaimed pending Channel delivery and releases its slot. Post text, Assets and settings remain; other reservations do not move.": "Dies storniert noch nicht übernommene ausstehende Kanalzustellungen und gibt das Zeitfenster frei. Text, Medien und Einstellungen bleiben erhalten; andere Reservierungen werden nicht verschoben.",
-  "Use an IANA timezone, for example America/New_York. Nonexistent DST slots are skipped; repeated times use the later occurrence.": "Verwenden Sie eine IANA-Zeitzone wie America/New_York. Bei Zeitumstellungen entfallende Zeitfenster werden übersprungen; doppelte Uhrzeiten nutzen das spätere Vorkommen.",
   "Weekday {number}": "Wochentag {number}",
   "Weekly slots": "Wöchentliche Zeitfenster",
   "Working…": "Wird verarbeitet…",
@@ -663,7 +661,6 @@
   "Search posts...": "Beiträge suchen...",
   "Select privacy": "Datenschutz auswählen",
   "Shared Content": "Geteilte Inhalte",
-  "Social Channels": "Soziale Kanäle",
   "Submission Error": "Einreichungsfehler",
   "Tags (comma separated, max 500 chars combined)": "Tags (durch Kommas getrennt, maximal 500 Zeichen insgesamt)",
   "Targeting {count} channel(s)": "Zielkanal(s) {count} ansteuern",
@@ -1539,5 +1536,8 @@
   "Plan": "Tarif",
   "Password and two-factor": "Passwort und Zwei-Faktor",
   "No posts yet": "Noch keine Beiträge",
-  "Posts you create appear here.": "Hier erscheinen die Beiträge, die du erstellst."
+  "Posts you create appear here.": "Hier erscheinen die Beiträge, die du erstellst.",
+  "Recurring slots assign times automatically.": "Wiederkehrende Zeitfenster weisen Zeiten automatisch zu.",
+  "Editing this plan does not move existing reservations.": "Änderungen an diesem Plan verschieben bestehende Reservierungen nicht.",
+  "Nonexistent DST slots are skipped; repeated times use the later occurrence.": "Bei Zeitumstellungen entfallende Zeitfenster werden übersprungen; doppelte Uhrzeiten nutzen das spätere Vorkommen."
 }

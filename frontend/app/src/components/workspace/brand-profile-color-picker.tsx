@@ -1,7 +1,7 @@
 import * as React from "react";
 import { Button } from "@medias/ui/button";
 import { cn } from "@medias/ui/utils";
-import { brandProfileColorClass, BRAND_PROFILE_COLORS, type BrandProfileColor } from "@/types";
+import { BRAND_PROFILE_COLORS, type BrandProfileColor } from "@/types";
 import {
   paletteColumnStep,
   resolvePaletteLayout,
@@ -178,24 +178,6 @@ export function BrandProfileColorPicker({
             })}
           </div>
         ))}
-      </div>
-
-      <div className="flex w-full flex-wrap items-center justify-between gap-y-1 border-t border-line/60 px-1.5 pt-1.5">
-        <div className="flex items-center gap-2">
-          <span
-            className={cn(
-              "size-3.5 rounded-full border border-line shadow-hairline shrink-0",
-              brandProfileColorClass(value),
-            )}
-            aria-hidden="true"
-          />
-          <span className="font-mono text-(length:--font-size-micro) font-semibold text-ink uppercase tracking-wider">
-            {value.toUpperCase()}
-          </span>
-        </div>
-        <span className="font-mono text-(length:--font-size-micro) text-ink-3">
-          {BRAND_PROFILE_COLORS.indexOf(value) + 1} / {BRAND_PROFILE_COLORS.length}
-        </span>
       </div>
     </div>
   );
