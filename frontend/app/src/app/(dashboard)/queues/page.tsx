@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, useEffectEvent } 
 import { Link, useNavigate } from "@tanstack/react-router";
 import { fromDate, parseDate, toCalendarDate } from "@internationalized/date";
 import { canonicalizeTimeZone } from "@medias/domain";
-import { CalendarClock, MoreHorizontal, Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
+import { CalendarClock, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { Empty, EmptyDescription, EmptyIcon } from "@medias/ui/empty";
 import { Input } from "@medias/ui/input";
@@ -41,7 +41,6 @@ import {
 import { useMediasAuth } from "@/components/auth/auth-provider";
 import { useWorkspace } from "@/context/workspace.context";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
-import { TopBarButton } from "@/components/layout/top-bar-button";
 import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import {
@@ -53,6 +52,7 @@ import {
   useRemovePostFromQueue,
 } from "@/lib/queries";
 import { useI18n } from "@/lib/i18n";
+import { IslandAction, PageIsland } from "@/components/layout/page-island";
 import { queueValidationErrorMessage, userFacingErrorMessage } from "@/lib/frontend-errors";
 import { useSearchParams } from "@/lib/navigation";
 import { queueCalendarParams, type QueueCalendarPeriod } from "@/lib/queues-search";
@@ -550,40 +550,23 @@ export default function QueuesPage() {
     }
   }
   return (
-    <WorkspaceSurface
-      title={t("Queues")}
-      actions={
-        <>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label={t("Refresh")}
-            disabled={!activeProfileId || plans.isFetching}
+    <WorkspaceSurface title={t("Queues")}>
+      {canManageConfiguration && activeProfileId && (
+        <PageIsland>
+          <IslandAction
+            icon={Plus}
+            label={t("Create Queue")}
             onClick={() => {
-              void plans.refetch();
+              setEditor({
+                queue: null,
+                key: crypto.randomUUID(),
+                brandProfileId: activeProfileId,
+              });
+              setEditorOpen(true);
             }}
-          >
-            <RotateCw className="size-4" />
-          </Button>
-          {canManageConfiguration && (
-            <TopBarButton
-              icon={Plus}
-              label={t("Create Queue")}
-              disabled={!activeProfileId}
-              onClick={() => {
-                if (!activeProfileId) return;
-                setEditor({
-                  queue: null,
-                  key: crypto.randomUUID(),
-                  brandProfileId: activeProfileId,
-                });
-                setEditorOpen(true);
-              }}
-            />
-          )}
-        </>
-      }
-    >
+          />
+        </PageIsland>
+      )}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-16 lg:overflow-hidden">
         <div className="flex min-h-0 flex-1 flex-col">
           {!activeProfileId ? (

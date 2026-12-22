@@ -1,11 +1,10 @@
 import { createPortal } from "react-dom";
 import { Plus } from "lucide-react";
-import { Button } from "@medias/ui/button";
-import { DynamicIsland, DynamicIslandLayer, DynamicIslandMagnet } from "@medias/ui/dynamic-island";
-import { ShaderOutline } from "@medias/ui/shader-outline";
+import { DynamicIsland, DynamicIslandLayer } from "@medias/ui/dynamic-island";
 import { useWorkspace } from "@/context/workspace.context";
 import { useI18n } from "@/lib/i18n";
 import type { IslandMode } from "./island-context";
+import { IslandAction } from "./page-island";
 import type { IslandPlacement } from "./use-island-host";
 
 interface WorkspaceIslandProps {
@@ -42,20 +41,7 @@ export function WorkspaceIsland({
       modal={mode === "confirm"}
     >
       <DynamicIslandLayer active={mode === null} className="px-1.5 py-1">
-        <DynamicIslandMagnet>
-          <ShaderOutline>
-            <Button
-              variant="island-solid"
-              className="h-7 px-3 text-xs font-semibold pointer-coarse:min-h-9"
-              onClick={onCreatePost}
-            >
-              <span data-magnet-label="" className="inline-flex items-center gap-1.5">
-                <Plus className="size-3.5" aria-hidden="true" />
-                {t("Create post")}
-              </span>
-            </Button>
-          </ShaderOutline>
-        </DynamicIslandMagnet>
+        <IslandAction icon={Plus} label={t("Create post")} onClick={onCreatePost} />
       </DynamicIslandLayer>
       <DynamicIslandLayer active={mode === "page"}>
         <div ref={pageSlotRef} />

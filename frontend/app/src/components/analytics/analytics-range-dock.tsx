@@ -1,7 +1,5 @@
-import { useContext, useLayoutEffect } from "react";
-import { createPortal } from "react-dom";
 import { SegmentedControl } from "@medias/ui/segmented-control";
-import { IslandContext } from "@/components/layout/island-context";
+import { PageIsland } from "@/components/layout/page-island";
 import { useI18n } from "@/lib/i18n";
 import type { AnalyticsRangePreset } from "@/types";
 import { analyticsRangeLabel } from "./analytics-toolbar";
@@ -16,17 +14,14 @@ export function AnalyticsRangeDock({
   onRangeChange: (range: AnalyticsRangePreset) => void;
 }) {
   const { t } = useI18n();
-  const island = useContext(IslandContext);
-  const claim = island?.claim;
-  useLayoutEffect(() => claim?.("page"), [claim]);
   const short: Record<AnalyticsRangePreset, string> = {
     "7d": t("7D"),
     "30d": t("30D"),
     "90d": t("90D"),
     "366d": t("12M"),
   };
-  const content = (
-    <div className="p-1.5">
+  return (
+    <PageIsland>
       <SegmentedControl
         tone="island"
         options={RANGE_OPTIONS}
@@ -40,9 +35,6 @@ export function AnalyticsRangeDock({
           </>
         )}
       />
-    </div>
+    </PageIsland>
   );
-  if (!island) return content;
-  const slot = island.slots.page;
-  return slot ? createPortal(content, slot) : null;
 }

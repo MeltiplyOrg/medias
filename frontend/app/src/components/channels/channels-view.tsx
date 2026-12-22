@@ -69,7 +69,6 @@ import {
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { BrandProfileDialog } from "@/components/workspace/brand-profile-dialog";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
-import { TopBarButton } from "@/components/layout/top-bar-button";
 import { BulkSelectionBar } from "@/components/layout/bulk-selection-bar";
 import { ChannelTableView, type ChannelTableEntry } from "./channel-table-view";
 import {
@@ -78,6 +77,7 @@ import {
 } from "@/components/workspace/platform-filter-select";
 import { TopToolbar, TopToolbarSearch, TopToolbarFilters } from "@/components/layout/top-toolbar";
 import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";
+import { IslandAction, PageIsland } from "@/components/layout/page-island";
 import { AlertCircle, Check, Plus, Share2, Unplug, UserPlus } from "lucide-react";
 import { cn } from "@medias/ui/utils";
 
@@ -589,27 +589,25 @@ export function ChannelsView() {
   };
 
   return (
-    <WorkspaceSurface
-      title={t("Channels")}
-      className="mx-auto max-w-300"
-      actions={
-        isAdmin &&
-        (directoryTab === "profiles" || (!workspaceLoading && brandProfiles.length === 0) ? (
-          <TopBarButton
-            icon={UserPlus}
-            label={t("Create Brand Profile")}
-            onClick={() => openProfileEditor()}
-          />
-        ) : (
-          <TopBarButton
-            icon={Plus}
-            label={t("Add account")}
-            disabled={brandProfiles.length === 0}
-            onClick={() => setAddAccountOpen(true)}
-          />
-        ))
-      }
-    >
+    <WorkspaceSurface title={t("Channels")} className="mx-auto max-w-300">
+      {isAdmin && (
+        <PageIsland>
+          {directoryTab === "profiles" || (!workspaceLoading && brandProfiles.length === 0) ? (
+            <IslandAction
+              icon={UserPlus}
+              label={t("Create Brand Profile")}
+              onClick={() => openProfileEditor()}
+            />
+          ) : (
+            <IslandAction
+              icon={Plus}
+              label={t("Add account")}
+              disabled={brandProfiles.length === 0}
+              onClick={() => setAddAccountOpen(true)}
+            />
+          )}
+        </PageIsland>
+      )}
       {visibleOAuthMessage && (
         <Alert variant="destructive" role="alert" aria-live="assertive">
           {visibleOAuthMessage}
