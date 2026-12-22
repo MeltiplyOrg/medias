@@ -14,6 +14,7 @@ const sourceExtensionPattern = /\.(tsx?|jsx?)$/;
 // @cloudflare/vite-plugin only loads CLOUDFLARE_-prefixed vars from the app directory.
 const rootEnvFile = fileURLToPath(new URL("../../.env", import.meta.url));
 const sharedUiManifest = fileURLToPath(new URL("../shared/package.json", import.meta.url));
+const sharedUiRoot = fileURLToPath(new URL("../shared/", import.meta.url));
 const themeBootstrapRuntimeFile = fileURLToPath(
   new URL("../shared/theme-bootstrap.js", import.meta.url),
 );
@@ -40,7 +41,7 @@ function rootEnvReloadPlugin(): Plugin {
       // Workspace export maps are cached by the resolver. Watch the owning
       // manifest as well as root environment values so live edits cannot leave
       // newly exported fonts or controls unresolved until a manual restart.
-      server.watcher.add([rootEnvFile, sharedUiManifest]);
+      server.watcher.add([rootEnvFile, sharedUiRoot]);
       server.watcher.on("change", (changed) => {
         if (changed === rootEnvFile || changed === sharedUiManifest) void server.restart();
       });

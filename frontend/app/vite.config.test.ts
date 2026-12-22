@@ -207,6 +207,27 @@ describe("canonical frontend origin middleware", () => {
   });
 });
 
+describe("shared workspace watching", () => {
+  it("watches the whole shared directory so replaced files keep updating", async () => {
+    const config = viteConfig({ command: "serve", mode: "test" });
+    const plugin = flattenPlugins(config.plugins).find(
+      (candidate) => candidate.name === "medias-root-env-reload",
+    );
+    const configureServer =
+      typeof plugin?.configureServer === "function"
+        ? plugin.configureServer
+        : plugin?.configureServer?.handler;
+    const watched: string[] = [];
+    await configureServer?.call(
+      {} as never,
+      {
+        watcher: { add: (paths: string[]) => watched.push(...paths), on: () => {} },
+      } as never,
+    );
+    expect(watched.some((path) => /\/frontend\/shared\/$/.test(path))).toBe(true);
+  });
+});
+
 describe("UI preview dev server", () => {
   it("serves the mock service worker script instead of the app shell", () => {
     const routes = new Map<string, (request: unknown, response: unknown) => void>();
