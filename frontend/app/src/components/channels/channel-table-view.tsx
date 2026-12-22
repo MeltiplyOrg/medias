@@ -50,13 +50,13 @@ export function ChannelTableView({
   return (
     <TooltipProvider>
       <div className="bg-surface">
-        <Table variant="directory" className="min-w-220" aria-label={t("Connected accounts")}>
+        <Table variant="directory" className="md:min-w-220" aria-label={t("Connected accounts")}>
           <colgroup>
             <col className="w-12" />
             <col />
-            <col className="w-30" />
-            <col className="w-42.5" />
-            <col className="w-42.5" />
+            <col className="hidden md:table-column md:w-30" />
+            <col className="hidden md:table-column md:w-42.5" />
+            <col className="w-16 md:w-42.5" />
             <col className="w-14" />
           </colgroup>
           <TableHeader>
@@ -70,9 +70,11 @@ export function ChannelTableView({
                 />
               </TableHead>
               <TableHead>{t("Channel")}</TableHead>
-              <TableHead>{t("Platform")}</TableHead>
-              <TableHead>{t("Brand Profile")}</TableHead>
-              <TableHead>{t("Connection")}</TableHead>
+              <TableHead className="hidden md:table-cell">{t("Platform")}</TableHead>
+              <TableHead className="hidden md:table-cell">{t("Brand Profile")}</TableHead>
+              <TableHead>
+                <span className="sr-only md:not-sr-only">{t("Connection")}</span>
+              </TableHead>
               <TableHead>
                 <span className="sr-only">{t("Actions")}</span>
               </TableHead>
@@ -115,13 +117,13 @@ export function ChannelTableView({
                       </div>
                     </div>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden md:table-cell">
                     <span className="flex items-center gap-1.5">
                       <PlatformIcon provider={account.platform} className="size-3.5" />
                       {platformDisplayName(account.platform)}
                     </span>
                   </TableCell>
-                  <TableCell>
+                  <TableCell className="hidden md:table-cell">
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span
                         className={cn(

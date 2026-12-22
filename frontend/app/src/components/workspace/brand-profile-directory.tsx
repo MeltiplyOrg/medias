@@ -1,18 +1,11 @@
-import { ArrowRight, Pencil, Users } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
-import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@medias/ui/card";
+import { Card } from "@medias/ui/card";
 import { Empty, EmptyDescription } from "@medias/ui/empty";
 import { cn } from "@medias/ui/utils";
 import { Trans, useI18n } from "@/lib/i18n";
-import { abbreviateRecordId } from "@/lib/format";
+import { ProfileFace } from "@/components/workspace/profile-face";
 import { brandProfileColorClass, type BrandProfile } from "@/types";
 
 export function BrandProfileDirectory({
@@ -40,54 +33,55 @@ export function BrandProfileDirectory({
   return (
     <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {profiles.map((profile) => (
-        <Card key={profile.id}>
-          <CardHeader className="gap-2 px-3 pb-2 pt-2.5">
-            <div className="flex items-center gap-2.5">
-              <span
-                className={cn(
-                  "flex size-7 items-center justify-center rounded-control",
-                  brandProfileColorClass(profile.color),
-                )}
-              >
-                <Users className="size-4 text-ink-inverse" />
+        <Card
+          key={profile.id}
+          className="relative transition-colors hover:border-line-strong has-focus-visible:border-accent"
+        >
+          <Button
+            variant="bare"
+            className="h-full w-full justify-start gap-3 whitespace-normal p-3 pr-12 text-left font-normal"
+            onClick={() => onViewChannels(profile.id)}
+          >
+            <ProfileFace name={profile.name} className="size-10" />
+            <span className="min-w-0 space-y-0.5">
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="truncate text-(length:--font-size-ui) font-semibold">
+                  {profile.name}
+                </span>
+                <span
+                  className={cn(
+                    "size-2 shrink-0 rounded-chip",
+                    brandProfileColorClass(profile.color),
+                  )}
+                  aria-hidden="true"
+                />
               </span>
-              <CardTitle className="min-w-0 flex-1 truncate text-(length:--font-size-ui) font-semibold">
-                {profile.name}
-              </CardTitle>
-              {onEdit && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label={t("Edit {name}", { name: profile.name })}
-                  onClick={() => onEdit(profile)}
-                >
-                  <Pencil className="size-3.5" />
-                </Button>
+              {profile.description && (
+                <span className="block truncate text-xs text-ink-2">{profile.description}</span>
               )}
-            </div>
-            <CardDescription className="mt-1 line-clamp-2 text-(length:--font-size-control)">
-              {profile.description || t("Publishing identity and connected accounts.")}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="px-3 pb-2.5 text-xs text-ink-3">
-            <Trans
-              message="{count} connected accounts"
-              values={{
-                count: (
-                  <MorphingText value={channelCounts.get(profile.id) ?? 0} locale={language} />
-                ),
-              }}
-            />
-          </CardContent>
-          <CardFooter className="justify-between border-t border-line-soft px-3 py-2">
-            <span className="font-mono text-(length:--font-size-micro) text-ink-3">
-              {abbreviateRecordId(profile.id)}
+              <span className="block text-xs text-ink-3">
+                <Trans
+                  message="{count} connected accounts"
+                  values={{
+                    count: (
+                      <MorphingText value={channelCounts.get(profile.id) ?? 0} locale={language} />
+                    ),
+                  }}
+                />
+              </span>
             </span>
-            <Button variant="ghost" size="sm" onClick={() => onViewChannels(profile.id)}>
-              {t("View channels")}
-              <ArrowRight className="size-3" />
+          </Button>
+          {onEdit && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="absolute top-2 right-2"
+              aria-label={t("Edit {name}", { name: profile.name })}
+              onClick={() => onEdit(profile)}
+            >
+              <Pencil className="size-3.5" />
             </Button>
-          </CardFooter>
+          )}
         </Card>
       ))}
     </div>

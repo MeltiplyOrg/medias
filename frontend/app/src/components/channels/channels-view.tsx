@@ -643,9 +643,8 @@ export function ChannelsView() {
         className="flex min-h-0 flex-1 flex-col"
       >
         <TabsList
-          variant="line"
           aria-label={t("Channel directory sections")}
-          className="mx-4 sm:mx-6"
+          className="mx-4 mt-3 self-start sm:mx-6"
         >
           <TabsTrigger value="accounts">
             {t("Accounts")}
