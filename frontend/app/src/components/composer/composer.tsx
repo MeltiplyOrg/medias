@@ -5,6 +5,7 @@ import type { WorkspaceView } from "@/lib/navigation";
 import { ChannelSections } from "./channel-section";
 import { ComposerActionBar } from "./composer-action-bar";
 import { ComposerFeedback } from "./composer-feedback";
+import { IslandPreview } from "./island-preview";
 import { LeaveDialog } from "./leave-dialog";
 import { PublishingSection } from "./publishing-section";
 import { SharedContentSection } from "./shared-content-section";
@@ -127,6 +128,11 @@ export function Composer({ initialPostId, initialDate, onPostSuccess, onNavigate
       />
 
       <LeaveDialog guard={guard} />
+      <IslandPreview
+        drafts={channels.drafts}
+        sharedContent={state.content.sharedContent}
+        attachments={state.attachments.attachments}
+      />
     </fieldset>
   );
 }

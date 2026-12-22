@@ -1,4 +1,5 @@
 import type React from "react";
+import { DrawerSectionActiveContext } from "@/components/layout/island-context";
 import { useI18n } from "@/lib/i18n";
 import { SideDialog } from "@medias/ui/side-dialog";
 import { useLatchedValue } from "@medias/ui/use-latched-value";
@@ -46,6 +47,7 @@ export function PostsDrawer({
         </>
       }
       closeLabel={t("Close")}
+      dismissOnEmptyPress={shown === "detail"}
       className={surface.wide ? "sm:max-w-260" : undefined}
       bodyClassName={surface.wide ? "flex flex-col pb-0 sm:pb-0" : undefined}
     >
@@ -56,7 +58,9 @@ export function PostsDrawer({
           className={shown === "composer" ? "contents" : "hidden"}
           inert={shown !== "composer"}
         >
-          {composer.body}
+          <DrawerSectionActiveContext.Provider value={requested === "composer"}>
+            {composer.body}
+          </DrawerSectionActiveContext.Provider>
         </div>
       )}
       {shown === "detail" && detail && (

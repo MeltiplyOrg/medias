@@ -22,6 +22,12 @@ const BLOCKING_OVERLAY_SELECTOR = [
   '[data-slot="popover-content"][data-state="open"]:not([hidden])',
   '[data-menu-surface][data-state="open"]:not([hidden])',
 ].join(", ");
+const OCCUPIED_SELECTOR = [
+  "a, button, input, select, textarea, label, summary, article, tr",
+  '[role="button"], [role="checkbox"], [role="tab"], [role="menuitem"], [role="option"]',
+  '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
+  '[data-menu-surface], [data-slot="popover-content"], [data-devbox], .tst-viewport',
+].join(", ");
 
 export interface SideDialogProps {
   open: boolean;
@@ -34,6 +40,7 @@ export interface SideDialogProps {
   bodyClassName?: string;
   className?: string;
   closeLabel?: string;
+  dismissOnEmptyPress?: boolean;
 }
 
 export function SideDialog({
@@ -47,6 +54,7 @@ export function SideDialog({
   bodyClassName,
   className,
   closeLabel = "Close",
+  dismissOnEmptyPress = false,
 }: SideDialogProps): React.ReactElement {
   const contentRef = React.useRef<HTMLDivElement | null>(null);
   const { captureOpener, initialFocus, finalFocus, restoreOpenerFocus } = useDialogOpenerFocus({
@@ -77,6 +85,31 @@ export function SideDialog({
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
   }, [open, onOpenChange, restoreOpenerFocus]);
+
+  React.useEffect(() => {
+    if (!open || !dismissOnEmptyPress) return;
+    let armed = false;
+    const arm = (event: PointerEvent) => {
+      const target = event.target;
+      armed =
+        event.button === 0 &&
+        target instanceof Element &&
+        !contentRef.current?.contains(target) &&
+        !target.closest(OCCUPIED_SELECTOR) &&
+        !document.querySelector(BLOCKING_OVERLAY_SELECTOR);
+    };
+    const dismiss = () => {
+      if (!armed) return;
+      armed = false;
+      if (!window.getSelection()?.toString()) onOpenChange(false);
+    };
+    window.addEventListener("pointerdown", arm, true);
+    window.addEventListener("click", dismiss, true);
+    return () => {
+      window.removeEventListener("pointerdown", arm, true);
+      window.removeEventListener("click", dismiss, true);
+    };
+  }, [open, dismissOnEmptyPress, onOpenChange]);
 
   return (
     <DialogRoot

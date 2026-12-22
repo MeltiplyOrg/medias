@@ -36,7 +36,7 @@ export function BulkSelectionBar({
   const claim = island?.claim;
   const active = count > 0;
   useLayoutEffect(() => {
-    if (active) return claim?.();
+    if (active) return claim?.("selection");
   }, [active, claim]);
   if (!active) return null;
   const content = (
@@ -118,5 +118,6 @@ export function BulkSelectionBar({
     </div>
   );
   if (!island) return content;
-  return island.slot ? createPortal(content, island.slot) : null;
+  const slot = island.slots.selection;
+  return slot ? createPortal(content, slot) : null;
 }

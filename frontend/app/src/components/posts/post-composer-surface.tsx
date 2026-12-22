@@ -1,5 +1,6 @@
 import { lazy, Suspense, useMemo } from "react";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { IslandPreview } from "@/components/composer/island-preview";
 import type { WorkspaceView } from "@/lib/navigation";
 import { useI18n } from "@/lib/i18n";
 import type { PostDrawerSurface } from "./posts-drawer";
@@ -41,11 +42,14 @@ export function usePostComposerSurface({
       body: (
         <Suspense
           fallback={
-            <MeasuredSkeleton
-              layout="fill"
-              label={t("Loading posts…")}
-              sample={<ComposerSample />}
-            />
+            <>
+              <MeasuredSkeleton
+                layout="fill"
+                label={t("Loading posts…")}
+                sample={<ComposerSample />}
+              />
+              <IslandPreview drafts={[]} sharedContent="" attachments={[]} />
+            </>
           }
         >
           <Composer

@@ -1,24 +1,42 @@
+import { createPortal } from "react-dom";
 import { Plus } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { DynamicIsland, DynamicIslandLayer, DynamicIslandMagnet } from "@medias/ui/dynamic-island";
 import { ShaderOutline } from "@medias/ui/shader-outline";
 import { useWorkspace } from "@/context/workspace.context";
 import { useI18n } from "@/lib/i18n";
+import type { IslandMode } from "./island-context";
+import type { IslandPlacement } from "./use-island-host";
 
 interface WorkspaceIslandProps {
   onCreatePost: () => void;
-  claimed: boolean;
-  slotRef: (element: HTMLDivElement | null) => void;
+  mode: IslandMode | null;
+  placement: IslandPlacement;
+  selectionSlotRef: (element: HTMLDivElement | null) => void;
+  previewSlotRef: (element: HTMLDivElement | null) => void;
+  inert: boolean;
 }
 
-export function WorkspaceIsland({ onCreatePost, claimed, slotRef }: WorkspaceIslandProps) {
+export function WorkspaceIsland({
+  onCreatePost,
+  mode,
+  placement,
+  selectionSlotRef,
+  previewSlotRef,
+  inert,
+}: WorkspaceIslandProps) {
   const { canWriteContent } = useWorkspace();
   const { t } = useI18n();
-  if (!canWriteContent && !claimed) return null;
+  if (!canWriteContent && !mode) return null;
 
-  return (
-    <DynamicIsland contained={claimed}>
-      <DynamicIslandLayer active={!claimed} className="px-1.5 py-1">
+  return createPortal(
+    <DynamicIsland
+      contained={mode !== null}
+      shift={placement.shift}
+      inert={inert}
+      elevated={mode === "preview" && placement.size === "compact"}
+    >
+      <DynamicIslandLayer active={mode === null} className="px-1.5 py-1">
         <DynamicIslandMagnet>
           <ShaderOutline>
             <Button
@@ -32,9 +50,13 @@ export function WorkspaceIsland({ onCreatePost, claimed, slotRef }: WorkspaceIsl
           </ShaderOutline>
         </DynamicIslandMagnet>
       </DynamicIslandLayer>
-      <DynamicIslandLayer active={claimed}>
-        <div ref={slotRef} />
+      <DynamicIslandLayer active={mode === "selection"}>
+        <div ref={selectionSlotRef} />
       </DynamicIslandLayer>
-    </DynamicIsland>
+      <DynamicIslandLayer active={mode === "preview"}>
+        <div ref={previewSlotRef} />
+      </DynamicIslandLayer>
+    </DynamicIsland>,
+    document.body,
   );
 }

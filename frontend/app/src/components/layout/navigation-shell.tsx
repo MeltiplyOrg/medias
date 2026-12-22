@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { ChevronRight, Menu, Search } from "lucide-react";
 import { useWorkspace } from "@/context/workspace.context";
@@ -17,6 +17,7 @@ import { TopBarActionsContext } from "./top-bar-actions-context";
 import { ComposeRequestContext, createComposeRequests } from "./compose-request-context";
 import { WorkspaceIsland } from "./workspace-island";
 import { IslandContext } from "./island-context";
+import { useIslandHost } from "./use-island-host";
 
 interface NavigationShellProps {
   currentView: WorkspaceView;
@@ -48,16 +49,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
   };
   const pageTitle = t(workspaceNavItem(currentView).label);
   const [composeRequests] = useState(createComposeRequests);
-  const [islandSlot, setIslandSlot] = useState<HTMLDivElement | null>(null);
-  const [islandClaims, setIslandClaims] = useState(0);
-  const claimIsland = useCallback(() => {
-    setIslandClaims((claims) => claims + 1);
-    return () => setIslandClaims((claims) => claims - 1);
-  }, []);
-  const island = useMemo(
-    () => ({ slot: islandSlot, claim: claimIsland }),
-    [claimIsland, islandSlot],
-  );
+  const { island, mode, placement, setSelectionSlot, setPreviewSlot } = useIslandHost();
   const createPost = () => {
     composeRequests.request();
     if (currentView !== "posts") handleNavClick("posts");
@@ -160,13 +152,14 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
           </div>
         </main>
       </div>
-      <div inert={mobileMenuOpen}>
-        <WorkspaceIsland
-          claimed={islandClaims > 0}
-          slotRef={setIslandSlot}
-          onCreatePost={createPost}
-        />
-      </div>
+      <WorkspaceIsland
+        mode={mode}
+        placement={placement}
+        selectionSlotRef={setSelectionSlot}
+        previewSlotRef={setPreviewSlot}
+        onCreatePost={createPost}
+        inert={mobileMenuOpen}
+      />
       <MobileNavigationSidebar
         open={mobileMenuOpen}
         onOpenChange={setMobileMenuOpen}

@@ -94,6 +94,7 @@
   --radius-control: var(--radius-control);
   --radius-card: var(--radius-card);
   --radius-window: var(--radius-window);
+  --radius-screen: var(--radius-screen);
   --radius-sm: var(--radius-chip);
   --radius-md: var(--radius-chip);
   --radius-lg: var(--radius-control);

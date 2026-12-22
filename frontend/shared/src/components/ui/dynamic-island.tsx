@@ -6,7 +6,7 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from "react";
-import { animate, domAnimation, LazyMotion, m } from "motion/react";
+import { animate, AnimatePresence, domAnimation, LazyMotion, m } from "motion/react";
 import { useReducedMotionPreference } from "@medias/ui/use-reduced-motion";
 import { cn } from "@medias/ui/utils";
 
@@ -23,19 +23,40 @@ const PULL_X = 64;
 const PULL_Y = 44;
 const GROWTH = 0.2;
 
+const SHIFT_SPRING = { type: "spring", stiffness: 300, damping: 26 } as const;
+const REST = { x: 0, y: 0 };
+const CORNER = 24;
+const SLIDE_SPRING = { type: "spring", stiffness: 380, damping: 34 } as const;
+const SLIDE_VARIANTS = {
+  enter: (direction: number) => ({ x: `${direction * 100}%`, opacity: 0 }),
+  center: { x: "0%", opacity: 1 },
+  exit: (direction: number) => ({ x: `${direction * -100}%`, opacity: 0 }),
+};
+const BOTTOM_GAP = 16;
+const TOP_GAP = 64;
+const SIDE_GAP = 8;
+const TALL = 80;
+
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
 export function DynamicIsland({
   children,
   className,
   contained = true,
+  shift = REST,
+  inert = false,
+  elevated = false,
 }: {
   children: ReactNode;
   className?: string;
   contained?: boolean;
+  shift?: { x: number; y: number; pin?: boolean };
+  inert?: boolean;
+  elevated?: boolean;
 }) {
   const reducedMotion = useReducedMotionPreference();
   const contentRef = useRef<HTMLDivElement>(null);
+  const layerRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
 
   useLayoutEffect(() => {
@@ -48,21 +69,50 @@ export function DynamicIsland({
     return () => observer.disconnect();
   }, []);
 
+  const pinned = Boolean(shift.pin && size && size.height > TALL);
+  const x = size ? Math.max(shift.x, (size.width - window.innerWidth) / 2 + SIDE_GAP) : shift.x;
+
+  useLayoutEffect(() => {
+    const layer = layerRef.current;
+    if (!elevated || !layer?.showPopover) return;
+    layer.popover = "manual";
+    layer.showPopover();
+    return () => {
+      layer.hidePopover();
+      layer.removeAttribute("popover");
+    };
+  }, [elevated]);
+
   return (
     <LazyMotion features={domAnimation} strict>
-      <div
+      <m.div
+        ref={layerRef}
         className={cn(
-          "pointer-events-none fixed inset-x-0 bottom-4 z-(--z-selection-bar) mx-auto mb-(--safe-area-bottom) w-max",
+          "pointer-events-none fixed inset-x-0 top-auto bottom-4 flex flex-col overflow-visible border-0 bg-transparent p-0 z-(--z-selection-bar) mx-auto mb-(--safe-area-bottom) w-max",
           className,
         )}
+        inert={inert}
+        initial={false}
+        animate={{
+          x,
+          y: pinned ? 0 : shift.y,
+          height: pinned ? window.innerHeight - TOP_GAP - BOTTOM_GAP : "auto",
+        }}
+        transition={reducedMotion ? INSTANT : SHIFT_SPRING}
       >
         <m.div
           className={cn(
-            "pointer-events-auto flex justify-center rounded-full bg-island text-island-ink shadow-raised",
+            "pointer-events-auto flex justify-center bg-island text-island-ink shadow-raised",
             contained && "overflow-hidden",
           )}
           initial={reducedMotion ? false : { opacity: 0, y: 16, scale: 0.85 }}
-          animate={{ opacity: 1, y: 0, scale: 1, ...size }}
+          animate={{
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            borderRadius: size ? Math.min(size.height / 2, CORNER) : CORNER,
+            ...size,
+          }}
           transition={
             reducedMotion
               ? INSTANT
@@ -78,7 +128,7 @@ export function DynamicIsland({
             {children}
           </div>
         </m.div>
-      </div>
+      </m.div>
     </LazyMotion>
   );
 }
@@ -157,6 +207,40 @@ export function DynamicIslandMagnet({ children }: { children: ReactNode }) {
         {children}
       </span>
     </span>
+  );
+}
+
+export function DynamicIslandSwap({
+  id,
+  direction,
+  children,
+  className,
+}: {
+  id: string;
+  direction: 1 | -1;
+  children: ReactNode;
+  className?: string;
+}) {
+  const reducedMotion = useReducedMotionPreference();
+  return (
+    <LazyMotion features={domAnimation} strict>
+      <div className={cn("relative overflow-hidden", className)}>
+        <AnimatePresence initial={false} custom={direction} mode="popLayout">
+          <m.div
+            key={id}
+            className="size-full"
+            custom={direction}
+            variants={SLIDE_VARIANTS}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={reducedMotion ? INSTANT : { default: SLIDE_SPRING, opacity: FADE }}
+          >
+            {children}
+          </m.div>
+        </AnimatePresence>
+      </div>
+    </LazyMotion>
   );
 }
 
