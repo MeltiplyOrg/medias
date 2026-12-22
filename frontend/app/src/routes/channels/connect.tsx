@@ -9,7 +9,7 @@ import { RequireAuth } from "@/components/auth/require-auth";
 export const Route = createFileRoute("/channels/connect")({
   errorComponent,
   component: () => (
-    <AuthBoundary>
+    <AuthBoundary standalone>
       <RequireAuth>
         <ChannelConnectPage />
       </RequireAuth>

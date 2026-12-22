@@ -177,13 +177,6 @@ describe("Avatar", () => {
     expect(otherSeed.container.querySelector("img")?.getAttribute("src")).not.toBe(
       firstImage.getAttribute("src"),
     );
-
-    const identicon = render(
-      <AvatarGenerated seed="alpha@medias.local" avatarStyle="identicon" label="Alpha" />,
-    );
-    expect(identicon.container.querySelector("img")?.getAttribute("src")).not.toBe(
-      firstImage.getAttribute("src"),
-    );
   });
 
   it("renders the supplied image with the generated avatar as fallback", async () => {

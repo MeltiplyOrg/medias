@@ -3,7 +3,9 @@
 import "@testing-library/jest-dom/vitest";
 
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { http, HttpResponse } from "msw/http";
+import { setupServer } from "msw/node";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import { AuthBoundary } from "./auth-boundary";
 import * as authClientModule from "@/lib/auth-client";
@@ -49,6 +51,32 @@ describe("AuthBoundary", () => {
     resolve(null);
     await waitFor(() => {
       expect(screen.getByText("authenticated children")).toBeInTheDocument();
+    });
+  });
+
+  it("keeps a public page free of the workspace layout while the session loads", async () => {
+    const { promise, resolve } = Promise.withResolvers<void>();
+    const server = setupServer(
+      http.all("*", async () => {
+        await promise;
+        return HttpResponse.json(null);
+      }),
+    );
+    server.listen({ onUnhandledFrame: "error" });
+    onTestFinished(() => server.close());
+
+    render(
+      <AuthBoundary standalone>
+        <div>sign-in form</div>
+      </AuthBoundary>,
+    );
+
+    expect(screen.getByRole("main")).toContainElement(screen.getByRole("status"));
+    expect(screen.queryByRole("navigation")).toBeNull();
+
+    resolve();
+    await waitFor(() => {
+      expect(screen.getByText("sign-in form")).toBeInTheDocument();
     });
   });
 });

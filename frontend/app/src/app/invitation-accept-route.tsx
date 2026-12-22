@@ -25,7 +25,7 @@ import { StandalonePage, StandalonePanel } from "@medias/ui/standalone-page";
 
 export default function InvitationAcceptRoute(): React.ReactElement {
   return (
-    <AuthBoundary>
+    <AuthBoundary standalone>
       <AppProviders>
         <InvitationAcceptance />
       </AppProviders>

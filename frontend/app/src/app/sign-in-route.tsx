@@ -7,7 +7,7 @@ import type { SignInSearch } from "@/lib/sign-in-search";
 export default function SignInRoute({ search }: { search: SignInSearch }): React.ReactElement {
   const redirectTo = sameOriginPath(search.redirect ?? null) ?? "/posts";
   return (
-    <AuthBoundary>
+    <AuthBoundary standalone>
       <StandalonePage>
         <SignInForm redirectTo={redirectTo} search={search} />
       </StandalonePage>

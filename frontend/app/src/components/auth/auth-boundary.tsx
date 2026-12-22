@@ -1,18 +1,29 @@
 import React from "react";
+import { StandalonePage } from "@medias/ui/standalone-page";
 
 import { AppAuthProvider, useMediasAuth } from "./auth-provider";
 import { ImpersonationBanner } from "./impersonation-banner";
-import { WorkspaceLoadingSkeleton } from "@/components/layout/workspace-loading-skeleton";
+import { DeferredWorkspaceSkeleton } from "@/components/layout/deferred-workspace-skeleton";
+import { useI18n } from "@/lib/i18n";
 
 export interface AuthBoundaryProps {
   children: React.ReactNode;
+  standalone?: boolean;
 }
 
-function AuthBoundaryContent({ children }: { children: React.ReactNode }): React.ReactElement {
+function AuthBoundaryContent({ children, standalone }: AuthBoundaryProps): React.ReactElement {
   const { impersonating, isLoaded, user } = useMediasAuth();
+  const { t } = useI18n();
 
   if (!isLoaded) {
-    return <WorkspaceLoadingSkeleton />;
+    if (!standalone) return <DeferredWorkspaceSkeleton />;
+    return (
+      <StandalonePage>
+        <span role="status" className="sr-only">
+          {t("Loading Medias…")}
+        </span>
+      </StandalonePage>
+    );
   }
 
   if (!impersonating || !user) return <>{children}</>;
@@ -25,10 +36,10 @@ function AuthBoundaryContent({ children }: { children: React.ReactNode }): React
   );
 }
 
-export function AuthBoundary({ children }: AuthBoundaryProps): React.ReactElement {
+export function AuthBoundary(props: AuthBoundaryProps): React.ReactElement {
   return (
     <AppAuthProvider>
-      <AuthBoundaryContent>{children}</AuthBoundaryContent>
+      <AuthBoundaryContent {...props} />
     </AppAuthProvider>
   );
 }

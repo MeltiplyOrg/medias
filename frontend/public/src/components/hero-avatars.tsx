@@ -14,7 +14,6 @@ type HeroAvatarItem =
   | {
       kind: "dicebear";
       seed: string;
-      avatarStyle: "lorelei";
       backgroundColor: string;
     };
 
@@ -42,7 +41,6 @@ export function HeroAvatars({ brandIcons }: { brandIcons: { id: string; url: str
   const dicebearItems: HeroAvatarItem[] = seeds.map((seed, index) => ({
     kind: "dicebear",
     seed,
-    avatarStyle: "lorelei",
     backgroundColor: fills[index],
   }));
   const brandItems: HeroAvatarItem[] = brandIcons.map(({ id, url }) => ({
@@ -63,7 +61,6 @@ export function HeroAvatars({ brandIcons }: { brandIcons: { id: string; url: str
           <AvatarGenerated
             key={item.seed}
             seed={item.seed}
-            avatarStyle={item.avatarStyle}
             backgroundColor={item.backgroundColor}
           />
         ),

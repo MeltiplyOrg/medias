@@ -7,6 +7,7 @@ import {
   FrontendErrorFallback,
 } from "@/components/layout/frontend-error-boundary";
 import { SmoothScroll } from "@/components/layout/smooth-scroll";
+import { DeferredWorkspaceSkeleton } from "@/components/layout/deferred-workspace-skeleton";
 import { WorkspaceBootSkeleton } from "@/components/layout/workspace-boot-skeleton";
 import { I18nProvider, preloadStoredLanguage } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
@@ -16,12 +17,6 @@ import { createAppQueryClient } from "@/app/query-client";
 import { AppQueryProvider } from "@/app/query-provider";
 import { routeTree } from "@/routeTree.gen";
 import favicon from "@medias/ui/favicon.svg?url";
-
-const WorkspaceLoadingSkeleton = lazy(async () => {
-  const { WorkspaceLoadingSkeleton } =
-    await import("@/components/layout/workspace-loading-skeleton");
-  return { default: WorkspaceLoadingSkeleton };
-});
 
 const CookieNotice = lazy(async () => {
   const { LocalizedCookieNotice } = await import("@/components/layout/localized-cookie-notice");
@@ -41,7 +36,7 @@ const router = createRouter({
   routeTree,
   context: { queryClient },
   defaultErrorComponent: FrontendErrorFallback,
-  defaultPendingComponent: WorkspaceLoadingSkeleton,
+  defaultPendingComponent: DeferredWorkspaceSkeleton,
   defaultPreload: "intent",
 });
 

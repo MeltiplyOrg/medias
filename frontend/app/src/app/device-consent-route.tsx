@@ -146,7 +146,7 @@ function deviceReturnPath(code: string): string {
 
 export default function DeviceConsentRoute(): React.ReactElement {
   return (
-    <AuthBoundary>
+    <AuthBoundary standalone>
       <AppProviders>
         <DeviceConsentSurface />
       </AppProviders>

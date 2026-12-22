@@ -181,6 +181,27 @@ test("an outgoing tab panel leaves at once instead of stacking under the next on
   assert.match(content, /data-ending-style:hidden/);
 });
 
+test("the workspace skeleton is only ever loaded on demand", () => {
+  const app = join(repositoryRoot, "frontend/app/src");
+  const offenders = readdirSync(app, { recursive: true, encoding: "utf8" })
+    .filter((file) => /\.tsx?$/.test(file) && !file.includes(".test."))
+    .filter((file) =>
+      /^import [^;]*from "[^"]*workspace-loading-skeleton";/m.test(
+        readFileSync(join(app, file), "utf8"),
+      ),
+    );
+  assert.deepEqual(offenders, []);
+});
+
+test("the shared avatar ships only the drawing style the product uses", () => {
+  const source = readFileSync(
+    join(repositoryRoot, "frontend/shared/src/components/ui/avatar.tsx"),
+    "utf8",
+  );
+  const packages = [...source.matchAll(/from "(@dicebear\/[a-z-]+)"/g)].map((match) => match[1]);
+  assert.deepEqual(packages, ["@dicebear/core", "@dicebear/lorelei"]);
+});
+
 test("frontend globals.css declares @layer ui-sdk before Tailwind import", () => {
   const css = readFileSync(join(repositoryRoot, "frontend/app/src/app/globals.css"), "utf8");
   const uiSdkLayerIndex = css.indexOf("@layer ui-sdk;");
