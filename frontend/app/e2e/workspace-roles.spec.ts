@@ -26,7 +26,7 @@ async function openAdministration(page: import("@playwright/test").Page, workspa
   if (workspaceName) await switchWorkspace(page, workspaceName);
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Administration", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Administration" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Administration", exact: true })).toBeVisible();
 }
 
 test("limits installation lifecycle controls to the Installation Owner", async ({ browser }) => {
@@ -72,7 +72,7 @@ for (const [role, email] of [
   test(`hides administration from a ${role}`, async ({ browser }) => {
     const { context, page } = await openSeededAccount(browser, email);
     await page.goto("/settings");
-    await expect(page.getByRole("heading", { name: "Appearance" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Appearance", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Administration", exact: true })).toHaveCount(0);
     await expect(page.getByRole("tab", { name: "Members" })).toHaveCount(0);
     await context.close();

@@ -194,10 +194,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     "Studio update — ready for the next publishing window.",
     "Second draft — selection review.",
   ].entries()) {
-    await page
-      .locator("main header")
-      .getByRole("button", { name: "Create post", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Create post", exact: true }).click();
     await page.getByPlaceholder(/what do you want to publish/i).fill(caption);
     await page
       .getByRole("button", { name: /save( draft)?$/i })
@@ -861,7 +858,7 @@ test("keeps navigation focus and reconnect assignment correct in both palettes",
       providerUserId: accountId,
     },
   ]);
-  await page.goto("/channels");
+  await page.goto("/channels?tab=profiles");
   await page.getByRole("button", { name: "Create Brand Profile", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Create Brand Profile", exact: true });
   await editor.getByLabel("Profile name", { exact: true }).fill("Empty destination");

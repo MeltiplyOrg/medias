@@ -362,7 +362,7 @@ test("returns a signed-out member to the pending request and requires explicit a
   });
   expect(revokedJwt.status()).toBe(401);
   await page.goto("/posts");
-  await expect(page.getByRole("heading", { name: "Posts" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Posts", exact: true })).toBeVisible();
 
   const deniedCode = await issueDeviceCode(request, ip);
   await page.goto(deniedCode.verificationUriComplete);

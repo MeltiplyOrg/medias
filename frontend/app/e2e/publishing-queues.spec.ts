@@ -90,10 +90,7 @@ test("configures a Queue, preserves two Posts after reload, and delivers through
     await page.goto("/posts");
     await waitForWorkspace(page);
     await activeBrandProfileName(page, profileName);
-    await page
-      .locator("main header")
-      .getByRole("button", { name: /create post/i })
-      .click();
+    await page.getByRole("button", { name: "Create post", exact: true }).click();
     const composer = page.getByRole("dialog", { name: /^(?:new post|edit post)$/i });
     const caption = `Queue acceptance composition ${index} ${queueName}`;
     await composer.getByPlaceholder(/what do you want to publish/i).fill(caption);

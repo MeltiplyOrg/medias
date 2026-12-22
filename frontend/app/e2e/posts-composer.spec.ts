@@ -60,7 +60,7 @@ function attachmentPreview(page: Page, fileName: string) {
 }
 
 async function openComposer(page: Page): Promise<void> {
-  await page.locator("main header").getByRole("button", { name: "Create post" }).click();
+  await page.getByRole("button", { name: "Create post", exact: true }).click();
   await expect(composerTextarea(page)).toBeVisible();
 }
 
@@ -439,7 +439,7 @@ test("recovers independent profile copies and retries only unfinished publishing
   test.slow();
   const workspace = await openIsolatedOwnerWorkspace(page);
   const secondaryName = `${workspace.profileName} secondary`;
-  await page.goto("/channels");
+  await page.goto("/channels?tab=profiles");
   await page.getByRole("button", { name: "Create Brand Profile", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Create Brand Profile", exact: true });
   await editor.getByLabel("Profile name", { exact: true }).fill(secondaryName);

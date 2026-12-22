@@ -80,7 +80,7 @@ test("Admin invites an address and the invitee joins through the link as an Edit
     await waitForWorkspace(invitee);
     await invitee.getByRole("link", { name: "Settings", exact: true }).click();
     await invitee.waitForURL(/\/settings(?:\?|$)/, { timeout: 30_000 });
-    await expect(invitee.getByRole("heading", { name: "Appearance" })).toBeVisible();
+    await expect(invitee.getByRole("heading", { name: "Appearance", exact: true })).toBeVisible();
     await expect(invitee.getByRole("button", { name: "Administration", exact: true })).toHaveCount(
       0,
     );

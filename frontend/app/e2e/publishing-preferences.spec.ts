@@ -81,7 +81,7 @@ test("persists publishing timezone, signature, and notification choices", async 
 
   await page.goto("/posts");
   await waitForWorkspace(page);
-  await page.locator("main header").getByRole("button", { name: "Create post" }).click();
+  await page.getByRole("button", { name: "Create post", exact: true }).click();
   await page.getByRole("radio", { name: "Schedule", exact: true }).click();
   await expect(page.getByText(/Time zone: America\/New_York/)).toBeVisible();
 });

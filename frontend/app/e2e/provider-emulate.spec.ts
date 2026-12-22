@@ -33,7 +33,7 @@ async function createIsolatedBrandProfile(page: Page): Promise<string> {
   const credentials = ownerCredentials();
   await openOwnerWorkspace(page, credentials);
   await waitForWorkspace(page);
-  await page.goto("/channels");
+  await page.goto("/channels?tab=profiles");
   await expect(page.getByRole("heading", { name: "Channels", exact: true })).toBeVisible({
     timeout: 30_000,
   });
@@ -145,10 +145,7 @@ test.describe("browser OAuth and publishing against local social-media emulators
     await page.goto("/posts");
     await waitForWorkspace(page);
 
-    await page
-      .locator("main header")
-      .getByRole("button", { name: /create post/i })
-      .click();
+    await page.getByRole("button", { name: "Create post", exact: true }).click();
     const composer = page.getByRole("dialog", { name: "New Post", exact: true });
     await expect(composer).toBeVisible({ timeout: 30_000 });
 

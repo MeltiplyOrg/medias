@@ -45,7 +45,7 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
   const sidebar = page.locator("aside nav");
   await sidebar.getByRole("link", { name: "Analytics", exact: true }).click();
   await expect(page).toHaveURL(/\/analytics(?:\?|$)/);
-  await expect(page.getByRole("heading", { name: "Analytics" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();
   await expect(page.getByText(`${workspace.profileName} · Performance`)).toBeVisible();
 
   await expect(page.getByLabel("Views: 4,080")).toBeVisible();
@@ -119,7 +119,7 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
   });
   await page.reload();
   await activeBrandProfileName(page, workspace.profileName);
-  await expect(page.getByRole("heading", { name: "Analytics" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
   await page.screenshot({
     animations: "disabled",

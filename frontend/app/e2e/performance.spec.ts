@@ -79,7 +79,7 @@ async function openFirstPostMedia(page: Page): Promise<void> {
 }
 
 async function openComposer(page: Page): Promise<void> {
-  await page.locator("main header").getByRole("button", { name: "Create post" }).click();
+  await page.getByRole("button", { name: "Create post", exact: true }).click();
   await expect(page.getByPlaceholder(/what do you want to publish/i)).toBeVisible();
 }
 

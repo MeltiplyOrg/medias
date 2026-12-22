@@ -83,14 +83,16 @@ export async function signIn(page: Page, credentials: GeneratedCredentials) {
 }
 
 export async function waitForWorkspace(page: Page) {
-  await expect(page.getByRole("heading", { name: "Posts" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Posts", exact: true })).toBeVisible({
+    timeout: 30_000,
+  });
 }
 
 export async function openIsolatedOwnerWorkspace(page: Page): Promise<IsolatedWorkspace> {
   const credentials = ownerCredentials();
   await openOwnerWorkspace(page, credentials);
   await waitForWorkspace(page);
-  await page.goto("/channels");
+  await page.goto("/channels?tab=profiles");
   await page.getByRole("button", { name: "Create Brand Profile", exact: true }).click();
   const editor = page.getByRole("dialog", { name: "Create Brand Profile", exact: true });
   const profileName = `${credentials.name} profile ${randomUUID().slice(0, 6)}`;
