@@ -6,23 +6,79 @@ import type {
   Platform,
 } from "@/types";
 
+type Counter = "views" | "likes" | "comments" | "shares";
+type Counters = Record<Counter, number>;
+
 export interface PreviewAnalytics {
   dashboard: AnalyticsDashboard;
   posts: readonly AnalyticsPostRow[];
   library: readonly {
     id: string;
-    brand_profile_id?: string | null;
     attachments?: readonly { asset?: { asset_type?: string } }[];
+    distributions?: readonly { id: string; platform: Platform; platform_account_id: string }[];
+    distribution_analytics?: readonly {
+      distribution_id: string;
+      analytics: Partial<Record<Counter, number | null>>;
+    }[];
   }[];
   accounts: readonly { id: string; platform: Platform; brand_profile_id?: string | null }[];
 }
 
 const SUMMED = ["posts", "views", "likes", "comments", "shares", "impressions", "reach"] as const;
+const COUNTERS = ["views", "likes", "comments", "shares"] as const;
 
-function formatOf(post: PreviewAnalytics["library"][number] | undefined): AnalyticsFormat {
+type LibraryPost = PreviewAnalytics["library"][number];
+type Totals = Counters & { posts: number };
+
+interface Channel extends Counters {
+  platform: Platform;
+  accountId: string | null;
+}
+
+function formatOf(post: LibraryPost | undefined): AnalyticsFormat {
   const kinds = (post?.attachments ?? []).map((attachment) => attachment.asset?.asset_type);
   if (kinds.includes("video")) return "video";
   return kinds.length > 1 ? "carousel" : kinds.length === 1 ? "image" : "text";
+}
+
+function channelsOf(post: AnalyticsPostRow, entry: LibraryPost | undefined): Channel[] {
+  const measured = new Map(
+    (entry?.distribution_analytics ?? []).map((row) => [row.distribution_id, row.analytics]),
+  );
+  const distributions = (entry?.distributions ?? []).filter((row) => measured.has(row.id));
+  if (distributions.length > 0)
+    return distributions.map((row) => ({
+      platform: row.platform,
+      accountId: row.platform_account_id,
+      views: measured.get(row.id)?.views ?? 0,
+      likes: measured.get(row.id)?.likes ?? 0,
+      comments: measured.get(row.id)?.comments ?? 0,
+      shares: measured.get(row.id)?.shares ?? 0,
+    }));
+  const split = post.platforms.length || 1;
+  return post.platforms.map((platform) => ({
+    platform,
+    accountId: null,
+    views: post.views / split,
+    likes: post.likes / split,
+    comments: post.comments / split,
+    shares: post.shares / split,
+  }));
+}
+
+function add(totals: Map<string, Totals>, key: string, channel: Channel) {
+  const current = totals.get(key) ?? { posts: 0, views: 0, likes: 0, comments: 0, shares: 0 };
+  current.posts += 1;
+  for (const counter of COUNTERS) current[counter] += channel[counter];
+  totals.set(key, current);
+}
+
+function sum(posts: readonly AnalyticsPostRow[], counter: Counter): number {
+  return posts.reduce((total, post) => total + post[counter], 0);
+}
+
+function engagement(post: AnalyticsPostRow): number {
+  return post.likes + post.comments + post.shares;
 }
 
 function scope(data: PreviewAnalytics, query: URLSearchParams) {
@@ -31,6 +87,7 @@ function scope(data: PreviewAnalytics, query: URLSearchParams) {
   const platform = query.get("platform");
   const account = query.get("account_id");
   const profile = query.get("brand_profile_id");
+  const format = query.get("format");
   const accounts = data.accounts.filter(
     (candidate) =>
       (!platform || candidate.platform === platform) &&
@@ -39,35 +96,100 @@ function scope(data: PreviewAnalytics, query: URLSearchParams) {
   );
   const narrowed = Boolean(platform || account || profile);
   const platforms = new Set(accounts.map((candidate) => candidate.platform));
-  const library = new Map(data.library.map((post) => [post.id, post]));
-  const format = query.get("format");
-  const inRange = data.posts.filter(
-    (post) => post.published_at >= start && post.published_at <= end,
-  );
-  const posts = inRange.filter(
-    (post) =>
-      (!narrowed || post.platforms.some((candidate) => platforms.has(candidate))) &&
-      (!format || formatOf(library.get(post.post_id)) === format),
-  );
-  const all = inRange.filter(
-    (post) => !narrowed || post.platforms.some((candidate) => platforms.has(candidate)),
-  );
-  const share = (metric: AnalyticsMetric) => {
-    const whole = all.reduce((sum, post) => sum + post[metric], 0);
-    return !format || whole === 0 ? 1 : posts.reduce((sum, post) => sum + post[metric], 0) / whole;
-  };
-  const shares = {
-    posts: !format || all.length === 0 ? 1 : posts.length / all.length,
-    views: share("views"),
-    likes: share("likes"),
-    comments: share("comments"),
-    shares: share("shares"),
-    impressions: share("views"),
-    reach: share("views"),
-  };
-  const allows = (candidate: Platform) => !narrowed || platforms.has(candidate);
   const accountIds = new Set(accounts.map((candidate) => candidate.id));
-  return { start, end, format, posts, shares, allows, accountIds, narrowed };
+  const allows = (candidate: Platform) => !narrowed || platforms.has(candidate);
+  const library = new Map(data.library.map((post) => [post.id, post]));
+  const whole = new Map<string, Totals>();
+  const kept = new Map<string, Totals>();
+  const all = data.posts.filter((post) => post.published_at >= start && post.published_at <= end);
+  const posts = all.flatMap((post) => {
+    const entry = library.get(post.post_id);
+    const channels = channelsOf(post, entry);
+    const matched = channels.filter(
+      (channel) =>
+        (!format || formatOf(entry) === format) &&
+        (channel.accountId === null
+          ? allows(channel.platform)
+          : !narrowed || accountIds.has(channel.accountId)),
+    );
+    const day = post.published_at.slice(0, 10);
+    for (const channel of channels) {
+      add(whole, channel.platform, channel);
+      add(whole, `${day}|${channel.platform}`, channel);
+    }
+    for (const channel of matched) {
+      add(kept, channel.platform, channel);
+      add(kept, `${day}|${channel.platform}`, channel);
+    }
+    if (matched.length === 0) return [];
+    if (matched.length === channels.length) return [post];
+    const total = (counter: Counter) =>
+      Math.round(matched.reduce((value, channel) => value + channel[counter], 0));
+    return [
+      {
+        ...post,
+        platforms: [...new Set(matched.map((channel) => channel.platform))],
+        views: total("views"),
+        likes: total("likes"),
+        comments: total("comments"),
+        shares: total("shares"),
+        destination_count: matched.length,
+        synced_destination_count: matched.length,
+      },
+    ];
+  });
+  const share = (date: string, candidate: Platform, key: (typeof SUMMED)[number]) => {
+    if (!narrowed && !format) return 1;
+    const metric = key === "impressions" || key === "reach" ? "views" : key;
+    const daily = `${date.slice(0, 10)}|${candidate}`;
+    const bucket = whole.get(daily)?.[metric] ? daily : candidate;
+    const denominator = whole.get(bucket)?.[metric] ?? 0;
+    return denominator === 0 ? 1 : (kept.get(bucket)?.[metric] ?? 0) / denominator;
+  };
+  return { start, end, format, all, posts, share, allows, accountIds, narrowed, library };
+}
+
+function formatRows(
+  posts: readonly AnalyticsPostRow[],
+  library: ReadonlyMap<string, LibraryPost>,
+): AnalyticsDashboard["formats"] {
+  const groups = new Map<AnalyticsFormat, AnalyticsPostRow[]>();
+  for (const post of posts) {
+    const format = formatOf(library.get(post.post_id));
+    groups.set(format, [...(groups.get(format) ?? []), post]);
+  }
+  return [...groups].map(([format, rows]) => {
+    const total = rows.reduce((value, post) => value + engagement(post), 0);
+    return {
+      format,
+      posts: rows.length,
+      views: sum(rows, "views"),
+      likes: sum(rows, "likes"),
+      comments: sum(rows, "comments"),
+      shares: sum(rows, "shares"),
+      engagement: total,
+      avg_views: sum(rows, "views") / rows.length,
+      avg_engagement: total / rows.length,
+      last_synced_at: rows[0]?.last_synced_at ?? null,
+    };
+  });
+}
+
+function accumulationRows(
+  rows: AnalyticsDashboard["accumulation"],
+  posts: readonly AnalyticsPostRow[],
+  all: readonly AnalyticsPostRow[],
+): AnalyticsDashboard["accumulation"] {
+  const average = (set: readonly AnalyticsPostRow[]) =>
+    set.reduce((value, post) => value + engagement(post), 0) / (set.length || 1);
+  const whole = average(all);
+  if (posts.length === 0 || whole === 0) return [];
+  const level = average(posts) / whole;
+  return rows.map((row) => ({
+    ...row,
+    avg_engagement: row.avg_engagement * level,
+    observations: Math.max(1, Math.round((row.observations * posts.length) / all.length)),
+  }));
 }
 
 function bestTimes(posts: readonly AnalyticsPostRow[]): AnalyticsDashboard["best_times"] {
@@ -99,13 +221,17 @@ export function filterDashboard(
   query: URLSearchParams,
 ): AnalyticsDashboard {
   const { dashboard } = data;
-  const { start, end, format, posts, shares, allows, accountIds, narrowed } = scope(data, query);
+  const { start, end, format, all, posts, share, allows, accountIds, narrowed, library } = scope(
+    data,
+    query,
+  );
   const [first, last] = [start.slice(0, 10), end.slice(0, 10)];
   const series = dashboard.series
     .filter((row) => allows(row.platform) && row.date >= first && row.date <= last)
     .map((row) => {
       const scaled = { ...row };
-      for (const key of SUMMED) scaled[key] = Math.round(row[key] * shares[key]);
+      for (const key of SUMMED)
+        scaled[key] = Math.round(row[key] * share(row.date, row.platform, key));
       return scaled;
     })
     .filter((row) => row.posts > 0 || row.views > 0);
@@ -157,7 +283,13 @@ export function filterDashboard(
     followers,
     platforms,
     best_times: bestTimes(posts),
-    formats: dashboard.formats.filter((row) => !format || row.format === format),
+    formats: narrowed
+      ? formatRows(posts, library)
+      : dashboard.formats.filter((row) => !format || row.format === format),
+    accumulation:
+      narrowed || format
+        ? accumulationRows(dashboard.accumulation, posts, all)
+        : dashboard.accumulation,
     cohort: {
       ...dashboard.cohort,
       range: { start, end },

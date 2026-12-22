@@ -94,4 +94,57 @@ describe("preview analytics filters", () => {
       ),
     ).toEqual(["older"]);
   });
+
+  it("splits a shared-platform workspace by the channels each Brand Profile owns", () => {
+    const channel = (id: string, account: string, likes: number) => ({
+      distribution: { id, platform: "instagram" as const, platform_account_id: account },
+      analytics: { distribution_id: id, analytics: { views: likes * 10, likes } },
+    });
+    const owned = [channel("one", "a", 30), channel("two", "c", 10)];
+    const shared: PreviewAnalytics = {
+      ...data,
+      posts: [post("both", "instagram", "2026-10-02", 40)],
+      library: [
+        {
+          id: "both",
+          distributions: owned.map((entry) => entry.distribution),
+          distribution_analytics: owned.map((entry) => entry.analytics),
+        },
+      ],
+      accounts: [
+        { id: "a", platform: "instagram", brand_profile_id: "brand" },
+        { id: "c", platform: "instagram", brand_profile_id: "labs" },
+      ],
+    };
+    const likes = (profile: string) =>
+      filterPosts(shared, new URLSearchParams(`brand_profile_id=${profile}`)).posts.map(
+        (row) => row.likes,
+      );
+    const views = (profile: string) =>
+      filterDashboard(shared, new URLSearchParams(`brand_profile_id=${profile}`)).cohort.totals
+        .views;
+
+    expect(likes("brand")).toEqual([30]);
+    expect(likes("labs")).toEqual([10]);
+    expect([views("brand"), views("labs")]).toEqual([75, 25]);
+
+    const unseen = {
+      ...shared,
+      posts: [...shared.posts, post("fresh", "instagram", "2026-10-28", 0)],
+    };
+    const perDay = ["brand", "labs"].map(
+      (profile) =>
+        filterDashboard(
+          {
+            ...unseen,
+            dashboard: {
+              ...unseen.dashboard,
+              series: [day("2026-10-28", "instagram", 100)],
+            },
+          },
+          new URLSearchParams(`brand_profile_id=${profile}`),
+        ).cohort.totals.views,
+    );
+    expect(perDay).toEqual([75, 25]);
+  });
 });
