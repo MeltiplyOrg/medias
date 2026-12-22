@@ -1212,7 +1212,7 @@ describe("Posts surfaces", () => {
     expect(screen.getByRole("checkbox", { name: "Select post" })).toBeEnabled();
   });
 
-  it("hides published-Post deletion in the calendar day dialog for an Editor", () => {
+  it("hides published-Post deletion behind a calendar card for an Editor", () => {
     workspace.isAdmin = false;
     seedPublishedPost();
     renderPosts("calendar");
@@ -1221,9 +1221,9 @@ describe("Posts surfaces", () => {
         name: `View posts on ${new Intl.DateTimeFormat("en", { dateStyle: "full" }).format(new Date())}`,
       }),
     );
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).queryByRole("button", { name: "Delete" })).not.toBeInTheDocument();
-    expect(within(dialog).getByRole("button", { name: "Edit" })).toBeVisible();
+    const ring = screen.getByRole("dialog");
+    fireEvent.click(within(ring).getByRole("button", { name: /Launch note/ }));
+    expect(screen.queryByRole("button", { name: "Delete post" })).not.toBeInTheDocument();
   });
 
   it("shows published measurements and keeps untracked metrics as dashes", () => {
@@ -1364,7 +1364,7 @@ describe("Posts surfaces", () => {
     expect(queryResults.posts.fetchNextPage).not.toHaveBeenCalled();
   });
 
-  it("renders the calendar day dialog without metric tiles", () => {
+  it("fans a calendar date out without metric tiles", () => {
     seedPublishedPost();
     renderPosts("calendar");
 
@@ -1374,14 +1374,12 @@ describe("Posts surfaces", () => {
       }),
     );
 
-    const dialog = screen.getByRole("dialog");
-    expect(within(dialog).getByText("Launch note")).toBeVisible();
-    expect(within(dialog).getByText("published")).toBeVisible();
+    const ring = screen.getByRole("dialog");
+    expect(within(ring).getByText("Launch note")).toBeInTheDocument();
+    expect(within(ring).getByText("published")).toBeInTheDocument();
     for (const label of METRIC_LABELS) {
-      expect(within(dialog).queryByText(label), `${label} must not render`).not.toBeInTheDocument();
+      expect(within(ring).queryByText(label), `${label} must not render`).not.toBeInTheDocument();
     }
-    expect(within(dialog).getByRole("button", { name: "Details" })).toBeVisible();
-    expect(within(dialog).getByRole("button", { name: "Edit" })).toBeVisible();
-    expect(within(dialog).getByRole("button", { name: "Delete" })).toBeVisible();
+    expect(within(ring).getByRole("button", { name: "Close" })).toBeInTheDocument();
   });
 });

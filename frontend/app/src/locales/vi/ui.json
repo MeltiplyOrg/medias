@@ -303,8 +303,6 @@
   "Scheduled and queued posts for these channels will stop publishing. You can reconnect them at any time.": "Các bài viết đã lên lịch và xếp hàng cho các kênh này sẽ ngừng xuất bản. Bạn có thể kết nối lại chúng bất cứ lúc nào.",
   "Select post": "Chọn bài viết",
   "Select all visible posts": "Chọn tất cả bài viết hiển thị",
-  "Select all posts for this day": "Chọn tất cả bài viết cho ngày này",
-  "Select all posts": "Chọn tất cả bài viết",
   "Deleting the selected posts removes their drafts and stops their pending channels. Anything already published stays live on its platform — deleting a post here never removes a copy from a platform.": "Việc xóa các bài viết đã chọn sẽ xóa bản nháp của chúng và dừng các kênh đang chờ. Bất kỳ nội dung nào đã xuất bản vẫn sẽ hiển thị trên nền tảng — việc xóa bài viết ở đây không bao giờ xóa bản sao khỏi nền tảng.",
   "Keep posts": "Giữ bài viết",
   "The posts were removed and their pending channels stopped.": "Các bài viết đã bị xóa và các kênh đang chờ của chúng đã dừng.",
@@ -643,7 +641,6 @@
   "Post must contain text content or at least one media item.": "Bài viết phải chứa nội dung văn bản hoặc ít nhất một mục phương tiện.",
   "Post published": "Đã xuất bản bài viết",
   "Post scheduled": "Đã lên lịch bài viết",
-  "Posts for": "Bài viết cho",
   "Preparing": "Đang chuẩn bị",
   "Privacy Level": "Mức độ bảo mật",
   "Private (Self Only)": "Riêng tư (Chỉ bạn)",
@@ -716,7 +713,6 @@
   "Posts queued": "Đã xếp hàng bài viết",
   "{name}: select at least one destination channel.": "{name}: hãy chọn ít nhất một kênh đích.",
   "Some profiles could not be completed. Completed profiles are kept; retry to finish the remaining work.": "Một số hồ sơ không thể hoàn tất. Các hồ sơ đã hoàn tất vẫn được giữ lại; hãy thử lại để hoàn thành công việc còn lại.",
-  "{count} post(s) scheduled or published on this date.": "{count} bài viết đã lên lịch hoặc đăng vào ngày này.",
   "{name} Configuration": "Cấu hình {name}",
   "{name}: YouTube requires a video title between 2 and 100 characters.": "{name}: YouTube yêu cầu tiêu đề video từ 2 đến 100 ký tự.",
   "{name}: YouTube tags cannot exceed 500 characters combined.": "{name}: thẻ YouTube không được vượt quá 500 ký tự tổng cộng.",
@@ -1512,5 +1508,10 @@
   "7D": "7N",
   "30D": "30N",
   "90D": "90N",
-  "12M": "12T"
+  "12M": "12T",
+  "Show all {count} posts on {date}": "Xem tất cả {count} bài ngày {date}",
+  "{from}–{to} of {total}": "{from}–{to} trên {total}",
+  "Previous posts": "Bài trước",
+  "Next posts": "Bài tiếp theo",
+  "Posts for {date}": "Bài ngày {date}"
 }

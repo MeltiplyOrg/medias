@@ -5,23 +5,13 @@ import {
   startOfWeek,
   getWeeksInMonth,
 } from "@internationalized/date";
-import { toLocalDateKey } from "./posts-helpers";
-import type { CalendarDayCell, PostRow } from "./types";
+import type { CalendarDayCell } from "./types";
 
 export type CalendarPeriod = "month" | "week";
 
 export function calendarDateKey(instant: Date | string, timeZone: string): string {
   const date = fromDate(typeof instant === "string" ? new Date(instant) : instant, timeZone);
   return `${date.year}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`;
-}
-
-export function postsOnCalendarDay(
-  rows: readonly PostRow[],
-  day: Date,
-  timeZone: string,
-): PostRow[] {
-  const dayKey = toLocalDateKey(day);
-  return rows.filter((row) => calendarDateKey(row.date, timeZone) === dayKey);
 }
 
 export function calendarLabelDate(day: CalendarDate): Date {

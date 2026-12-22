@@ -33,11 +33,9 @@ import type { PlatformAccount, Post, PostQueryParams } from "@/types";
 import { PostTableView } from "./post-table-view";
 import { PostCalendarGridView } from "./post-calendar-grid-view";
 import { toCalendarRows, toPostRow } from "./post-row";
-import { postsOnCalendarDay } from "./calendar-dates";
 import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { PostGridCardView } from "./post-grid-card-view";
 import type { PostGroupBy } from "./post-groups";
-import { CalendarDateDetailDialog } from "./calendar-date-detail-dialog";
 import { PostsDrawer } from "./posts-drawer";
 import { DEFAULT_GRID_COLUMN_CLASS } from "./post-view-options";
 import { usePostComposerSurface } from "./post-composer-surface";
@@ -344,6 +342,7 @@ export function PostsView({
       if (!isNaN(parsed.getTime())) {
         setCalendarMonth(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
         setSelectedCalendarDate(parsed);
+        setViewMode("calendar");
       }
     }
   }
@@ -740,31 +739,17 @@ export function PostsView({
     onNavigate,
   });
 
-  const calendarDatePosts = useMemo(() => {
-    if (!selectedCalendarDate) return [];
-    return postsOnCalendarDay(processedPosts, selectedCalendarDate, publishingTimeZone);
-  }, [processedPosts, selectedCalendarDate, publishingTimeZone]);
-
-  const handleCalendarCellClick = useCallback((date: Date) => {
-    setSelectedCalendarDate(date);
-  }, []);
-
-  const handleCloseCalendarDialog = useCallback(() => {
-    setSelectedCalendarDate(null);
-  }, []);
-
   const handleScheduleCalendarDate = useCallback((date: Date) => {
     setDetailPostId(null);
     setSchedulingDate(date);
-    setSelectedCalendarDate(null);
     setEditingPostId(undefined);
     setComposerKey((key) => key + 1);
     setComposerOpen(true);
   }, []);
 
-  const handleScheduleNewFromCalendar = useCallback(() => {
-    if (selectedCalendarDate) handleScheduleCalendarDate(selectedCalendarDate);
-  }, [selectedCalendarDate, handleScheduleCalendarDate]);
+  const handleCalendarDateClosed = useCallback(() => {
+    setSelectedCalendarDate(null);
+  }, []);
 
   const handleViewDetails = useCallback((postId: string) => {
     setDetailPostId(postId);
@@ -832,10 +817,11 @@ export function PostsView({
         onPrevMonth={handlePrevMonth}
         onNextMonth={handleNextMonth}
         onToday={handleToday}
-        onCellClick={handleCalendarCellClick}
         onWeekNavigate={handleWeekNavigate}
         onScheduleDate={handleScheduleCalendarDate}
         onViewDetails={handleViewDetails}
+        openDate={selectedCalendarDate}
+        onOpenDateClose={handleCalendarDateClosed}
         canSchedule={canWriteContent && selectedBrandProfileId !== null}
         selectionActive={selectedIds.size > 0}
       />
@@ -922,23 +908,6 @@ export function PostsView({
       />
 
       <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{viewModeContent}</div>
-
-      <CalendarDateDetailDialog
-        selectedDate={selectedCalendarDate}
-        posts={calendarDatePosts}
-        canMutate={canWriteContent}
-        canSchedule={canWriteContent && selectedBrandProfileId !== null}
-        onClose={handleCloseCalendarDialog}
-        onEdit={handleEditPost}
-        onDelete={handleDeletePostAction}
-        onScheduleNew={handleScheduleNewFromCalendar}
-        onViewDetails={handleViewDetails}
-        selectedIds={selectedIds}
-        onToggleSelection={handleTogglePostSelection}
-        onSetSelection={handleSetPostSelection}
-        selectionDisabled={bulkDeleteBusy}
-        canSelect={canDeletePost}
-      />
 
       <PostsDrawer detail={detailSurface} composer={composerSurface} />
 

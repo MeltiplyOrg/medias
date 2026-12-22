@@ -298,6 +298,59 @@ export function NavigationDialogContent({
   );
 }
 
+export function CenterStageContent({
+  children,
+  title,
+  className,
+  backdropClassName,
+  initialFocus,
+  onKeyDown,
+}: {
+  children: React.ReactNode;
+  title: string;
+  className?: string;
+  backdropClassName?: string;
+  initialFocus?: () => HTMLElement | null;
+  onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
+}): React.ReactElement {
+  const contentRef = React.useRef<HTMLDivElement>(null);
+  const focus = useDialogOpenerFocus({
+    defaultInitialFocus: "auto",
+    initialFocus,
+    contentRef,
+  });
+  const captureOpener = focus.captureOpener;
+  const attachRef = React.useCallback(
+    (node: HTMLDivElement | null) => {
+      captureOpener(node);
+      contentRef.current = node;
+    },
+    [captureOpener],
+  );
+
+  return (
+    <>
+      <DialogOverlay className={backdropClassName} />
+      <DialogContentPrimitive
+        ref={attachRef}
+        initialFocus={focus.initialFocus}
+        finalFocus={focus.finalFocus}
+        render={renderOpenDiv}
+        data-stage-dialog=""
+        data-lenis-prevent=""
+        onKeyDown={onKeyDown}
+        className={cn(
+          "fixed left-1/2 top-1/2 z-50 m-0 grid -translate-x-1/2 -translate-y-1/2 place-items-center outline-none",
+          className,
+        )}
+      >
+        <DialogTitlePrimitive className="sr-only">{title}</DialogTitlePrimitive>
+        {children}
+      </DialogContentPrimitive>
+    </>
+  );
+}
+
 export const CenterDialogHeader = ({
   className,
   ...props

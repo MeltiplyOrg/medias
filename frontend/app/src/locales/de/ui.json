@@ -303,8 +303,6 @@
   "Scheduled and queued posts for these channels will stop publishing. You can reconnect them at any time.": "Geplante und in der Warteschlange stehende Beiträge für diese Kanäle werden nicht mehr veröffentlicht. Sie können sie jederzeit erneut verbinden.",
   "Select post": "Beitrag auswählen",
   "Select all visible posts": "Alle sichtbaren Beiträge auswählen",
-  "Select all posts for this day": "Alle Beiträge für diesen Tag auswählen",
-  "Select all posts": "Alle Beiträge auswählen",
   "Deleting the selected posts removes their drafts and stops their pending channels. Anything already published stays live on its platform — deleting a post here never removes a copy from a platform.": "Das Löschen der ausgewählten Beiträge entfernt deren Entwürfe und stoppt deren ausstehende Kanäle. Bereits veröffentlichte Inhalte bleiben auf ihrer Plattform live – ein Löschen eines Beitrags entfernt hier nie eine Kopie von der Plattform.",
   "Keep posts": "Beiträge behalten",
   "The posts were removed and their pending channels stopped.": "Die Beiträge wurden entfernt und deren ausstehende Kanäle gestoppt.",
@@ -643,7 +641,6 @@
   "Post must contain text content or at least one media item.": "Beitrag muss Textinhalt oder mindestens ein Medium enthalten.",
   "Post published": "Beitrag veröffentlicht",
   "Post scheduled": "Beitrag geplant",
-  "Posts for": "Beiträge für",
   "Preparing": "Wird vorbereitet",
   "Privacy Level": "Datenschutzstufe",
   "Private (Self Only)": "Privat (nur für mich)",
@@ -716,7 +713,6 @@
   "Posts queued": "Beiträge in Warteschlange",
   "{name}: select at least one destination channel.": "{name}: Wählen Sie mindestens einen Zielkanal.",
   "Some profiles could not be completed. Completed profiles are kept; retry to finish the remaining work.": "Einige Profile konnten nicht abgeschlossen werden. Abgeschlossene Profile bleiben erhalten; versuchen Sie es erneut, um den verbleibenden Arbeitsschritt abzuschließen.",
-  "{count} post(s) scheduled or published on this date.": "{count} Beitrag(e) für dieses Datum geplant oder veröffentlicht.",
   "{name} Configuration": "{name} Konfiguration",
   "{name}: YouTube requires a video title between 2 and 100 characters.": "{name}: YouTube benötigt einen Videotitel zwischen 2 und 100 Zeichen.",
   "{name}: YouTube tags cannot exceed 500 characters combined.": "{name}: YouTube-Tags dürfen insgesamt nicht mehr als 500 Zeichen umfassen.",
@@ -1512,5 +1508,10 @@
   "7D": "7 T",
   "30D": "30 T",
   "90D": "90 T",
-  "12M": "12 M"
+  "12M": "12 M",
+  "Show all {count} posts on {date}": "Alle {count} Beiträge am {date} anzeigen",
+  "{from}–{to} of {total}": "{from}–{to} von {total}",
+  "Previous posts": "Vorherige Beiträge",
+  "Next posts": "Nächste Beiträge",
+  "Posts for {date}": "Beiträge am {date}"
 }

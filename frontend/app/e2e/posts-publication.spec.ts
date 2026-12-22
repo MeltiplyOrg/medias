@@ -540,7 +540,8 @@ test("shows the same Post and order in Table, Grid, Calendar, and Details", asyn
   const calendarDay = page.getByRole("dialog");
   await expect(calendarDay).toBeVisible();
   expect(await captionsInReadingOrder(calendarDay, captions)).toEqual(captions);
-  await closePostDetails(page);
+  await calendarDay.getByRole("button", { name: "Close", exact: true }).click();
+  await expect(calendarDay).toBeHidden();
 
   await page
     .getByRole("radiogroup", { name: "Post view", exact: true })

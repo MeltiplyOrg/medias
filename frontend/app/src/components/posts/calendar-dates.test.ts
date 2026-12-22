@@ -1,21 +1,8 @@
 import { CalendarDate } from "@internationalized/date";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import {
-  calendarDateKey,
-  calendarLabelDate,
-  calendarWindow,
-  postsOnCalendarDay,
-} from "./calendar-dates";
-import type { PostRow } from "./types";
+import { calendarDateKey, calendarLabelDate, calendarWindow } from "./calendar-dates";
 
-const row = (id: string, date: string): PostRow => ({
-  id,
-  date,
-  status: "scheduled",
-  channels: [],
-  brandProfileId: "profile",
-});
 const label = (year: number, month: number, day: number) => new Date(year, month - 1, day, 12);
 
 beforeAll(() => {
@@ -32,20 +19,6 @@ describe("calendarDateKey", () => {
 
   it("a Date instead of text", () => {
     expect(calendarDateKey(new Date("2026-07-04T12:00:00Z"), "UTC")).toEqual("2026-07-04");
-  });
-});
-
-describe("postsOnCalendarDay", () => {
-  it("one post on the day in the publishing zone and one before it", () => {
-    const rows = [row("next-day", "2026-01-01T11:00:00Z"), row("same-day", "2026-01-01T09:00:00Z")];
-
-    expect(postsOnCalendarDay(rows, label(2026, 1, 2), "Pacific/Kiritimati")).toEqual([
-      row("next-day", "2026-01-01T11:00:00Z"),
-    ]);
-  });
-
-  it("no posts", () => {
-    expect(postsOnCalendarDay([], label(2026, 1, 2), "UTC")).toEqual([]);
   });
 });
 

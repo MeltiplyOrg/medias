@@ -11,7 +11,7 @@ import { AppAuthProvider } from "@/components/auth/auth-provider";
 import { I18nProvider } from "@/lib/i18n";
 import { contractSuccessBody } from "@/test/contract-fixtures";
 import type { Post } from "@/types";
-import { CalendarDateDetailDialog } from "./calendar-date-detail-dialog";
+import { CalendarDayStack } from "./calendar-day-stack";
 import { PostCard } from "./post-card";
 import { usePostDetailSurface } from "./post-detail-surface";
 import { toPostRow } from "./post-row";
@@ -106,22 +106,9 @@ describe("ready attachment previews", () => {
     await expectSignedImage(view.container);
   });
 
-  it("renders the signed preview in the calendar day detail", async () => {
+  it("renders the signed preview on the calendar date card", async () => {
     const view = renderWithProviders(
-      <CalendarDateDetailDialog
-        selectedDate={new Date(2026, 0, 1)}
-        posts={[row()]}
-        canMutate={false}
-        canSchedule={false}
-        onClose={() => {}}
-        onEdit={() => {}}
-        onDelete={() => {}}
-        onScheduleNew={() => {}}
-        onViewDetails={() => {}}
-        selectedIds={new Set()}
-        onToggleSelection={() => {}}
-        onSetSelection={() => {}}
-      />,
+      <CalendarDayStack rows={[row()]} time="09:00" dateLabel="January 1" onOpen={() => {}} />,
     );
     await expectSignedImage(view.container);
   });

@@ -303,8 +303,6 @@
   "Scheduled and queued posts for these channels will stop publishing. You can reconnect them at any time.": "Scheduled and queued posts for these channels will stop publishing. You can reconnect them at any time.",
   "Select post": "Select post",
   "Select all visible posts": "Select all visible posts",
-  "Select all posts for this day": "Select all posts for this day",
-  "Select all posts": "Select all posts",
   "Deleting the selected posts removes their drafts and stops their pending channels. Anything already published stays live on its platform — deleting a post here never removes a copy from a platform.": "Deleting the selected posts removes their drafts and stops their pending channels. Anything already published stays live on its platform — deleting a post here never removes a copy from a platform.",
   "Keep posts": "Keep posts",
   "The posts were removed and their pending channels stopped.": "The posts were removed and their pending channels stopped.",
@@ -643,7 +641,6 @@
   "Post must contain text content or at least one media item.": "Post must contain text content or at least one media item.",
   "Post published": "Post published",
   "Post scheduled": "Post scheduled",
-  "Posts for": "Posts for",
   "Preparing": "Preparing",
   "Privacy Level": "Privacy Level",
   "Private (Self Only)": "Private (Self Only)",
@@ -716,7 +713,6 @@
   "Posts queued": "Posts queued",
   "{name}: select at least one destination channel.": "{name}: select at least one destination channel.",
   "Some profiles could not be completed. Completed profiles are kept; retry to finish the remaining work.": "Some profiles could not be completed. Completed profiles are kept; retry to finish the remaining work.",
-  "{count} post(s) scheduled or published on this date.": "{count} post(s) scheduled or published on this date.",
   "{name} Configuration": "{name} Configuration",
   "{name}: YouTube requires a video title between 2 and 100 characters.": "{name}: YouTube requires a video title between 2 and 100 characters.",
   "{name}: YouTube tags cannot exceed 500 characters combined.": "{name}: YouTube tags cannot exceed 500 characters combined.",
@@ -1512,5 +1508,10 @@
   "7D": "7D",
   "30D": "30D",
   "90D": "90D",
-  "12M": "12M"
+  "12M": "12M",
+  "Show all {count} posts on {date}": "Show all {count} posts on {date}",
+  "{from}–{to} of {total}": "{from}–{to} of {total}",
+  "Previous posts": "Previous posts",
+  "Next posts": "Next posts",
+  "Posts for {date}": "Posts for {date}"
 }

@@ -5,7 +5,7 @@ export function calendarRowsClass(mode: CalendarPeriod, timeline: boolean): stri
   if (mode === "week") return "grid-rows-1";
   return timeline
     ? "auto-rows-min sm:auto-rows-[minmax(112px,1fr)]"
-    : "auto-rows-[minmax(112px,1fr)]";
+    : "auto-rows-[minmax(136px,1fr)]";
 }
 
 export function calendarCellClass(mode: CalendarPeriod, timeline: boolean): string {
@@ -19,6 +19,7 @@ export function calendarEntriesClass(mode: CalendarPeriod, timeline: boolean): s
   return cn(
     "flex min-w-0 flex-col",
     mode === "month" ? "gap-0.75" : "flex-1 gap-1.5 overflow-y-auto p-2",
+    mode === "month" && !timeline && "min-h-0 flex-1",
     timeline && mode === "month" && "hidden sm:flex",
   );
 }

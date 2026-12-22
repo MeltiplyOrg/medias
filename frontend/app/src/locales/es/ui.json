@@ -303,8 +303,6 @@
   "Scheduled and queued posts for these channels will stop publishing. You can reconnect them at any time.": "Las publicaciones programadas y en cola para estos canales dejarán de publicarse. Puedes volver a conectarlos en cualquier momento.",
   "Select post": "Seleccionar publicación",
   "Select all visible posts": "Seleccionar todas las publicaciones visibles",
-  "Select all posts for this day": "Seleccionar todas las publicaciones de este día",
-  "Select all posts": "Seleccionar todas las publicaciones",
   "Deleting the selected posts removes their drafts and stops their pending channels. Anything already published stays live on its platform — deleting a post here never removes a copy from a platform.": "Eliminar las publicaciones seleccionadas elimina sus borradores y detiene sus canales pendientes. Lo ya publicado permanece en su plataforma: eliminar aquí nunca elimina una copia de una plataforma.",
   "Keep posts": "Conservar publicaciones",
   "The posts were removed and their pending channels stopped.": "Se eliminaron las publicaciones y se detuvieron sus canales pendientes.",
@@ -643,7 +641,6 @@
   "Post must contain text content or at least one media item.": "La publicación debe contener texto o al menos un archivo multimedia.",
   "Post published": "Publicación publicada",
   "Post scheduled": "Publicación programada",
-  "Posts for": "Publicaciones para",
   "Preparing": "Preparando",
   "Privacy Level": "Nivel de privacidad",
   "Private (Self Only)": "Privado (solo yo)",
@@ -716,7 +713,6 @@
   "Posts queued": "Publicaciones en cola",
   "{name}: select at least one destination channel.": "{name}: selecciona al menos un canal de destino.",
   "Some profiles could not be completed. Completed profiles are kept; retry to finish the remaining work.": "No se pudieron completar algunos perfiles. Los completados se conservan; vuelve a intentarlo para finalizar los restantes.",
-  "{count} post(s) scheduled or published on this date.": "{count} publicación(es) programada(s) o publicada(s) en esta fecha.",
   "{name} Configuration": "Configuración de {name}",
   "{name}: YouTube requires a video title between 2 and 100 characters.": "{name}: YouTube requiere un título de vídeo de entre 2 y 100 caracteres.",
   "{name}: YouTube tags cannot exceed 500 characters combined.": "{name}: las etiquetas de YouTube no pueden superar los 500 caracteres combinados.",
@@ -1512,5 +1508,10 @@
   "7D": "7 d",
   "30D": "30 d",
   "90D": "90 d",
-  "12M": "12 m"
+  "12M": "12 m",
+  "Show all {count} posts on {date}": "Ver las {count} publicaciones del {date}",
+  "{from}–{to} of {total}": "{from}–{to} de {total}",
+  "Previous posts": "Publicaciones anteriores",
+  "Next posts": "Publicaciones siguientes",
+  "Posts for {date}": "Publicaciones del {date}"
 }

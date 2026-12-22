@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vite-plus/test";
+import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { I18nProvider } from "@/lib/i18n";
 import { PostCalendarGridView, type PostCalendarGridViewProps } from "./post-calendar-grid-view";
 import type { PostRow } from "./types";
@@ -111,18 +111,53 @@ describe("Posts calendar empty state", () => {
   });
 });
 
+const busyDay = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00"].map(
+  (time) => ({
+    id: time,
+    date: `2026-10-23T${time}:00Z`,
+    status: "scheduled",
+    channels: [],
+    brandProfileId: "profile",
+  }),
+);
+
 describe("Posts Month entries", () => {
-  it("caps a day at three Posts and counts the rest", () => {
-    const posts = ["08:00", "09:00", "10:00", "11:00", "12:00"].map((time) => ({
-      id: time,
-      date: `2026-10-23T${time}:00Z`,
-      status: "scheduled",
-      channels: [],
-      brandProfileId: "profile",
-    }));
-    renderDay({ posts, timeline: undefined });
-    expect(screen.getAllByRole("button", { name: /Untitled post/ })).toHaveLength(3);
-    expect(screen.getByRole("button", { name: "+2 more" })).toBeInTheDocument();
+  it("opens a single Post straight from its date card", () => {
+    const onViewDetails = vi.fn();
+    renderDay({ posts: [statusPost("scheduled")], timeline: undefined, onViewDetails });
+    fireEvent.click(screen.getByRole("button", { name: "Status probe" }));
+    expect(onViewDetails).toHaveBeenCalledWith("status-scheduled");
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("stacks a busy day behind one card and counts the rest", () => {
+    renderDay({ posts: busyDay, timeline: undefined, onCellClick: undefined });
+    expect(screen.getByText("+7 more")).toBeInTheDocument();
+    expect(screen.queryAllByRole("button", { name: /Untitled post/ })).toHaveLength(0);
+  });
+
+  it("fans a busy day out six at a time and pages through the rest", () => {
+    const onViewDetails = vi.fn();
+    renderDay({ posts: busyDay, timeline: undefined, onCellClick: undefined, onViewDetails });
+    fireEvent.click(screen.getByRole("button", { name: `Show all 8 posts on ${fullDate}` }));
+
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.getAllByRole("button", { name: /Untitled post/ })).toHaveLength(6);
+    expect(dialog.getByText("1–6 of 8")).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Previous posts" })).toBeDisabled();
+
+    fireEvent.click(dialog.getByRole("button", { name: "Next posts" }));
+    expect(dialog.getByText("7–8 of 8")).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Next posts" })).toBeDisabled();
+    expect(dialog.getByRole("button", { name: "Close" })).toBeInTheDocument();
+
+    fireEvent.click(dialog.getAllByRole("button", { name: /Untitled post/ }).at(-1)!);
+    expect(onViewDetails).toHaveBeenCalledWith("15:00");
+  });
+
+  it("leaves an empty date without a dead control", () => {
+    renderDay({ posts: [], timeline: undefined, onCellClick: undefined });
+    expect(screen.queryByRole("button", { name: /View posts on/ })).toBeNull();
   });
 });
 

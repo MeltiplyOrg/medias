@@ -15,6 +15,7 @@ export function CalendarSample({
   canSchedule,
   hasSlots,
   renderChip,
+  perDay = 2,
 }: {
   days: CalendarDayCell[];
   mode: CalendarPeriod;
@@ -22,6 +23,7 @@ export function CalendarSample({
   canSchedule: boolean;
   hasSlots: (date: Date) => boolean;
   renderChip: (row: PostRow) => React.ReactNode;
+  perDay?: number;
 }) {
   const { t } = useI18n();
   return (
@@ -50,7 +52,10 @@ export function CalendarSample({
                 {t("{filled} filled · {empty} unfilled", { filled: 0, empty: 0 })}
               </p>
             )}
-            {SAMPLE_POST_ROWS.slice(0, CHIPS_PER_DAY[index % CHIPS_PER_DAY.length]).map(renderChip)}
+            {SAMPLE_POST_ROWS.slice(
+              0,
+              Math.min(perDay, CHIPS_PER_DAY[index % CHIPS_PER_DAY.length]),
+            ).map(renderChip)}
           </div>
         </div>
       ))}

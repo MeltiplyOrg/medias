@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Button } from "@medias/ui/button";
@@ -19,6 +19,13 @@ import type { CalendarSlot } from "./calendar-slots";
 import { monthDayEntries } from "./calendar-month-entries";
 import { calendarCellClass, calendarEntriesClass, calendarRowsClass } from "./calendar-day-layout";
 import { CalendarSample } from "./calendar-sample";
+import { CalendarCellCard } from "./calendar-post-card";
+import { CalendarDayStack } from "./calendar-day-stack";
+import { CalendarFanRing, type FanOrigin } from "./calendar-fan-ring";
+
+function byTime(rows: PostRow[]): PostRow[] {
+  return [...rows].sort((a, b) => a.date.localeCompare(b.date));
+}
 
 const MONTH_CHIP_TONE_CLASS = `
   border-line bg-inset hover:bg-inset/70
@@ -37,11 +44,13 @@ export interface PostCalendarGridViewProps {
   onNextMonth: () => void;
   onToday: () => void;
   onWeekNavigate: (offset: number) => void;
-  onCellClick: (date: Date) => void;
+  onCellClick?: (date: Date) => void;
   onScheduleDate: (date: Date) => void;
   onViewDetails: (postId: string) => void;
   canSchedule: boolean;
   selectionActive?: boolean;
+  openDate?: Date | null;
+  onOpenDateClose?: () => void;
   timeline?: {
     mode: CalendarPeriod;
     onModeChange: (mode: CalendarPeriod) => void;
@@ -69,45 +78,40 @@ function CalendarToolbar({
   const { t } = useI18n();
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2 sm:px-6">
-      <Button variant="outline" size="sm" onClick={onToday}>
-        {t("Today")}
-      </Button>
-      <div className="flex items-center">
+    <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 sm:px-6">
+      <h2 aria-live="polite" className="mr-auto text-lg font-semibold tracking-tight">
+        {label}
+      </h2>
+      <div className="flex items-center rounded-full border border-line p-0.5">
         <Button
           variant="ghost"
           size="icon"
-          className="size-7"
+          className="size-7 rounded-full"
           aria-label={mode === "month" ? t("Previous month") : t("Previous week")}
           onClick={onPrevious}
         >
           <ChevronLeft className="size-4" />
         </Button>
+        <Button variant="ghost" size="sm" className="h-7 rounded-full px-2.5" onClick={onToday}>
+          {t("Today")}
+        </Button>
         <Button
           variant="ghost"
           size="icon"
-          className="size-7"
+          className="size-7 rounded-full"
           aria-label={mode === "month" ? t("Next month") : t("Next week")}
           onClick={onNext}
         >
           <ChevronRight className="size-4" />
         </Button>
       </div>
-      <h2
-        aria-live="polite"
-        className="order-last w-full text-(length:--font-size-control) font-semibold tracking-tight sm:order-none sm:mx-1 sm:w-auto"
-      >
-        {label}
-      </h2>
-      <div className="ml-auto">
-        <SegmentedControl
-          options={["month", "week"] as const}
-          value={mode}
-          onChange={onModeChange}
-          label={t("Calendar period")}
-          renderOption={(value) => (value === "month" ? t("Month") : t("Week"))}
-        />
-      </div>
+      <SegmentedControl
+        options={["month", "week"] as const}
+        value={mode}
+        onChange={onModeChange}
+        label={t("Calendar period")}
+        renderOption={(value) => (value === "month" ? t("Month") : t("Week"))}
+      />
     </div>
   );
 }
@@ -126,6 +130,8 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
   onViewDetails,
   canSchedule,
   selectionActive = false,
+  openDate = null,
+  onOpenDateClose,
   timeline,
 }: PostCalendarGridViewProps) {
   const { t, tStatus, language } = useI18n();
@@ -202,6 +208,32 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
     mode === "month"
       ? monthLabel.format(calendarMonth)
       : `${shortLabel.format(weekDays[0].date)} – ${shortLabel.format(weekDays[6].date)}, ${weekDays[6].date.getFullYear()}`;
+  const fanDateLabel = useMemo(
+    () => new Intl.DateTimeFormat(language, { weekday: "short", month: "short", day: "numeric" }),
+    [language],
+  );
+  const [fan, setFan] = useState<{ date: Date; origin: FanOrigin } | null>(null);
+  const shownFan =
+    fan ??
+    (openDate
+      ? {
+          date: openDate,
+          origin: { x: window.innerWidth / 2, y: window.innerHeight / 2, width: 60 },
+        }
+      : null);
+  const fanRows = shownFan ? byTime(postsByDay.get(toLocalDateKey(shownFan.date)) ?? []) : [];
+  const closeFan = useCallback(() => {
+    setFan(null);
+    onOpenDateClose?.();
+  }, [onOpenDateClose]);
+  function openFan(date: Date, element: Element) {
+    const box = element.getBoundingClientRect();
+    setFan({
+      date,
+      origin: { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width },
+    });
+  }
+  const formatTime = (date: string) => timeLabel.format(new Date(date));
   const postById = useMemo(() => new Map(posts.map((row) => [row.id, row])), [posts]);
   function renderSlotChip(slot: CalendarSlot) {
     const elapsed = timeline ? new Date(slot.instant) <= timeline.now : false;
@@ -271,6 +303,14 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
           {caption} · {tStatus(status)}
         </TooltipContent>
       </Tooltip>
+    );
+  }
+
+  function renderSampleCard(row: PostRow) {
+    return (
+      <div key={row.id} className="min-h-0 flex-1 overflow-hidden rounded-card border border-line">
+        <CalendarCellCard row={row} time={formatTime(row.date)} />
+      </div>
     );
   }
 
@@ -353,6 +393,8 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
                             )
                           : [];
                       const isToday = key === today;
+                      const stacked = mode === "month" && !timeline ? byTime(dayPosts) : [];
+                      const opensDate = Boolean(onCellClick) || dayPosts.length > 0;
                       const fullDate = dateLabel.format(cell.date);
                       const showMonthSummary =
                         timeline &&
@@ -376,63 +418,86 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
                               mode === "week" && "border-b border-line p-2.5",
                             )}
                           >
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              aria-label={
-                                showMonthSummary
-                                  ? `${t("View posts on {date}", { date: fullDate })} · ${t(
-                                      "{filled} filled · {empty} unfilled",
-                                      { filled: filledSlots, empty: emptySlots.length },
-                                    )}`
-                                  : t("View posts on {date}", { date: fullDate })
-                              }
-                              aria-current={isToday ? "date" : undefined}
-                              onClick={() => onCellClick(cell.date)}
-                              data-calendar-date={timeline && morphKeys.has(key) ? "" : undefined}
-                              style={
-                                timeline && morphKeys.has(key)
-                                  ? {
-                                      "--calendar-date-name": `calendar-date-${key}`,
-                                    }
-                                  : undefined
-                              }
-                              className={cn(
-                                "tabular-nums",
-                                mode === "month"
-                                  ? timeline
-                                    ? "h-auto min-h-16 w-full flex-col gap-1 rounded-control px-0 py-2 text-xs font-medium sm:size-5.5 sm:min-h-0 sm:rounded-full sm:p-0"
-                                    : "size-5.5 rounded-full text-xs font-medium"
-                                  : "size-7 text-xl font-semibold tracking-tight",
-                                isToday &&
-                                  (mode === "month"
-                                    ? "bg-accent text-accent-foreground hover:bg-accent/90"
-                                    : "text-accent"),
-                                !cell.isCurrentMonth && mode === "month" && "text-ink-3",
-                              )}
-                            >
-                              {cell.dayNumber}
-                              {showMonthSummary && (
-                                <span
-                                  className="inline-flex items-center gap-1 text-(length:--font-size-micro) sm:hidden"
-                                  aria-label={t("{filled} filled · {empty} unfilled", {
-                                    filled: filledSlots,
-                                    empty: emptySlots.length,
-                                  })}
-                                >
+                            {opensDate ? (
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                aria-label={
+                                  showMonthSummary
+                                    ? `${t("View posts on {date}", { date: fullDate })} · ${t(
+                                        "{filled} filled · {empty} unfilled",
+                                        { filled: filledSlots, empty: emptySlots.length },
+                                      )}`
+                                    : t("View posts on {date}", { date: fullDate })
+                                }
+                                aria-current={isToday ? "date" : undefined}
+                                onClick={(event) => {
+                                  if (onCellClick) return onCellClick(cell.date);
+                                  const group = event.currentTarget.closest('[role="group"]');
+                                  openFan(cell.date, group ?? event.currentTarget);
+                                }}
+                                data-calendar-date={timeline && morphKeys.has(key) ? "" : undefined}
+                                style={
+                                  timeline && morphKeys.has(key)
+                                    ? {
+                                        "--calendar-date-name": `calendar-date-${key}`,
+                                      }
+                                    : undefined
+                                }
+                                className={cn(
+                                  "tabular-nums",
+                                  mode === "month"
+                                    ? timeline
+                                      ? "h-auto min-h-16 w-full flex-col gap-1 rounded-control px-0 py-2 text-xs font-medium sm:size-5.5 sm:min-h-0 sm:rounded-full sm:p-0"
+                                      : "size-5.5 rounded-full text-xs font-medium"
+                                    : "size-7 text-xl font-semibold tracking-tight",
+                                  isToday &&
+                                    (mode === "month"
+                                      ? "bg-accent text-accent-foreground hover:bg-accent/90"
+                                      : "text-accent"),
+                                  !cell.isCurrentMonth && mode === "month" && "text-ink-3",
+                                )}
+                              >
+                                {cell.dayNumber}
+                                {showMonthSummary && (
                                   <span
-                                    className="size-1.5 rounded-full bg-current"
-                                    aria-hidden="true"
-                                  />
-                                  {filledSlots}
-                                  <span
-                                    className="size-1.5 rounded-full border border-current"
-                                    aria-hidden="true"
-                                  />
-                                  {emptySlots.length}
-                                </span>
-                              )}
-                            </Button>
+                                    className="inline-flex items-center gap-1 text-(length:--font-size-micro) sm:hidden"
+                                    aria-label={t("{filled} filled · {empty} unfilled", {
+                                      filled: filledSlots,
+                                      empty: emptySlots.length,
+                                    })}
+                                  >
+                                    <span
+                                      className="size-1.5 rounded-full bg-current"
+                                      aria-hidden="true"
+                                    />
+                                    {filledSlots}
+                                    <span
+                                      className="size-1.5 rounded-full border border-current"
+                                      aria-hidden="true"
+                                    />
+                                    {emptySlots.length}
+                                  </span>
+                                )}
+                              </Button>
+                            ) : (
+                              <span
+                                aria-current={isToday ? "date" : undefined}
+                                className={cn(
+                                  "flex items-center justify-center tabular-nums",
+                                  mode === "month"
+                                    ? "size-5.5 rounded-full text-xs font-medium"
+                                    : "size-7 text-xl font-semibold tracking-tight",
+                                  isToday &&
+                                    (mode === "month"
+                                      ? "bg-accent text-accent-foreground"
+                                      : "text-accent"),
+                                  !cell.isCurrentMonth && mode === "month" && "text-ink-3",
+                                )}
+                              >
+                                {cell.dayNumber}
+                              </span>
+                            )}
                             {mode === "week" && (
                               <span className="text-xs text-ink-3">
                                 {weekdayLabel.format(cell.date)}
@@ -468,24 +533,41 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
                                 })}
                               </p>
                             )}
-                            {isLoading
-                              ? null
-                              : mode === "month" && timeline
-                                ? monthEntries.slice(0, 3)
-                                : (mode === "month" ? dayPosts.slice(0, 3) : dayPosts).map((row) =>
-                                    renderPostChip(row),
-                                  )}
+                            {isLoading ? null : mode === "week" ? (
+                              dayPosts.map((row) => renderPostChip(row))
+                            ) : timeline ? (
+                              monthEntries.slice(0, 3)
+                            ) : stacked.length > 0 ? (
+                              <div
+                                className={cn(
+                                  "flex min-h-0 flex-1 flex-col",
+                                  !cell.isCurrentMonth && "opacity-60",
+                                )}
+                              >
+                                <CalendarDayStack
+                                  rows={stacked}
+                                  time={formatTime(stacked[0].date)}
+                                  dateLabel={fullDate}
+                                  onOpen={(event) =>
+                                    stacked.length > 1
+                                      ? openFan(cell.date, event.currentTarget)
+                                      : onViewDetails(stacked[0].id)
+                                  }
+                                />
+                              </div>
+                            ) : null}
                             {!isLoading &&
                               mode === "month" &&
-                              (timeline ? monthEntries.length : dayPosts.length) > 3 && (
+                              timeline &&
+                              monthEntries.length > 3 && (
                                 <Button
                                   variant="ghost"
                                   size="sm"
                                   className="h-5 justify-start px-1.5 text-(length:--font-size-micro) font-normal text-ink-2"
-                                  onClick={() => onCellClick(cell.date)}
+                                  onClick={() => onCellClick?.(cell.date)}
                                 >
                                   {t("+{count} more", {
-                                    count: (timeline ? monthEntries.length : dayPosts.length) - 3,
+                                    count: monthEntries.length - 3,
                                   })}
                                 </Button>
                               )}
@@ -511,7 +593,10 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
                           hasSlots={(date) =>
                             Boolean(timeline?.slots.get(toLocalDateKey(date))?.length)
                           }
-                          renderChip={renderPostChip}
+                          renderChip={
+                            mode === "month" && !timeline ? renderSampleCard : renderPostChip
+                          }
+                          perDay={mode === "month" && !timeline ? 1 : undefined}
                         />
                       }
                     />
@@ -521,6 +606,18 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
             </div>
           )}
         </div>
+        {shownFan && fanRows.length > 0 && (
+          <CalendarFanRing
+            key={toLocalDateKey(shownFan.date)}
+            rows={fanRows}
+            dateLabel={dateLabel.format(shownFan.date)}
+            shortDateLabel={fanDateLabel.format(shownFan.date)}
+            timeLabel={formatTime}
+            origin={shownFan.origin}
+            onClose={closeFan}
+            onViewDetails={onViewDetails}
+          />
+        )}
       </section>
     </TooltipProvider>
   );

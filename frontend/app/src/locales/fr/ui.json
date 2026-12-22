@@ -303,8 +303,6 @@
   "Scheduled and queued posts for these channels will stop publishing. You can reconnect them at any time.": "Les publications planifiées et en file d'attente pour ces canaux ne seront plus publiées. Vous pouvez les reconnecter à tout moment.",
   "Select post": "Sélectionner la publication",
   "Select all visible posts": "Sélectionner toutes les publications visibles",
-  "Select all posts for this day": "Sélectionner toutes les publications de la journée",
-  "Select all posts": "Sélectionner toutes les publications",
   "Deleting the selected posts removes their drafts and stops their pending channels. Anything already published stays live on its platform — deleting a post here never removes a copy from a platform.": "La suppression des publications sélectionnées supprime leurs brouillons et arrête leurs canaux en attente. Tout ce qui a déjà été publié reste en ligne sur sa plateforme — supprimer une publication ici ne supprime jamais une copie de la plateforme.",
   "Keep posts": "Conserver les publications",
   "The posts were removed and their pending channels stopped.": "Les publications ont été supprimées et leurs canaux en attente arrêtés.",
@@ -643,7 +641,6 @@
   "Post must contain text content or at least one media item.": "La publication doit contenir du contenu textuel ou au moins un élément multimédia.",
   "Post published": "Publication publiée",
   "Post scheduled": "Publication planifiée",
-  "Posts for": "Publications pour",
   "Preparing": "Préparation",
   "Privacy Level": "Niveau de confidentialité",
   "Private (Self Only)": "Privé (vous uniquement)",
@@ -716,7 +713,6 @@
   "Posts queued": "Publications en file d'attente",
   "{name}: select at least one destination channel.": "{name} : sélectionnez au moins un canal de destination.",
   "Some profiles could not be completed. Completed profiles are kept; retry to finish the remaining work.": "Certains profils n'ont pas pu être complétés. Les profils terminés sont conservés ; réessayez pour terminer le reste du travail.",
-  "{count} post(s) scheduled or published on this date.": "{count} publication(s) planifiée(s) ou publiée(s) ce jour.",
   "{name} Configuration": "Configuration de {name}",
   "{name}: YouTube requires a video title between 2 and 100 characters.": "{name} : YouTube nécessite un titre vidéo entre 2 et 100 caractères.",
   "{name}: YouTube tags cannot exceed 500 characters combined.": "{name} : les balises YouTube ne peuvent pas dépasser 500 caractères au total.",
@@ -1512,5 +1508,10 @@
   "7D": "7 j",
   "30D": "30 j",
   "90D": "90 j",
-  "12M": "12 m"
+  "12M": "12 m",
+  "Show all {count} posts on {date}": "Afficher les {count} publications du {date}",
+  "{from}–{to} of {total}": "{from}–{to} sur {total}",
+  "Previous posts": "Publications précédentes",
+  "Next posts": "Publications suivantes",
+  "Posts for {date}": "Publications du {date}"
 }
