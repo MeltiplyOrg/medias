@@ -172,6 +172,15 @@ test("edge panels slide in solid instead of fading over the page", () => {
   for (const [, name, body] of frames) assert.doesNotMatch(body, /opacity/, name);
 });
 
+test("an outgoing tab panel leaves at once instead of stacking under the next one", () => {
+  const source = readFileSync(
+    join(repositoryRoot, "frontend/shared/src/components/ui/tabs.tsx"),
+    "utf8",
+  );
+  const [, content] = source.split("export const TabsContent");
+  assert.match(content, /data-ending-style:hidden/);
+});
+
 test("frontend globals.css declares @layer ui-sdk before Tailwind import", () => {
   const css = readFileSync(join(repositoryRoot, "frontend/app/src/app/globals.css"), "utf8");
   const uiSdkLayerIndex = css.indexOf("@layer ui-sdk;");

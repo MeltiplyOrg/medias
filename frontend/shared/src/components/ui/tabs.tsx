@@ -132,7 +132,10 @@ export const TabsContent = React.forwardRef<HTMLDivElement, TabsContentProps>(
     <TabsPanel
       ref={ref}
       render={renderActiveTabPanel}
-      className={cn("mt-4 outline-none focus-visible:ring-2 focus-visible:ring-ring", className)}
+      className={cn(
+        "mt-4 outline-none focus-visible:ring-2 focus-visible:ring-ring data-ending-style:hidden",
+        className,
+      )}
       {...props}
     />
   ),
