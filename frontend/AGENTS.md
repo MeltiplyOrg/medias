@@ -2,6 +2,15 @@
 
 Applies to every change under `frontend/` (`app/`, `public/`, `shared/`). Read this file before any frontend work and follow it; the root [`AGENTS.md`](../AGENTS.md) still applies. Rules that lint already enforces are summarised here so they are not re-litigated in review — never weaken them, fix the code instead.
 
+## Design direction
+
+- **Minimal.** One entry point per action, a few clicks to anything, and no text or button that repeats what the breadcrumb, sidebar, or toolbar already says. When a change adds UI, say what it replaces.
+- **Consistent across routes.** A layout or interaction change asked for on one page applies to every page that shares the pattern.
+- **One accent.** Charts and categories use shades of the accent; other colours appear only where they carry meaning (publication status, destructive actions, provider marks).
+- **Springs, no snaps.** Selection glides, shapes morph smoothly with little overshoot, and bounce belongs to pointer response. Sidebar icons never move when it collapses.
+- **Press never repaints a card.** A card-sized hit area is `Button variant="bare"`; hover may change its border or lift it.
+- **Page actions live in the bottom island.** Create post by default, a page control where the page has a better one (Analytics range), and Post destroy confirmations.
+
 ## Non-negotiables for every component
 
 1. **Extend ui-sdk.** Every interactive component extends a `@ui-sdk/*` primitive (`@ui-sdk/react`, `@ui-sdk/core`), wrapped in `frontend/shared/`. Never import `@ui-sdk/*`, Radix, or React Aria directly from app/public/feature code, and never hand-roll a parallel primitive or raw interactive element. Non-interactive components compose shared ui-sdk-based components and tokens.
@@ -16,7 +25,7 @@ What is already in use, and which external libraries have been assessed for adop
 
 ## Where components live
 
-- `frontend/shared/src/components/ui/` — canonical controls (button, input, select, dialogs, toast, `MeasuredSkeleton`, …) wrapping ui-sdk primitives. The only two dialogs are `center-dialog` (+ `center-alert-dialog`) and `side-dialog`. Post and composer actions that destroy work confirm in `DynamicIslandConfirm` (`dynamic-island`), used through the app's `IslandConfirm`.
+- `frontend/shared/src/components/ui/` — canonical controls (button, input, select, dialogs, toast, `MeasuredSkeleton`, …) wrapping ui-sdk primitives. The only two dialogs are `center-dialog` (+ `center-alert-dialog`) and `side-dialog`; a full-screen stage with no panel of its own (the Calendar fan ring) is `CenterStageContent` inside `center-dialog`. Post and composer actions that destroy work confirm in `DynamicIslandConfirm` (`dynamic-island-confirm`), used through the app's `IslandConfirm`.
 - `frontend/shared/src/components/atoms/` and `primitives/` — small shared building blocks and hooks (e.g. `sliding-highlight`, `use-reduced-motion`); `public/` — Astro-facing shared components (e.g. `BrandMark`). Theme, toast, icons, fonts, and CSS tokens live as flat modules at the `shared/` root.
 - `frontend/app/src/components/<domain>/` — app feature compositions, with their hooks/state/tests co-located. The retired app `ui/`, `atoms/`, and `primitives/` dirs take no new files (sanctioned exceptions: `platform-icon`, `sidebar-nav`, `top-toolbar-button`).
 - `frontend/public/src/components/` — public-site/docs components (Astro + React islands), composing shared components rather than re-implementing them.
@@ -25,12 +34,18 @@ Adding a shared component: put it in the correct tier above with a unique kebab-
 
 Every shared component is consumed by flat subpath (`@medias/ui/button`, `@medias/ui/toast`, `@medias/ui/tokens.css`) — no barrel exports, no deep `@medias/ui/src/...` imports, no relative imports across frontend workspaces.
 
+## UI preview data
+
+The preview answers like the API: a filter narrows by the same key the Worker uses (Brand Profile and account filters match channel accounts, not platforms), and parts add up to the whole. A preview-only shortcut shows up as a product bug, so cover each filter in `src/preview/`.
+
 ## Hard bans (lint-enforced)
 
 Enforced in [`vite.config.ts`](../vite.config.ts), [`lint/boundaries-plugin.mjs`](../lint/boundaries-plugin.mjs), and [`lint/astro-ui-contract.mjs`](../lint/astro-ui-contract.mjs) (run by `bun run lint`); tests in `frontend/app/eslint-boundaries.test.ts`. Do not work around or disable them:
 
 - Raw `<button>`, `<input>`, `<select>`, `<textarea>` (including `motion.`/`styled.` wrappers) outside `frontend/shared/` (devbox and tests exempt) — use the `@medias/ui` component.
 - Canonical-name clones of shared components anywhere outside `frontend/shared/`.
+- An exported app component that no production code references (`lint/orphan-components.test.mjs`) — delete it with its tests.
+- A `ghost` `Button` that paints a card surface (`boundaries/no-tinted-card-button`) — use `variant="bare"`.
 - Raw Tailwind palette colours and `platform-*` colour utilities (semantic tokens only; `PlatformIcon` is the sole provider-colour owner), arbitrary values, inline styles, and dynamic/non-static classes in feature code.
 - Hand-built loading placeholders — render `MeasuredSkeleton` from `@medias/ui/measured-skeleton` (only it may import `skullet`); `@medias/ui/skeleton` is retired.
 - Parallel subsystems: toast libraries (use `@medias/ui/toast`), `alert()`, direct `navigator.clipboard` (use `@medias/ui/copy-text`), non-Lucide product icons.
@@ -38,6 +53,9 @@ Enforced in [`vite.config.ts`](../vite.config.ts), [`lint/boundaries-plugin.mjs`
 ## Definition of done
 
 - ui-sdk-based, with the reduced-motion variant exercised (emulate `prefers-reduced-motion: reduce`), and all interaction states checked in both palettes at desktop and phone widths. Passing lint or a build alone does not prove the UI — inspect screenshots (capture to `/tmp/`, never commit media).
+- Before each commit, run the tests for the files touched — a fast feedback loop defers the full suite, not these.
+- Removing, moving, or renaming UI reaches beyond the file: search tests, e2e specs, and public guides for the old label and role, delete the component it replaces, and run `bun run test i18n.catalog` when a string is added.
+- Tests and expectations hold in any time zone; CI runs UTC, developer machines do not.
 - Tests co-located and updated; add an isolated visual sample (`*-sample.tsx` / ui-preview) when a component needs one.
 - `bun run --filter frontend-app check` passes; also `bun run --filter frontend-public check` when `frontend/public/` or shared Astro/CSS is touched, and `bun run lint` for boundary changes.
 - Public guides updated when controls, labels, navigation, or workflow entry points move.
