@@ -14,9 +14,6 @@ import {
   TopToolbar,
   TopToolbarSearch,
   TopToolbarFilters,
-  TopToolbarFilterChips,
-  TopToolbarFilterChip,
-  TopToolbarReset,
   TopToolbarOption,
   TopToolbarChecklist,
 } from "@/components/layout/top-toolbar";
@@ -161,12 +158,6 @@ export const PostsToolbar = React.memo(function PostsToolbar({
     profileFilter.length > 1
       ? t("{count} Brand Profiles", { count: profileFilter.length })
       : brandProfileFilterLabel(profileFilter[0] ?? null, brandProfiles, t);
-  const statusLabel =
-    statusFilter.length === 0
-      ? t("All statuses")
-      : statusFilter.length === 1
-        ? tStatus(statusFilter[0])
-        : t("{count} statuses", { count: statusFilter.length });
   const platformLabel = platformFilterLabel(platformFilter, t);
   const dateLabel =
     dateFilter === "today"
@@ -359,26 +350,6 @@ export const PostsToolbar = React.memo(function PostsToolbar({
         <MobilePostViewMenu value={viewMode} onChange={onViewModeChange} />
         <div aria-hidden="true" className="hidden h-0 basis-full max-sm:order-2 max-sm:block" />
       </TopToolbar>
-      {activeCount > 0 && (
-        <TopToolbarFilterChips>
-          {statusFilter.length > 0 && (
-            <TopToolbarFilterChip
-              label={`${t("Status")}: ${statusLabel}`}
-              onClear={() => onStatusChange([])}
-            />
-          )}
-          {platformFilter.length > 0 && (
-            <TopToolbarFilterChip label={platformLabel} onClear={() => onPlatformChange([])} />
-          )}
-          {profileFilter.length > 0 && (
-            <TopToolbarFilterChip label={profileLabel} onClear={() => onProfileChange([])} />
-          )}
-          {dateFilter !== "all" && (
-            <TopToolbarFilterChip label={dateLabel} onClear={() => onDateChange("all")} />
-          )}
-          <TopToolbarReset hasActiveFilters onReset={reset} className="ml-auto" />
-        </TopToolbarFilterChips>
-      )}
     </>
   );
 });

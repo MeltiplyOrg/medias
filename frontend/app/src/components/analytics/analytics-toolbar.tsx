@@ -3,13 +3,7 @@ import { RotateCw } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { FilterSelect, Select, SelectContent, SelectItem, SelectTrigger } from "@medias/ui/select";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
-import {
-  TopToolbar,
-  TopToolbarFilterChip,
-  TopToolbarFilterChips,
-  TopToolbarFilters,
-  TopToolbarReset,
-} from "@/components/layout/top-toolbar";
+import { TopToolbar, TopToolbarFilters } from "@/components/layout/top-toolbar";
 import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";
 import {
   BrandProfileSelect,
@@ -280,35 +274,6 @@ export function AnalyticsToolbar({
           </TooltipProvider>
         </div>
       </TopToolbar>
-      {activeCount > 0 && (
-        <TopToolbarFilterChips>
-          {selectedBrandProfileId !== null && (
-            <TopToolbarFilterChip label={profileLabel} onClear={() => onBrandProfileChange(null)} />
-          )}
-          {selectedRange !== DEFAULT_ANALYTICS_RANGE && (
-            <TopToolbarFilterChip
-              label={analyticsRangeLabel(selectedRange, t)}
-              onClear={() => onRangeChange(DEFAULT_ANALYTICS_RANGE)}
-            />
-          )}
-          {selectedPlatform && (
-            <TopToolbarFilterChip
-              label={platformDisplayName(selectedPlatform)}
-              onClear={() => onPlatformChange(undefined)}
-            />
-          )}
-          {selectedAccountId && (
-            <TopToolbarFilterChip label={accountLabel} onClear={() => onAccountChange(undefined)} />
-          )}
-          {selectedFormat && (
-            <TopToolbarFilterChip
-              label={analyticsFormatLabel(selectedFormat, t)}
-              onClear={() => onFormatChange(undefined)}
-            />
-          )}
-          <TopToolbarReset hasActiveFilters onReset={onResetFilters} className="ml-auto" />
-        </TopToolbarFilterChips>
-      )}
     </>
   );
 }

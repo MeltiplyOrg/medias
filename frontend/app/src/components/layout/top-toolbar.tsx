@@ -86,55 +86,55 @@ export function TopToolbarFilters({
   const { t } = useI18n();
   const triggerLabel = label ?? t("Filter");
   return (
-    <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          className={cn(
-            "gap-1.5 text-xs font-normal text-ink-2 data-popup-open:bg-hover pointer-coarse:min-h-11 pointer-coarse:min-w-11",
-            className,
-          )}
+    <div className={cn("flex items-center gap-1", className)}>
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="gap-1.5 text-xs font-normal text-ink-2 data-popup-open:bg-hover pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+          >
+            <ListFilter className="size-3.5" aria-hidden="true" />
+            {triggerLabel}
+            {activeCount > 0 && (
+              <span className="rounded-chip bg-accent-tint px-1 text-(length:--font-size-micro) text-accent-ink">
+                {activeCount}
+              </span>
+            )}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="start"
+          aria-label={triggerLabel}
+          data-lenis-prevent
+          className="flex max-h-[min(36rem,70dvh)] w-96 flex-col overflow-y-auto p-0"
         >
-          <ListFilter className="size-3.5" aria-hidden="true" />
-          {triggerLabel}
-          {activeCount > 0 && (
-            <span className="rounded-chip bg-accent-tint px-1 text-(length:--font-size-micro) text-accent-ink">
-              {activeCount}
-            </span>
-          )}
-        </Button>
-      </PopoverTrigger>
-      <PopoverContent
-        align="start"
-        aria-label={triggerLabel}
-        data-lenis-prevent
-        className="flex max-h-[min(36rem,70dvh)] w-96 flex-col overflow-y-auto p-0"
-      >
-        <TopToolbarSection
-          title={t("Filter")}
-          action={
-            <Button
-              variant="ghost"
-              size="sm"
-              className="h-7 gap-1 text-xs"
-              disabled={activeCount === 0}
-              onClick={onClearAll}
-            >
-              <RotateCcw className="size-3" aria-hidden="true" />
-              {t("Reset")}
-            </Button>
-          }
-        >
-          {fields.map((field) => (
-            <TopToolbarOption key={field.id} label={field.label}>
-              {field.control}
-            </TopToolbarOption>
-          ))}
-        </TopToolbarSection>
-        {options && <TopToolbarSection title={t("Display")}>{options}</TopToolbarSection>}
-      </PopoverContent>
-    </Popover>
+          <TopToolbarSection
+            title={t("Filter")}
+            action={
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 gap-1 text-xs"
+                disabled={activeCount === 0}
+                onClick={onClearAll}
+              >
+                <RotateCcw className="size-3" aria-hidden="true" />
+                {t("Reset")}
+              </Button>
+            }
+          >
+            {fields.map((field) => (
+              <TopToolbarOption key={field.id} label={field.label}>
+                {field.control}
+              </TopToolbarOption>
+            ))}
+          </TopToolbarSection>
+          {options && <TopToolbarSection title={t("Display")}>{options}</TopToolbarSection>}
+        </PopoverContent>
+      </Popover>
+      <TopToolbarReset hasActiveFilters={activeCount > 0} onReset={onClearAll} />
+    </div>
   );
 }
 
@@ -207,62 +207,29 @@ export function TopToolbarChecklist<Value extends string>({
   );
 }
 
-export function TopToolbarFilterChips({
-  children,
-  inset = false,
-}: {
-  children: ReactNode;
-  inset?: boolean;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex shrink-0 flex-wrap items-center gap-1.5 border-b border-line py-2",
-        inset ? "mx-4 sm:mx-6" : "px-4 sm:px-6",
-      )}
-    >
-      {children}
-    </div>
-  );
-}
-
-export function TopToolbarFilterChip({ label, onClear }: { label: string; onClear: () => void }) {
-  const { t } = useI18n();
-  return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={onClear}
-      aria-label={t("Clear {label} filter", { label })}
-    >
-      {label}
-      <X className="size-3" />
-    </Button>
-  );
-}
-
 export function TopToolbarReset({
   hasActiveFilters,
   onReset,
-  title,
   className,
 }: {
   hasActiveFilters: boolean;
   onReset: () => void;
-  title?: string;
   className?: string;
 }) {
   const { t } = useI18n();
   return hasActiveFilters ? (
     <Button
       variant="ghost"
-      size="sm"
+      size="icon"
       onClick={onReset}
-      title={title ?? t("Reset filters")}
-      className={className}
+      aria-label={t("Reset filters")}
+      title={t("Reset filters")}
+      className={cn(
+        "size-(--control-height-sm) shrink-0 rounded-full bg-red/10 text-red hover:bg-red/20 hover:text-red pointer-coarse:size-11",
+        className,
+      )}
     >
-      <RotateCcw className="size-3" />
-      {t("Clear all")}
+      <RotateCcw className="size-3" aria-hidden="true" />
     </Button>
   ) : null;
 }

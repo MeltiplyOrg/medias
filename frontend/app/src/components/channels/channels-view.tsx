@@ -76,14 +76,7 @@ import {
   PlatformFilterSelect,
   platformFilterLabel,
 } from "@/components/workspace/platform-filter-select";
-import {
-  TopToolbar,
-  TopToolbarSearch,
-  TopToolbarReset,
-  TopToolbarFilters,
-  TopToolbarFilterChips,
-  TopToolbarFilterChip,
-} from "@/components/layout/top-toolbar";
+import { TopToolbar, TopToolbarSearch, TopToolbarFilters } from "@/components/layout/top-toolbar";
 import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";
 import { AlertCircle, Check, Plus, Share2, Unplug, UserPlus } from "lucide-react";
 import { cn } from "@medias/ui/utils";
@@ -453,10 +446,6 @@ export function ChannelsView() {
   const platformFilterText = platformFilterLabel(selectedPlatforms, t);
   const profileFilterLabel = brandProfileFilterLabel(selectedBrandProfileId, brandProfiles, t);
   const statusFilterLabel = statusFilter === "all" ? t("All statuses") : tStatus(statusFilter);
-  const activeFilterCount =
-    Number(selectedPlatforms.length > 0) +
-    Number(selectedBrandProfileId !== null) +
-    Number(statusFilter !== "all");
 
   const resetAccountFilters = () => {
     setAccountQuery("");
@@ -730,29 +719,6 @@ export function ChannelsView() {
               />
             </span>
           </TopToolbar>
-          {activeFilterCount > 0 && (
-            <TopToolbarFilterChips inset>
-              {selectedPlatforms.length > 0 && (
-                <TopToolbarFilterChip
-                  label={platformFilterText}
-                  onClear={() => setSelectedPlatforms([])}
-                />
-              )}
-              {selectedBrandProfileId !== null && (
-                <TopToolbarFilterChip
-                  label={profileFilterLabel}
-                  onClear={() => setSelectedBrandProfileId(null)}
-                />
-              )}
-              {statusFilter !== "all" && (
-                <TopToolbarFilterChip
-                  label={statusFilterLabel}
-                  onClear={() => setStatusFilter("all")}
-                />
-              )}
-              <TopToolbarReset hasActiveFilters onReset={resetAccountFilters} className="ml-auto" />
-            </TopToolbarFilterChips>
-          )}
           <div
             ref={accountsScrollRef}
             className={cn(
