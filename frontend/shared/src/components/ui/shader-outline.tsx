@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { useReducedMotionPreference } from "@medias/ui/use-reduced-motion";
 
 const PAD = 10;
-const OVERSAMPLE = 2;
+const OVERSAMPLE = 1.3;
 const COLORS = [
   ["colorA", "--shader-a"],
   ["colorB", "--shader-b"],
