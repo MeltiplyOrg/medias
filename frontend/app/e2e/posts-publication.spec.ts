@@ -546,24 +546,23 @@ test("keeps separately created identical Posts distinct and publishes only the o
   await attachChannels(page, request, profileName, [channels.instagram, channels.threads]);
 
   const caption = `Identical acceptance caption ${Date.now()}`;
+  const recordIds: string[] = [];
   for (const _attempt of [1, 2]) {
     await openComposer(page);
     await targetOnlyChannel(page, channelNames.threads, channelNames.instagram);
     await composerTextarea(page).fill(caption);
+    const created = page.waitForResponse(
+      (response) =>
+        /\/api\/v1\/posts$/.test(response.url()) && response.request().method() === "POST",
+    );
     await saveDraftAndLeave(page);
+    const draft: components["schemas"]["Post"] = await (await created).json();
+    recordIds.push(draft.id);
   }
+  expect(new Set(recordIds).size).toBe(2);
 
   const rows = page.getByRole("row").filter({ hasText: caption });
   await expect(rows).toHaveCount(2, { timeout: 60_000 });
-  const recordIds = await rows.evaluateAll((elements) =>
-    elements.map(
-      (element) =>
-        [...element.querySelectorAll("span[title]")]
-          .map((span) => span.getAttribute("title") ?? "")
-          .find((title) => /^[0-9a-f]{8}-[0-9a-f]{4}-/.test(title)) ?? "",
-    ),
-  );
-  expect(new Set(recordIds).size).toBe(2);
 
   await waitForLiveCopyCount(request, channels.instagram.providerUserId, 0);
   await waitForLiveCopyCount(request, channels.threads.providerUserId, 0);
