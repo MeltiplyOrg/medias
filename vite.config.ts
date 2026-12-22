@@ -456,6 +456,7 @@ export default defineConfig({
           "boundaries/no-hand-built-skeleton": "error",
           "boundaries/no-tinted-card-button": "error",
           "boundaries/island-tone-variant": "error",
+          "boundaries/no-hand-built-page": "error",
           "boundaries/no-canonical-ui-clones": "error",
           "medias/no-motion-mode-branch": "error",
         },

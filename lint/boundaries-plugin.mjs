@@ -39,6 +39,9 @@ const RAW_INTERACTIVE_HOSTS = Object.freeze({
 const cardSurfaceUtilityPattern =
   /(?:^|\s)(?:after:inset-0|rounded-card|rounded-screen|bg-surface|bg-inset)(?=\s|$)/;
 
+const pageLayoutOwnerPattern =
+  /\/frontend\/(app\/src\/components\/(layout\/navigation-shell|operator\/operator-shared)|shared\/src\/components\/ui\/standalone-page)\.tsx$/;
+
 const quotedText = /"[^"]*"|'[^']*'|`[^`]*`/g;
 
 function attributeNamed(element, name) {
@@ -207,6 +210,25 @@ const boundariesPlugin = {
             if (!className) return;
             const literals = context.sourceCode.getText(className).match(quotedText) ?? [];
             if (literals.some((literal) => cardSurfaceUtilityPattern.test(literal.slice(1, -1))))
+              context.report({ node, messageId: "restricted" });
+          },
+        };
+      },
+    },
+    "no-hand-built-page": {
+      meta: {
+        type: "problem",
+        messages: {
+          restricted:
+            "Only the workspace shell and the operator layout own a <main>. A full-page screen renders StandalonePage from @medias/ui/standalone-page.",
+        },
+      },
+      create(context) {
+        const filename = normalizePath(context.filename ?? "");
+        if (filename.includes(".test.") || pageLayoutOwnerPattern.test(filename)) return {};
+        return {
+          JSXOpeningElement(node) {
+            if (node.name.type === "JSXIdentifier" && node.name.name === "main")
               context.report({ node, messageId: "restricted" });
           },
         };

@@ -8,8 +8,10 @@ Applies to every change under `frontend/` (`app/`, `public/`, `shared/`). Read t
 - **Consistent across routes.** A layout or interaction change asked for on one page applies to every page that shares the pattern.
 - **One accent.** Charts and categories use shades of the accent; other colours appear only where they carry meaning (publication status, destructive actions, provider marks).
 - **Springs, no snaps.** Selection glides, shapes morph smoothly with little overshoot, and bounce belongs to pointer response. Sidebar icons never move when it collapses.
+- **Shared layouts, not page markup.** Grouped content is a `SectionCard` (with `SettingList` or `FieldList`); a screen outside the workspace shell is `StandalonePage` and usually `StandalonePanel`.
+- **Nothing flashes.** A skeleton is for the first load; a refiltered list keeps its rows, dimmed and `inert`, until the new ones arrive. Edge panels slide in solid, never faded over the page.
 - **Press never repaints a card.** A card-sized hit area is `Button variant="bare"`; hover may change its border or lift it.
-- **Page actions live in the bottom island.** Create post by default, a page control where the page has a better one (Analytics range), and Post destroy confirmations.
+- **Page actions live in the bottom island.** `IslandAction` inside `PageIsland`: Create post by default, a page control where the page has a better one (Analytics range), and Post destroy confirmations.
 
 ## Non-negotiables for every component
 

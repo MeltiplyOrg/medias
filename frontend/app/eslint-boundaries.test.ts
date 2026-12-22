@@ -368,6 +368,26 @@ describe("shared UI import contract", () => {
   });
 });
 
+ruleTester.run("boundaries/no-hand-built-page", boundariesPlugin.rules["no-hand-built-page"], {
+  valid: [
+    {
+      filename: `${appRoot}/src/components/layout/navigation-shell.tsx`,
+      code: "export const Shell = () => <main>Content</main>;",
+    },
+    {
+      filename: featureFile,
+      code: "export const Screen = () => <StandalonePage>Content</StandalonePage>;",
+    },
+  ],
+  invalid: [
+    {
+      filename: featureFile,
+      code: 'export const Screen = () => <main className="min-h-dvh">Content</main>;',
+      errors: [{ messageId: "restricted" }],
+    },
+  ],
+});
+
 ruleTester.run("boundaries/no-raw-interactive-elements", rawControlsRule, {
   valid: [
     {

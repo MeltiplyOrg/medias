@@ -161,6 +161,17 @@ test("cookie notice rendering consumes injected copy for every user-facing strin
   );
 });
 
+test("edge panels slide in solid instead of fading over the page", () => {
+  const css = readFileSync(join(repositoryRoot, "frontend/shared/motion.css"), "utf8");
+  const frames = [
+    ...css.matchAll(
+      /@keyframes ((?:side-dialog|navigation-panel)-(?:enter|exit|in|out)) \{([\s\S]*?)\n\}/g,
+    ),
+  ];
+  assert.equal(frames.length, 4);
+  for (const [, name, body] of frames) assert.doesNotMatch(body, /opacity/, name);
+});
+
 test("frontend globals.css declares @layer ui-sdk before Tailwind import", () => {
   const css = readFileSync(join(repositoryRoot, "frontend/app/src/app/globals.css"), "utf8");
   const uiSdkLayerIndex = css.indexOf("@layer ui-sdk;");
@@ -418,20 +429,18 @@ test("reporting disclosure and installation identifiers stay scoped to reality",
     "the PostHog destination sentence must not render when no destination is configured",
   );
   assert.match(
-    settings,
-    /description: categoryDescriptions\.usage/,
-    "the usage toggle must render exactly the disclosed payload description",
+    disclosure,
+    /description=\{descriptions\[category\]\}/,
+    "each category toggle must render exactly the disclosed payload description",
   );
-  assert.match(
-    settings,
-    /description: categoryDescriptions\.diagnostics/,
-    "the diagnostics toggle must render exactly the disclosed payload description",
-  );
-  for (const category of ["usage", "diagnostics"]) {
+  for (const [surface, source] of [
+    ["settings", settings],
+    ["onboarding", onboarding],
+  ]) {
     assert.match(
-      onboarding,
-      new RegExp(`description: categoryDescriptions\\.${category}`),
-      `the onboarding ${category} toggle must render exactly the disclosed payload description`,
+      source,
+      /<ReportingCategoryRows\b/,
+      `${surface} must render the shared, disclosed category toggles`,
     );
   }
   assert.match(
