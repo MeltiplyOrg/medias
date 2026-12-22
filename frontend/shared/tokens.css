@@ -113,6 +113,8 @@
   --shadow-btn: 0 1px 2px rgb(20 20 20 / 5%);
   --shadow-card: 0 1px 2px rgb(20 20 20 / 4%);
   --shadow-raised: 0 4px 12px rgb(20 20 20 / 8%);
+  --shadow-scrim: var(--shadow-raised), 0 0 0 100vmax rgb(20 20 20 / 48%);
+  --shadow-scrim-clear: var(--shadow-raised), 0 0 0 100vmax rgb(20 20 20 / 0%);
   --shadow-overlay: 0 12px 32px -8px rgb(20 20 20 / 16%), 0 2px 6px -2px rgb(20 20 20 / 6%);
   --shadow-inset-field: inset 0 1px 2px rgb(20 20 20 / 4%);
   --radius-chip: 4px;
@@ -192,6 +194,8 @@
   --shadow-btn: 0 1px 2px rgb(0 0 0 / 30%);
   --shadow-card: none;
   --shadow-raised: 0 4px 12px rgb(0 0 0 / 30%);
+  --shadow-scrim: var(--shadow-raised), 0 0 0 100vmax rgb(0 0 0 / 64%);
+  --shadow-scrim-clear: var(--shadow-raised), 0 0 0 100vmax rgb(0 0 0 / 0%);
   --shadow-overlay: 0 16px 40px -10px rgb(0 0 0 / 60%);
   --shadow-inset-field: inset 0 1px 2px rgb(0 0 0 / 15%);
   --background: var(--page);

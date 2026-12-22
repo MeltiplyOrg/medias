@@ -16,7 +16,7 @@ What is already in use, and which external libraries have been assessed for adop
 
 ## Where components live
 
-- `frontend/shared/src/components/ui/` — canonical controls (button, input, select, dialogs, toast, `MeasuredSkeleton`, …) wrapping ui-sdk primitives. The only two dialogs are `center-dialog` (+ `center-alert-dialog`) and `side-dialog`.
+- `frontend/shared/src/components/ui/` — canonical controls (button, input, select, dialogs, toast, `MeasuredSkeleton`, …) wrapping ui-sdk primitives. The only two dialogs are `center-dialog` (+ `center-alert-dialog`) and `side-dialog`. Post and composer actions that destroy work confirm in `DynamicIslandConfirm` (`dynamic-island`), used through the app's `IslandConfirm`.
 - `frontend/shared/src/components/atoms/` and `primitives/` — small shared building blocks and hooks (e.g. `sliding-highlight`, `use-reduced-motion`); `public/` — Astro-facing shared components (e.g. `BrandMark`). Theme, toast, icons, fonts, and CSS tokens live as flat modules at the `shared/` root.
 - `frontend/app/src/components/<domain>/` — app feature compositions, with their hooks/state/tests co-located. The retired app `ui/`, `atoms/`, and `primitives/` dirs take no new files (sanctioned exceptions: `platform-icon`, `sidebar-nav`, `top-toolbar-button`).
 - `frontend/public/src/components/` — public-site/docs components (Astro + React islands), composing shared components rather than re-implementing them.

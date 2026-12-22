@@ -12,6 +12,7 @@ interface WorkspaceIslandProps {
   onCreatePost: () => void;
   mode: IslandMode | null;
   placement: IslandPlacement;
+  confirmSlotRef: (element: HTMLDivElement | null) => void;
   selectionSlotRef: (element: HTMLDivElement | null) => void;
   previewSlotRef: (element: HTMLDivElement | null) => void;
   inert: boolean;
@@ -21,6 +22,7 @@ export function WorkspaceIsland({
   onCreatePost,
   mode,
   placement,
+  confirmSlotRef,
   selectionSlotRef,
   previewSlotRef,
   inert,
@@ -35,6 +37,7 @@ export function WorkspaceIsland({
       shift={placement.shift}
       inert={inert}
       elevated={mode === "preview" && placement.size === "compact"}
+      modal={mode === "confirm"}
     >
       <DynamicIslandLayer active={mode === null} className="px-1.5 py-1">
         <DynamicIslandMagnet>
@@ -51,6 +54,9 @@ export function WorkspaceIsland({
             </Button>
           </ShaderOutline>
         </DynamicIslandMagnet>
+      </DynamicIslandLayer>
+      <DynamicIslandLayer active={mode === "confirm"}>
+        <div ref={confirmSlotRef} />
       </DynamicIslandLayer>
       <DynamicIslandLayer active={mode === "selection"}>
         <div ref={selectionSlotRef} />

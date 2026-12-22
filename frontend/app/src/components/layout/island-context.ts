@@ -1,11 +1,12 @@
 import { createContext } from "react";
 
-export type IslandMode = "selection" | "preview";
+export type IslandMode = "confirm" | "selection" | "preview";
 export type IslandPreviewSize = "large" | "medium" | "compact";
 
 export interface Island {
   slots: Record<IslandMode, HTMLElement | null>;
   previewSize: IslandPreviewSize;
+  mode: IslandMode | null;
   claim: (mode: IslandMode) => () => void;
 }
 

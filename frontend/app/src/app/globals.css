@@ -107,6 +107,8 @@
   --shadow-btn: var(--shadow-btn);
   --shadow-card: var(--shadow-card);
   --shadow-raised: var(--shadow-raised);
+  --shadow-scrim: var(--shadow-scrim);
+  --shadow-scrim-clear: var(--shadow-scrim-clear);
   --shadow-overlay: var(--shadow-overlay);
   --shadow-inset-field: var(--shadow-inset-field);
 }

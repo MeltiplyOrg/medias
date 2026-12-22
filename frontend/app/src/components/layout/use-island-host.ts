@@ -53,24 +53,30 @@ function usePlacement(previewing: boolean): IslandPlacement {
 export function useIslandHost() {
   const [selectionSlot, setSelectionSlot] = useState<HTMLDivElement | null>(null);
   const [previewSlot, setPreviewSlot] = useState<HTMLDivElement | null>(null);
-  const [claims, setClaims] = useState<Record<IslandMode, number>>({ selection: 0, preview: 0 });
+  const [confirmSlot, setConfirmSlot] = useState<HTMLDivElement | null>(null);
+  const [claims, setClaims] = useState<Record<IslandMode, number>>({
+    confirm: 0,
+    selection: 0,
+    preview: 0,
+  });
   const claim = useCallback((mode: IslandMode) => {
     const change = (step: number) =>
       setClaims((current) => ({ ...current, [mode]: current[mode] + step }));
     change(1);
     return () => change(-1);
   }, []);
-  const mode: IslandMode | null =
-    claims.preview > 0 ? "preview" : claims.selection > 0 ? "selection" : null;
+  const mode =
+    (["confirm", "preview", "selection"] as const).find((name) => claims[name] > 0) ?? null;
   const placement = usePlacement(mode === "preview");
   const island = useMemo<Island>(
     () => ({
-      slots: { selection: selectionSlot, preview: previewSlot },
+      slots: { confirm: confirmSlot, selection: selectionSlot, preview: previewSlot },
       previewSize: placement.size,
+      mode,
       claim,
     }),
-    [claim, placement.size, previewSlot, selectionSlot],
+    [claim, confirmSlot, mode, placement.size, previewSlot, selectionSlot],
   );
 
-  return { island, mode, placement, setSelectionSlot, setPreviewSlot };
+  return { island, mode, placement, setConfirmSlot, setSelectionSlot, setPreviewSlot };
 }
