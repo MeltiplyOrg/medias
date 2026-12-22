@@ -294,6 +294,8 @@
 .landing-hero::before {
   position: absolute;
   inset: 0;
+  left: calc(-1 * min(160px, max(48px, (100vw - 1160px) / 2 - 16px)));
+  right: calc(-1 * min(160px, max(48px, (100vw - 1160px) / 2 - 16px)));
   height: 460px;
   background-image: radial-gradient(
     color-mix(in srgb, var(--color-carbon) 13%, transparent) 1px,
@@ -788,6 +790,65 @@
   margin-top: clamp(45px, 6vw, 78px);
   padding-block: clamp(36px, 5vw, 56px);
   border-block: 1px solid var(--landing-rule);
+}
+
+.landing-opensource > .landing-width {
+  position: relative;
+}
+
+.bit-backdrop {
+  position: absolute;
+  top: 0;
+  max-height: 100%;
+  pointer-events: none;
+}
+
+.bit-backdrop--start {
+  left: 0;
+  --bit-fade: to right;
+}
+
+.bit-backdrop--end {
+  right: 0;
+  --bit-fade: to left;
+}
+
+.bit {
+  fill: var(--color-carbon);
+}
+
+.bit--faint {
+  fill-opacity: 0.045;
+}
+
+.bit--soft {
+  fill-opacity: 0.075;
+}
+
+.bit--strong {
+  fill-opacity: 0.12;
+}
+
+.bit--blue {
+  fill: var(--color-electric-blue);
+  fill-opacity: 0.55;
+}
+
+.bit--green {
+  fill: var(--color-ship-dot);
+  fill-opacity: 0.5;
+}
+
+@media (max-width: 1279px) {
+  .bit-backdrop {
+    mask-image: linear-gradient(var(--bit-fade), black 20%, transparent 80%);
+  }
+}
+
+@media (max-width: 859px) {
+  .bit-backdrop {
+    mask-image: linear-gradient(var(--bit-fade), black, transparent 96px);
+  }
 }
 
 .opensource-title {
@@ -1314,6 +1375,11 @@
     width: calc(100% - 48px);
   }
 
+  .landing-hero::before {
+    left: -24px;
+    right: -24px;
+  }
+
   .preview-body {
     grid-template-columns: 42px minmax(0, 1fr);
   }
@@ -1345,6 +1411,11 @@
 @media (max-width: 600px) {
   .landing-width {
     width: calc(100% - 32px);
+  }
+
+  .landing-hero::before {
+    left: -16px;
+    right: -16px;
   }
 
   .header-row {

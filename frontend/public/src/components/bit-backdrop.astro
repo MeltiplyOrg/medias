@@ -1,0 +1,30 @@
+---
+const cell = 18;
+const size = 14;
+const reach = 270;
+const rows = 41;
+
+let state = 7;
+const random = () => (state = (state * 16807) % 2147483647) / 2147483647;
+const sides = ["start", "end"] as const;
+const bits: Record<(typeof sides)[number], { x: number; y: number; tone: string }[]> = { start: [], end: [] };
+
+for (let y = cell; y <= rows * cell; y += cell) {
+  for (let x = cell; x < reach; x += cell) {
+    for (const side of sides) {
+      if (random() > (1 - x / reach) ** 1.7) continue;
+      const pick = random();
+      const tone = pick < 0.07 ? "blue" : pick < 0.1 ? "green" : pick < 0.55 ? "faint" : pick < 0.85 ? "soft" : "strong";
+      bits[side].push({ x: side === "end" ? reach - x - size : x, y, tone });
+    }
+  }
+}
+---
+
+{sides.map((side) => (
+  <svg class={`bit-backdrop bit-backdrop--${side}`} width={reach} height={(rows + 1) * cell} aria-hidden="true" focusable="false">
+    {bits[side].map((bit) => (
+      <rect class={`bit bit--${bit.tone}`} x={bit.x} y={bit.y} width={size} height={size} rx="2" />
+    ))}
+  </svg>
+))}
