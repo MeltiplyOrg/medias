@@ -678,8 +678,6 @@ export function ChannelsView() {
                 {
                   id: "platform",
                   label: t("Platform"),
-                  active: selectedPlatforms.length > 0,
-                  onClear: () => setSelectedPlatforms([]),
                   control: (
                     <PlatformFilterSelect
                       value={selectedPlatforms}
@@ -691,8 +689,6 @@ export function ChannelsView() {
                 {
                   id: "status",
                   label: t("Connection status"),
-                  active: statusFilter !== "all",
-                  onClear: () => setStatusFilter("all"),
                   control: (
                     <FilterSelect
                       value={statusFilter}
@@ -714,8 +710,6 @@ export function ChannelsView() {
                 {
                   id: "profile",
                   label: t("Brand Profile"),
-                  active: selectedBrandProfileId !== null,
-                  onClear: () => setSelectedBrandProfileId(null),
                   control: (
                     <BrandProfileSelect
                       value={selectedBrandProfileId ?? "all"}

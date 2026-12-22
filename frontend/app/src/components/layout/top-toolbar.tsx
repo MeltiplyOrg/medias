@@ -1,18 +1,10 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { ListFilter, RotateCcw, Search, Trash2, X } from "lucide-react";
+import { useId, type ReactNode } from "react";
+import { ListFilter, RotateCcw, Search, X } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { Input } from "@medias/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@medias/ui/popover";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
-
-const MENU_EXIT_MS = 120;
-
-const OPEN_POPUP_SELECTOR =
-  "[data-slot='menu-content'][data-open], [data-slot='select-content'][data-open], [data-slot='popover-content'][data-open]";
-
-const NESTED_LAYER_SELECTOR =
-  "[data-menu-surface], [data-slot='menu-content'], [data-slot='select-content'], [data-slot='popover-content'], [role='menu'], [role='listbox']";
 
 export function TopToolbar({ children, className }: { children: ReactNode; className?: string }) {
   return (
@@ -73,9 +65,7 @@ export function TopToolbarSearch({
 export interface CollectionFilterField {
   id: string;
   label: string;
-  active: boolean;
   control: ReactNode;
-  onClear: () => void;
 }
 
 export function TopToolbarFilters({
@@ -86,223 +76,133 @@ export function TopToolbarFilters({
   label,
   options,
 }: {
-  label?: string;
-  options?: ReactNode;
   activeCount: number;
   fields: readonly CollectionFilterField[];
   onClearAll: () => void;
   className?: string;
+  label?: string;
+  options?: ReactNode;
 }) {
   const { t } = useI18n();
-  const ref = useRef<HTMLDetailsElement>(null);
-  const panelRef = useRef<HTMLDivElement>(null);
-  const pendingFocusField = useRef<string | null>(null);
-  const [open, setOpen] = useState(false);
-  const [closing, setClosing] = useState(false);
-  const closeTimer = useRef<number | null>(null);
-  const [addedFields, setAddedFields] = useState<ReadonlySet<string>>(new Set());
-  const visibleFields = fields.filter((field) => field.active || addedFields.has(field.id));
-  const availableFields = fields.filter((field) => !field.active && !addedFields.has(field.id));
-  const setSurfaceState = (state: "open" | "closed") => {
-    if (panelRef.current) panelRef.current.dataset.state = state;
-  };
-  const openPanel = () => {
-    const details = ref.current;
-    if (!details || details.open) return;
-    setSurfaceState("open");
-    details.open = true;
-    setClosing(false);
-    setOpen(true);
-  };
-  const close = useCallback(() => {
-    const details = ref.current;
-    if (!details?.open || closeTimer.current !== null) return;
-    setSurfaceState("closed");
-    setClosing(true);
-    closeTimer.current = window.setTimeout(() => {
-      closeTimer.current = null;
-      details.open = false;
-      setClosing(false);
-    }, MENU_EXIT_MS);
-  }, []);
-  useEffect(
-    () => () => {
-      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
-    },
-    [],
-  );
-  useEffect(() => {
-    if (!open) return;
-    const onPointerDown = (event: PointerEvent) => {
-      if (document.querySelector(OPEN_POPUP_SELECTOR)) return;
-      const target = event.target;
-      if (
-        !(target instanceof Element) ||
-        ref.current?.contains(target) ||
-        target.closest(NESTED_LAYER_SELECTOR)
-      )
-        return;
-      close();
-    };
-    document.addEventListener("pointerdown", onPointerDown);
-    return () => document.removeEventListener("pointerdown", onPointerDown);
-  }, [close, open]);
+  const triggerLabel = label ?? t("Filter");
   return (
-    <TooltipProvider>
-      <details
-        ref={ref}
-        className={cn("group/filter", className)}
-        onToggle={(event) => setOpen(event.currentTarget.open)}
-        onKeyDown={(event) => {
-          if (event.key !== "Escape") return;
-          if (event.defaultPrevented || document.querySelector(OPEN_POPUP_SELECTOR)) return;
-          close();
-          event.currentTarget.querySelector("summary")?.focus();
-        }}
-      >
-        <summary
-          className="flex h-control-sm cursor-pointer list-none items-center justify-center gap-1.5 rounded-control px-2 text-xs text-ink-2 hover:bg-hover pointer-coarse:min-h-11 pointer-coarse:min-w-11 group-open/filter:bg-hover [&::-webkit-details-marker]:hidden"
-          onClick={(event) => {
-            event.preventDefault();
-            if (ref.current?.open === false) {
-              openPanel();
-              return;
-            }
-            if (closeTimer.current !== null) {
-              window.clearTimeout(closeTimer.current);
-              closeTimer.current = null;
-              setSurfaceState("open");
-              setClosing(false);
-              return;
-            }
-            close();
-          }}
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button
+          variant="ghost"
+          size="sm"
+          className={cn(
+            "gap-1.5 text-xs font-normal text-ink-2 data-popup-open:bg-hover pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+            className,
+          )}
         >
           <ListFilter className="size-3.5" aria-hidden="true" />
-          {label ?? t("Filter")}
+          {triggerLabel}
           {activeCount > 0 && (
             <span className="rounded-chip bg-accent-tint px-1 text-(length:--font-size-micro) text-accent-ink">
               {activeCount}
             </span>
           )}
-        </summary>
-        <div
-          ref={panelRef}
-          role="group"
-          aria-label={t("Filters")}
-          data-menu-surface=""
-          data-state={open && !closing ? "open" : "closed"}
-          data-lenis-prevent
-          className="absolute left-4 top-full z-(--z-toolbar-panel) mt-1 flex max-h-[min(560px,75dvh)] w-140 max-w-[calc(100%-2rem)] flex-col overflow-y-auto sm:left-6 sm:max-w-[calc(100%-3rem)]"
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        aria-label={triggerLabel}
+        data-lenis-prevent
+        className="flex max-h-[min(36rem,70dvh)] w-96 flex-col overflow-y-auto p-0"
+      >
+        <TopToolbarSection
+          title={t("Filter")}
+          action={
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 gap-1 text-xs"
+              disabled={activeCount === 0}
+              onClick={onClearAll}
+            >
+              <RotateCcw className="size-3" aria-hidden="true" />
+              {t("Reset")}
+            </Button>
+          }
         >
-          <div className="flex min-h-8 items-center justify-between px-2 py-1">
-            <h2 data-menu-label="" className="flex-1">
-              {t("Filter by")}
-            </h2>
-            {visibleFields.length > 0 && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setAddedFields(new Set());
-                  onClearAll();
-                  ref.current?.querySelector("summary")?.focus();
-                }}
-              >
-                {t("Clear all")}
-              </Button>
-            )}
-          </div>
-          <div className="space-y-1.5 px-2 pb-1.5 pt-0.5">
-            {visibleFields.length === 0 ? (
-              <p className="pb-1 text-xs leading-relaxed text-ink-3">
-                {t("No filters applied. Add a filter to narrow this collection.")}
-              </p>
-            ) : (
-              visibleFields.map((field, index) => (
-                <div
-                  key={field.id}
-                  ref={(element) => {
-                    if (element && pendingFocusField.current === field.id) {
-                      element.querySelector<HTMLButtonElement>("button, input, select")?.focus();
-                      pendingFocusField.current = null;
-                    }
-                  }}
-                  className="grid grid-cols-[36px_minmax(0,1fr)_26px] items-center gap-1.5 sm:grid-cols-[44px_112px_24px_minmax(0,1fr)_26px]"
-                >
-                  <span className="text-right text-(length:--font-size-micro) text-ink-3">
-                    {index === 0 ? t("Where") : t("and")}
-                  </span>
-                  <span className="hidden h-control-sm items-center truncate rounded-control border border-line-strong bg-field px-2 text-xs sm:flex">
-                    {field.label}
-                  </span>
-                  <span className="hidden text-center text-xs text-ink-3 sm:block">{t("is")}</span>
-                  <div className="min-w-0">
-                    <span className="mb-1 block text-(length:--font-size-micro) text-ink-3 sm:hidden">
-                      {field.label}
-                    </span>
-                    {field.control}
-                  </div>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="size-6.5"
-                        aria-label={t("Remove {label} filter", { label: field.label })}
-                        onClick={() => {
-                          field.onClear();
-                          setAddedFields((previous) => {
-                            const next = new Set(previous);
-                            next.delete(field.id);
-                            return next;
-                          });
-                          ref.current?.querySelector("summary")?.focus();
-                        }}
-                      >
-                        <Trash2 className="size-3.25" />
-                      </Button>
-                    </TooltipTrigger>
-                    <TooltipContent>{t("Remove filter")}</TooltipContent>
-                  </Tooltip>
-                </div>
-              ))
-            )}
-          </div>
-          {availableFields.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1 border-t border-line px-2 pb-1.5 pt-2">
-              <span className="mr-1 text-(length:--font-size-micro) text-ink-3">
-                {t("Add filter:")}
-              </span>
-              {availableFields.map((field) => (
-                <Button
-                  key={field.id}
-                  variant="outline"
-                  size="sm"
-                  className="rounded-chip px-2 text-(length:--font-size-micro) font-normal shadow-none"
-                  aria-label={t("Add {label} filter", { label: field.label })}
-                  onClick={() => {
-                    pendingFocusField.current = field.id;
-                    setAddedFields((previous) => new Set(previous).add(field.id));
-                  }}
-                >
-                  {field.label}
-                </Button>
-              ))}
-            </div>
-          )}
-          {options && <div className="space-y-2 border-t border-line px-2 py-2">{options}</div>}
-        </div>
-      </details>
-    </TooltipProvider>
+          {fields.map((field) => (
+            <TopToolbarOption key={field.id} label={field.label}>
+              {field.control}
+            </TopToolbarOption>
+          ))}
+        </TopToolbarSection>
+        {options && <TopToolbarSection title={t("Display")}>{options}</TopToolbarSection>}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function TopToolbarSection({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  const titleId = useId();
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="flex flex-col gap-3 border-t border-line px-4 pb-4 pt-3 first:border-t-0"
+    >
+      <div className="flex min-h-7 items-center justify-between gap-2">
+        <h2 id={titleId} className="text-(length:--font-size-ui) font-semibold text-ink">
+          {title}
+        </h2>
+        {action}
+      </div>
+      {children}
+    </section>
   );
 }
 
 export function TopToolbarOption({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-[64px_minmax(0,1fr)] items-start gap-1.5">
-      <span className="flex h-control-sm items-center text-xs text-ink-3">{label}</span>
-      <div className="flex min-w-0 flex-wrap items-center gap-1">{children}</div>
+    <div
+      role="group"
+      aria-label={label}
+      className="grid items-start gap-1 sm:grid-cols-[96px_minmax(0,1fr)] sm:gap-3"
+    >
+      <span aria-hidden="true" className="flex items-center text-xs text-ink-2 sm:min-h-control-sm">
+        {label}
+      </span>
+      <div className="flex min-w-0 items-center">{children}</div>
+    </div>
+  );
+}
+
+export function TopToolbarChecklist<Value extends string>({
+  options,
+  selected,
+  onToggle,
+}: {
+  options: readonly { value: Value; label: string }[];
+  selected: (value: Value) => boolean;
+  onToggle: (value: Value) => void;
+}) {
+  return (
+    <div className="grid w-full grid-cols-2 gap-x-3">
+      {options.map((option) => (
+        <label
+          key={option.value}
+          className="flex min-h-control-sm min-w-0 cursor-pointer items-center gap-2 text-xs text-ink pointer-coarse:min-h-11"
+        >
+          <Input
+            type="checkbox"
+            checked={selected(option.value)}
+            onChange={() => onToggle(option.value)}
+          />
+          <span className="truncate">{option.label}</span>
+        </label>
+      ))}
     </div>
   );
 }

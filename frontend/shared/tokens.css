@@ -56,7 +56,6 @@
   --overlay-max-height: calc(100dvh - 1rem);
 
   --z-selection-bar: 35;
-  --z-toolbar-panel: 45;
   --z-devbox: 2147483000;
   --z-devbox-overlay: calc(var(--z-devbox) + 1);
 

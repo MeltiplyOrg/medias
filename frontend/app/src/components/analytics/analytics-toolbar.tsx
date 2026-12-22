@@ -145,8 +145,6 @@ export function AnalyticsToolbar({
             {
               id: "brandProfile",
               label: t("Brand Profile"),
-              active: selectedBrandProfileId !== null,
-              onClear: () => onBrandProfileChange(null),
               control: (
                 <BrandProfileSelect
                   value={selectedBrandProfileId ?? "all"}
@@ -160,8 +158,6 @@ export function AnalyticsToolbar({
             {
               id: "range",
               label: t("Range"),
-              active: selectedRange !== DEFAULT_ANALYTICS_RANGE,
-              onClear: () => onRangeChange(DEFAULT_ANALYTICS_RANGE),
               control: (
                 <Select
                   value={selectedRange}
@@ -188,8 +184,6 @@ export function AnalyticsToolbar({
             {
               id: "platform",
               label: t("Platform"),
-              active: selectedPlatform !== undefined,
-              onClear: () => onPlatformChange(undefined),
               control: (
                 <FilterSelect
                   value={selectedPlatform ?? "all"}
@@ -221,8 +215,6 @@ export function AnalyticsToolbar({
             {
               id: "account",
               label: t("Account"),
-              active: selectedAccountId !== undefined,
-              onClear: () => onAccountChange(undefined),
               control: (
                 <FilterSelect
                   value={selectedAccountId ?? "all"}
@@ -245,8 +237,6 @@ export function AnalyticsToolbar({
             {
               id: "format",
               label: t("Format"),
-              active: selectedFormat !== undefined,
-              onClear: () => onFormatChange(undefined),
               control: (
                 <FilterSelect
                   value={selectedFormat ?? "all"}

@@ -1,5 +1,5 @@
 import React from "react";
-import { Check, ChevronDown, Minus, Plus } from "lucide-react";
+import { ChevronDown, Minus, Plus } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { SegmentedControl } from "@medias/ui/segmented-control";
 import {
@@ -8,7 +8,6 @@ import {
   DropdownMenuContent,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
-  FilterChecklist,
 } from "@medias/ui/dropdown-menu";
 import { FilterSelect } from "@medias/ui/select";
 import {
@@ -19,6 +18,7 @@ import {
   TopToolbarFilterChip,
   TopToolbarReset,
   TopToolbarOption,
+  TopToolbarChecklist,
 } from "@/components/layout/top-toolbar";
 import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";
 import {
@@ -44,6 +44,7 @@ import {
 const GRID_COLUMN_MIN = 2;
 const GRID_COLUMN_MAX = 5;
 const SORT_OPTIONS = ["date-desc", "date-asc"] as const;
+const STATUS_OPTIONS = ["scheduled", "published", "draft", "failed"] as const;
 const GROUP_OPTIONS = ["none", "status", "profile"] as const;
 
 export interface PostsToolbarProps {
@@ -226,22 +227,14 @@ export const PostsToolbar = React.memo(function PostsToolbar({
               )}
               {viewMode === "table" && (
                 <TopToolbarOption label={t("Columns")}>
-                  {columnOptions.map((column) => {
-                    const shown = !hiddenColumns.has(column.id);
-                    return (
-                      <Button
-                        key={column.id}
-                        variant={shown ? "secondary" : "outline"}
-                        size="sm"
-                        aria-pressed={shown}
-                        className="rounded-chip px-2 text-(length:--font-size-micro) font-normal shadow-none"
-                        onClick={() => onToggleColumn(column.id)}
-                      >
-                        {shown && <Check className="size-3" aria-hidden="true" />}
-                        {column.label}
-                      </Button>
-                    );
-                  })}
+                  <TopToolbarChecklist
+                    options={columnOptions.map((column) => ({
+                      value: column.id,
+                      label: column.label,
+                    }))}
+                    selected={(column) => !hiddenColumns.has(column)}
+                    onToggle={onToggleColumn}
+                  />
                 </TopToolbarOption>
               )}
               {viewMode === "grid" && (
@@ -284,8 +277,6 @@ export const PostsToolbar = React.memo(function PostsToolbar({
             {
               id: "platform",
               label: t("Platform"),
-              active: platformFilter.length > 0,
-              onClear: () => onPlatformChange([]),
               control: (
                 <PlatformFilterSelect
                   value={platformFilter}
@@ -297,8 +288,6 @@ export const PostsToolbar = React.memo(function PostsToolbar({
             {
               id: "profile",
               label: t("Brand Profile"),
-              active: profileFilter.length > 0,
-              onClear: () => onProfileChange([]),
               control: (
                 <BrandProfileFilterSelect
                   value={profileFilter}
@@ -313,29 +302,26 @@ export const PostsToolbar = React.memo(function PostsToolbar({
             {
               id: "status",
               label: t("Post status"),
-              active: statusFilter.length > 0,
-              onClear: () => onStatusChange([]),
               control: (
-                <FilterChecklist<Exclude<PostStatusFilter, "all">>
-                  value={statusFilter}
-                  onValueChange={onStatusChange}
-                  aggregateLabel={t("All statuses")}
-                  options={[
-                    { value: "scheduled", label: t("Scheduled") },
-                    { value: "published", label: t("Published") },
-                    { value: "draft", label: t("Drafts") },
-                    { value: "failed", label: t("Failed") },
-                  ]}
-                  label={t("Post status")}
-                  trigger={<TopToolbarButton label={statusLabel} className="w-full" />}
+                <TopToolbarChecklist
+                  options={STATUS_OPTIONS.map((status) => ({
+                    value: status,
+                    label: tStatus(status),
+                  }))}
+                  selected={(status) => statusFilter.includes(status)}
+                  onToggle={(status) =>
+                    onStatusChange(
+                      statusFilter.includes(status)
+                        ? statusFilter.filter((value) => value !== status)
+                        : [...statusFilter, status],
+                    )
+                  }
                 />
               ),
             },
             {
               id: "date",
               label: t("Publish date"),
-              active: dateFilter !== "all",
-              onClear: () => onDateChange("all"),
               control: (
                 <FilterSelect
                   value={dateFilter}
