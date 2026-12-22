@@ -234,10 +234,10 @@ describe("reporting disclosure", () => {
       screen.getAllByText(
         "Daily totals only: connected Channels by platform, successful Posts and Distributions, and the latest stored views, reactions, comments, and shares.",
       ),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
   });
 
-  it("uses identical category payload descriptions in onboarding and its disclosure", async () => {
+  it("lists each category payload once in onboarding", async () => {
     state.policy = policy();
     renderOnboardingWizard();
 
@@ -245,12 +245,12 @@ describe("reporting disclosure", () => {
       await screen.findAllByText(
         "Daily totals only: connected Channels by platform, successful Posts and Distributions, and the latest stored views, reactions, comments, and shares.",
       ),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(
       screen.getAllByText(
         "Unexpected application failures with the operation category, app version, and sanitized release locations. Expected Provider conditions — expired authorization, rate limits, quotas, timeouts, and unconfirmed outcomes — are reported separately with their class, so they never mix with application defects. No message text, content, name, or identifier is included.",
       ),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
   });
 
   it("uses destination-aware feedback copy in onboarding", async () => {
@@ -274,7 +274,7 @@ describe("reporting disclosure", () => {
     ).toBeInTheDocument();
   });
 
-  it("uses identical category payload descriptions in the toggles and disclosure", async () => {
+  it("lists each category payload once, next to its toggle", async () => {
     state.policy = policy();
     renderReportingSettings();
 
@@ -282,11 +282,11 @@ describe("reporting disclosure", () => {
       await screen.findAllByText(
         "Daily totals only: connected Channels by platform, successful Posts and Distributions, and the latest stored views, reactions, comments, and shares.",
       ),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
     expect(
       screen.getAllByText(
         "Unexpected application failures with the operation category, app version, and sanitized release locations. Expected Provider conditions — expired authorization, rate limits, quotas, timeouts, and unconfirmed outcomes — are reported separately with their class, so they never mix with application defects. No message text, content, name, or identifier is included.",
       ),
-    ).toHaveLength(2);
+    ).toHaveLength(1);
   });
 });

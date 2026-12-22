@@ -294,14 +294,11 @@ export function RuntimeSettings({ enabled }: { enabled: boolean }) {
 
   return (
     <div className="space-y-5">
-      <div className="space-y-1">
-        <h2 className="text-sm font-semibold text-ink">{t("Runtime")}</h2>
-        <p className="max-w-3xl text-sm text-ink-2">
-          {t(
-            "Infrastructure queues move background work. They are separate from Publishing Queues, which define posting slots.",
-          )}
-        </p>
-      </div>
+      <p className="max-w-3xl text-sm text-ink-2">
+        {t(
+          "Infrastructure queues move background work. They are separate from Publishing Queues, which define posting slots.",
+        )}
+      </p>
       <RuntimeStatusCards language={language} runtime={runtime} t={t} />
       <RuntimeTables
         language={language}

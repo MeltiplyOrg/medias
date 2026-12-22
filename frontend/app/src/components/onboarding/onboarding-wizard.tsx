@@ -5,7 +5,6 @@ import { ArrowRight, Check, Share2, UserRoundPlus } from "lucide-react";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@medias/ui/select";
-import { Switch } from "@medias/ui/switch";
 import { StatusPill } from "@medias/ui/status-pill";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
@@ -21,8 +20,9 @@ import {
   DISCOVERY_SOURCES,
   isDiscoverySource,
   discoverySourceLabel,
+  ReportingCategoryRows,
   ReportingDisclosure,
-  reportingCategoryDescriptions,
+  type ReportingChoices,
 } from "@/components/settings/reporting-disclosure";
 import type { DiscoverySource, OnboardingProgress, ReportingFeedback } from "@/types";
 
@@ -101,10 +101,7 @@ function ImprovementScreen({
   const feedbackQuery = useReportingFeedback(scope);
   const savePreferences = useUpdateReportingPreferences(scope);
   const submitFeedback = useSubmitReportingFeedback(scope);
-  const [choiceOverride, setChoiceOverride] = useState<{
-    diagnostics: boolean;
-    usage: boolean;
-  } | null>(null);
+  const [choiceOverride, setChoiceOverride] = useState<ReportingChoices | null>(null);
   const [source, setSource] = useState<DiscoverySource | "">("");
   const [error, setError] = useState<string | null>(null);
 
@@ -112,9 +109,6 @@ function ImprovementScreen({
   const usage = choiceOverride?.usage ?? stored?.categories.usage.requested ?? false;
   const diagnostics =
     choiceOverride?.diagnostics ?? stored?.categories.diagnostics.requested ?? false;
-  const setUsage = (value: boolean) => setChoiceOverride({ diagnostics, usage: value });
-  const setDiagnostics = (value: boolean) => setChoiceOverride({ diagnostics: value, usage });
-  const categoryDescriptions = reportingCategoryDescriptions(t);
   const answered = feedbackQuery.data;
   const feedback =
     answered && (answered.submitted_at !== null || answered.discovery_source !== null)
@@ -158,57 +152,17 @@ function ImprovementScreen({
           {error}
         </Alert>
       )}
-      <fieldset className="space-y-3">
-        <legend className="text-(length:--font-size-control) font-medium text-ink">
+      <fieldset>
+        <legend className="mb-3 text-(length:--font-size-control) font-medium text-ink">
           {t("Usage statistics and diagnostic reports")}
         </legend>
-        {(
-          [
-            {
-              checked: usage,
-              description: categoryDescriptions.usage,
-              id: "wizard-usage",
-              label: t("Usage statistics"),
-              onChange: setUsage,
-              status: stored?.categories.usage ?? null,
-            },
-            {
-              checked: diagnostics,
-              description: categoryDescriptions.diagnostics,
-              id: "wizard-diagnostics",
-              label: t("Diagnostic reports"),
-              onChange: setDiagnostics,
-              status: stored?.categories.diagnostics ?? null,
-            },
-          ] as const
-        ).map((category) => (
-          <div
-            key={category.label}
-            className="flex items-start gap-3 rounded-control border border-line p-3"
-          >
-            <Switch
-              id={category.id}
-              checked={category.checked}
-              onCheckedChange={category.onChange}
-              disabled={pending}
-              aria-describedby={`${category.id}-help`}
-            />
-            <div className="min-w-0 space-y-1">
-              <label
-                htmlFor={category.id}
-                className="text-(length:--font-size-control) font-medium text-ink"
-              >
-                {category.label}
-              </label>
-              <p id={`${category.id}-help`} className="text-xs leading-relaxed text-ink-2">
-                {category.description}
-              </p>
-              {category.status?.requested && !category.status.effective && (
-                <StatusPill tone="orange">{t("Not sending")}</StatusPill>
-              )}
-            </div>
-          </div>
-        ))}
+        <ReportingCategoryRows
+          idPrefix="wizard"
+          choices={{ diagnostics, usage }}
+          disabled={pending}
+          policy={stored ?? null}
+          onChange={setChoiceOverride}
+        />
       </fieldset>
       <ReportingDisclosure policy={stored ?? null} />
 

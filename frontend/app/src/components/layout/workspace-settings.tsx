@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useSearchParamsState } from "@/lib/navigation";
 import { Button } from "@medias/ui/button";
+import { SectionCard, Field, FieldList } from "@medias/ui/section-card";
 import { SegmentedControl } from "@medias/ui/segmented-control";
 import { SidebarGlideHighlight } from "@medias/ui/sidebar-glide-highlight";
 import { cn } from "@medias/ui/utils";
@@ -279,9 +280,13 @@ export default function WorkspaceSettings() {
         >
           <h1 className="sr-only">{current.label}</h1>
           {section === "appearance" && (
-            <section aria-label={t("Theme")} className="space-y-4">
-              <h2 className="text-(length:--font-size-ui) font-semibold">{t("Theme")}</h2>
-              <div className="flex flex-wrap gap-3">
+            <SectionCard
+              title={t("Theme")}
+              description={t(
+                "Theme changes apply immediately. Saving your preference across visits requires functional cookie consent.",
+              )}
+            >
+              <div className="grid gap-3 sm:grid-cols-3">
                 {(["light", "dark", "system"] as const).map((theme) => {
                   const Icon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
                   return (
@@ -291,7 +296,7 @@ export default function WorkspaceSettings() {
                       aria-pressed={requestedTheme === theme}
                       onClick={() => setTheme(theme)}
                       className={cn(
-                        "h-auto w-48 max-w-full flex-col items-stretch gap-3 p-3",
+                        "h-auto w-full flex-col items-stretch gap-3 p-3",
                         requestedTheme === theme &&
                           "border-accent bg-accent-tint shadow-none hover:bg-accent-tint",
                       )}
@@ -320,18 +325,15 @@ export default function WorkspaceSettings() {
                   );
                 })}
               </div>
-              <p className="pt-2 text-xs leading-relaxed text-ink-2">
-                {t(
-                  "Theme changes apply immediately. Saving your preference across visits requires functional cookie consent.",
-                )}
-              </p>
-            </section>
+            </SectionCard>
           )}
           {section === "language" && (
-            <section className="space-y-4">
-              <h2 className="text-(length:--font-size-ui) font-semibold">
-                {t("Interface language")}
-              </h2>
+            <SectionCard
+              title={t("Interface language")}
+              description={t(
+                "Language changes apply immediately. Saving your preference across visits requires functional cookie consent.",
+              )}
+            >
               <SegmentedControl
                 options={LANGUAGE_CODES}
                 value={language}
@@ -342,35 +344,24 @@ export default function WorkspaceSettings() {
                   supportedLanguages.find((option) => option.code === code)?.label ?? code
                 }
               />
-              <p className="pt-2 text-xs text-ink-2">
-                {t(
-                  "Language changes apply immediately. Saving your preference across visits requires functional cookie consent.",
-                )}
-              </p>
-            </section>
+            </SectionCard>
           )}
           {section === "account" && (
-            <section className="space-y-5">
-              <dl>
-                {[
-                  { label: t("Name"), value: user?.name },
-                  { label: t("Email"), value: user?.email },
-                  { label: t("Workspace"), value: workspaceName ?? "Medias" },
-                ].map((field) => (
-                  <div
-                    key={field.label}
-                    className="grid grid-cols-[96px_minmax(0,1fr)] gap-4 border-b border-line py-3.5 text-(length:--font-size-control)"
-                  >
-                    <dt className="text-ink-2">{field.label}</dt>
-                    <dd className="wrap-anywhere">{field.value ?? "—"}</dd>
-                  </div>
-                ))}
-              </dl>
-              <Button variant="outline" onClick={() => void handleSignOut()}>
-                <LogOut className="size-4" />
-                {t("Sign out")}
-              </Button>
-            </section>
+            <SectionCard
+              title={t("Account")}
+              footer={
+                <Button variant="outline" onClick={() => void handleSignOut()}>
+                  <LogOut className="size-4" />
+                  {t("Sign out")}
+                </Button>
+              }
+            >
+              <FieldList>
+                <Field label={t("Name")}>{user?.name ?? "—"}</Field>
+                <Field label={t("Email")}>{user?.email ?? "—"}</Field>
+                <Field label={t("Workspace")}>{workspaceName ?? "Medias"}</Field>
+              </FieldList>
+            </SectionCard>
           )}
           {section === "security" && <AccountSecurity />}
           {section === "privacy" && <PrivacySettings />}

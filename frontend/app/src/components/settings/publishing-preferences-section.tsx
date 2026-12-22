@@ -23,6 +23,7 @@ import { toast } from "@medias/ui/toast";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
+import { SectionCard, SettingList, SettingRow } from "@medias/ui/section-card";
 import { Input } from "@medias/ui/input";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { Switch } from "@medias/ui/switch";
@@ -294,25 +295,26 @@ function EmailNotificationField({
 }: EmailNotificationFieldProps) {
   const { t } = useI18n();
   return (
-    <div className="rounded-control border border-line p-3">
-      <label className="flex min-h-11 items-center justify-between gap-4">
-        <span className="text-sm">
-          {t("Email")}
-          <span className="block text-xs text-ink-3">
-            {emailAvailable
-              ? t("Send alerts to one or more email addresses.")
-              : t("Email delivery is not configured for this installation.")}
-          </span>
-        </span>
+    <SettingRow
+      htmlFor="notify-email"
+      label={t("Email")}
+      description={
+        emailAvailable
+          ? t("Send alerts to one or more email addresses.")
+          : t("Email delivery is not configured for this installation.")
+      }
+      control={
         <Switch
+          id="notify-email"
           aria-label={t("Email notifications")}
           checked={emailAvailable && email.enabled}
           disabled={saving || !emailAvailable}
           onCheckedChange={onToggle}
         />
-      </label>
+      }
+    >
       {emailAvailable && email.enabled && (
-        <div className="mt-3 space-y-3 border-t border-line pt-3">
+        <div className="mt-3 space-y-3 rounded-control bg-inset p-3">
           <div>
             <p className="text-xs font-medium text-ink-3">{t("Email recipients")}</p>
             <p className="mt-1 text-xs text-ink-2">
@@ -355,7 +357,7 @@ function EmailNotificationField({
           </Button>
         </div>
       )}
-    </div>
+    </SettingRow>
   );
 }
 
@@ -491,7 +493,7 @@ function SavePreferencesFooter({
 }): React.ReactElement {
   const { t, language } = useI18n();
   return (
-    <div className="flex justify-end gap-2 border-t border-line pt-4">
+    <div className="flex justify-end gap-2">
       {canReset && (
         <Button type="button" variant="ghost" disabled={saving} onClick={onReset}>
           {t("Reset")}
@@ -607,15 +609,13 @@ export function PublishingPreferencesSection(): React.ReactElement {
         label={t("Loading publishing preferences…")}
         sample={
           <div className="space-y-4">
-            <div className="h-24 rounded-card border border-line bg-surface p-4">
-              <span className="block h-4 w-44 rounded-chip bg-muted" />
-              <span className="mt-3 block h-3 w-64 max-w-full rounded-chip bg-muted" />
-            </div>
-            <div className="h-40 rounded-card border border-line bg-surface p-4">
-              <span className="block h-4 w-52 rounded-chip bg-muted" />
-              <span className="mt-3 block h-3 w-72 max-w-full rounded-chip bg-muted" />
-              <span className="mt-5 block h-16 rounded-control bg-muted" />
-            </div>
+            {[0, 1, 2].map((key) => (
+              <div key={key} className="h-44 rounded-card border border-line-soft bg-surface p-5">
+                <span className="block h-4 w-44 rounded-chip bg-muted" />
+                <span className="mt-3 block h-3 w-72 max-w-full rounded-chip bg-muted" />
+                <span className="mt-6 block h-16 rounded-control bg-muted" />
+              </div>
+            ))}
           </div>
         }
       />
@@ -774,7 +774,7 @@ export function PublishingPreferencesSection(): React.ReactElement {
   const notificationDeliveryWarning = hasNotificationDeliveryWarning(draft, emailAvailable);
 
   return (
-    <section className="space-y-8" aria-label={t("Publishing preferences")}>
+    <section className="space-y-4" aria-label={t("Publishing preferences")}>
       <ConflictPreferencesAlert
         active={conflictActive}
         notice={conflictNotice}
@@ -783,29 +783,31 @@ export function PublishingPreferencesSection(): React.ReactElement {
           void query.refetch();
         }}
       />
-      <div className="space-y-4">
-        <div>
-          <h2 className="text-(length:--font-size-ui) font-semibold">{t("Publishing timezone")}</h2>
-          <p className="mt-1 text-xs leading-relaxed text-ink-2">
-            {t(
-              "New schedules interpret wall-clock input in this timezone. Existing schedules keep their stored instant.",
-            )}
-          </p>
-        </div>
-        <label className="flex min-h-11 items-center justify-between gap-4 rounded-control border border-line px-3 py-2">
-          <span className="text-sm">{t("Use this device's timezone")}</span>
-          <Switch
-            aria-label={t("Use this device's timezone")}
-            checked={usesDeviceTimeZone}
-            onCheckedChange={(checked) =>
-              setDraft((current) =>
-                current === null
-                  ? current
-                  : { ...current, timezone: checked ? null : displayTimeZone },
-              )
+      <SectionCard
+        title={t("Publishing timezone")}
+        description={t(
+          "New schedules interpret wall-clock input in this timezone. Existing schedules keep their stored instant.",
+        )}
+      >
+        <SettingList>
+          <SettingRow
+            htmlFor="publishing-device-timezone"
+            label={t("Use this device's timezone")}
+            control={
+              <Switch
+                id="publishing-device-timezone"
+                checked={usesDeviceTimeZone}
+                onCheckedChange={(checked) =>
+                  setDraft((current) =>
+                    current === null
+                      ? current
+                      : { ...current, timezone: checked ? null : displayTimeZone },
+                  )
+                }
+              />
             }
           />
-        </label>
+        </SettingList>
         <CustomTimezonePicker
           hidden={usesDeviceTimeZone}
           value={displayTimeZone}
@@ -819,18 +821,14 @@ export function PublishingPreferencesSection(): React.ReactElement {
             "Spring-forward gaps move forward by the missing hour; repeated fall-back times use the earlier occurrence.",
           )}
         </p>
-      </div>
+      </SectionCard>
 
-      <div className="space-y-4 border-t border-line pt-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h2 className="text-(length:--font-size-ui) font-semibold">{t("Signatures")}</h2>
-            <p className="mt-1 text-xs leading-relaxed text-ink-2">
-              {t(
-                "Signatures are appended to new Posts. Use {brand_profile}, {platform}, and {channel} placeholders; saved Posts keep the signature they stored.",
-              )}
-            </p>
-          </div>
+      <SectionCard
+        title={t("Signatures")}
+        description={t(
+          "Signatures are appended to new Posts. Use {brand_profile}, {platform}, and {channel} placeholders; saved Posts keep the signature they stored.",
+        )}
+        actions={
           <Button
             type="button"
             variant="outline"
@@ -841,7 +839,8 @@ export function PublishingPreferencesSection(): React.ReactElement {
             <Plus className="size-4" />
             {t("Add signature")}
           </Button>
-        </div>
+        }
+      >
         {draft.signature_templates.length === 0 ? (
           <p className="text-sm text-ink-3">{t("No signatures configured.")}</p>
         ) : (
@@ -849,7 +848,7 @@ export function PublishingPreferencesSection(): React.ReactElement {
             {draft.signature_templates.map((template, index) => (
               <li
                 key={template.id}
-                className="space-y-3 rounded-card border border-line bg-surface p-4"
+                className="space-y-3 rounded-control border border-line-soft bg-inset p-4"
               >
                 <div className="flex flex-wrap items-end gap-3">
                   <div className="flex min-w-48 flex-1 flex-col gap-1.5">
@@ -970,48 +969,46 @@ export function PublishingPreferencesSection(): React.ReactElement {
             ))}
           </ol>
         )}
-      </div>
+      </SectionCard>
 
-      <div className="space-y-4 border-t border-line pt-6">
-        <div>
-          <h2 className="text-(length:--font-size-ui) font-semibold">{t("Notifications")}</h2>
-          <p className="mt-1 text-xs leading-relaxed text-ink-2">
-            {t(
-              "Delivery is durable and retried. An untouched installation sends nothing until you enable an event.",
-            )}
-          </p>
-        </div>
-        <div className="space-y-2">
+      <SectionCard
+        title={t("Notifications")}
+        description={t(
+          "Delivery is durable and retried. An untouched installation sends nothing until you enable an event.",
+        )}
+      >
+        <SettingList>
           {(
             [
               ["publication_failed", t("Publication failed")],
               ["channel_disconnected", t("Channel needs reconnecting")],
             ] as const
           ).map(([event, label]) => (
-            <label
+            <SettingRow
               key={event}
-              className="flex min-h-11 items-center justify-between gap-4 rounded-control border border-line px-3 py-2"
-            >
-              <span className="text-sm">{label}</span>
-              <Switch
-                aria-label={label}
-                checked={draft.notifications.events[event]}
-                disabled={saving}
-                onCheckedChange={(checked) =>
-                  setDraft((current) =>
-                    current === null
-                      ? current
-                      : {
-                          ...current,
-                          notifications: {
-                            ...current.notifications,
-                            events: { ...current.notifications.events, [event]: checked },
+              htmlFor={`notify-${event}`}
+              label={label}
+              control={
+                <Switch
+                  id={`notify-${event}`}
+                  checked={draft.notifications.events[event]}
+                  disabled={saving}
+                  onCheckedChange={(checked) =>
+                    setDraft((current) =>
+                      current === null
+                        ? current
+                        : {
+                            ...current,
+                            notifications: {
+                              ...current.notifications,
+                              events: { ...current.notifications.events, [event]: checked },
+                            },
                           },
-                        },
-                  )
-                }
-              />
-            </label>
+                    )
+                  }
+                />
+              }
+            />
           ))}
           <EmailNotificationField
             email={draft.notifications.channels.email}
@@ -1041,9 +1038,9 @@ export function PublishingPreferencesSection(): React.ReactElement {
             onRemoveRecipient={(index) => removeRecipient(index)}
             onAddRecipient={addRecipient}
           />
-          <NotificationDeliveryWarningAlert show={notificationDeliveryWarning} />
-        </div>
-      </div>
+        </SettingList>
+        <NotificationDeliveryWarningAlert show={notificationDeliveryWarning} />
+      </SectionCard>
 
       <SavePreferencesFooter
         canReset={edited !== null}

@@ -22,6 +22,7 @@ export const CANONICAL_FLAT_OWNERS = Object.freeze({
   badge: "ui",
   button: "ui",
   card: "ui",
+  sectioncard: "ui",
   cookienotice: "ui",
   centerdialog: "ui",
   dropdownmenu: "ui",

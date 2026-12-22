@@ -1,5 +1,7 @@
 import { Alert } from "@medias/ui/alert";
+import { SettingList, SettingRow } from "@medias/ui/section-card";
 import { StatusPill } from "@medias/ui/status-pill";
+import { Switch } from "@medias/ui/switch";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 import type { DiscoverySource, ReportingCategoryStatus, ReportingPolicy } from "@/types";
@@ -15,6 +17,8 @@ export const DISCOVERY_SOURCES: readonly DiscoverySource[] = [
   "other",
   "prefer_not_to_say",
 ];
+
+export type ReportingChoices = Record<"usage" | "diagnostics", boolean>;
 
 export function isDiscoverySource(value: string): value is DiscoverySource {
   return DISCOVERY_SOURCES.some((source) => source === value);
@@ -50,7 +54,7 @@ function categoryReason(t: (message: string) => string, status: ReportingCategor
   }
 }
 
-export function reportingCategoryDescriptions(t: (message: string) => string) {
+function reportingCategoryDescriptions(t: (message: string) => string) {
   return {
     diagnostics: t(
       "Unexpected application failures with the operation category, app version, and sanitized release locations. Expected Provider conditions — expired authorization, rate limits, quotas, timeouts, and unconfirmed outcomes — are reported separately with their class, so they never mix with application defects. No message text, content, name, or identifier is included.",
@@ -61,6 +65,61 @@ export function reportingCategoryDescriptions(t: (message: string) => string) {
   } as const;
 }
 
+export function ReportingCategoryRows({
+  idPrefix,
+  choices,
+  disabled,
+  policy,
+  onChange,
+}: {
+  idPrefix: string;
+  choices: ReportingChoices;
+  disabled: boolean;
+  policy: ReportingPolicy | null;
+  onChange: (choices: ReportingChoices) => void;
+}): React.ReactElement {
+  const { t } = useI18n();
+  const descriptions = reportingCategoryDescriptions(t);
+  const labels = { usage: t("Usage statistics"), diagnostics: t("Diagnostic reports") };
+  return (
+    <SettingList>
+      {(["usage", "diagnostics"] as const).map((category) => {
+        const id = `${idPrefix}-${category}`;
+        const status = policy?.categories[category] ?? null;
+        return (
+          <SettingRow
+            key={category}
+            htmlFor={id}
+            label={labels[category]}
+            description={descriptions[category]}
+            control={
+              <Switch
+                id={id}
+                checked={choices[category]}
+                onCheckedChange={(checked) => onChange({ ...choices, [category]: checked })}
+                disabled={disabled}
+                aria-describedby={`${id}-help`}
+              />
+            }
+          >
+            {status && (
+              <div className="flex flex-wrap items-center gap-2 pt-2 text-xs text-ink-2">
+                <StatusPill tone={status.effective ? "green" : "neutral"}>
+                  {status.requested ? t("Requested") : t("Not requested")}
+                </StatusPill>
+                <StatusPill tone={status.effective ? "green" : "neutral"} dot={false}>
+                  {status.effective ? t("Sending") : t("Not sending")}
+                </StatusPill>
+                <span>{categoryReason(t, status)}</span>
+              </div>
+            )}
+          </SettingRow>
+        );
+      })}
+    </SettingList>
+  );
+}
+
 export function ReportingDisclosure({
   policy,
   className,
@@ -69,43 +128,8 @@ export function ReportingDisclosure({
   className?: string;
 }): React.ReactElement {
   const { t } = useI18n();
-  const categoryDescriptions = reportingCategoryDescriptions(t);
   return (
     <div className={cn("space-y-3", className)}>
-      <dl className="space-y-3">
-        {(
-          [
-            {
-              description: categoryDescriptions.usage,
-              label: t("Usage statistics"),
-              status: policy?.categories.usage ?? null,
-            },
-            {
-              description: categoryDescriptions.diagnostics,
-              label: t("Diagnostic reports"),
-              status: policy?.categories.diagnostics ?? null,
-            },
-          ] as const
-        ).map((category) => (
-          <div key={category.label} className="space-y-1">
-            <dt className="text-(length:--font-size-control) font-medium text-ink">
-              {category.label}
-            </dt>
-            <dd className="text-xs leading-relaxed text-ink-2">{category.description}</dd>
-            {category.status && (
-              <dd className="flex flex-wrap items-center gap-2 pt-1 text-xs text-ink-2">
-                <StatusPill tone={category.status.effective ? "green" : "neutral"}>
-                  {category.status.requested ? t("Requested") : t("Not requested")}
-                </StatusPill>
-                <StatusPill tone={category.status.effective ? "green" : "neutral"} dot={false}>
-                  {category.status.effective ? t("Sending") : t("Not sending")}
-                </StatusPill>
-                <span>{categoryReason(t, category.status)}</span>
-              </dd>
-            )}
-          </div>
-        ))}
-      </dl>
       {policy?.destination_configured && (
         <p className="text-xs leading-relaxed text-ink-2">
           {t(

@@ -1528,5 +1528,16 @@
   "No channels": "Sem canais",
   "Filter & Sort": "Filtrar e ordenar",
   "Sort": "Ordenar",
-  "Group": "Agrupar"
+  "Group": "Agrupar",
+  "Enterprise": "Enterprise",
+  "Free": "Gratuito",
+  "Pro": "Pro",
+  "Team": "Equipe",
+  "Trial": "Avaliação",
+  "Canceled": "Cancelada",
+  "No subscription": "Sem assinatura",
+  "Past due": "Pagamento atrasado",
+  "Trialing": "Em avaliação",
+  "Plan": "Plano",
+  "Password and two-factor": "Senha e dois fatores"
 }

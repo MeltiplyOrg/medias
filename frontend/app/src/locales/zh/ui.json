@@ -1528,5 +1528,16 @@
   "No channels": "无频道",
   "Filter & Sort": "筛选和排序",
   "Sort": "排序",
-  "Group": "分组"
+  "Group": "分组",
+  "Enterprise": "企业版",
+  "Free": "免费版",
+  "Pro": "专业版",
+  "Team": "团队版",
+  "Trial": "试用版",
+  "Canceled": "已取消",
+  "No subscription": "无订阅",
+  "Past due": "已逾期",
+  "Trialing": "试用中",
+  "Plan": "套餐",
+  "Password and two-factor": "密码与双重验证"
 }

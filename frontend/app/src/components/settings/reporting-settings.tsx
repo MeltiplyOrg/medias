@@ -3,14 +3,18 @@ import { useState } from "react";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
-import { Switch } from "@medias/ui/switch";
+import { SectionCard } from "@medias/ui/section-card";
 import { toast } from "@medias/ui/toast";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
 import { useReportingPolicy, useUpdateReportingPreferences } from "@/lib/queries";
 
-import { ReportingDisclosure, reportingCategoryDescriptions } from "./reporting-disclosure";
+import {
+  ReportingCategoryRows,
+  ReportingDisclosure,
+  type ReportingChoices,
+} from "./reporting-disclosure";
 
 export function ReportingSettings(): React.ReactElement {
   const { t, language } = useI18n();
@@ -18,20 +22,14 @@ export function ReportingSettings(): React.ReactElement {
   const scope = useSessionScope();
   const policy = useReportingPolicy(scope);
   const save = useUpdateReportingPreferences(scope);
-  const [choiceOverride, setChoiceOverride] = useState<{
-    diagnostics: boolean;
-    usage: boolean;
-  } | null>(null);
+  const [choiceOverride, setChoiceOverride] = useState<ReportingChoices | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const stored = policy.data;
   const usage = choiceOverride?.usage ?? stored?.categories.usage.requested ?? false;
   const diagnostics =
     choiceOverride?.diagnostics ?? stored?.categories.diagnostics.requested ?? false;
-  const setUsage = (value: boolean) => setChoiceOverride({ diagnostics, usage: value });
-  const setDiagnostics = (value: boolean) => setChoiceOverride({ diagnostics: value, usage });
   const canChange = isInstallationOwner && stored?.owner_can_change === true;
-  const categoryDescriptions = reportingCategoryDescriptions(t);
   const dirty =
     stored !== undefined &&
     (stored.categories.usage.requested !== usage ||
@@ -52,79 +50,44 @@ export function ReportingSettings(): React.ReactElement {
   };
 
   return (
-    <section aria-label={t("Privacy and improvement reporting")} className="space-y-5">
+    <SectionCard
+      aria-label={t("Privacy and improvement reporting")}
+      title={t("Improvement reporting")}
+      description={
+        isInstallationOwner
+          ? t(
+              "You are the Installation Owner, so you decide what this installation shares. Both reports start off.",
+            )
+          : t(
+              "The Installation Owner decides what this installation shares. You can review the choice and its current effect here.",
+            )
+      }
+      footer={
+        canChange && (
+          <Button type="button" disabled={!dirty || save.isPending} onClick={() => void run()}>
+            <MorphingText
+              value={save.isPending ? t("Saving…") : t("Save reporting choices")}
+              locale={language}
+              morphDigits={false}
+            />
+          </Button>
+        )
+      }
+    >
       {error && <Alert variant="destructive">{error}</Alert>}
       {policy.error && (
         <Alert variant="destructive">
           {t("The reporting policy could not be read, so nothing is sent.")}
         </Alert>
       )}
-      <div className="space-y-1">
-        <h2 className="text-(length:--font-size-ui) font-semibold">{t("Improvement reporting")}</h2>
-        <p className="text-xs leading-relaxed text-ink-2">
-          {isInstallationOwner
-            ? t(
-                "You are the Installation Owner, so you decide what this installation shares. Both reports start off.",
-              )
-            : t(
-                "The Installation Owner decides what this installation shares. You can review the choice and its current effect here.",
-              )}
-        </p>
-      </div>
-      <div className="space-y-3">
-        {(
-          [
-            {
-              checked: usage,
-              description: categoryDescriptions.usage,
-              id: "reporting-usage",
-              label: t("Usage statistics"),
-              onChange: setUsage,
-            },
-            {
-              checked: diagnostics,
-              description: categoryDescriptions.diagnostics,
-              id: "reporting-diagnostics",
-              label: t("Diagnostic reports"),
-              onChange: setDiagnostics,
-            },
-          ] as const
-        ).map((category) => (
-          <div
-            key={category.label}
-            className="flex items-start gap-3 rounded-control border border-line p-3"
-          >
-            <Switch
-              id={category.id}
-              checked={category.checked}
-              onCheckedChange={category.onChange}
-              disabled={!canChange || save.isPending}
-              aria-describedby={`${category.id}-help`}
-            />
-            <div className="min-w-0 space-y-1">
-              <label
-                htmlFor={category.id}
-                className="text-(length:--font-size-control) font-medium text-ink"
-              >
-                {category.label}
-              </label>
-              <p id={`${category.id}-help`} className="text-xs leading-relaxed text-ink-2">
-                {category.description}
-              </p>
-            </div>
-          </div>
-        ))}
-      </div>
-      <ReportingDisclosure policy={stored ?? null} />
-      {canChange && (
-        <Button type="button" disabled={!dirty || save.isPending} onClick={() => void run()}>
-          <MorphingText
-            value={save.isPending ? t("Saving…") : t("Save reporting choices")}
-            locale={language}
-            morphDigits={false}
-          />
-        </Button>
-      )}
-    </section>
+      <ReportingCategoryRows
+        idPrefix="reporting"
+        choices={{ diagnostics, usage }}
+        disabled={!canChange || save.isPending}
+        policy={stored ?? null}
+        onChange={setChoiceOverride}
+      />
+      <ReportingDisclosure policy={stored ?? null} className="border-t border-line-soft pt-4" />
+    </SectionCard>
   );
 }

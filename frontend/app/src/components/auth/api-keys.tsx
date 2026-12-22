@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Button } from "@medias/ui/button";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { SectionCard, SettingList } from "@medias/ui/section-card";
 import {
   CenterAlertDialog,
   CenterAlertDialogAction,
@@ -25,10 +26,10 @@ function ApiKeyItem({ item, onRevoke }: { item: KeyInfo; onRevoke: (key: KeyInfo
   const label = usePermissionLabel();
   const state = { active: t("Active"), expired: t("Expired"), revoked: t("Revoked") };
   return (
-    <article className="space-y-1 border-t border-line py-3 wrap-anywhere">
-      <h4 className="font-medium">
+    <article className="space-y-1 py-3 text-xs text-ink-2 wrap-anywhere first:pt-0 last:pb-0">
+      <h3 className="text-sm font-medium text-ink">
         {item.name} · {state[item.state]}
-      </h4>
+      </h3>
       <code>{item.id}</code>
       <p>
         {t("Created")} {new Date(item.created_at).toLocaleString(language)} ·{" "}
@@ -42,7 +43,7 @@ function ApiKeyItem({ item, onRevoke }: { item: KeyInfo; onRevoke: (key: KeyInfo
           <p>
             {t("Effective permissions")}: {item.effective_permissions.map(label).join(", ") || "—"}
           </p>
-          <Button type="button" variant="outline" onClick={() => onRevoke(item)}>
+          <Button type="button" variant="outline" size="sm" onClick={() => onRevoke(item)}>
             {t("Revoke key")}
           </Button>
         </>
@@ -138,51 +139,41 @@ function useApiKeyList(workspaceId: string | null) {
 }
 
 function ApiKeyListBody({
-  navigationBlocked,
   offset,
-  onDepartureGuardChange,
   onRevoke,
   page,
   refresh,
-  triggerRef,
-  workspaceId,
 }: {
-  navigationBlocked?: boolean;
   offset: number;
-  onDepartureGuardChange?: (blocked: boolean) => void;
   onRevoke: (key: KeyInfo) => void;
   page: Page;
   refresh: (start?: number) => void;
-  triggerRef: React.RefObject<HTMLButtonElement | null>;
-  workspaceId: string | null;
 }) {
   const { t } = useI18n();
   return (
     <>
-      <CreateKey
-        navigationBlocked={navigationBlocked}
-        onDepartureGuardChange={onDepartureGuardChange}
-        permissions={page.grantable_permissions}
-        workspaceId={workspaceId}
-        refresh={refresh}
-        triggerRef={triggerRef}
-      />
-      {!page.items.length && <p>{t("No API keys yet.")}</p>}
-      {page.items.map((item) => (
-        <ApiKeyItem key={item.id} item={item} onRevoke={onRevoke} />
-      ))}
-      <div className="flex gap-2">
-        {offset > 0 && (
-          <Button type="button" onClick={() => refresh(offset - 20)}>
-            {t("Previous")}
-          </Button>
-        )}
-        {page.has_more && (
-          <Button type="button" onClick={() => refresh(offset + 20)}>
-            {t("Next")}
-          </Button>
-        )}
-      </div>
+      {!page.items.length && <p className="text-sm text-ink-3">{t("No API keys yet.")}</p>}
+      {page.items.length > 0 && (
+        <SettingList>
+          {page.items.map((item) => (
+            <ApiKeyItem key={item.id} item={item} onRevoke={onRevoke} />
+          ))}
+        </SettingList>
+      )}
+      {(offset > 0 || page.has_more) && (
+        <div className="flex justify-end gap-2">
+          {offset > 0 && (
+            <Button type="button" variant="outline" size="sm" onClick={() => refresh(offset - 20)}>
+              {t("Previous")}
+            </Button>
+          )}
+          {page.has_more && (
+            <Button type="button" variant="outline" size="sm" onClick={() => refresh(offset + 20)}>
+              {t("Next")}
+            </Button>
+          )}
+        </div>
+      )}
     </>
   );
 }
@@ -216,8 +207,23 @@ export function ApiKeys({
     }
   }
   return (
-    <section className="space-y-3 border-t border-line pt-4 text-sm" aria-label={t("API keys")}>
-      <h3 className="font-medium text-ink">{t("API keys")}</h3>
+    <SectionCard
+      aria-label={t("API keys")}
+      title={t("API keys")}
+      actions={
+        !failed &&
+        page && (
+          <CreateKey
+            navigationBlocked={navigationBlocked}
+            onDepartureGuardChange={onDepartureGuardChange}
+            permissions={page.grantable_permissions}
+            workspaceId={workspaceId}
+            refresh={refresh}
+            triggerRef={triggerRef}
+          />
+        )
+      }
+    >
       {failed ? (
         <Button ref={triggerRef} type="button" onClick={() => refresh(offset)}>
           {t("Try again")}
@@ -225,24 +231,13 @@ export function ApiKeys({
       ) : !page ? (
         <MeasuredSkeleton
           label={t("Loading keys…")}
-          sample={
-            <div className="space-y-3">
-              <Button type="button" disabled>
-                {t("Create API key")}
-              </Button>
-              <p>{t("No API keys yet.")}</p>
-            </div>
-          }
+          sample={<p className="text-sm text-ink-3">{t("No API keys yet.")}</p>}
         />
       ) : (
         <ApiKeyListBody
-          navigationBlocked={navigationBlocked}
           offset={offset}
-          onDepartureGuardChange={onDepartureGuardChange}
           page={page}
           refresh={refresh}
-          triggerRef={triggerRef}
-          workspaceId={workspaceId}
           onRevoke={(key) => {
             setTarget(key);
             setRevokeFailed(false);
@@ -264,6 +259,6 @@ export function ApiKeys({
         }}
         onConfirm={() => void revoke()}
       />
-    </section>
+    </SectionCard>
   );
 }

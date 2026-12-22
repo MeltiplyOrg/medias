@@ -1528,5 +1528,16 @@
   "No channels": "Không có kênh",
   "Filter & Sort": "Lọc và sắp xếp",
   "Sort": "Sắp xếp",
-  "Group": "Nhóm"
+  "Group": "Nhóm",
+  "Enterprise": "Doanh nghiệp",
+  "Free": "Miễn phí",
+  "Pro": "Pro",
+  "Team": "Nhóm",
+  "Trial": "Dùng thử",
+  "Canceled": "Đã hủy",
+  "No subscription": "Chưa đăng ký",
+  "Past due": "Quá hạn thanh toán",
+  "Trialing": "Đang dùng thử",
+  "Plan": "Gói",
+  "Password and two-factor": "Mật khẩu và xác thực hai lớp"
 }

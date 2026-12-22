@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { errorMessage } from "@medias/domain";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
+import { Field, FieldList, SectionCard } from "@medias/ui/section-card";
 
 import { useWorkspace } from "@/context/workspace.context";
 import { formatStorage } from "@/lib/format-storage";
@@ -33,41 +34,35 @@ function planRank(planTier: WorkspaceEntitlements["plan_tier"]): number {
 function BillingActions({
   busy,
   data,
-  isAdmin,
   onCheckout,
   onPortal,
 }: {
   busy: boolean;
   data: WorkspaceEntitlements;
-  isAdmin: boolean;
   onCheckout: (planTier: BillingPlanTier) => void;
   onPortal: () => void;
 }) {
   const { t } = useI18n();
   const rank = planRank(data.plan_tier);
-  if (!isAdmin)
-    return <p className="text-sm text-ink-2">{t("Only workspace admins can change the plan.")}</p>;
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap gap-2">
-        {rank < 2 ? (
-          <Button disabled={busy} onClick={() => onCheckout("pro")} type="button">
-            {t("Upgrade to Pro")}
-          </Button>
-        ) : null}
-        {rank < 3 ? (
-          <Button disabled={busy} onClick={() => onCheckout("team")} type="button">
-            {t("Upgrade to Team")}
-          </Button>
-        ) : null}
-        {data.billing.polar_customer_id ? (
-          <Button disabled={busy} onClick={onPortal} type="button" variant="outline">
-            {t("Manage subscription")}
-          </Button>
-        ) : null}
-      </div>
-      <p className="text-xs text-ink-3">{t("Prices are shown during checkout.")}</p>
-    </div>
+    <>
+      <p className="mr-auto text-xs text-ink-3">{t("Prices are shown during checkout.")}</p>
+      {data.billing.polar_customer_id ? (
+        <Button disabled={busy} onClick={onPortal} type="button" variant="outline">
+          {t("Manage subscription")}
+        </Button>
+      ) : null}
+      {rank < 2 ? (
+        <Button disabled={busy} onClick={() => onCheckout("pro")} type="button">
+          {t("Upgrade to Pro")}
+        </Button>
+      ) : null}
+      {rank < 3 ? (
+        <Button disabled={busy} onClick={() => onCheckout("team")} type="button">
+          {t("Upgrade to Team")}
+        </Button>
+      ) : null}
+    </>
   );
 }
 
@@ -88,10 +83,25 @@ function BillingSectionView({
   onCheckout: (planTier: BillingPlanTier) => void;
   onPortal: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
+  const planLabels: Record<WorkspaceEntitlements["plan_tier"], string> = {
+    enterprise: t("Enterprise"),
+    free: t("Free"),
+    pro: t("Pro"),
+    team: t("Team"),
+    trial: t("Trial"),
+  };
+  const statusLabels: Record<WorkspaceEntitlements["subscription_status"], string> = {
+    active: t("Active"),
+    canceled: t("Canceled"),
+    none: t("No subscription"),
+    past_due: t("Past due"),
+    paused: t("Paused"),
+    trialing: t("Trialing"),
+  };
   const rows = [
-    { label: t("Plan tier"), value: data.plan_tier },
-    { label: t("Status"), value: data.subscription_status },
+    { label: t("Plan tier"), value: planLabels[data.plan_tier] },
+    { label: t("Status"), value: statusLabels[data.subscription_status] },
     {
       label: t("Connected accounts"),
       value: `${data.usage.connected_accounts} / ${data.limits.connected_accounts}`,
@@ -108,37 +118,37 @@ function BillingSectionView({
   if (data.billing.current_period_end) {
     rows.push({
       label: t("Current period ends"),
-      value: new Date(data.billing.current_period_end).toLocaleString(),
+      value: new Date(data.billing.current_period_end).toLocaleString(language),
     });
   }
   return (
-    <section aria-label={t("Billing")} className="flex flex-col gap-4">
+    <>
       {embedded ? null : <h1 className="sr-only">{t("Billing")}</h1>}
-      {error ? <Alert variant="destructive">{error}</Alert> : null}
-      <dl className="m-0">
-        {rows.map((row) => (
-          <div
-            key={row.label}
-            className="grid grid-cols-[150px_minmax(0,1fr)] gap-4 border-b border-line py-3.5 text-sm"
-          >
-            <dt className="font-medium text-ink-2">{row.label}</dt>
-            <dd className="m-0">{row.value}</dd>
-          </div>
-        ))}
-      </dl>
-      {data.billing.cancel_at_period_end ? (
-        <p className="text-sm text-ink-2">
-          {t("This subscription is set to cancel at the end of the current period.")}
-        </p>
-      ) : null}
-      <BillingActions
-        busy={busy}
-        data={data}
-        isAdmin={isAdmin}
-        onCheckout={onCheckout}
-        onPortal={onPortal}
-      />
-    </section>
+      <SectionCard
+        aria-label={t("Billing")}
+        title={t("Plan")}
+        description={isAdmin ? undefined : t("Only workspace admins can change the plan.")}
+        footer={
+          isAdmin ? (
+            <BillingActions busy={busy} data={data} onCheckout={onCheckout} onPortal={onPortal} />
+          ) : undefined
+        }
+      >
+        {error ? <Alert variant="destructive">{error}</Alert> : null}
+        <FieldList>
+          {rows.map((row) => (
+            <Field key={row.label} label={row.label}>
+              {row.value}
+            </Field>
+          ))}
+        </FieldList>
+        {data.billing.cancel_at_period_end ? (
+          <p className="text-sm text-ink-2">
+            {t("This subscription is set to cancel at the end of the current period.")}
+          </p>
+        ) : null}
+      </SectionCard>
+    </>
   );
 }
 
@@ -165,19 +175,21 @@ export function BillingSettingsSection({ embedded = false }: { embedded?: boolea
   const data = query.data;
   if (!data || !data.billing.configured) {
     return (
-      <section aria-label={t("Billing")} className="flex flex-col gap-4">
+      <>
         {embedded ? null : <h1 className="sr-only">{t("Billing")}</h1>}
-        <p className="text-sm text-ink-2">
-          {t("Billing is not configured for this installation.")}
-        </p>
-        {embedded ? null : (
-          <div>
-            <Button asChild variant="outline">
-              <Link to="/settings">{t("Back to Settings")}</Link>
-            </Button>
-          </div>
-        )}
-      </section>
+        <SectionCard
+          aria-label={t("Billing")}
+          title={t("Plan")}
+          description={t("Billing is not configured for this installation.")}
+          footer={
+            embedded ? undefined : (
+              <Button asChild variant="outline">
+                <Link to="/settings">{t("Back to Settings")}</Link>
+              </Button>
+            )
+          }
+        />
+      </>
     );
   }
 

@@ -58,6 +58,7 @@ import {
   DropdownMenuTrigger,
 } from "@medias/ui/dropdown-menu";
 import { Input } from "@medias/ui/input";
+import { Field, FieldList, SectionCard } from "@medias/ui/section-card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@medias/ui/select";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { MorphingText } from "@medias/ui/morphing-text";
@@ -578,33 +579,25 @@ export default function SettingsPage(): React.ReactElement {
         </TabsContent>
 
         <TabsContent value="workspace" className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 pr-1">
-          <section aria-labelledby="workspace-heading" className="max-w-2xl space-y-6">
-            <div className="space-y-1">
-              <h2 id="workspace-heading" className="text-sm font-semibold text-ink">
-                {t("Workspace")}
-              </h2>
-              <p className="text-sm text-ink-2">
-                {t("Every member shares this workspace. There is no personal workspace.")}
-              </p>
-            </div>
-            <div className="grid gap-2 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-center">
-              <label htmlFor="workspace-name" className="text-sm font-medium text-ink">
-                {t("Workspace name")}
-              </label>
-              <div className="flex flex-col gap-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <Input
-                    id="workspace-name"
-                    className="w-full max-w-sm"
-                    value={workspaceNameValue}
-                    onChange={(event) =>
-                      setWorkspaceNameDraft(
-                        event.target.value === serverWorkspaceName ? null : event.target.value,
-                      )
-                    }
-                    aria-describedby="workspace-name-count workspace-name-error"
-                    aria-invalid={workspaceNameError !== null}
-                  />
+          <div className="max-w-2xl space-y-4">
+            <SectionCard
+              title={t("General")}
+              actions={
+                <CodepointCount id="workspace-name-count" value={workspaceNameValue} limit={200} />
+              }
+              description={t("Every member shares this workspace. There is no personal workspace.")}
+              footer={
+                <>
+                  {workspaceNameDraft !== null && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      disabled={renameWorkspace.isPending}
+                      onClick={() => setWorkspaceNameDraft(null)}
+                    >
+                      {t("Cancel")}
+                    </Button>
+                  )}
                   <Button
                     type="button"
                     disabled={
@@ -621,57 +614,49 @@ export default function SettingsPage(): React.ReactElement {
                       morphDigits={false}
                     />
                   </Button>
-                  {workspaceNameDraft !== null && (
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      disabled={renameWorkspace.isPending}
-                      onClick={() => setWorkspaceNameDraft(null)}
-                    >
-                      {t("Cancel")}
-                    </Button>
-                  )}
-                  <CodepointCount
-                    id="workspace-name-count"
-                    value={workspaceNameValue}
-                    limit={200}
-                  />
-                </div>
+                </>
+              }
+            >
+              <div className="flex flex-col gap-1.5">
+                <Input
+                  id="workspace-name"
+                  aria-label={t("Workspace name")}
+                  value={workspaceNameValue}
+                  onChange={(event) =>
+                    setWorkspaceNameDraft(
+                      event.target.value === serverWorkspaceName ? null : event.target.value,
+                    )
+                  }
+                  aria-describedby="workspace-name-count workspace-name-error"
+                  aria-invalid={workspaceNameError !== null}
+                />
                 <InputError id="workspace-name-error" message={workspaceNameError} />
               </div>
-            </div>
-            <div className="grid gap-3 border-t border-line pt-5 sm:grid-cols-[180px_minmax(0,1fr)]">
-              <h3 className="text-sm font-medium text-ink">{t("Seat usage")}</h3>
-              <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
-                <div>
-                  <dt className="text-xs text-ink-3">{t("Seats used")}</dt>
-                  <dd className="mt-0.5 font-medium tabular-nums text-ink">
+            </SectionCard>
+            <SectionCard title={t("Seat usage")}>
+              <FieldList>
+                <Field label={t("Seats used")}>
+                  <span className="tabular-nums">
                     {installation.data?.seats_used ?? 0} / {installation.data?.seat_limit ?? 10}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-ink-3">{t("Active members")}</dt>
-                  <dd className="mt-0.5 font-medium tabular-nums text-ink">
-                    {installation.data?.members_active ?? 0}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-xs text-ink-3">{t("Pending invitations")}</dt>
-                  <dd className="mt-0.5 font-medium tabular-nums text-ink">
+                  </span>
+                </Field>
+                <Field label={t("Active members")}>
+                  <span className="tabular-nums">{installation.data?.members_active ?? 0}</span>
+                </Field>
+                <Field label={t("Pending invitations")}>
+                  <span className="tabular-nums">
                     {installation.data?.invitations_pending ?? 0}
-                  </dd>
-                </div>
-              </dl>
-            </div>
+                  </span>
+                </Field>
+              </FieldList>
+            </SectionCard>
             {isInstallationOwner && (
-              <div className="grid gap-3 border-t border-line pt-5 sm:grid-cols-[180px_minmax(0,1fr)] sm:items-start">
-                <h3 className="text-sm font-medium text-ink">{t("Installation ownership")}</h3>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="max-w-md text-xs leading-relaxed text-ink-3">
-                    {t(
-                      "Transfer ownership to an active Workspace Admin after confirming your password.",
-                    )}
-                  </p>
+              <SectionCard
+                title={t("Installation ownership")}
+                description={t(
+                  "Transfer ownership to an active Workspace Admin after confirming your password.",
+                )}
+                actions={
                   <Button
                     type="button"
                     variant="outline"
@@ -683,10 +668,10 @@ export default function SettingsPage(): React.ReactElement {
                   >
                     {t("Transfer ownership")}
                   </Button>
-                </div>
-              </div>
+                }
+              />
             )}
-          </section>
+          </div>
         </TabsContent>
 
         <TabsContent value="runtime" className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 pr-1">
@@ -694,12 +679,9 @@ export default function SettingsPage(): React.ReactElement {
         </TabsContent>
 
         <TabsContent value="audit" className="mt-0 flex min-h-0 flex-1 flex-col gap-3">
-          <div className="space-y-1">
-            <h2 className="text-sm font-semibold text-ink">{t("Audit")}</h2>
-            <p className="text-sm text-ink-2">
-              {t("Administrative actions are recorded with the actor, target, and request id.")}
-            </p>
-          </div>
+          <p className="text-sm text-ink-2">
+            {t("Administrative actions are recorded with the actor, target, and request id.")}
+          </p>
           <AuditLogTable
             entries={auditQuery.data?.entries ?? []}
             filters={auditFilters}

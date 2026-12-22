@@ -2,6 +2,7 @@ import { errorMessage } from "@medias/domain";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
 import { Input } from "@medias/ui/input";
+import { SectionCard } from "@medias/ui/section-card";
 import { useEffect, useId, useState } from "react";
 
 import { useMediasAuth } from "@/components/auth/auth-provider";
@@ -26,13 +27,26 @@ function ExportBlock({ workspace }: { workspace: MyWorkspace }) {
   const { sessionScope } = useWorkspace();
   const download = useExportWorkspaceData(sessionScope);
   return (
-    <section aria-label={t("Download your data")} className="flex flex-col items-start gap-3">
-      <h2 className="text-(length:--font-size-ui) font-semibold">{t("Download your data")}</h2>
-      <p className="text-sm text-ink-2">
-        {t(
-          "A JSON file with this workspace's members, brands, connected accounts, posts, media list and activity. Passwords and access tokens are not included.",
-        )}
-      </p>
+    <SectionCard
+      title={t("Download your data")}
+      description={t(
+        "A JSON file with this workspace's members, brands, connected accounts, posts, media list and activity. Passwords and access tokens are not included.",
+      )}
+      actions={
+        <Button
+          disabled={download.isPending}
+          onClick={() =>
+            download.mutate(workspace.id, {
+              onSuccess: (data) => saveJsonFile(`${workspace.slug}-export.json`, data),
+            })
+          }
+          type="button"
+          variant="outline"
+        >
+          {t("Download workspace data")}
+        </Button>
+      }
+    >
       {download.error ? (
         <Alert variant="destructive">
           {errorMessage(download.error, t("The download failed. Try again."))}
@@ -41,19 +55,7 @@ function ExportBlock({ workspace }: { workspace: MyWorkspace }) {
       {download.data?.truncated ? (
         <Alert>{t("Some lists were too long to include in full.")}</Alert>
       ) : null}
-      <Button
-        disabled={download.isPending}
-        onClick={() =>
-          download.mutate(workspace.id, {
-            onSuccess: (data) => saveJsonFile(`${workspace.slug}-export.json`, data),
-          })
-        }
-        type="button"
-        variant="outline"
-      >
-        {t("Download workspace data")}
-      </Button>
-    </section>
+    </SectionCard>
   );
 }
 
@@ -137,16 +139,16 @@ function WorkspaceDeletionBlock({ workspace }: { workspace: MyWorkspace }) {
     window.location.assign("/");
   }, [deletion.done, selectWorkspace]);
   return (
-    <section aria-label={t("Delete workspace")} className="flex flex-col gap-3">
-      <h2 className="text-(length:--font-size-ui) font-semibold">{t("Delete workspace")}</h2>
-      <p className="text-sm text-ink-2">
-        {t(
-          "This permanently removes {name} with its posts, media and connected accounts. Any subscription is cancelled. It cannot be undone.",
-          { name: workspace.name },
-        )}
-      </p>
+    <SectionCard
+      tone="danger"
+      title={t("Delete workspace")}
+      description={t(
+        "This permanently removes {name} with its posts, media and connected accounts. Any subscription is cancelled. It cannot be undone.",
+        { name: workspace.name },
+      )}
+    >
       {workspace.is_personal && workspaces.length === 1 && !isInstallationOwner ? (
-        <p className="text-sm text-ink-2">
+        <p className="text-xs text-ink-2">
           {t("This is your only workspace, so your account is deleted too.")}
         </p>
       ) : null}
@@ -155,7 +157,7 @@ function WorkspaceDeletionBlock({ workspace }: { workspace: MyWorkspace }) {
         deletion={deletion}
         expected={workspace.slug}
       />
-    </section>
+    </SectionCard>
   );
 }
 
@@ -167,21 +169,21 @@ function AccountDeletionBlock() {
     if (deletion.done) window.location.assign("/sign-in");
   }, [deletion.done]);
   return (
-    <section aria-label={t("Delete account")} className="flex flex-col gap-3">
-      <h2 className="text-(length:--font-size-ui) font-semibold">{t("Delete account")}</h2>
-      <p className="text-sm text-ink-2">
-        {t(
-          "This permanently removes your sign-in, your personal workspace and every workspace that only you belong to. Other shared workspaces stay with their members.",
-        )}
-      </p>
+    <SectionCard
+      tone="danger"
+      title={t("Delete account")}
+      description={t(
+        "This permanently removes your sign-in, your personal workspace and every workspace that only you belong to. Other shared workspaces stay with their members.",
+      )}
+    >
       {isInstallationOwner ? (
-        <p className="text-sm text-ink-2">
+        <p className="text-xs text-ink-2">
           {t("Transfer installation ownership before deleting your account.")}
         </p>
       ) : (
         <DeletionForm buttonLabel={t("Delete account")} deletion={deletion} expected="DELETE" />
       )}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -196,7 +198,7 @@ export function DataSettingsSection() {
   }
   const workspace = workspaces.find((candidate) => candidate.id === user?.orgId);
   return (
-    <div className="flex flex-col gap-8">
+    <div className="space-y-4">
       {isAdmin && workspace ? (
         <>
           <ExportBlock workspace={workspace} />

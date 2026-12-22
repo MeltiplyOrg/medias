@@ -211,7 +211,7 @@ describe("BillingSettingsSection", () => {
   it("shows plan and usage and starts Pro checkout for an admin", async () => {
     renderBilling();
 
-    expect(await screen.findByText("free")).toBeInTheDocument();
+    expect(await screen.findByText("Free")).toBeInTheDocument();
     expect(screen.getByText("2 / 10")).toBeInTheDocument();
     expect(screen.getByText("7 / 100")).toBeInTheDocument();
     expect(screen.queryByText(/[$€£]/)).toBeNull();
@@ -247,7 +247,7 @@ describe("BillingSettingsSection", () => {
     state.entitlements = entitlements({ plan_tier: "team" });
     renderBilling();
 
-    expect(await screen.findByText("team")).toBeInTheDocument();
+    expect(await screen.findByText("Team")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Upgrade to Pro" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Upgrade to Team" })).toBeNull();
     expect(screen.getByRole("button", { name: "Manage subscription" })).toBeInTheDocument();
