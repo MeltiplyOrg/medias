@@ -26,7 +26,7 @@ const OCCUPIED_SELECTOR = [
   "a, button, input, select, textarea, label, summary, article, tr",
   '[role="button"], [role="checkbox"], [role="tab"], [role="menuitem"], [role="option"]',
   '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
-  '[data-menu-surface], [data-slot="popover-content"], [data-devbox], .tst-viewport',
+  '[data-menu-surface], [data-slot="popover-content"], [data-island], [data-devbox], .tst-viewport',
 ].join(", ");
 
 export interface SideDialogProps {

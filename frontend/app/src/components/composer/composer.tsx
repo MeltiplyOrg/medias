@@ -1,3 +1,4 @@
+import { useContext, useEffect } from "react";
 import { DestinationSelector } from "@/components/workspace/destination-selector";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
@@ -7,6 +8,7 @@ import { ComposerActionBar } from "./composer-action-bar";
 import { ComposerFeedback } from "./composer-feedback";
 import { IslandPreview } from "./island-preview";
 import { LeaveDialog } from "./leave-dialog";
+import { DraftDirtyContext } from "./draft-dirty-context";
 import { PublishingSection } from "./publishing-section";
 import { SharedContentSection } from "./shared-content-section";
 import { useComposer } from "./use-composer";
@@ -82,6 +84,11 @@ export function Composer({ initialPostId, initialDate, onPostSuccess, onNavigate
     blocked: status.isDirty && !recovery.functionalConsent,
     saveDraft: () => submit("draft"),
   });
+  const reportDirty = useContext(DraftDirtyContext);
+  useEffect(() => {
+    reportDirty?.(status.isDirty);
+    return () => reportDirty?.(false);
+  }, [reportDirty, status.isDirty]);
   const { profileMismatch, isInitializing, submitBlocked } = composerAvailability(
     model,
     isSignedIn,
