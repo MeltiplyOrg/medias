@@ -1,7 +1,13 @@
 import { CalendarDate } from "@internationalized/date";
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { calendarDateKey, calendarLabelDate, calendarWindow } from "./calendar-dates";
+import { instantToWallClock } from "@/lib/publishing-preferences";
+import {
+  calendarDateKey,
+  calendarLabelDate,
+  calendarScheduleDate,
+  calendarWindow,
+} from "./calendar-dates";
 
 const label = (year: number, month: number, day: number) => new Date(year, month - 1, day, 12);
 
@@ -65,4 +71,15 @@ describe("calendarWindow", () => {
       end,
     });
   });
+});
+
+describe("calendarScheduleDate", () => {
+  it.each(["Pacific/Pago_Pago", "UTC", "Pacific/Kiritimati"])(
+    "seeds the clicked calendar day in the %s publishing time zone",
+    (timeZone) => {
+      const seeded = calendarScheduleDate(new Date(2026, 11, 24), timeZone);
+
+      expect(instantToWallClock(seeded, timeZone)).toBe("2026-12-24T10:00");
+    },
+  );
 });

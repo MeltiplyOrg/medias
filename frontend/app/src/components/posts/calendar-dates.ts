@@ -4,6 +4,7 @@ import {
   startOfMonth,
   startOfWeek,
   getWeeksInMonth,
+  toZoned,
 } from "@internationalized/date";
 import type { CalendarDayCell } from "./types";
 
@@ -12,6 +13,11 @@ export type CalendarPeriod = "month" | "week";
 export function calendarDateKey(instant: Date | string, timeZone: string): string {
   const date = fromDate(typeof instant === "string" ? new Date(instant) : instant, timeZone);
   return `${date.year}-${String(date.month).padStart(2, "0")}-${String(date.day).padStart(2, "0")}`;
+}
+
+export function calendarScheduleDate(day: Date, timeZone: string): Date {
+  const date = new CalendarDate(day.getFullYear(), day.getMonth() + 1, day.getDate());
+  return toZoned(date, timeZone).toDate();
 }
 
 export function calendarLabelDate(day: CalendarDate): Date {

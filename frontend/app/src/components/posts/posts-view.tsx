@@ -49,6 +49,7 @@ import {
   resolveCancellableDistributionIds,
   resolveRowCaption,
 } from "./posts-helpers";
+import { calendarScheduleDate } from "./calendar-dates";
 import { isDeleteProtectedPublicationStatus } from "@/lib/publication-status";
 import type {
   PostViewMode,
@@ -762,13 +763,16 @@ export function PostsView({
     onNavigate,
   });
 
-  const handleScheduleCalendarDate = useCallback((date: Date) => {
-    setDetailPostId(null);
-    setSchedulingDate(date);
-    setEditingPostId(undefined);
-    setComposerKey((key) => key + 1);
-    setComposerOpen(true);
-  }, []);
+  const handleScheduleCalendarDate = useCallback(
+    (date: Date) => {
+      setDetailPostId(null);
+      setSchedulingDate(calendarScheduleDate(date, publishingTimeZone));
+      setEditingPostId(undefined);
+      setComposerKey((key) => key + 1);
+      setComposerOpen(true);
+    },
+    [publishingTimeZone],
+  );
 
   const handleCalendarDateClosed = useCallback(() => {
     setSelectedCalendarDate(null);
