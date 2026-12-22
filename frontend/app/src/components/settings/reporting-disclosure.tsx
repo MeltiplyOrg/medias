@@ -20,6 +20,19 @@ export const DISCOVERY_SOURCES: readonly DiscoverySource[] = [
 
 export type ReportingChoices = Record<"usage" | "diagnostics", boolean>;
 
+export function draftChoices(
+  override: ReportingChoices | null,
+  stored: ReportingPolicy | undefined,
+) {
+  const usage = override?.usage ?? stored?.categories.usage.requested ?? false;
+  const diagnostics = override?.diagnostics ?? stored?.categories.diagnostics.requested ?? false;
+  const dirty =
+    stored !== undefined &&
+    (stored.categories.usage.requested !== usage ||
+      stored.categories.diagnostics.requested !== diagnostics);
+  return { usage, diagnostics, dirty };
+}
+
 export function isDiscoverySource(value: string): value is DiscoverySource {
   return DISCOVERY_SOURCES.some((source) => source === value);
 }

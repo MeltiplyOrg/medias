@@ -65,17 +65,119 @@ function PreviewLines() {
   );
 }
 
-export default function WorkspaceSettings() {
+function visibleSectionGroups(canManageSettings: boolean, billingConfigured: boolean) {
+  return SECTION_GROUPS.flatMap((group) => {
+    const visibleSections = group.sections.filter((id) => {
+      if (id === "billing") return billingConfigured;
+      return canManageSettings || (id !== "publishing" && id !== "administration");
+    });
+    return visibleSections.length > 0 ? [{ ...group, sections: visibleSections }] : [];
+  });
+}
+
+function LanguageSection() {
+  const { t, language, setLanguage } = useI18n();
+  return (
+    <SectionCard
+      title={t("Interface language")}
+      description={t(
+        "Language changes apply immediately. Saving your preference across visits requires functional cookie consent.",
+      )}
+    >
+      <SegmentedControl
+        options={LANGUAGE_CODES}
+        value={language}
+        onChange={setLanguage}
+        label={t("Language")}
+        className="max-w-full overflow-x-auto"
+        renderOption={(code) =>
+          supportedLanguages.find((option) => option.code === code)?.label ?? code
+        }
+      />
+    </SectionCard>
+  );
+}
+
+function AccountSection() {
+  const { t } = useI18n();
+  const { user, workspaceName } = useWorkspace();
+  const handleSignOut = useWorkspaceSignOut();
+  return (
+    <SectionCard
+      title={t("Account")}
+      footer={
+        <Button variant="outline" onClick={() => void handleSignOut()}>
+          <LogOut className="size-4" />
+          {t("Sign out")}
+        </Button>
+      }
+    >
+      <FieldList>
+        <Field label={t("Name")}>{user?.name ?? "—"}</Field>
+        <Field label={t("Email")}>{user?.email ?? "—"}</Field>
+        <Field label={t("Workspace")}>{workspaceName ?? "Medias"}</Field>
+      </FieldList>
+    </SectionCard>
+  );
+}
+
+function AppearanceSection() {
   const { requestedTheme, setTheme } = useTheme();
+  const { t } = useI18n();
+  return (
+    <SectionCard
+      title={t("Theme")}
+      description={t(
+        "Theme changes apply immediately. Saving your preference across visits requires functional cookie consent.",
+      )}
+    >
+      <div className="grid gap-3 sm:grid-cols-3">
+        {(["light", "dark", "system"] as const).map((theme) => {
+          const Icon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
+          return (
+            <Button
+              key={theme}
+              variant="outline"
+              aria-pressed={requestedTheme === theme}
+              onClick={() => setTheme(theme)}
+              className={cn(
+                "h-auto w-full flex-col items-stretch gap-3 p-3",
+                requestedTheme === theme &&
+                  "border-accent bg-accent-tint shadow-none hover:bg-accent-tint",
+              )}
+            >
+              <span
+                data-palette={theme === "system" ? undefined : theme}
+                className="grid h-22 grid-cols-[28%_1fr] overflow-hidden rounded-chip border border-line"
+                aria-hidden="true"
+              >
+                <span className="flex flex-col gap-2 bg-canvas px-2 py-3">
+                  <PreviewLines />
+                </span>
+                <span className="flex flex-col gap-2 bg-page px-2 py-3">
+                  <PreviewLines />
+                </span>
+              </span>
+              <span className="flex items-center gap-2">
+                <Icon className="size-4" />
+                {theme === "light" ? t("Light") : theme === "dark" ? t("Dark") : t("System")}
+              </span>
+            </Button>
+          );
+        })}
+      </div>
+    </SectionCard>
+  );
+}
+
+export default function WorkspaceSettings() {
   const {
-    user,
-    workspaceName,
     canManageSettings,
     sessionScope,
     workspaces,
     isLoading: workspaceLoading,
   } = useWorkspace();
-  const { t, language, setLanguage } = useI18n();
+  const { t, language } = useI18n();
   const sections = useMemo<
     Record<SettingsSection, { label: string; navLabel: string; icon: typeof Palette }>
   >(
@@ -134,17 +236,13 @@ export default function WorkspaceSettings() {
     : { ...sessionScope, workspaceId: workspaces[0]?.id ?? null };
   const billingQuery = useWorkspaceEntitlements(billingScope);
   const requestedSection = searchParams.get("section");
-  const visibleGroups = SECTION_GROUPS.flatMap((group) => {
-    const visibleSections = group.sections.filter((id) => {
-      if (id === "billing") return billingQuery.data?.billing.configured === true;
-      return canManageSettings || (id !== "publishing" && id !== "administration");
-    });
-    return visibleSections.length > 0 ? [{ ...group, sections: visibleSections }] : [];
-  });
+  const visibleGroups = visibleSectionGroups(
+    canManageSettings,
+    billingQuery.data?.billing.configured === true,
+  );
   const sectionIds: readonly SettingsSection[] = visibleGroups.flatMap((group) => group.sections);
   const section = sectionIds.find((id) => id === requestedSection) ?? "appearance";
   const current = sections[section];
-  const handleSignOut = useWorkspaceSignOut();
   const navRef = useRef<HTMLElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
 
@@ -273,96 +371,13 @@ export default function WorkspaceSettings() {
         <div
           className={cn(
             "w-full",
-            section === "administration"
-              ? "mx-auto flex h-full min-h-0 max-w-300 flex-col"
-              : "max-w-2xl",
+            section === "administration" ? "flex h-full min-h-0 max-w-300 flex-col" : "max-w-2xl",
           )}
         >
           <h1 className="sr-only">{current.label}</h1>
-          {section === "appearance" && (
-            <SectionCard
-              title={t("Theme")}
-              description={t(
-                "Theme changes apply immediately. Saving your preference across visits requires functional cookie consent.",
-              )}
-            >
-              <div className="grid gap-3 sm:grid-cols-3">
-                {(["light", "dark", "system"] as const).map((theme) => {
-                  const Icon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
-                  return (
-                    <Button
-                      key={theme}
-                      variant="outline"
-                      aria-pressed={requestedTheme === theme}
-                      onClick={() => setTheme(theme)}
-                      className={cn(
-                        "h-auto w-full flex-col items-stretch gap-3 p-3",
-                        requestedTheme === theme &&
-                          "border-accent bg-accent-tint shadow-none hover:bg-accent-tint",
-                      )}
-                    >
-                      <span
-                        data-palette={theme === "system" ? undefined : theme}
-                        className="grid h-22 grid-cols-[28%_1fr] overflow-hidden rounded-chip border border-line"
-                        aria-hidden="true"
-                      >
-                        <span className="flex flex-col gap-2 bg-canvas px-2 py-3">
-                          <PreviewLines />
-                        </span>
-                        <span className="flex flex-col gap-2 bg-page px-2 py-3">
-                          <PreviewLines />
-                        </span>
-                      </span>
-                      <span className="flex items-center gap-2">
-                        <Icon className="size-4" />
-                        {theme === "light"
-                          ? t("Light")
-                          : theme === "dark"
-                            ? t("Dark")
-                            : t("System")}
-                      </span>
-                    </Button>
-                  );
-                })}
-              </div>
-            </SectionCard>
-          )}
-          {section === "language" && (
-            <SectionCard
-              title={t("Interface language")}
-              description={t(
-                "Language changes apply immediately. Saving your preference across visits requires functional cookie consent.",
-              )}
-            >
-              <SegmentedControl
-                options={LANGUAGE_CODES}
-                value={language}
-                onChange={setLanguage}
-                label={t("Language")}
-                className="max-w-full overflow-x-auto"
-                renderOption={(code) =>
-                  supportedLanguages.find((option) => option.code === code)?.label ?? code
-                }
-              />
-            </SectionCard>
-          )}
-          {section === "account" && (
-            <SectionCard
-              title={t("Account")}
-              footer={
-                <Button variant="outline" onClick={() => void handleSignOut()}>
-                  <LogOut className="size-4" />
-                  {t("Sign out")}
-                </Button>
-              }
-            >
-              <FieldList>
-                <Field label={t("Name")}>{user?.name ?? "—"}</Field>
-                <Field label={t("Email")}>{user?.email ?? "—"}</Field>
-                <Field label={t("Workspace")}>{workspaceName ?? "Medias"}</Field>
-              </FieldList>
-            </SectionCard>
-          )}
+          {section === "appearance" && <AppearanceSection />}
+          {section === "language" && <LanguageSection />}
+          {section === "account" && <AccountSection />}
           {section === "security" && <AccountSecurity />}
           {section === "privacy" && <PrivacySettings />}
           {section === "data" && <DataSettingsSection />}

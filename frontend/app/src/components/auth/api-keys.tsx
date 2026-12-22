@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@medias/ui/button";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { SectionCard, SettingList } from "@medias/ui/section-card";
@@ -183,17 +183,11 @@ function ApiKeyListBody({
   );
 }
 
-export function ApiKeys({
-  navigationBlocked,
-  onDepartureGuardChange,
-  workspaceId,
-}: {
-  navigationBlocked?: boolean;
-  onDepartureGuardChange?: (blocked: boolean) => void;
-  workspaceId: string | null;
-}) {
-  const { t } = useI18n();
-  const { page, offset, failed, triggerRef, refresh } = useApiKeyList(workspaceId);
+function useApiKeyRevocation(
+  workspaceId: string | null,
+  offset: number,
+  refresh: (start: number) => void,
+) {
   const [target, setTarget] = useState<KeyInfo>();
   const [busy, setBusy] = useState(false);
   const [revokeFailed, setRevokeFailed] = useState(false);
@@ -211,6 +205,41 @@ export function ApiKeys({
       setBusy(false);
     }
   }
+  return {
+    request: (key: KeyInfo) => {
+      setTarget(key);
+      setRevokeFailed(false);
+    },
+    dialog: {
+      busy,
+      target,
+      revokeFailed,
+      onOpenChange: (open: boolean) => {
+        if (!open && !busy) setTarget(undefined);
+      },
+      onCloseComplete: () => {
+        if (revokeRefreshOffset.current === undefined) return;
+        const start = revokeRefreshOffset.current;
+        revokeRefreshOffset.current = undefined;
+        refresh(start);
+      },
+      onConfirm: () => void revoke(),
+    },
+  };
+}
+
+export function ApiKeys({
+  navigationBlocked,
+  onDepartureGuardChange,
+  workspaceId,
+}: {
+  navigationBlocked?: boolean;
+  onDepartureGuardChange?: (blocked: boolean) => void;
+  workspaceId: string | null;
+}) {
+  const { t } = useI18n();
+  const { page, offset, failed, triggerRef, refresh } = useApiKeyList(workspaceId);
+  const revocation = useApiKeyRevocation(workspaceId, offset, refresh);
   return (
     <SectionCard
       aria-label={t("API keys")}
@@ -243,27 +272,10 @@ export function ApiKeys({
           offset={offset}
           page={page}
           refresh={refresh}
-          onRevoke={(key) => {
-            setTarget(key);
-            setRevokeFailed(false);
-          }}
+          onRevoke={revocation.request}
         />
       )}
-      <RevokeApiKeyDialog
-        busy={busy}
-        target={target}
-        revokeFailed={revokeFailed}
-        onOpenChange={(open) => {
-          if (!open && !busy) setTarget(undefined);
-        }}
-        onCloseComplete={() => {
-          if (revokeRefreshOffset.current === undefined) return;
-          const start = revokeRefreshOffset.current;
-          revokeRefreshOffset.current = undefined;
-          refresh(start);
-        }}
-        onConfirm={() => void revoke()}
-      />
+      <RevokeApiKeyDialog {...revocation.dialog} />
     </SectionCard>
   );
 }

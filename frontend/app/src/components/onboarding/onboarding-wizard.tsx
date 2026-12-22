@@ -23,6 +23,7 @@ import {
   discoverySourceLabel,
   ReportingCategoryRows,
   ReportingDisclosure,
+  draftChoices,
   type ReportingChoices,
 } from "@/components/settings/reporting-disclosure";
 import type { DiscoverySource, OnboardingProgress, ReportingFeedback } from "@/types";
@@ -89,6 +90,103 @@ function ReadyScreen({
   );
 }
 
+function DiscoveryFeedback({
+  destinationConfigured,
+  onError,
+}: {
+  destinationConfigured: boolean;
+  onError: (message: string | null) => void;
+}): React.ReactElement {
+  const { t } = useI18n();
+  const scope = useSessionScope();
+  const answered = useReportingFeedback(scope).data;
+  const submitFeedback = useSubmitReportingFeedback(scope);
+  const [source, setSource] = useState<DiscoverySource | "">("");
+  const feedback =
+    answered && (answered.submitted_at !== null || answered.discovery_source !== null)
+      ? answered
+      : null;
+
+  const share = async () => {
+    if (!source) return;
+    onError(null);
+    try {
+      await submitFeedback.mutateAsync({ discoverySource: source });
+    } catch (cause) {
+      onError(errorMessage(cause, t("Your answer could not be shared. Try again.")));
+    }
+  };
+
+  return (
+    <section
+      aria-labelledby="wizard-feedback-heading"
+      className="space-y-3 border-t border-line pt-5"
+    >
+      <div className="space-y-1">
+        <h2
+          id="wizard-feedback-heading"
+          className="text-(length:--font-size-control) font-medium text-ink"
+        >
+          {t("How did you hear about Medias?")}
+        </h2>
+        <p className="text-xs leading-relaxed text-ink-2">
+          {destinationConfigured
+            ? t(
+                "Optional. Choosing an answer does nothing on its own; Share feedback sends only your selected answer to PostHog Cloud and does not turn on either report.",
+              )
+            : t(
+                "Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.",
+              )}
+        </p>
+      </div>
+      {feedback ? (
+        <p role="status" className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
+          <StatusPill
+            tone={feedback.delivery_status === "delivered" ? "green" : "neutral"}
+            dot={false}
+          >
+            {feedback.delivery_status === "delivered"
+              ? t("Confirmed")
+              : feedback.shared
+                ? t("Shared")
+                : t("Not sent")}
+          </StatusPill>
+          {feedbackStatus(t, feedback)}
+        </p>
+      ) : (
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <Select
+            value={source}
+            onValueChange={(value) => {
+              if (isDiscoverySource(value)) setSource(value);
+            }}
+            disabled={submitFeedback.isPending}
+          >
+            <SelectTrigger className="w-full sm:max-w-xs" aria-label={t("Discovery source")}>
+              <SelectValue placeholder={t("Select an answer")} />
+            </SelectTrigger>
+            <SelectContent>
+              {DISCOVERY_SOURCES.map((option) => (
+                <SelectItem key={option} value={option}>
+                  {discoverySourceLabel(t, option)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!source || submitFeedback.isPending}
+            onClick={() => void share()}
+          >
+            {submitFeedback.isPending ? t("Sharing…") : t("Share feedback")}
+          </Button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function ImprovementScreen({
   advancing,
   onContinue,
@@ -99,31 +197,17 @@ function ImprovementScreen({
   const { t } = useI18n();
   const scope = useSessionScope();
   const policy = useReportingPolicy(scope);
-  const feedbackQuery = useReportingFeedback(scope);
   const savePreferences = useUpdateReportingPreferences(scope);
-  const submitFeedback = useSubmitReportingFeedback(scope);
   const [choiceOverride, setChoiceOverride] = useState<ReportingChoices | null>(null);
-  const [source, setSource] = useState<DiscoverySource | "">("");
   const [error, setError] = useState<string | null>(null);
 
   const stored = policy.data;
-  const usage = choiceOverride?.usage ?? stored?.categories.usage.requested ?? false;
-  const diagnostics =
-    choiceOverride?.diagnostics ?? stored?.categories.diagnostics.requested ?? false;
-  const answered = feedbackQuery.data;
-  const feedback =
-    answered && (answered.submitted_at !== null || answered.discovery_source !== null)
-      ? answered
-      : null;
+  const { usage, diagnostics, dirty } = draftChoices(choiceOverride, stored);
   const pending = savePreferences.isPending || advancing;
 
   const finish = async (save: boolean) => {
     setError(null);
-    const changed =
-      stored !== undefined &&
-      (stored.categories.usage.requested !== usage ||
-        stored.categories.diagnostics.requested !== diagnostics);
-    if (!save || !changed) {
+    if (!save || !dirty) {
       onContinue();
       return;
     }
@@ -133,16 +217,6 @@ function ImprovementScreen({
       onContinue();
     } catch (cause) {
       setError(errorMessage(cause, t("Your choices could not be saved. Try again.")));
-    }
-  };
-
-  const share = async () => {
-    if (!source) return;
-    setError(null);
-    try {
-      await submitFeedback.mutateAsync({ discoverySource: source });
-    } catch (cause) {
-      setError(errorMessage(cause, t("Your answer could not be shared. Try again.")));
     }
   };
 
@@ -167,72 +241,10 @@ function ImprovementScreen({
       </fieldset>
       <ReportingDisclosure policy={stored ?? null} />
 
-      <section
-        aria-labelledby="wizard-feedback-heading"
-        className="space-y-3 border-t border-line pt-5"
-      >
-        <div className="space-y-1">
-          <h2
-            id="wizard-feedback-heading"
-            className="text-(length:--font-size-control) font-medium text-ink"
-          >
-            {t("How did you hear about Medias?")}
-          </h2>
-          <p className="text-xs leading-relaxed text-ink-2">
-            {stored?.destination_configured
-              ? t(
-                  "Optional. Choosing an answer does nothing on its own; Share feedback sends only your selected answer to PostHog Cloud and does not turn on either report.",
-                )
-              : t(
-                  "Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.",
-                )}
-          </p>
-        </div>
-        {feedback ? (
-          <p role="status" className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
-            <StatusPill
-              tone={feedback.delivery_status === "delivered" ? "green" : "neutral"}
-              dot={false}
-            >
-              {feedback.delivery_status === "delivered"
-                ? t("Confirmed")
-                : feedback.shared
-                  ? t("Shared")
-                  : t("Not sent")}
-            </StatusPill>
-            {feedbackStatus(t, feedback)}
-          </p>
-        ) : (
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Select
-              value={source}
-              onValueChange={(value) => {
-                if (isDiscoverySource(value)) setSource(value);
-              }}
-              disabled={submitFeedback.isPending}
-            >
-              <SelectTrigger className="w-full sm:max-w-xs" aria-label={t("Discovery source")}>
-                <SelectValue placeholder={t("Select an answer")} />
-              </SelectTrigger>
-              <SelectContent>
-                {DISCOVERY_SOURCES.map((option) => (
-                  <SelectItem key={option} value={option}>
-                    {discoverySourceLabel(t, option)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={!source || submitFeedback.isPending}
-              onClick={() => void share()}
-            >
-              {submitFeedback.isPending ? t("Sharing…") : t("Share feedback")}
-            </Button>
-          </div>
-        )}
-      </section>
+      <DiscoveryFeedback
+        destinationConfigured={stored?.destination_configured === true}
+        onError={setError}
+      />
 
       <div className="flex flex-col-reverse gap-2 border-t border-line pt-5 sm:flex-row sm:justify-between">
         <Button type="button" variant="ghost" disabled={pending} onClick={() => void finish(false)}>
@@ -244,6 +256,22 @@ function ImprovementScreen({
         </Button>
       </div>
     </div>
+  );
+}
+
+function SetupSteps({ step }: { step: WizardStep }): React.ReactElement {
+  const { t } = useI18n();
+  return (
+    <ol className="flex items-center gap-2 text-xs text-ink-3" aria-label={t("Setup progress")}>
+      <li className="flex items-center gap-1">
+        <Check className="size-3.5 text-green" aria-hidden="true" />
+        {t("Account")}
+      </li>
+      <li aria-hidden="true">/</li>
+      <li aria-current={step === "improvement" ? "step" : undefined}>{t("Improvement choices")}</li>
+      <li aria-hidden="true">/</li>
+      <li aria-current={step === "ready" ? "step" : undefined}>{t("Finish")}</li>
+    </ol>
   );
 }
 
@@ -291,23 +319,7 @@ export function OnboardingWizard({
         key={step}
         size="lg"
         titleRef={headingRef}
-        eyebrow={
-          <ol
-            className="flex items-center gap-2 text-xs text-ink-3"
-            aria-label={t("Setup progress")}
-          >
-            <li className="flex items-center gap-1">
-              <Check className="size-3.5 text-green" aria-hidden="true" />
-              {t("Account")}
-            </li>
-            <li aria-hidden="true">/</li>
-            <li aria-current={step === "improvement" ? "step" : undefined}>
-              {t("Improvement choices")}
-            </li>
-            <li aria-hidden="true">/</li>
-            <li aria-current={step === "ready" ? "step" : undefined}>{t("Finish")}</li>
-          </ol>
-        }
+        eyebrow={<SetupSteps step={step} />}
         title={step === "improvement" ? t("Help improve Medias") : t("You're ready")}
         description={
           step === "improvement"

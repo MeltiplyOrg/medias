@@ -33,6 +33,25 @@ export default function InvitationAcceptRoute(): React.ReactElement {
   );
 }
 
+function invitationHeading(
+  t: ReturnType<typeof useI18n>["t"],
+  invitation: NonNullable<ReturnType<typeof useInvitationPreview>["data"]>,
+) {
+  return {
+    eyebrow: (
+      <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-ink-3">
+        <ShieldCheck className="size-3.5" aria-hidden="true" />
+        {t("Workspace invitation")}
+      </span>
+    ),
+    title: t("Join {workspace}", { workspace: invitation.workspace_name }),
+    description: t("You were invited as {role} for {email}.", {
+      email: invitation.email,
+      role: workspaceRoleLabel(t, invitation.role),
+    }),
+  };
+}
+
 function InvitationAcceptance(): React.ReactElement {
   const { t, language } = useI18n();
   const navigate = useNavigate();
@@ -126,25 +145,7 @@ function InvitationAcceptance(): React.ReactElement {
 
   return (
     <StandalonePage>
-      <StandalonePanel
-        size="md"
-        eyebrow={
-          preview.data && (
-            <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-ink-3">
-              <ShieldCheck className="size-3.5" aria-hidden="true" />
-              {t("Workspace invitation")}
-            </span>
-          )
-        }
-        title={preview.data && t("Join {workspace}", { workspace: preview.data.workspace_name })}
-        description={
-          preview.data &&
-          t("You were invited as {role} for {email}.", {
-            email: preview.data.email,
-            role: workspaceRoleLabel(t, preview.data.role),
-          })
-        }
-      >
+      <StandalonePanel size="md" {...(preview.data && invitationHeading(t, preview.data))}>
         {!token ? (
           <Alert variant="destructive">{t("This invitation link is missing its token.")}</Alert>
         ) : preview.isPending ? (

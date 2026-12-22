@@ -14,6 +14,7 @@ import { useReportingPolicy, useUpdateReportingPreferences } from "@/lib/queries
 import {
   ReportingCategoryRows,
   ReportingDisclosure,
+  draftChoices,
   type ReportingChoices,
 } from "./reporting-disclosure";
 
@@ -27,14 +28,8 @@ export function ReportingSettings(): React.ReactElement {
   const [error, setError] = useState<string | null>(null);
 
   const stored = policy.data;
-  const usage = choiceOverride?.usage ?? stored?.categories.usage.requested ?? false;
-  const diagnostics =
-    choiceOverride?.diagnostics ?? stored?.categories.diagnostics.requested ?? false;
+  const { usage, diagnostics, dirty } = draftChoices(choiceOverride, stored);
   const canChange = isInstallationOwner && stored?.owner_can_change === true;
-  const dirty =
-    stored !== undefined &&
-    (stored.categories.usage.requested !== usage ||
-      stored.categories.diagnostics.requested !== diagnostics);
 
   const run = async () => {
     setError(null);

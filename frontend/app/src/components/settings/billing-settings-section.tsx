@@ -66,23 +66,7 @@ function BillingActions({
   );
 }
 
-function BillingSectionView({
-  busy,
-  data,
-  embedded,
-  error,
-  isAdmin,
-  onCheckout,
-  onPortal,
-}: {
-  busy: boolean;
-  data: WorkspaceEntitlements;
-  embedded: boolean;
-  error: string | null;
-  isAdmin: boolean;
-  onCheckout: (planTier: BillingPlanTier) => void;
-  onPortal: () => void;
-}) {
+function useBillingRows(data: WorkspaceEntitlements) {
   const { t, language } = useI18n();
   const planLabels: Record<WorkspaceEntitlements["plan_tier"], string> = {
     enterprise: t("Enterprise"),
@@ -121,6 +105,28 @@ function BillingSectionView({
       value: new Date(data.billing.current_period_end).toLocaleString(language),
     });
   }
+  return rows;
+}
+
+function BillingSectionView({
+  busy,
+  data,
+  embedded,
+  error,
+  isAdmin,
+  onCheckout,
+  onPortal,
+}: {
+  busy: boolean;
+  data: WorkspaceEntitlements;
+  embedded: boolean;
+  error: string | null;
+  isAdmin: boolean;
+  onCheckout: (planTier: BillingPlanTier) => void;
+  onPortal: () => void;
+}) {
+  const { t } = useI18n();
+  const rows = useBillingRows(data);
   return (
     <>
       {embedded ? null : <h1 className="sr-only">{t("Billing")}</h1>}
