@@ -1,15 +1,14 @@
 import { isPlatform } from "@medias/domain";
-import { FilterSelect, Select, SelectContent, SelectItem, SelectTrigger } from "@medias/ui/select";
+import { FilterSelect } from "@medias/ui/select";
 import { TopToolbarFilters } from "@/components/layout/top-toolbar";
 import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";
 import {
   BrandProfileSelect,
   brandProfileFilterLabel,
 } from "@/components/workspace/brand-profile-select";
-import { isAnalyticsRangePreset } from "@/lib/analytics-range";
 import { platformDisplayName } from "@/lib/platforms";
 import { useI18n } from "@/lib/i18n";
-import { ANALYTICS_FORMATS, DEFAULT_ANALYTICS_RANGE, isAnalyticsFormat } from "./analytics-helpers";
+import { ANALYTICS_FORMATS, isAnalyticsFormat } from "./analytics-helpers";
 import type {
   AnalyticsFormat,
   AnalyticsMetric,
@@ -18,8 +17,6 @@ import type {
   Platform,
   PlatformAccount,
 } from "@/types";
-
-const RANGE_OPTIONS: readonly AnalyticsRangePreset[] = ["7d", "30d", "90d", "366d"];
 
 const RANGE_LABELS: Record<AnalyticsRangePreset, string> = {
   "7d": "Last 7 days",
@@ -66,11 +63,9 @@ export interface AnalyticsFiltersProps {
   platforms: readonly Platform[];
   selectedAccountId: string | undefined;
   selectedFormat: AnalyticsFormat | undefined;
-  selectedRange: AnalyticsRangePreset;
   selectedPlatform: Platform | undefined;
   onAccountChange: (accountId: string | undefined) => void;
   onFormatChange: (format: AnalyticsFormat | undefined) => void;
-  onRangeChange: (range: AnalyticsRangePreset) => void;
   onPlatformChange: (platform: Platform | undefined) => void;
 }
 
@@ -83,11 +78,9 @@ export function AnalyticsFilters({
   platforms,
   selectedAccountId,
   selectedFormat,
-  selectedRange,
   selectedPlatform,
   onAccountChange,
   onFormatChange,
-  onRangeChange,
   onPlatformChange,
 }: AnalyticsFiltersProps): React.ReactElement {
   const { t } = useI18n();
@@ -101,7 +94,6 @@ export function AnalyticsFilters({
   const profileLabel = brandProfileFilterLabel(selectedBrandProfileId, brandProfiles, t);
   const activeCount =
     Number(selectedBrandProfileId !== null) +
-    Number(selectedRange !== DEFAULT_ANALYTICS_RANGE) +
     Number(selectedPlatform !== undefined) +
     Number(selectedAccountId !== undefined) +
     Number(selectedFormat !== undefined);
@@ -121,32 +113,6 @@ export function AnalyticsFilters({
               label={t("Brand Profile")}
               trigger={<TopToolbarButton label={profileLabel} className="w-full" />}
             />
-          ),
-        },
-        {
-          id: "range",
-          label: t("Range"),
-          control: (
-            <Select
-              value={selectedRange}
-              onValueChange={(value) => {
-                if (isAnalyticsRangePreset(value)) onRangeChange(value);
-              }}
-            >
-              <SelectTrigger asChild aria-label={t("Range")}>
-                <TopToolbarButton
-                  label={analyticsRangeLabel(selectedRange, t)}
-                  className="w-full"
-                />
-              </SelectTrigger>
-              <SelectContent aria-label={t("Range")}>
-                {RANGE_OPTIONS.map((range) => (
-                  <SelectItem key={range} value={range}>
-                    {analyticsRangeLabel(range, t)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
           ),
         },
         {

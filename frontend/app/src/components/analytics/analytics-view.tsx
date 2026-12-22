@@ -32,6 +32,7 @@ import {
 } from "./analytics-helpers";
 import { AnalyticsEmpty } from "./analytics-empty";
 import { AnalyticsFilters, analyticsRangeLabel } from "./analytics-toolbar";
+import { AnalyticsRangeDock } from "./analytics-range-dock";
 import { AnalyticsLoadingSkeleton } from "./analytics-loading-skeleton";
 import { MetricCards, type Measure } from "./metric-cards";
 import {
@@ -217,13 +218,12 @@ export function AnalyticsView(): React.ReactElement {
           format: undefined,
           metric,
           platform: undefined,
-          range: "30d",
+          range,
         });
       }}
       platforms={analyticsPlatforms ?? []}
       selectedAccountId={accountId}
       selectedFormat={format}
-      selectedRange={range}
       selectedPlatform={platform}
       onAccountChange={(nextAccountId) => {
         const account = (accountsQuery.data ?? []).find(
@@ -239,9 +239,6 @@ export function AnalyticsView(): React.ReactElement {
       }}
       onFormatChange={(nextFormat) =>
         updateSearch({ accountId, format: nextFormat, metric, platform, range })
-      }
-      onRangeChange={(nextRange) =>
-        updateSearch({ accountId, format, metric, platform, range: nextRange })
       }
       onPlatformChange={(nextPlatform) => {
         const account = (accountsQuery.data ?? []).find((candidate) => candidate.id === accountId);
@@ -260,6 +257,12 @@ export function AnalyticsView(): React.ReactElement {
 
   return (
     <WorkspaceSurface title={t("Analytics")}>
+      <AnalyticsRangeDock
+        range={range}
+        onRangeChange={(nextRange) =>
+          updateSearch({ accountId, format, metric, platform, range: nextRange })
+        }
+      />
       <AnalyticsBody>
         {filterNormalizationNotice && (
           <Alert variant="warning">

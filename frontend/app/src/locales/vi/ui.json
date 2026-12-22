@@ -1508,5 +1508,9 @@
   "Docs & SDK": "Tài liệu & SDK",
   "Report an issue or suggest a feature": "Báo lỗi hoặc đề xuất tính năng",
   "Email support": "Gửi email hỗ trợ",
-  "Show channels of {name}": "Hiện các kênh của {name}"
+  "Show channels of {name}": "Hiện các kênh của {name}",
+  "7D": "7N",
+  "30D": "30N",
+  "90D": "90N",
+  "12M": "12T"
 }

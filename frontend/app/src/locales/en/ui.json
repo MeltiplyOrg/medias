@@ -1508,5 +1508,9 @@
   "Docs & SDK": "Docs & SDK",
   "Report an issue or suggest a feature": "Report an issue or suggest a feature",
   "Email support": "Email support",
-  "Show channels of {name}": "Show channels of {name}"
+  "Show channels of {name}": "Show channels of {name}",
+  "7D": "7D",
+  "30D": "30D",
+  "90D": "90D",
+  "12M": "12M"
 }

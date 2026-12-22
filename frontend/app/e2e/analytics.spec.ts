@@ -82,8 +82,7 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
 
   await ensureFiltersOpen();
   await page.getByRole("button", { name: "Add Range filter" }).click();
-  await page.getByRole("combobox", { name: "Range" }).click();
-  await page.getByRole("option", { name: "Last 7 days" }).click();
+  await page.getByRole("radio", { name: "Last 7 days" }).click();
   await expect(page).toHaveURL(/range=7d/);
   await expect(page.getByLabel("Views: 3,180")).toBeVisible();
   await page.goBack();

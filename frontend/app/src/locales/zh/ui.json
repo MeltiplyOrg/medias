@@ -1508,5 +1508,9 @@
   "Docs & SDK": "文档与 SDK",
   "Report an issue or suggest a feature": "报告问题或建议功能",
   "Email support": "邮件联系支持",
-  "Show channels of {name}": "显示 {name} 的渠道"
+  "Show channels of {name}": "显示 {name} 的渠道",
+  "7D": "7天",
+  "30D": "30天",
+  "90D": "90天",
+  "12M": "12个月"
 }

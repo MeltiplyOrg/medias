@@ -2,6 +2,7 @@ import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { SlidingHighlight } from "../primitives/sliding-highlight";
 import {
   SEGMENTED_INDICATOR,
+  SEGMENTED_ISLAND,
   SEGMENTED_ITEM,
   SEGMENTED_SELECTED,
   SEGMENTED_TRACK,
@@ -15,6 +16,7 @@ export function SegmentedControl<T extends string>({
   label,
   renderOption,
   fill = false,
+  tone = "surface",
   className,
 }: {
   options: readonly T[];
@@ -23,6 +25,7 @@ export function SegmentedControl<T extends string>({
   label: string;
   renderOption?: (value: T) => ReactNode;
   fill?: boolean;
+  tone?: "surface" | "island";
   className?: string;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
@@ -72,14 +75,14 @@ export function SegmentedControl<T extends string>({
       aria-label={label}
       aria-orientation="horizontal"
       onKeyDown={handleKeyDown}
-      className={cn(SEGMENTED_TRACK, className)}
+      className={cn(SEGMENTED_TRACK, tone === "island" && SEGMENTED_ISLAND.track, className)}
     >
       <SlidingHighlight
         containerRef={trackRef}
         itemSelector='[role="radio"]'
         activeSelector='[role="radio"][aria-checked="true"]'
         axis="x"
-        className={SEGMENTED_INDICATOR}
+        className={cn(SEGMENTED_INDICATOR, tone === "island" && SEGMENTED_ISLAND.indicator)}
       />
       {options.map((option, index) => {
         const selected = value === option;
@@ -94,7 +97,9 @@ export function SegmentedControl<T extends string>({
             className={cn(
               SEGMENTED_ITEM,
               fill && "min-w-0 flex-1 justify-center",
+              tone === "island" && SEGMENTED_ISLAND.item,
               selected && SEGMENTED_SELECTED,
+              selected && tone === "island" && SEGMENTED_ISLAND.selected,
             )}
           >
             {renderOption ? renderOption(option) : option}

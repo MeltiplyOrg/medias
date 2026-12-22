@@ -1508,5 +1508,9 @@
   "Docs & SDK": "Doku & SDK",
   "Report an issue or suggest a feature": "Problem melden oder Funktion vorschlagen",
   "Email support": "Support per E-Mail",
-  "Show channels of {name}": "Kanäle von {name} anzeigen"
+  "Show channels of {name}": "Kanäle von {name} anzeigen",
+  "7D": "7 T",
+  "30D": "30 T",
+  "90D": "90 T",
+  "12M": "12 M"
 }

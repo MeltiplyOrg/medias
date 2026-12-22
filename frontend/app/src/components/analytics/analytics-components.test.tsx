@@ -94,7 +94,6 @@ const filterProps = {
   selectedAccountId: undefined,
   selectedFormat: undefined,
   selectedPlatform: undefined,
-  selectedRange: "30d" as const,
 };
 
 function InGerman({ children }: { children: React.ReactNode }) {
@@ -139,11 +138,10 @@ describe("analytics filters", () => {
         {...filterProps}
         selectedFormat="video"
         selectedPlatform="instagram"
-        selectedRange="7d"
         onResetFilters={onResetFilters}
       />,
     );
-    expect(screen.getByRole("button", { name: /^Filter/ })).toHaveTextContent("3");
+    expect(screen.getByRole("button", { name: /^Filter/ })).toHaveTextContent("2");
     fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
     expect(onResetFilters).toHaveBeenCalledOnce();
   });

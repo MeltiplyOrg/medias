@@ -58,7 +58,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
   };
   const pageTitle = t(workspaceNavItem(currentView).label);
   const [composeRequests] = useState(createComposeRequests);
-  const { island, mode, placement, setConfirmSlot, setSelectionSlot, setPreviewSlot } =
+  const { island, mode, placement, setConfirmSlot, setSelectionSlot, setPreviewSlot, setPageSlot } =
     useIslandHost();
   const createPost = () => {
     composeRequests.request();
@@ -178,6 +178,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
         confirmSlotRef={setConfirmSlot}
         selectionSlotRef={setSelectionSlot}
         previewSlotRef={setPreviewSlot}
+        pageSlotRef={setPageSlot}
         onCreatePost={createPost}
         inert={mobileMenuOpen}
       />

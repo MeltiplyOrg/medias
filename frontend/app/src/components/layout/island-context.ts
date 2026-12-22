@@ -1,6 +1,6 @@
 import { createContext } from "react";
 
-export type IslandMode = "confirm" | "selection" | "preview";
+export type IslandMode = "confirm" | "selection" | "preview" | "page";
 export type IslandPreviewSize = "large" | "medium" | "compact";
 
 export interface Island {

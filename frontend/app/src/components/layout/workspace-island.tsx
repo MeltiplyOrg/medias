@@ -15,6 +15,7 @@ interface WorkspaceIslandProps {
   confirmSlotRef: (element: HTMLDivElement | null) => void;
   selectionSlotRef: (element: HTMLDivElement | null) => void;
   previewSlotRef: (element: HTMLDivElement | null) => void;
+  pageSlotRef: (element: HTMLDivElement | null) => void;
   inert: boolean;
 }
 
@@ -25,6 +26,7 @@ export function WorkspaceIsland({
   confirmSlotRef,
   selectionSlotRef,
   previewSlotRef,
+  pageSlotRef,
   inert,
 }: WorkspaceIslandProps) {
   const { canWriteContent } = useWorkspace();
@@ -54,6 +56,9 @@ export function WorkspaceIsland({
             </Button>
           </ShaderOutline>
         </DynamicIslandMagnet>
+      </DynamicIslandLayer>
+      <DynamicIslandLayer active={mode === "page"}>
+        <div ref={pageSlotRef} />
       </DynamicIslandLayer>
       <DynamicIslandLayer active={mode === "confirm"}>
         <div ref={confirmSlotRef} />

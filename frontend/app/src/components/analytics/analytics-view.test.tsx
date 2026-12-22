@@ -444,10 +444,20 @@ describe("analytics view", () => {
     const query = new URL(navigate.mock.lastCall?.[0].href ?? "", "https://medias.local")
       .searchParams;
     expect(query.get("metric")).toBe("likes");
-    expect(query.get("range")).toBe("30d");
+    expect(query.get("range")).toBe("7d");
     expect(query.has("account")).toBe(false);
     expect(query.has("platform")).toBe(false);
     expect(query.has("format")).toBe(false);
+  });
+
+  it("switches the time range from the island dock, not the filter panel", () => {
+    state.searchParams = new URLSearchParams("metric=views&range=30d");
+    renderView();
+
+    fireEvent.click(screen.getByRole("radio", { name: "Last 90 days" }));
+
+    expect(navigate).toHaveBeenCalledWith({ href: "/analytics?metric=views&range=90d" });
+    expect(screen.queryByRole("combobox", { name: "Range" })).not.toBeInTheDocument();
   });
 
   it("renders the cohort KPIs, coverage, chart, and ranked Posts", () => {
