@@ -51,7 +51,7 @@ export function RuntimeStatus(): React.ReactElement | null {
     status.kind === "auth-expired" ? { href: "/sign-in", label: "Sign in again" } : null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-4 z-50 flex justify-center px-4">
+    <div className="pointer-events-none fixed inset-x-0 bottom-20 z-50 flex justify-center px-4">
       <Alert
         variant={status.kind === "offline" ? "default" : "destructive"}
         role={status.kind === "offline" ? "status" : "alert"}
