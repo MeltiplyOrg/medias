@@ -32,6 +32,9 @@
         "e2e/support/onboarding-db.mjs"
       ]
     },
+    "frontend/public": {
+      "entry": ["src/scripts/agentation-dev.tsx"]
+    },
     "workers/api": {
       "entry": [
         "src/index.ts",
