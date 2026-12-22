@@ -18,10 +18,12 @@ const ENTER_SPRING = { type: "spring", stiffness: 360, damping: 28 } as const;
 const INSTANT = { duration: 0 } as const;
 const FADE = { duration: 0.18, ease: "easeOut" } as const;
 
-const PULL_RANGE = 450;
-const PULL_SHARE = 0.3;
-const PULL_LIMIT = 70;
+const PULL_RANGE = 280;
+const PULL_X = 64;
+const PULL_Y = 44;
 const GROWTH = 1;
+
+const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
 export function DynamicIsland({
   children,
@@ -94,7 +96,7 @@ export function DynamicIslandMagnet({ children }: { children: ReactNode }) {
     let closeness = 0;
     let pressed = false;
     const settle = () => {
-      const grown = 1 + GROWTH * closeness ** 2;
+      const grown = 1 + GROWTH * closeness;
       body.dataset.energy = closeness.toFixed(3);
       animate(
         body,
@@ -124,9 +126,8 @@ export function DynamicIslandMagnet({ children }: { children: ReactNode }) {
         return;
       }
       closeness = 1 - gap / PULL_RANGE;
-      const distance = Math.hypot(x, y) || 1;
-      const travel = Math.min(distance * PULL_SHARE, PULL_LIMIT) * Math.min(closeness * 3, 1);
-      pull = { x: (x / distance) * travel, y: (y / distance) * travel };
+      const strength = Math.sqrt(closeness);
+      pull = { x: clamp(x * 0.5, PULL_X) * strength, y: clamp(y * 0.6, PULL_Y) * strength };
       settle();
     };
     const press = () => {
