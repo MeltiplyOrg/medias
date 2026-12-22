@@ -89,7 +89,8 @@ export function CalendarCellCard({
           <span className="ml-auto flex shrink-0 items-center gap-1">
             {hidden > 0 ? (
               <span className="rounded-full bg-ink px-1.5 font-medium tabular-nums text-ink-inverse">
-                {t("+{count} more", { count: hidden })}
+                <span className="sm:hidden">+{hidden}</span>
+                <span className="hidden sm:inline">{t("+{count} more", { count: hidden })}</span>
               </span>
             ) : (
               <CardPlatforms row={row} />
