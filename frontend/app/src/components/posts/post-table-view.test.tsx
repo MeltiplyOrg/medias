@@ -2,7 +2,7 @@
 
 import "@testing-library/jest-dom/vitest";
 import { useLayoutEffect } from "react";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, within } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -83,6 +83,22 @@ describe("PostTableView loading", () => {
     expect(within(table).getAllByRole("row")).toHaveLength(1);
     expect(screen.getAllByRole("row")).toHaveLength(1);
     expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+  });
+
+  it("offers sorting on every data column of the header row", () => {
+    const props = tableProps();
+    render(
+      <I18nProvider>
+        <PostTableView {...props} />
+      </I18nProvider>,
+    );
+    const headers = screen.getAllByRole("columnheader").slice(1);
+
+    for (const header of headers) expect(header).toHaveAttribute("aria-sort");
+    fireEvent.click(screen.getByRole("button", { name: "Sort by Views" }));
+    expect(props.onSortChange).toHaveBeenLastCalledWith("views-desc");
+    fireEvent.click(screen.getByRole("button", { name: "Sort by Publish date" }));
+    expect(props.onSortChange).toHaveBeenLastCalledWith("date-asc");
   });
 
   // Separate from the role queries: together they exceed the default timeout on a loaded runner.

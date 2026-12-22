@@ -129,6 +129,33 @@ describe("filterAndSortPosts", () => {
     );
   });
 
+  it("sorts by a column in both directions with empty values last", () => {
+    const measured = (id: string, views: number, brandProfileId: string) =>
+      postRow({
+        id,
+        brandProfileId,
+        channels: [outcome("published")],
+        post: { ...basePost, status: "active", analytics: { ...basePost.analytics!, views } },
+      });
+    const low = measured("low", 5, "profile-b");
+    const high = measured("high", 50, "profile-a");
+    const none = postRow({ id: "none", brandProfileId: "gone" });
+    const ids = (sortKey: FilterCriteria["sortKey"]) =>
+      filterAndSortPosts([low, none, high], {
+        ...everything,
+        sortKey,
+        profileNames: new Map([
+          ["profile-a", "Alpha"],
+          ["profile-b", "Beta"],
+        ]),
+      }).map((row) => row.id);
+
+    expect(ids("views-desc")).toEqual(["high", "low", "none"]);
+    expect(ids("views-asc")).toEqual(["low", "high", "none"]);
+    expect(ids("profile-asc")).toEqual(["high", "low", "none"]);
+    expect(ids("profile-desc")).toEqual(["low", "high", "none"]);
+  });
+
   it.each([
     ["the draft status", ["draft"], [draft]],
     ["the failed status", ["failed"], [mixed, reconciliation]],

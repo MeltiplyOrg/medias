@@ -83,7 +83,7 @@ export function SortableTableHead({
         onClick={onSort}
         aria-label={ariaLabel}
         className={cn(
-          "h-6 gap-1 whitespace-nowrap px-1 text-xs font-medium text-ink-3 hover:text-ink pointer-coarse:min-h-11",
+          "group/sort h-6 gap-1 whitespace-nowrap px-1 text-xs font-medium text-ink-3 hover:text-ink pointer-coarse:min-h-11",
           align === "left" ? "-ml-1 justify-start" : "-mr-1 ml-auto",
           sorted !== false && "text-ink",
           buttonClassName,
@@ -91,7 +91,12 @@ export function SortableTableHead({
       >
         {children}
         <Icon
-          className={cn("size-3 shrink-0", sorted === false && "opacity-60")}
+          className={cn(
+            "size-3 shrink-0 transition-opacity motion-reduce:transition-none",
+            align === "right" && "order-first",
+            sorted === false &&
+              "opacity-0 group-focus-visible/sort:opacity-60 group-hover/sort:opacity-60 pointer-coarse:opacity-60",
+          )}
           aria-hidden="true"
         />
       </Button>

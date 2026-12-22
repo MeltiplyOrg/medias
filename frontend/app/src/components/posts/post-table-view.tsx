@@ -22,7 +22,14 @@ import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { abbreviateRecordId, postDateFormatters } from "@/lib/format";
 import { cn } from "@medias/ui/utils";
 import { formatAnalyticsInteger } from "@/components/analytics/analytics-helpers";
-import { normalizePostStatus, resolveRowCaption, resolveRowProviders } from "./posts-helpers";
+import {
+  nextPostSort,
+  normalizePostStatus,
+  parsePostSort,
+  resolveRowAnalytics,
+  resolveRowCaption,
+  resolveRowProviders,
+} from "./posts-helpers";
 import { groupPostRows, type PostGroupBy } from "./post-groups";
 import { postAnalyticsColumns, type PostAnalyticsColumn } from "./post-view-options";
 import { brandProfileColorClass } from "@/types";
@@ -31,6 +38,7 @@ import {
   type BrandProfile,
   type PostRow,
   type PostSelectionProps,
+  type PostSortColumn,
   type PostSortKey,
 } from "./types";
 
@@ -110,10 +118,7 @@ const PostTableRow = React.memo(function PostTableRow({
   const publishDate = new Date(post.date);
   const dateFormats = postDateFormatters(language, timeZone);
   const attachments = post.post?.attachments.length ?? 0;
-  const analytics =
-    post.post?.status !== "draft" && post.channels.some((channel) => channel.status === "published")
-      ? post.post?.analytics
-      : null;
+  const analytics = resolveRowAnalytics(post);
 
   return (
     <TableRow
@@ -247,6 +252,17 @@ export const PostTableView = React.memo(function PostTableView({
       window.cancelAnimationFrame(innerFrame);
     };
   }, [isLoading, posts.length, visiblePostCount]);
+  const sort = parsePostSort(sortKey);
+  const sortProps = (column: PostSortColumn, name: string) => ({
+    sorted:
+      sort.column === column
+        ? sort.ascending
+          ? ("ascending" as const)
+          : ("descending" as const)
+        : (false as const),
+    "aria-label": t("Sort by {metric}", { metric: name }),
+    onSort: () => onSortChange(nextPostSort(sortKey, column)),
+  });
   const bodyPosts = isLoading ? SAMPLE_POST_ROWS : posts;
   const bodyProfiles = isLoading ? SAMPLE_BRAND_PROFILES : brandProfiles;
   const groups = useMemo(
@@ -408,34 +424,36 @@ export const PostTableView = React.memo(function PostTableView({
                 onChange={() => onSetSelection(selectableIds, !allSelected)}
               />
             </TableHead>
-            <TableHead>{t("Post")}</TableHead>
-            {showStatus && <TableHead>{t("Status")}</TableHead>}
-            {showChannels && <TableHead>{t("Channels")}</TableHead>}
+            <SortableTableHead {...sortProps("post", t("Post"))}>{t("Post")}</SortableTableHead>
+            {showStatus && (
+              <SortableTableHead {...sortProps("status", t("Status"))}>
+                {t("Status")}
+              </SortableTableHead>
+            )}
+            {showChannels && (
+              <SortableTableHead {...sortProps("channels", t("Channels"))}>
+                {t("Channels")}
+              </SortableTableHead>
+            )}
             {showDate && (
-              <SortableTableHead
-                sorted={
-                  sortKey === "date-asc"
-                    ? "ascending"
-                    : sortKey === "date-desc"
-                      ? "descending"
-                      : false
-                }
-                aria-label={t("Sort by {metric}", { metric: t("Publish date") })}
-                onSort={() => onSortChange(sortKey === "date-desc" ? "date-asc" : "date-desc")}
-              >
+              <SortableTableHead {...sortProps("date", t("Publish date"))}>
                 {t("Publish date")}
               </SortableTableHead>
             )}
-            {showProfile && <TableHead>{t("Brand Profile")}</TableHead>}
+            {showProfile && (
+              <SortableTableHead {...sortProps("profile", t("Brand Profile"))}>
+                {t("Brand Profile")}
+              </SortableTableHead>
+            )}
             {analyticsColumns.map((column) => (
-              <TableHead
+              <SortableTableHead
                 key={column.id}
-                className="text-right"
-                aria-label={column.name}
+                align="right"
                 title={column.name}
+                {...sortProps(column.id, column.name)}
               >
                 {column.label}
-              </TableHead>
+              </SortableTableHead>
             ))}
           </TableRow>
         </TableHeader>

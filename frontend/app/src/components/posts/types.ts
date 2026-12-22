@@ -51,7 +51,22 @@ export type PostViewMode = "table" | "calendar" | "grid";
 
 export type PostStatusFilter = "all" | "scheduled" | "published" | "draft" | "failed";
 
-export type PostSortKey = "date-desc" | "date-asc";
+export type PostSortColumn =
+  | "post"
+  | "status"
+  | "channels"
+  | "date"
+  | "profile"
+  | "likes"
+  | "comments"
+  | "shares"
+  | "saves"
+  | "clicks"
+  | "views"
+  | "impressions"
+  | "reach";
+
+export type PostSortKey = `${PostSortColumn}-${"asc" | "desc"}`;
 
 export interface FilterCriteria {
   statusFilter: readonly Exclude<PostStatusFilter, "all">[];
@@ -60,6 +75,7 @@ export interface FilterCriteria {
   searchQuery: string;
   dateFilter: string;
   sortKey: PostSortKey;
+  profileNames?: ReadonlyMap<string, string>;
 }
 
 export interface CalendarDayCell {

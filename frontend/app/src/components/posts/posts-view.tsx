@@ -45,6 +45,7 @@ import { usePostDetailSurface } from "./post-detail-surface";
 import { PostsToolbar } from "./posts-toolbar";
 import {
   filterAndSortPosts,
+  parsePostSort,
   prunePostSelection,
   resolveCancellableDistributionIds,
   resolveRowCaption,
@@ -600,6 +601,13 @@ export function PostsView({
     );
   }, []);
 
+  const appliedSortKey =
+    viewMode === "table" || parsePostSort(sortKey).column === "date" ? sortKey : "date-desc";
+  const profileNames = useMemo(
+    () => new Map(brandProfiles.map((profile) => [profile.id, profile.name])),
+    [brandProfiles],
+  );
+
   const processedPosts = useMemo(() => {
     return filterAndSortPosts(posts, {
       statusFilter,
@@ -607,9 +615,19 @@ export function PostsView({
       profileFilter,
       searchQuery,
       dateFilter,
-      sortKey,
+      sortKey: appliedSortKey,
+      profileNames,
     });
-  }, [posts, statusFilter, selectedPlatforms, profileFilter, searchQuery, dateFilter, sortKey]);
+  }, [
+    posts,
+    statusFilter,
+    selectedPlatforms,
+    profileFilter,
+    searchQuery,
+    dateFilter,
+    appliedSortKey,
+    profileNames,
+  ]);
 
   const lastGridPage = Math.max(0, Math.ceil(processedPosts.length / POSTS_PAGE_SIZE) - 1);
   const gridPage = Math.min(requestedGridPage, lastGridPage);

@@ -8,7 +8,14 @@ import {
   type PublicationStatus,
 } from "@/lib/publication-status";
 import type { Distribution, Platform, Post, PostAttachment, PostTarget } from "@/types";
-import type { ChannelMediaItem, FilterCriteria, PostRow, PostSelectionEntry } from "./types";
+import type {
+  ChannelMediaItem,
+  FilterCriteria,
+  PostRow,
+  PostSelectionEntry,
+  PostSortColumn,
+  PostSortKey,
+} from "./types";
 
 export function normalizePostStatus(row: PostRow): PublicationStatus {
   return resolvePublicationStatus(row.status || row.channels?.[0]?.status);
@@ -280,15 +287,92 @@ export function filterAndSortPosts(
     });
   }
 
-  list.sort((a, b) => {
-    const timeA = new Date(a.date).getTime();
-    const timeB = new Date(b.date).getTime();
+  return sortPostRows(list, filters.sortKey, filters.profileNames);
+}
 
-    if (filters.sortKey === "date-asc") return timeA - timeB;
-    return timeB - timeA;
-  });
+const STATUS_SORT_ORDER: readonly PublicationStatus[] = [
+  "draft",
+  "scheduled",
+  "queued",
+  "processing",
+  "awaiting_provider",
+  "delivered",
+  "published",
+  "needs_reconciliation",
+  "failed",
+  "cancel_requested",
+  "cancelled",
+];
 
-  return list;
+export function parsePostSort(key: PostSortKey): {
+  column: PostSortColumn;
+  ascending: boolean;
+} {
+  const ascending = key.endsWith("-asc");
+  return { column: key.slice(0, ascending ? -4 : -5) as PostSortColumn, ascending };
+}
+
+export function nextPostSort(current: PostSortKey, column: PostSortColumn): PostSortKey {
+  const sort = parsePostSort(current);
+  if (sort.column === column) return `${column}-${sort.ascending ? "desc" : "asc"}`;
+  const textual = column === "post" || column === "channels" || column === "profile";
+  return `${column}-${textual || column === "status" ? "asc" : "desc"}`;
+}
+
+export function resolveRowAnalytics(row: PostRow) {
+  return row.post?.status !== "draft" &&
+    row.channels.some((channel) => channel.status === "published")
+    ? row.post?.analytics
+    : null;
+}
+
+function postSortValue(
+  row: PostRow,
+  column: PostSortColumn,
+  profileNames: ReadonlyMap<string, string> | undefined,
+): string | number | null {
+  switch (column) {
+    case "date":
+      return new Date(row.date).getTime();
+    case "post":
+      return resolveRowCaption(row) || null;
+    case "status": {
+      const rank = STATUS_SORT_ORDER.indexOf(normalizePostStatus(row));
+      return rank < 0 ? null : rank;
+    }
+    case "channels":
+      return resolveRowProviders(row).toSorted().join(" ") || null;
+    case "profile":
+      return profileNames?.get(row.brandProfileId) ?? null;
+    default:
+      return resolveRowAnalytics(row)?.[column] ?? null;
+  }
+}
+
+function sortPostRows(
+  rows: PostRow[],
+  key: PostSortKey,
+  profileNames: ReadonlyMap<string, string> | undefined,
+): PostRow[] {
+  const { column, ascending } = parsePostSort(key);
+  const direction = ascending ? 1 : -1;
+  return rows
+    .map((row) => ({
+      row,
+      value: postSortValue(row, column, profileNames),
+      time: new Date(row.date).getTime(),
+    }))
+    .toSorted((a, b) => {
+      if (a.value === null || b.value === null) {
+        return Number(a.value === null) - Number(b.value === null) || b.time - a.time;
+      }
+      const order =
+        typeof a.value === "string"
+          ? a.value.localeCompare(String(b.value))
+          : a.value - Number(b.value);
+      return order * direction || b.time - a.time;
+    })
+    .map((entry) => entry.row);
 }
 
 export function prunePostSelection(

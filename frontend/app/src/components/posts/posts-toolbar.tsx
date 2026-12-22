@@ -184,21 +184,23 @@ export const PostsToolbar = React.memo(function PostsToolbar({
         />
         <TopToolbarFilters
           key="filters"
-          label={t("Filter & Sort")}
+          label={viewMode === "grid" ? t("Filter & Sort") : t("Filter")}
           className="ml-auto"
           activeCount={activeCount}
           onClearAll={reset}
           options={
             <>
-              <TopToolbarOption label={t("Sort")}>
-                <SegmentedControl
-                  options={SORT_OPTIONS}
-                  value={sortKey}
-                  onChange={onSortChange}
-                  label={t("Sort")}
-                  renderOption={(key) => (key === "date-desc" ? t("Newest") : t("Oldest"))}
-                />
-              </TopToolbarOption>
+              {viewMode === "grid" && (
+                <TopToolbarOption label={t("Sort")}>
+                  <SegmentedControl
+                    options={SORT_OPTIONS}
+                    value={sortKey === "date-asc" ? "date-asc" : "date-desc"}
+                    onChange={(key) => onSortChange(key)}
+                    label={t("Sort")}
+                    renderOption={(key) => (key === "date-desc" ? t("Newest") : t("Oldest"))}
+                  />
+                </TopToolbarOption>
+              )}
               {viewMode === "table" && (
                 <TopToolbarOption label={t("Group")}>
                   <SegmentedControl
