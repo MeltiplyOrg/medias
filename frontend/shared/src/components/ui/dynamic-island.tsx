@@ -12,15 +12,16 @@ import { cn } from "@medias/ui/utils";
 
 const WIDTH_SPRING = { type: "spring", stiffness: 380, damping: 32 } as const;
 const HEIGHT_SPRING = { type: "spring", stiffness: 300, damping: 28 } as const;
-const MAGNET_SPRING = { type: "spring", stiffness: 420, damping: 22 } as const;
+const MAGNET_SPRING = { type: "spring", stiffness: 420, damping: 17 } as const;
 const REVEAL_SPRING = { type: "spring", stiffness: 420, damping: 32 } as const;
 const ENTER_SPRING = { type: "spring", stiffness: 360, damping: 28 } as const;
 const INSTANT = { duration: 0 } as const;
 const FADE = { duration: 0.18, ease: "easeOut" } as const;
 
-const PULL_RANGE = 72;
-const PULL_X = 5;
-const PULL_Y = 3;
+const PULL_RANGE = 280;
+const PULL_X = 64;
+const PULL_Y = 44;
+const GROWTH = 0.55;
 
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
@@ -92,20 +93,21 @@ export function DynamicIslandMagnet({ children }: { children: ReactNode }) {
     const body = bodyRef.current;
     if (!anchor || !body || reducedMotion) return;
     let pull = { x: 0, y: 0 };
-    let engaged = false;
+    let closeness = 0;
     let pressed = false;
     const settle = () => {
-      const grown = engaged ? 1.05 : 1;
+      const grown = 1 + GROWTH * closeness;
+      body.dataset.energy = closeness.toFixed(3);
       animate(
         body,
-        { ...pull, scaleX: pressed ? 1.03 : grown, scaleY: pressed ? 0.93 : grown },
+        { ...pull, scaleX: pressed ? grown * 0.98 : grown, scaleY: pressed ? grown * 0.9 : grown },
         MAGNET_SPRING,
       );
     };
     const release = () => {
-      if (!engaged && !pressed) return;
+      if (!closeness && !pressed) return;
       pull = { x: 0, y: 0 };
-      engaged = false;
+      closeness = 0;
       pressed = false;
       settle();
     };
@@ -115,12 +117,17 @@ export function DynamicIslandMagnet({ children }: { children: ReactNode }) {
       if (!box.width) return;
       const x = event.clientX - (box.left + box.width / 2);
       const y = event.clientY - (box.top + box.height / 2);
-      if (Math.abs(x) > box.width / 2 + PULL_RANGE || Math.abs(y) > box.height / 2 + PULL_RANGE) {
+      const gap = Math.hypot(
+        Math.max(Math.abs(x) - box.width / 2, 0),
+        Math.max(Math.abs(y) - box.height / 2, 0),
+      );
+      if (gap >= PULL_RANGE) {
         release();
         return;
       }
-      pull = { x: clamp(x * 0.2, PULL_X), y: clamp(y * 0.3, PULL_Y) };
-      engaged = true;
+      closeness = 1 - gap / PULL_RANGE;
+      const strength = Math.sqrt(closeness);
+      pull = { x: clamp(x * 0.5, PULL_X) * strength, y: clamp(y * 0.6, PULL_Y) * strength };
       settle();
     };
     const press = () => {
