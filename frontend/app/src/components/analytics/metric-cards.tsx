@@ -1,4 +1,3 @@
-import { Eye, Heart, MessageCircle, Repeat2, Send, Users, type LucideIcon } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { Card } from "@medias/ui/card";
 import { MorphingText } from "@medias/ui/morphing-text";
@@ -11,6 +10,7 @@ import {
   formatAnalyticsInteger,
   isCompactOnPhone,
 } from "./analytics-helpers";
+import { METRIC_ICONS } from "./metric-icons";
 import type { AnalyticsSummary } from "@/types";
 
 export type Measure = "views" | "likes" | "comments" | "shares" | "posts" | "followers";
@@ -43,15 +43,6 @@ const CARDS = [
       "One Post can publish to multiple Channels; each published Distribution counts once.",
   },
 ] as const;
-
-const ICONS: Record<Measure, LucideIcon> = {
-  views: Eye,
-  likes: Heart,
-  comments: MessageCircle,
-  shares: Repeat2,
-  posts: Send,
-  followers: Users,
-};
 
 export interface FollowerTotals {
   current: number;
@@ -136,7 +127,7 @@ export function MetricCards({
         )}
       >
         {tiles.map((tile) => {
-          const Icon = ICONS[tile.measure];
+          const Icon = METRIC_ICONS[tile.measure];
           const badge = (
             <span
               className={cn(

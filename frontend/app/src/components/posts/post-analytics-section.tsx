@@ -15,6 +15,7 @@ import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { formatAnalyticsInteger } from "@/components/analytics/analytics-helpers";
 import { ChartTooltipPanel } from "@/components/analytics/chart-tooltip-panel";
+import { METRIC_ICONS } from "@/components/analytics/metric-icons";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { usePostAnalyticsHistory } from "@/lib/queries";
 import { useI18n } from "@/lib/i18n";
@@ -185,19 +186,25 @@ export function PostAnalyticsSection({ analytics }: { analytics: PostAnalyticsSu
       ) : (
         <>
           <dl className="grid grid-cols-2 gap-x-5 gap-y-0.5 sm:grid-cols-3">
-            {analytics.metrics.map(({ id, value }) => (
-              <div
-                key={id}
-                className="flex items-baseline justify-between gap-2 border-b border-line/60 py-1"
-              >
-                <dt className="text-(length:--font-size-control) text-ink-3">
-                  {labels.get(id) ?? id}
-                </dt>
-                <dd className="font-mono tabular-nums text-(length:--font-size-control) text-ink">
-                  <MorphingText value={value} locale={language} />
-                </dd>
-              </div>
-            ))}
+            {analytics.metrics.map(({ id, value }) => {
+              const Icon = METRIC_ICONS[id];
+              return (
+                <div
+                  key={id}
+                  className="flex items-center justify-between gap-2 border-b border-line/60 py-1.5"
+                >
+                  <dt className="flex min-w-0 items-center gap-2 text-(length:--font-size-control) text-ink-3">
+                    <span className="grid size-6 shrink-0 place-items-center rounded-control bg-hover text-ink-2">
+                      <Icon className="size-3.5" aria-hidden="true" />
+                    </span>
+                    <span className="truncate">{labels.get(id) ?? id}</span>
+                  </dt>
+                  <dd className="font-mono tabular-nums text-(length:--font-size-control) text-ink">
+                    <MorphingText value={value} locale={language} />
+                  </dd>
+                </div>
+              );
+            })}
           </dl>
           <div className="mt-4 grid gap-4">
             {history.isPending ? (
