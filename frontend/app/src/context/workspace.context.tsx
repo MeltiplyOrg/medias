@@ -35,6 +35,7 @@ export interface WorkspaceContextValue {
   canManageConfiguration: boolean;
   selectedChannelIds: string[];
   isLoading: boolean;
+  channelsPending: boolean;
   error: string | null;
   workspaces: MyWorkspace[];
   selectedWorkspaceId: string | null;
@@ -200,6 +201,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       canManageConfiguration,
       selectedChannelIds: effectiveSelectedChannelIds,
       isLoading,
+      channelsPending: platformsQuery.isPending,
       error,
       workspaces: memberships,
       selectedWorkspaceId: workspaceId,
@@ -227,6 +229,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       canManageConfiguration,
       effectiveSelectedChannelIds,
       isLoading,
+      platformsQuery.isPending,
       error,
       memberships,
       scope,

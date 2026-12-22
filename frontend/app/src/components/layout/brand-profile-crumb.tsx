@@ -16,9 +16,19 @@ import { useI18n } from "@/lib/i18n";
 const ALL = "all";
 
 export function BrandProfileCrumb() {
-  const { brandProfiles, selectedBrandProfile, setSelectedBrandProfileId } = useWorkspace();
+  const { brandProfiles, selectedBrandProfile, setSelectedBrandProfileId, isLoading } =
+    useWorkspace();
   const { t, language } = useI18n();
-  if (brandProfiles.length === 0) return null;
+  if (brandProfiles.length === 0) {
+    if (!isLoading) return null;
+    return (
+      <span aria-hidden="true" className="invisible flex shrink-0 items-center gap-2 px-1.5">
+        <span className="size-6" />
+        <span className="hidden sm:block">{t("All Brand Profiles")}</span>
+        <span className="hidden size-3.5 sm:block" />
+      </span>
+    );
+  }
   const selection = selectedBrandProfile?.id ?? ALL;
   const label = brandProfileFilterLabel(selection, brandProfiles, t);
 

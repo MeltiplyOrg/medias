@@ -68,20 +68,22 @@ import {
   singleLineInputError,
 } from "@/components/workspace/codepoint-input";
 
-function QueueCardsSample() {
+function QueueLayoutSample() {
   return (
-    <div className="space-y-3">
-      {[0, 1].map((key) => (
-        <div key={key} className="h-24 rounded-card border border-line bg-surface p-4">
-          <div className="flex items-center justify-between gap-4">
-            <div className="space-y-2">
-              <span className="block h-4 w-36 rounded-chip bg-muted" />
-              <span className="block h-3 w-52 max-w-full rounded-chip bg-muted" />
-            </div>
-            <span className="size-8 rounded-control bg-muted" />
+    <div className="flex flex-col lg:flex-row">
+      <div className="space-y-1 px-4 py-4 lg:w-80 lg:px-2.5">
+        {[0, 1, 2].map((key) => (
+          <div key={key} className="flex h-11 items-center gap-2.5 px-2">
+            <span className="size-4 shrink-0 rounded-chip bg-muted" />
+            <span className="h-3.5 w-36 rounded-chip bg-muted" />
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
+      <div className="min-w-0 flex-1 space-y-3 p-4">
+        <span className="block h-4 w-44 rounded-chip bg-muted" />
+        <span className="block h-3 w-72 max-w-full rounded-chip bg-muted" />
+        <div className="h-96 rounded-card bg-muted" />
+      </div>
     </div>
   );
 }
@@ -600,7 +602,7 @@ export default function QueuesPage() {
           {!activeProfileId && !overview ? (
             <div className="p-4 sm:p-6">
               {workspaceLoading ? (
-                <MeasuredSkeleton label={t("Loading Queues…")} sample={<QueueCardsSample />} />
+                <MeasuredSkeleton label={t("Loading Queues…")} sample={<QueueLayoutSample />} />
               ) : (
                 <Alert>
                   {t(
@@ -615,9 +617,7 @@ export default function QueuesPage() {
               )}
             </div>
           ) : loadingQueues ? (
-            <div className="p-4 sm:p-6">
-              <MeasuredSkeleton label={t("Loading Queues…")} sample={<QueueCardsSample />} />
-            </div>
+            <MeasuredSkeleton label={t("Loading Queues…")} sample={<QueueLayoutSample />} />
           ) : queuesError ? (
             <div className="p-4 sm:p-6">
               <Alert variant="destructive">{userFacingErrorMessage(queuesError, language)}</Alert>

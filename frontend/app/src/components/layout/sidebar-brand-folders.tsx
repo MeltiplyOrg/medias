@@ -219,7 +219,7 @@ function BrandFolder({
   onOpenChannel: () => void;
   onAddChannel: () => void;
 }) {
-  const { integrations, isAdmin } = useWorkspace();
+  const { integrations, channelsPending, isAdmin } = useWorkspace();
   const { t } = useI18n();
   const channels = integrations.filter((account) => account.brand_profile_id === profile.id);
 
@@ -243,7 +243,7 @@ function BrandFolder({
               onOpen={onOpenChannel}
             />
           ))}
-          {channels.length === 0 && isAdmin && (
+          {channels.length === 0 && isAdmin && !channelsPending && (
             <SidebarRow
               collapsed={collapsed}
               tip={t("Add account")}

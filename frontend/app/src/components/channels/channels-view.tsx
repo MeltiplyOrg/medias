@@ -175,6 +175,25 @@ function ConnectedAccountCount({ count }: { count: number }) {
   );
 }
 
+function ChannelRowsSample() {
+  return (
+    <div>
+      <div className="h-10 border-b border-line-soft" />
+      {[0, 1, 2, 3, 4, 5].map((key) => (
+        <div key={key} className="flex h-16 items-center gap-2.5 border-b border-line-soft px-2">
+          <span className="mr-4 size-4 shrink-0 rounded-chip bg-muted" />
+          <span className="size-8 shrink-0 rounded-full bg-muted" />
+          <span className="min-w-0 flex-1 space-y-2">
+            <span className="block h-3.5 w-40 max-w-full rounded-chip bg-muted" />
+            <span className="block h-3 w-56 max-w-full rounded-chip bg-muted" />
+          </span>
+          <span className="size-6 rounded-chip bg-muted" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ChannelsView() {
   const {
     integrations,
@@ -648,15 +667,19 @@ export function ChannelsView() {
         >
           <TabsTrigger value="accounts">
             {t("Accounts")}
-            <span className="rounded-chip bg-hover-2 px-1 text-(length:--font-size-micro) text-ink-3">
-              <MorphingText value={accounts.length} locale={language} />
-            </span>
+            {!isLoading && (
+              <span className="rounded-chip bg-hover-2 px-1 text-(length:--font-size-micro) text-ink-3">
+                <MorphingText value={accounts.length} locale={language} />
+              </span>
+            )}
           </TabsTrigger>
           <TabsTrigger value="profiles">
             {t("Brand Profiles")}
-            <span className="rounded-chip bg-hover-2 px-1 text-(length:--font-size-micro) text-ink-3">
-              <MorphingText value={brandProfiles.length} locale={language} />
-            </span>
+            {!workspaceLoading && (
+              <span className="rounded-chip bg-hover-2 px-1 text-(length:--font-size-micro) text-ink-3">
+                <MorphingText value={brandProfiles.length} locale={language} />
+              </span>
+            )}
           </TabsTrigger>
         </TabsList>
         <TabsContent value="accounts" className="mt-0 flex min-h-0 flex-1 flex-col">
@@ -733,28 +756,9 @@ export function ChannelsView() {
             ref={accountsScrollRef}
             className={cn("min-h-0 flex-1 overflow-auto px-4 pb-16 sm:px-6")}
           >
-            <div className={cn(isLoading && "px-4 pt-3.5 sm:px-6")}>
+            <div>
               {isLoading ? (
-                <MeasuredSkeleton
-                  label={t("Loading…")}
-                  sample={
-                    <div className="space-y-2">
-                      {[0, 1, 2].map((key) => (
-                        <div
-                          key={key}
-                          className="flex h-16 items-center gap-3 rounded-card border border-line bg-surface px-4"
-                        >
-                          <span className="size-9 shrink-0 rounded-full bg-muted" />
-                          <span className="min-w-0 flex-1 space-y-2">
-                            <span className="block h-3.5 w-40 max-w-full rounded-chip bg-muted" />
-                            <span className="block h-3 w-56 max-w-full rounded-chip bg-muted" />
-                          </span>
-                          <span className="h-6 w-20 rounded-chip bg-muted" />
-                        </div>
-                      ))}
-                    </div>
-                  }
-                />
+                <MeasuredSkeleton label={t("Loading…")} sample={<ChannelRowsSample />} />
               ) : accounts.length === 0 ? (
                 <Empty>
                   <EmptyIcon>

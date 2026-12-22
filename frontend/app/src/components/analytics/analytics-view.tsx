@@ -260,7 +260,7 @@ export function AnalyticsView(): React.ReactElement {
           </Alert>
         )}
         <Tabs value={view} onValueChange={setView} className="flex min-w-0 flex-col gap-3">
-          {filters && (
+          {(filters || loading) && (
             <div className="flex flex-wrap items-center justify-between gap-2">
               {viewable && (
                 <TabsList aria-label={t("Analytics views")}>
