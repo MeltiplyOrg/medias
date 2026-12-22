@@ -76,7 +76,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
         />
       </div>
       <div inert={mobileMenuOpen} className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex h-13 shrink-0 items-center gap-2 bg-surface px-3 sm:h-topbar sm:px-6">
+        <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:h-topbar sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <Button
               variant="ghost"

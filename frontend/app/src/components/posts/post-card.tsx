@@ -132,7 +132,7 @@ export const PostCard = React.memo(function PostCard({
   return (
     <Card
       role="article"
-      className="group/card relative flex min-w-0 cursor-pointer flex-col overflow-hidden border-transparent shadow-none hover:bg-hover data-[selected=true]:border-accent data-[selected=true]:bg-accent-tint"
+      className="group/card relative flex min-w-0 cursor-pointer flex-col overflow-hidden border-line hover:border-line-strong data-[selected=true]:border-accent data-[selected=true]:bg-accent-tint"
       data-selected={selected || undefined}
     >
       <div className="flex min-w-0 items-center gap-2 py-2 pl-3 pr-2">

@@ -53,7 +53,7 @@ export function WorkspaceShellSample() {
         </div>
       </div>
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="flex h-13 shrink-0 items-center gap-2 bg-surface px-3 sm:h-topbar sm:px-6">
+        <div className="flex h-13 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:h-topbar sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <span className="size-control shrink-0 bg-muted lg:hidden" />
             <span className="size-5 shrink-0 bg-muted lg:hidden" />
