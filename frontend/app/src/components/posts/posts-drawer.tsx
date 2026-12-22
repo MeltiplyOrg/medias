@@ -1,5 +1,6 @@
 import type React from "react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { ComposerHeaderContext } from "@/components/composer/composer-header-context";
 import { DraftDirtyContext } from "@/components/composer/draft-dirty-context";
 import { DrawerSectionActiveContext } from "@/components/layout/island-context";
 import { IslandConfirm } from "@/components/layout/island-confirm";
@@ -12,7 +13,6 @@ export interface PostDrawerSurface {
   contentKey: string;
   title: string;
   description?: string;
-  breadcrumb?: React.ReactNode;
   actions?: React.ReactNode;
   wide?: boolean;
   onClose: () => void;
@@ -34,6 +34,12 @@ export function PostsDrawer({ detail, composer }: PostsDrawerProps): React.React
     draftDirty.current = dirty;
   }, []);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const [statusSlot, setStatusSlot] = useState<HTMLElement | null>(null);
+  const [actionSlot, setActionSlot] = useState<HTMLElement | null>(null);
+  const headerSlots = useMemo(
+    () => ({ status: statusSlot, action: actionSlot }),
+    [statusSlot, actionSlot],
+  );
   if (!surface) return null;
 
   const requestClose = () => {
@@ -47,12 +53,14 @@ export function PostsDrawer({ detail, composer }: PostsDrawerProps): React.React
       onOpenChange={(open) => !open && requestClose()}
       title={surface.title}
       description={surface.description}
-      breadcrumb={surface.breadcrumb}
-      actions={surface.actions}
+      subtitle={shown === "composer" ? <div ref={setStatusSlot} /> : undefined}
+      actions={
+        shown === "composer" ? <div ref={setActionSlot} className="contents" /> : surface.actions
+      }
       closeLabel={t("Close")}
       dismissOnEmptyPress
       className={surface.wide ? "sm:max-w-260" : undefined}
-      bodyClassName={surface.wide ? "flex flex-col pb-0 sm:pb-0" : undefined}
+      bodyClassName={surface.wide ? "flex flex-col pb-20 sm:pb-20 xl:pb-4" : undefined}
     >
       {composer && (composer.open || shown === "composer") && (
         <div
@@ -63,7 +71,9 @@ export function PostsDrawer({ detail, composer }: PostsDrawerProps): React.React
         >
           <DrawerSectionActiveContext.Provider value={requested === "composer"}>
             <DraftDirtyContext.Provider value={reportDirty}>
-              {composer.body}
+              <ComposerHeaderContext.Provider value={headerSlots}>
+                {composer.body}
+              </ComposerHeaderContext.Provider>
             </DraftDirtyContext.Provider>
           </DrawerSectionActiveContext.Provider>
         </div>

@@ -52,15 +52,6 @@ export function ComposerSample() {
           </ComposerSection>
         </div>
       </div>
-      <div className="-mx-4 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-surface px-4 pb-(--safe-control-bottom) pt-2.5 sm:-mx-6 sm:px-6">
-        <p className="min-w-0 basis-full text-(length:--font-size-micro) @sm:basis-0 @sm:flex-1">
-          {t("Draft changes are saved to your workspace when you save.")}
-        </p>
-        <Button size="sm" className="h-8 w-full shrink-0 gap-1.5 @sm:w-auto">
-          <CalendarDays className="size-3.5" />
-          {t("Schedule Post")}
-        </Button>
-      </div>
     </div>
   );
 }

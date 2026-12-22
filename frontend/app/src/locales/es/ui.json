@@ -497,7 +497,6 @@
   "Text only": "Solo texto",
   "Saved to your workspace at {time}": "Guardado en tu espacio de trabajo a las {time}",
   "Unsaved changes are kept in this browser until you save.": "Los cambios sin guardar se conservan en este navegador hasta que los guardes.",
-  "Draft changes are saved to your workspace when you save.": "Los cambios del borrador se guardan en tu espacio de trabajo cuando los guardes.",
   "Draft": "Borrador",
   "Now": "Ahora",
   "Saves this post's text, attachments, and channel settings without publishing": "Guarda el texto, los archivos adjuntos y la configuración de canales de esta publicación sin publicar",

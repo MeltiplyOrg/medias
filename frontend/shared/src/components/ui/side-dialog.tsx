@@ -36,7 +36,7 @@ export interface SideDialogProps {
   onOpenChange: (open: boolean) => void;
   title: React.ReactNode;
   description?: React.ReactNode;
-  breadcrumb?: React.ReactNode;
+  subtitle?: React.ReactNode;
   actions?: React.ReactNode;
   children: React.ReactNode;
   bodyClassName?: string;
@@ -50,7 +50,7 @@ export function SideDialog({
   onOpenChange,
   title,
   description,
-  breadcrumb,
+  subtitle,
   actions,
   children,
   bodyClassName,
@@ -71,7 +71,6 @@ export function SideDialog({
     [captureOpener],
   );
   const hasDescription = description !== undefined && description !== null && description !== false;
-  const hasBreadcrumb = breadcrumb !== undefined && breadcrumb !== null;
 
   React.useEffect(() => {
     if (!open) return;
@@ -138,18 +137,12 @@ export function SideDialog({
         )}
       >
         <TooltipProvider>
-          <header className="flex min-h-11.5 shrink-0 flex-wrap items-center gap-1 border-b border-line py-1 pl-4 pr-2.5">
-            <div className="min-w-0 flex-1 truncate text-(length:--font-size-control) text-ink-2">
-              <DialogTitlePrimitive
-                className={
-                  hasBreadcrumb
-                    ? "sr-only"
-                    : "text-(length:--font-size-control) font-medium text-ink"
-                }
-              >
+          <header className="flex min-h-14 shrink-0 items-center gap-2 border-b border-line py-2 pl-4 pr-3 sm:pl-6">
+            <div className="min-w-0 flex-1">
+              <DialogTitlePrimitive className="line-clamp-2 text-base font-semibold leading-snug text-ink">
                 {title}
               </DialogTitlePrimitive>
-              {hasBreadcrumb && breadcrumb}
+              {subtitle}
               {hasDescription && (
                 <DialogDescriptionPrimitive className="sr-only">
                   {description}
@@ -165,7 +158,7 @@ export function SideDialog({
                       type="button"
                       variant="ghost"
                       size="icon"
-                      className="size-7 shrink-0"
+                      className="size-8 shrink-0"
                       aria-label={closeLabel}
                     />
                   }

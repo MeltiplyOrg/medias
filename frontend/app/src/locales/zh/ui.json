@@ -497,7 +497,6 @@
   "Text only": "仅文本",
   "Saved to your workspace at {time}": "已保存到你的工作区，时间：{time}",
   "Unsaved changes are kept in this browser until you save.": "未保存的更改将保留在此浏览器中，直到你保存。",
-  "Draft changes are saved to your workspace when you save.": "草稿更改在你保存时将保存到你的工作区。",
   "Draft": "草稿",
   "Now": "立即",
   "Saves this post's text, attachments, and channel settings without publishing": "保存此帖子的文本、附件和频道设置，但不发布",

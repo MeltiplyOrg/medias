@@ -497,7 +497,6 @@
   "Text only": "Texte uniquement",
   "Saved to your workspace at {time}": "Enregistré dans votre espace de travail à {time}",
   "Unsaved changes are kept in this browser until you save.": "Les modifications non enregistrées sont conservées dans ce navigateur jusqu'à enregistrement.",
-  "Draft changes are saved to your workspace when you save.": "Les modifications du brouillon sont enregistrées dans votre espace de travail lors de l'enregistrement.",
   "Draft": "Brouillon",
   "Now": "Maintenant",
   "Saves this post's text, attachments, and channel settings without publishing": "Enregistre le texte, les pièces jointes et les paramètres du canal de cette publication sans la publier",

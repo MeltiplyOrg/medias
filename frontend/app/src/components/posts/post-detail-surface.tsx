@@ -389,16 +389,7 @@ export function usePostDetailSurface({
     return {
       open: livePost !== null,
       contentKey: `post:${post.id}`,
-      title: t("Post details"),
-      breadcrumb: (
-        <span className="flex min-w-0 items-center gap-2">
-          <span>{t("Posts")}</span>
-          <span className="text-ink-3">/</span>
-          <code className="truncate text-(length:--font-size-micro) text-ink-3" title={post.id}>
-            {post.id}
-          </code>
-        </span>
-      ),
+      title: post.post?.title || t("Post details"),
       description: dateLabel
         ? t("{count} channel(s) · {date}", { count: post.channels.length, date: dateLabel })
         : t("{count} channel(s)", { count: post.channels.length }),
@@ -409,10 +400,11 @@ export function usePostDetailSurface({
               variant="ghost"
               size="sm"
               className="gap-1.5 text-(length:--font-size-control)"
+              aria-label={t("Edit post")}
               onClick={() => onEdit(post.id)}
             >
               <Edit3 className="size-3.5" />
-              {t("Edit post")}
+              <span className="hidden sm:inline">{t("Edit post")}</span>
             </Button>
           )}
           {canMutate && cancellableIds.length > 0 && onRequestDelete && (
@@ -420,6 +412,7 @@ export function usePostDetailSurface({
               variant="ghost"
               size="sm"
               className="gap-1.5 text-(length:--font-size-control)"
+              aria-label={t("Cancel all pending")}
               onClick={() =>
                 onRequestDelete({
                   kind: "cancel-channels",
@@ -430,7 +423,7 @@ export function usePostDetailSurface({
               }
             >
               <Ban className="size-3.5" />
-              {t("Cancel all pending")}
+              <span className="hidden sm:inline">{t("Cancel all pending")}</span>
             </Button>
           )}
           {canDelete && onRequestDelete && (
@@ -462,10 +455,7 @@ export function usePostDetailSurface({
       onClose,
       body: (
         <>
-          <h2 className="text-(length:--text-title) font-semibold leading-snug tracking-tight text-ink">
-            {post.post?.title || t("Post details")}
-          </h2>
-          <dl className="mt-3 grid grid-cols-[112px_minmax(0,1fr)] items-center gap-y-0.5 text-(length:--font-size-control)">
+          <dl className="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-y-0.5 text-(length:--font-size-control)">
             <dt className="flex min-h-control items-center gap-1.75 text-ink-2">
               <CircleDot className="size-3.5 shrink-0 text-ink-3" />
               {t("Status")}
