@@ -59,20 +59,24 @@
     "./motion.css": "./motion.css",
     "./public.css": "./public.css",
     "./favicon.svg": "./favicon.svg",
-    "./brand-mark": "./brand-mark.tsx"
+    "./brand-mark": "./brand-mark.tsx",
+    "./sparkline": "./src/components/atoms/sparkline.tsx",
+    "./tick-gauge": "./src/components/atoms/tick-gauge.tsx",
+    "./slot-grid": "./src/components/atoms/slot-grid.tsx",
+    "./tick-columns": "./src/components/atoms/tick-columns.tsx"
   },
   "scripts": {
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
     "@dicebear/core": "catalog:",
+    "@dicebear/glass": "catalog:",
     "@dicebear/identicon": "catalog:",
     "@dicebear/initials": "catalog:",
-    "@dicebear/notionists-neutral": "catalog:",
-    "@dicebear/glass": "catalog:",
     "@dicebear/lorelei": "catalog:",
     "@dicebear/lorelei-neutral": "catalog:",
     "@dicebear/notionists": "catalog:",
+    "@dicebear/notionists-neutral": "catalog:",
     "@dicebear/open-peeps": "catalog:",
     "@dicebear/pixel-art": "catalog:",
     "@dicebear/pixel-art-neutral": "catalog:",

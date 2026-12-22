@@ -8,9 +8,8 @@ import {
   buildFollowerSeries,
   ContentFormatBreakdown,
   FollowerEvolutionChart,
-  PerformanceTrendChart,
   PlatformBreakdownTable,
-  PostsOverTimeChart,
+  CohortChart,
 } from "./analytics-insights";
 import type { AnalyticsDashboard } from "@/types";
 
@@ -198,29 +197,6 @@ describe("analytics insights dashboard components", () => {
     expect(series.data.map((row) => row.facebook)).toEqual([10, 110, 130]);
   });
 
-  it("renders one indexed trend chart for every metric", () => {
-    render(<PerformanceTrendChart dashboard={fixture} />);
-    expect(screen.getByRole("heading", { name: "Performance trend" })).toBeInTheDocument();
-    const table = within(screen.getByRole("table"));
-    expect(table.getByRole("columnheader", { name: "Views" })).toBeInTheDocument();
-    expect(table.getByRole("columnheader", { name: "Likes" })).toBeInTheDocument();
-    expect(table.getByRole("columnheader", { name: "Comments" })).toBeInTheDocument();
-    expect(table.getByRole("columnheader", { name: "Shares" })).toBeInTheDocument();
-    expect(table.getByRole("row", { name: /Oct 12/ })).toHaveTextContent("600");
-    expect(screen.queryByRole("radiogroup", { name: "Metrics" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("radio", { name: "Month" }));
-    expect(table.getAllByRole("row")).toHaveLength(2);
-    expect(
-      within(table.getAllByRole("row")[1])
-        .getAllByRole("cell")
-        .map((cell) => cell.textContent),
-    ).toEqual(["600", "60", "6", "9"]);
-    fireEvent.click(screen.getByRole("radio", { name: "Day" }));
-    fireEvent.click(screen.getByRole("radio", { name: "Week" }));
-    expect(table.getByRole("row", { name: /Oct 12/ })).toHaveTextContent("600");
-    expect(screen.getByRole("radio", { name: "Week" })).toHaveAttribute("aria-checked", "true");
-  });
-
   it("renders the 7x24 best time heatmap and identifies the best slot", () => {
     render(<BestTimeHeatmap dashboard={fixture} />);
     expect(screen.getByRole("heading", { name: "Best time to post" })).toBeInTheDocument();
@@ -230,7 +206,7 @@ describe("analytics insights dashboard components", () => {
   it("renders follower evolution and current/gain totals", () => {
     render(<FollowerEvolutionChart dashboard={fixture} />);
     expect(screen.getByRole("heading", { name: "Follower evolution" })).toBeInTheDocument();
-    expect(screen.getByText(/Current 5,200 · net \+200/)).toBeInTheDocument();
+    expect(screen.getByText("+200 in this range")).toBeInTheDocument();
   });
 
   it("renders content format breakdown with relative bars and best badge", () => {
@@ -251,8 +227,17 @@ describe("analytics insights dashboard components", () => {
     ).toBeInTheDocument();
   });
 
-  it("renders the publishing cadence chart", () => {
-    render(<PostsOverTimeChart dashboard={fixture} />);
+  it("charts the chosen measure by publish date and regroups it", () => {
+    render(<CohortChart dashboard={fixture} measure="views" />);
+    expect(screen.getByRole("heading", { name: "Views by publish date" })).toBeInTheDocument();
+    const table = within(screen.getByRole("table"));
+    fireEvent.click(screen.getByRole("radio", { name: "Month" }));
+    expect(table.getAllByRole("row")).toHaveLength(2);
+    expect(table.getAllByRole("row")[1]).toHaveTextContent("600");
+  });
+
+  it("charts published destinations as the publishing cadence", () => {
+    render(<CohortChart dashboard={fixture} measure="posts" />);
     expect(screen.getByRole("heading", { name: "Posts over time" })).toBeInTheDocument();
   });
 });

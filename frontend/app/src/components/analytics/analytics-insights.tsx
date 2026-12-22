@@ -1,18 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { PLATFORM_IDS } from "@medias/domain";
-import { useReducedMotion } from "motion/react";
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 import { Badge } from "@medias/ui/badge";
 import { Empty, EmptyDescription } from "@medias/ui/empty";
 import { SegmentedControl } from "@medias/ui/segmented-control";
@@ -26,18 +13,13 @@ import {
   TableHeader,
   TableRow,
 } from "@medias/ui/table";
+import { PeriodChart } from "./analytics-period-chart";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { platformDisplayName } from "@/lib/platforms";
 import { useI18n } from "@/lib/i18n";
 import type { Language } from "@/lib/i18n";
-import {
-  ANALYTICS_METRICS,
-  formatAnalyticsDecimal,
-  formatAnalyticsInteger,
-  formatAnalyticsWhole,
-} from "./analytics-helpers";
+import { formatAnalyticsDecimal, formatAnalyticsInteger } from "./analytics-helpers";
 import { analyticsFormatLabel, analyticsMetricLabel } from "./analytics-toolbar";
-import { ChartTooltipPanel } from "./chart-tooltip-panel";
 import type {
   AnalyticsBestTime,
   AnalyticsDashboard,
@@ -47,90 +29,31 @@ import type {
   Platform,
 } from "@/types";
 
-const pathTokenPattern = /[A-Za-z]|-?\d*\.?\d+(?:e[-+]?\d+)?/gi;
-const pathCommandPattern = /[A-Za-z]/;
-const cssPathPattern = /^path\("(.*)"\)$/;
-
 const GROUPINGS = ["day", "week", "month"] as const;
 
 type Grouping = (typeof GROUPINGS)[number];
 
-const CHART_MORPH_MS = 360;
-
-const PLATFORM_COLORS: Record<Platform, string> = {
-  facebook: "var(--accent)",
-  instagram: "var(--ink)",
-  threads: "var(--ink-2)",
-  tiktok: "var(--ink-3)",
-  youtube: "var(--gray)",
-};
-
 const PLATFORMS: readonly Platform[] = [...PLATFORM_IDS].sort();
 
-function PlatformLegend({ platforms }: { platforms: readonly Platform[] }) {
-  return (
-    <ul className="flex flex-wrap justify-center gap-x-4 gap-y-1 pt-2 text-xs text-ink-2">
-      {platforms.map((platform) => (
-        <li key={platform} className="flex items-center gap-1.5">
-          <span
-            aria-hidden="true"
-            className="size-2 shrink-0 rounded-xs bg-(--series-color)"
-            style={{ "--series-color": PLATFORM_COLORS[platform] }}
-          />
-          <PlatformIcon provider={platform} className="size-3.5" />
-          <span>{platformDisplayName(platform)}</span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-interface TooltipEntry {
-  color?: string;
-  dataKey?: string | number;
-  name?: string | number;
-  payload?: Record<string, unknown>;
-  value?: number | string;
-}
-
-interface TooltipProps {
-  active?: boolean;
-  label?: string | number;
-  payload?: readonly TooltipEntry[];
-}
-
-function ChartTooltip({ active, label, payload }: TooltipProps) {
-  const { t, language } = useI18n();
-  if (!active || !payload?.length) return null;
-  return (
-    <ChartTooltipPanel
-      title={label}
-      rows={payload.map((entry) => ({
-        key: String(entry.dataKey),
-        label: String(entry.name),
-        value:
-          typeof entry.value === "number"
-            ? formatAnalyticsInteger(entry.value, language)
-            : String(entry.value ?? t("Not measured")),
-      }))}
-    />
-  );
-}
-
 function InsightCard({
+  action,
   children,
   description,
   title,
 }: {
+  action?: React.ReactNode;
   children: React.ReactNode;
   description?: string;
   title: string;
 }) {
   return (
     <Card className="flex h-full flex-col">
-      <CardHeader className="gap-1 p-4 pb-0">
-        <CardTitle className="text-sm">{title}</CardTitle>
-        {description && <p className="text-xs text-ink-3">{description}</p>}
+      <CardHeader className="flex-row items-start justify-between gap-2 space-y-0 p-4 pb-0">
+        <div className="flex min-w-0 flex-col gap-1">
+          <CardTitle className="text-sm">{title}</CardTitle>
+          {description && <p className="text-xs text-ink-3">{description}</p>}
+        </div>
+        {action}
       </CardHeader>
       <CardContent className="flex flex-1 flex-col p-4">{children}</CardContent>
     </Card>
@@ -178,7 +101,7 @@ function cachedDateFormat(
   return formatter;
 }
 
-function formatAverage(value: number, language: Language): string {
+export function formatAverage(value: number, language: Language): string {
   return formatAnalyticsDecimal(value, language);
 }
 
@@ -241,212 +164,6 @@ function platformRows(dashboard: AnalyticsDashboard) {
   return dashboard.platforms.filter((row) => PLATFORMS.includes(row.platform));
 }
 
-interface PathCommand {
-  command: string;
-  x: number;
-  y: number;
-}
-
-function readPathCommands(d: string): PathCommand[] {
-  const tokens = d.match(pathTokenPattern) ?? [];
-  const commands: PathCommand[] = [];
-  let index = 0;
-  let active = "";
-  const number = () => Number(tokens[index++]);
-  while (index < tokens.length) {
-    const token = tokens[index];
-    if (pathCommandPattern.test(token)) {
-      active = token;
-      index += 1;
-      if (active === "Z") continue;
-      continue;
-    }
-    if (active === "M" || active === "L") {
-      const x = number();
-      const y = number();
-      commands.push({ command: active, x, y });
-      if (active === "M") active = "L";
-    } else if (active === "C") {
-      number();
-      number();
-      number();
-      number();
-      const x = number();
-      const y = number();
-      commands.push({ command: "C", x, y });
-    } else {
-      index += 1;
-    }
-  }
-  return commands;
-}
-
-function readLinePath(path: SVGPathElement): string {
-  const computed = path.ownerDocument.defaultView?.getComputedStyle(path).d;
-  const animated = computed?.match(cssPathPattern)?.[1];
-  return animated ?? path.getAttribute("d") ?? "";
-}
-
-function readLinePaths(root: HTMLElement): string[] {
-  return [...root.querySelectorAll<SVGPathElement>(".recharts-line-curve")].map(readLinePath);
-}
-
-function samplePathY(commands: readonly PathCommand[], x: number): number {
-  if (commands.length === 0) return 0;
-  const first = commands[0];
-  if (x <= first.x) return first.y;
-  for (let index = 1; index < commands.length; index += 1) {
-    const left = commands[index - 1];
-    const right = commands[index];
-    if (x > right.x) continue;
-    const width = right.x - left.x;
-    return width === 0 ? right.y : left.y + ((x - left.x) / width) * (right.y - left.y);
-  }
-  const last = commands.at(-1);
-  return last === undefined ? first.y : last.y;
-}
-
-function morphPathStart(previousD: string, targetD: string): string | null {
-  const target = readPathCommands(targetD);
-  const previous = readPathCommands(previousD);
-  if (target.length < 2 || previous.length < 2) return null;
-  let shape = "";
-  let cursor = { x: 0, y: 0 };
-  for (const command of target) {
-    const y = samplePathY(previous, command.x);
-    if (command.command === "M") {
-      shape += `M${command.x},${y}`;
-    } else if (command.command === "C") {
-      const c1x = cursor.x + (command.x - cursor.x) / 3;
-      const c1y = cursor.y + (y - cursor.y) / 3;
-      const c2x = cursor.x + (2 * (command.x - cursor.x)) / 3;
-      const c2y = cursor.y + (2 * (y - cursor.y)) / 3;
-      shape += `C${c1x},${c1y} ${c2x},${c2y} ${command.x},${y}`;
-    } else {
-      shape += `L${command.x},${y}`;
-    }
-    cursor = { x: command.x, y };
-  }
-  return shape;
-}
-
-function morphLinePaths(
-  root: HTMLElement,
-  previous: readonly string[],
-  reduceMotion: boolean,
-): boolean {
-  if (reduceMotion || previous.length === 0) return true;
-  const paths = [...root.querySelectorAll<SVGPathElement>(".recharts-line-curve")];
-  const target = paths.map((path) => path.getAttribute("d") ?? "");
-  if (target.length === 0 || target[0] === previous[0]) return false;
-  if (!root.ownerDocument.defaultView?.CSS?.supports?.("d", 'path("M0,0")')) return true;
-  for (const [index, path] of paths.entries()) {
-    const from = previous[index];
-    const to = target[index];
-    if (!from || !to || from === to) continue;
-    const start = morphPathStart(from, to);
-    if (!start) continue;
-    path.animate([{ d: `path("${start}")` }, { d: `path("${to}")` }] as Keyframe[], {
-      duration: CHART_MORPH_MS,
-      easing: "ease-in-out",
-      fill: "none",
-    });
-  }
-  return true;
-}
-
-function whenMarksSettle(root: HTMLElement, attempt: () => boolean): () => void {
-  let applied = false;
-  let observer: MutationObserver;
-  const run = () => {
-    if (applied) return;
-    if (attempt()) {
-      applied = true;
-      observer.disconnect();
-    }
-  };
-  observer = new MutationObserver(run);
-  observer.observe(root, { childList: true, subtree: true });
-  const frame = requestAnimationFrame(run);
-  const timeout = window.setTimeout(() => observer.disconnect(), 600);
-  return () => {
-    observer.disconnect();
-    cancelAnimationFrame(frame);
-    window.clearTimeout(timeout);
-  };
-}
-
-interface BarSegment {
-  element: SVGPathElement;
-  rect: { height: number; left: number; top: number; width: number };
-}
-
-function readBarColumns(root: HTMLElement): BarSegment[][] {
-  const columns = new Map<number, BarSegment[]>();
-  for (const element of root.querySelectorAll<SVGPathElement>(".recharts-bar-rectangle path")) {
-    const box = element.getBoundingClientRect();
-    if (box.width <= 0 || box.height <= 0) continue;
-    const key = Math.round(box.left);
-    const column = columns.get(key) ?? [];
-    column.push({
-      element,
-      rect: { height: box.height, left: box.left, top: box.top, width: box.width },
-    });
-    columns.set(key, column);
-  }
-  return [...columns.entries()]
-    .sort(([left], [right]) => left - right)
-    .map(([, column]) => column.sort((left, right) => left.rect.top - right.rect.top));
-}
-
-function morphBarColumns(
-  root: HTMLElement,
-  previous: readonly BarSegment[][],
-  reduceMotion: boolean,
-): number {
-  if (reduceMotion || previous.length === 0) return 0;
-  const next = readBarColumns(root);
-  const previousWidth = previous[0]?.[0]?.rect.width ?? 0;
-  const nextWidth = next[0]?.[0]?.rect.width ?? 0;
-  if (next.length === 0 || nextWidth === previousWidth) return 0;
-  let applied = 0;
-  for (const [columnIndex, column] of next.entries()) {
-    const sourceIndex =
-      next.length > 1 ? Math.round((columnIndex / (next.length - 1)) * (previous.length - 1)) : 0;
-    const source = previous[sourceIndex];
-    if (!source) continue;
-    for (const [segmentIndex, segment] of column.entries()) {
-      const from = source[Math.min(segmentIndex, source.length - 1)];
-      if (!from) continue;
-      const { left, top, width, height } = segment.rect;
-      const scaleX = from.rect.width / width;
-      const scaleY = from.rect.height / height;
-      const translateX = from.rect.left - left;
-      const translateY = from.rect.top - top;
-      if (
-        Math.abs(scaleX - 1) < 0.01 &&
-        Math.abs(scaleY - 1) < 0.01 &&
-        Math.abs(translateX) < 0.5 &&
-        Math.abs(translateY) < 0.5
-      )
-        continue;
-      segment.element.style.transformBox = "fill-box";
-      segment.element.style.transformOrigin = "0 0";
-      applied += 1;
-      segment.element.animate(
-        [
-          {
-            transform: `translate(${translateX}px, ${translateY}px) scale(${scaleX}, ${scaleY})`,
-          },
-          { transform: "translate(0px, 0px) scale(1, 1)" },
-        ],
-        { duration: CHART_MORPH_MS, easing: "ease-in-out", fill: "none" },
-      );
-    }
-  }
-  return applied;
-}
-
 function ScreenReaderSeriesTable({
   caption,
   rowHeader,
@@ -489,79 +206,52 @@ function ScreenReaderSeriesTable({
   );
 }
 
-export function PostsOverTimeChart({ dashboard }: { dashboard: AnalyticsDashboard }) {
+export function CohortChart({
+  dashboard,
+  measure,
+}: {
+  dashboard: AnalyticsDashboard;
+  measure: AnalyticsMetric | "posts";
+}) {
   const { t, language } = useI18n();
   const [grouping, setGrouping] = useState<Grouping>("week");
-  const reduceMotion = useReducedMotion() ?? false;
   const platforms = PLATFORMS.filter((platform) =>
-    dashboard.series.some((row) => row.platform === platform && row.posts > 0),
+    dashboard.series.some((row) => row.platform === platform && row[measure] > 0),
   );
+  const seriesKey = (platform: Platform) =>
+    measure === "posts" ? platform : `${platform}_${measure}`;
+  const title =
+    measure === "posts"
+      ? t("Posts over time")
+      : t("{metric} by publish date", { metric: analyticsMetricLabel(measure, t) });
   const buckets = useMemo(
     () => groupSeries(dashboard.series, grouping, language),
     [dashboard.series, grouping, language],
   );
-  const chartRef = useRef<HTMLDivElement>(null);
-  const capturedBars = useRef<BarSegment[][]>([]);
-
-  useLayoutEffect(() => {
-    const root = chartRef.current;
-    const previous = capturedBars.current;
-    capturedBars.current = [];
-    if (!root || previous.length === 0 || reduceMotion) return;
-    return whenMarksSettle(root, () => morphBarColumns(root, previous, reduceMotion) > 0);
-  }, [grouping, reduceMotion]);
 
   if (buckets.length === 0)
-    return (
-      <EmptyInsight
-        title={t("Posts over time")}
-        description={t("Publishing consistency by platform.")}
-        message={t("No published posts in this range.")}
-      />
-    );
+    return <EmptyInsight title={title} message={t("No published posts in this range.")} />;
   return (
     <InsightCard
-      title={t("Posts over time")}
-      description={t("Publishing consistency by platform.")}
+      title={title}
+      action={<GroupingControl grouping={grouping} onChange={setGrouping} />}
     >
-      <div className="mb-2 flex justify-end">
-        <GroupingControl
-          grouping={grouping}
-          onChange={(next) => {
-            if (next === grouping) return;
-            const root = chartRef.current;
-            capturedBars.current = root ? readBarColumns(root) : [];
-            setGrouping(next);
-          }}
-        />
-      </div>
-      <div ref={chartRef} role="img" aria-label={t("Posts over time")} className="h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={buckets} margin={{ bottom: 0, left: 0, right: 0, top: 8 }}>
-            <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} />
-            <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={32} />
-            <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--hover)" }} />
-            <Legend content={<PlatformLegend platforms={platforms} />} />
-            {platforms.map((platform) => (
-              <Bar
-                key={platform}
-                dataKey={platform}
-                stackId="posts"
-                name={platformDisplayName(platform)}
-                fill={PLATFORM_COLORS[platform]}
-                maxBarSize={42}
-                isAnimationActive={false}
-              />
-            ))}
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
+      <PeriodChart
+        label={title}
+        platforms={platforms}
+        buckets={buckets.map((row) => ({
+          key: String(row.label),
+          label: String(row.label),
+          values: Object.fromEntries(
+            platforms.map((platform) => [platform, Number(row[seriesKey(platform)] ?? 0)]),
+          ),
+        }))}
+      />
       <ScreenReaderSeriesTable
-        caption={t("Posts over time")}
+        caption={title}
         rowHeader={t("Date")}
         columns={platforms.map((platform) => ({
-          key: platform,
+          key: seriesKey(platform),
           label: platformDisplayName(platform),
         }))}
         rows={buckets}
@@ -569,6 +259,39 @@ export function PostsOverTimeChart({ dashboard }: { dashboard: AnalyticsDashboar
       />
     </InsightCard>
   );
+}
+
+function followerGains(dashboard: AnalyticsDashboard, grouping: Grouping, language: Language) {
+  const startDay = dashboard.range.start.slice(0, 10);
+  const endDay = dashboard.range.end.slice(0, 10);
+  const buckets = new Map<string, Partial<Record<Platform, number>>>();
+  const platforms = new Set<Platform>();
+  for (const account of dashboard.followers) {
+    if (!PLATFORMS.includes(account.platform)) continue;
+    const byDay = new Map(
+      account.points.map((point) => [point.captured_at.slice(0, 10), point.followers]),
+    );
+    const points = [...byDay.entries()]
+      .filter(([day]) => day >= startDay && day <= endDay)
+      .sort(([left], [right]) => left.localeCompare(right));
+    let previous: number | undefined;
+    for (const [day, followers] of points) {
+      platforms.add(account.platform);
+      if (previous !== undefined) {
+        const key = bucketStart(day, grouping);
+        const values = buckets.get(key) ?? {};
+        values[account.platform] = (values[account.platform] ?? 0) + followers - previous;
+        buckets.set(key, values);
+      }
+      previous = followers;
+    }
+  }
+  return {
+    platforms: PLATFORMS.filter((platform) => platforms.has(platform)),
+    buckets: [...buckets.entries()]
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([key, values]) => ({ key, label: bucketLabel(key, grouping, language), values })),
+  };
 }
 
 function groupSeries(
@@ -618,178 +341,6 @@ function groupSeries(
       }
       return flat;
     });
-}
-
-const TREND_COLORS: Record<AnalyticsMetric, string> = {
-  views: "var(--accent)",
-  likes: "var(--ink)",
-  comments: "var(--ink-2)",
-  shares: "var(--ink-3)",
-};
-
-const TREND_DASHES: Record<AnalyticsMetric, string | undefined> = {
-  views: undefined,
-  likes: "6 4",
-  comments: "2 4",
-  shares: "10 4",
-};
-
-function formatIndex(value: number, language: Language): string {
-  return formatAnalyticsWhole(value, language);
-}
-
-function trendSeries(dashboard: AnalyticsDashboard, grouping: Grouping, language: Language) {
-  const buckets = groupSeries(dashboard.series, grouping, language);
-  const cumulative: Record<AnalyticsMetric, number> = {
-    views: 0,
-    likes: 0,
-    comments: 0,
-    shares: 0,
-  };
-  const totals = buckets.map((bucket) => {
-    const row: Record<string, number | string> = {};
-    row.label = bucket.label;
-    for (const metric of ANALYTICS_METRICS) {
-      cumulative[metric] += PLATFORMS.reduce(
-        (sum, platform) => sum + Number(bucket[`${platform}_${metric}`] ?? 0),
-        0,
-      );
-      row[metric] = cumulative[metric];
-    }
-    return row;
-  });
-  const bases: Record<AnalyticsMetric, number> = { comments: 0, likes: 0, shares: 0, views: 0 };
-  for (const metric of ANALYTICS_METRICS) {
-    const first = totals.find((row) => Number(row[metric]) > 0);
-    bases[metric] = first ? Number(first[metric]) : 0;
-  }
-  const metrics = ANALYTICS_METRICS.filter((metric) => bases[metric] > 0);
-  const data = totals.map((row) => {
-    const indexed: Record<string, number | string | null> = {};
-    indexed.label = row.label;
-    for (const metric of ANALYTICS_METRICS) {
-      indexed[metric] = row[metric];
-      indexed[`${metric}_index`] =
-        bases[metric] > 0 ? (Number(row[metric]) / bases[metric]) * 100 : null;
-    }
-    return indexed;
-  });
-  return { data, metrics };
-}
-
-function TrendTooltip({ active, label, payload }: TooltipProps) {
-  const { t, language } = useI18n();
-  if (!active || !payload?.length) return null;
-  const row = payload[0]?.payload;
-  if (!row) return null;
-  return (
-    <ChartTooltipPanel
-      title={label}
-      className="min-w-56"
-      rows={ANALYTICS_METRICS.flatMap((metric) => {
-        const index = row[`${metric}_index`];
-        if (typeof index !== "number") return [];
-        return [
-          {
-            key: metric,
-            label: analyticsMetricLabel(metric, t),
-            value: `${formatIndex(index, language)} · ${formatAnalyticsInteger(Number(row[metric] ?? 0), language)}`,
-          },
-        ];
-      })}
-    />
-  );
-}
-
-export function PerformanceTrendChart({ dashboard }: { dashboard: AnalyticsDashboard }) {
-  const { t, language } = useI18n();
-  const [grouping, setGrouping] = useState<Grouping>("week");
-  const reduceMotion = useReducedMotion() ?? false;
-  const { data, metrics } = useMemo(
-    () => trendSeries(dashboard, grouping, language),
-    [dashboard, grouping, language],
-  );
-  const chartRef = useRef<HTMLDivElement>(null);
-  const capturedLines = useRef<string[]>([]);
-
-  useLayoutEffect(() => {
-    const root = chartRef.current;
-    const previous = capturedLines.current;
-    capturedLines.current = [];
-    if (!root || previous.length === 0) return;
-    return whenMarksSettle(root, () => morphLinePaths(root, previous, reduceMotion));
-  }, [grouping, reduceMotion]);
-
-  if (data.length === 0 || metrics.length === 0)
-    return (
-      <EmptyInsight
-        title={t("Performance trend")}
-        description={t(
-          "Cumulative measured change indexed to 100 at the first measured period. Hover for absolute values.",
-        )}
-        message={t("No measured changes in this range yet.")}
-      />
-    );
-  return (
-    <InsightCard
-      title={t("Performance trend")}
-      description={t(
-        "Cumulative measured change indexed to 100 at the first measured period. Hover for absolute values.",
-      )}
-    >
-      <div className="mb-2 flex justify-end">
-        <GroupingControl
-          grouping={grouping}
-          onChange={(next) => {
-            if (next === grouping) return;
-            const root = chartRef.current;
-            capturedLines.current = root ? readLinePaths(root) : [];
-            setGrouping(next);
-          }}
-        />
-      </div>
-      <div ref={chartRef} className="h-72">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ bottom: 0, left: 0, right: 12, top: 8 }}>
-            <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={24} />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              width={48}
-              tickFormatter={(value: number) => formatIndex(value, language)}
-            />
-            <Tooltip content={<TrendTooltip />} />
-            <Legend />
-            {metrics.map((metric) => (
-              <Line
-                key={metric}
-                type="monotone"
-                dataKey={`${metric}_index`}
-                name={analyticsMetricLabel(metric, t)}
-                stroke={TREND_COLORS[metric]}
-                strokeWidth={2}
-                strokeDasharray={TREND_DASHES[metric]}
-                dot={false}
-                isAnimationActive={false}
-                connectNulls
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
-      <ScreenReaderSeriesTable
-        caption={t("Performance trend")}
-        rowHeader={t("Date")}
-        columns={metrics.map((metric) => ({
-          key: metric,
-          label: analyticsMetricLabel(metric, t),
-        }))}
-        rows={data}
-        formatCell={(row, key) => formatAnalyticsInteger(Number(row[key] ?? 0), language)}
-      />
-    </InsightCard>
-  );
 }
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
@@ -902,28 +453,8 @@ function BestTimeHeatmapGrid({
   );
 }
 
-export function BestTimeHeatmap({ dashboard }: { dashboard: AnalyticsDashboard }) {
-  const { t, language } = useI18n();
-  const [metric, setMetric] = useState<HeatMetric>("avg_engagement");
-  const cells = useMemo(
-    () => new Map(dashboard.best_times.map((row) => [`${row.day_of_week}:${row.hour}`, row])),
-    [dashboard.best_times],
-  );
-  const { max, best } = useMemo(() => {
-    let peak = 0;
-    let bestRow: AnalyticsBestTime | undefined;
-    let bestScore = -Infinity;
-    for (const row of dashboard.best_times) {
-      const value = bestTimeValue(row, metric);
-      if (value > peak) peak = value;
-      if (row.posts >= 2 && value > bestScore) {
-        bestScore = value;
-        bestRow = row;
-      }
-    }
-    return { max: peak, best: bestRow };
-  }, [dashboard.best_times, metric]);
-  const weekdayLabels = useMemo(() => {
+export function useWeekdayLabels(language: Language) {
+  return useMemo(() => {
     const shortFmt = cachedDateFormat(WEEKDAY_SHORT_FORMATS, language, {
       weekday: "short",
       timeZone: "UTC",
@@ -937,6 +468,38 @@ export function BestTimeHeatmap({ dashboard }: { dashboard: AnalyticsDashboard }
       return { short: shortFmt.format(refDate), narrow: narrowFmt.format(refDate) };
     });
   }, [language]);
+}
+
+export function bestSlot(
+  rows: readonly AnalyticsBestTime[],
+  metric: HeatMetric,
+): { max: number; best: AnalyticsBestTime | undefined } {
+  let max = 0;
+  let best: AnalyticsBestTime | undefined;
+  let bestScore = -Infinity;
+  for (const row of rows) {
+    const value = bestTimeValue(row, metric);
+    if (value > max) max = value;
+    if (row.posts >= 2 && value > bestScore) {
+      bestScore = value;
+      best = row;
+    }
+  }
+  return { max, best };
+}
+
+export function BestTimeHeatmap({ dashboard }: { dashboard: AnalyticsDashboard }) {
+  const { t, language } = useI18n();
+  const [metric, setMetric] = useState<HeatMetric>("avg_engagement");
+  const cells = useMemo(
+    () => new Map(dashboard.best_times.map((row) => [`${row.day_of_week}:${row.hour}`, row])),
+    [dashboard.best_times],
+  );
+  const { max, best } = useMemo(
+    () => bestSlot(dashboard.best_times, metric),
+    [dashboard.best_times, metric],
+  );
+  const weekdayLabels = useWeekdayLabels(language);
   if (dashboard.best_times.length === 0) {
     return (
       <EmptyInsight
@@ -1035,11 +598,12 @@ export function buildFollowerSeries(dashboard: AnalyticsDashboard, language: Lan
 
 export function FollowerEvolutionChart({ dashboard }: { dashboard: AnalyticsDashboard }) {
   const { t, language } = useI18n();
-  const { data, followerPlatforms } = useMemo(
-    () => buildFollowerSeries(dashboard, language),
-    [dashboard, language],
+  const [grouping, setGrouping] = useState<Grouping>("week");
+  const { buckets, platforms } = useMemo(
+    () => followerGains(dashboard, grouping, language),
+    [dashboard, grouping, language],
   );
-  if (followerPlatforms.length === 0) {
+  if (platforms.length === 0) {
     return (
       <EmptyInsight
         title={t("Follower evolution")}
@@ -1051,53 +615,33 @@ export function FollowerEvolutionChart({ dashboard }: { dashboard: AnalyticsDash
   const current = comparableRows.reduce((sum, row) => sum + (row.followers ?? 0), 0);
   const gainComplete = comparableRows.every((row) => row.follower_gain !== null);
   const gain = comparableRows.reduce((sum, row) => sum + (row.follower_gain ?? 0), 0);
-  const description = gainComplete
-    ? t("Current {current} · net {gain} in this range", {
-        current: formatAnalyticsInteger(current, language),
-        gain: `${gain >= 0 ? "+" : ""}${formatAnalyticsInteger(gain, language)}`,
-      })
-    : `${t("Current {current} · net {gain} in this range", {
-        current: formatAnalyticsInteger(current, language),
-        gain: "—",
-      })} (${t("Not tracked")})`;
+  const net = gainComplete
+    ? `${gain >= 0 ? "+" : ""}${formatAnalyticsInteger(gain, language)}`
+    : "—";
+  const caption = t("{gain} in this range", { gain: net });
   return (
-    <InsightCard title={t("Follower evolution")} description={description}>
-      <div role="img" aria-label={t("Follower evolution")} className="h-64">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={data} margin={{ bottom: 0, left: 0, right: 8, top: 8 }}>
-            <CartesianGrid vertical={false} stroke="var(--line)" />
-            <XAxis dataKey="label" tickLine={false} axisLine={false} minTickGap={24} />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              width={56}
-              tickFormatter={(value: number) => formatAnalyticsInteger(value, language)}
-            />
-            <Tooltip content={<ChartTooltip />} />
-            <Legend content={<PlatformLegend platforms={followerPlatforms} />} />
-            {followerPlatforms.map((platform) => (
-              <Line
-                key={platform}
-                type="monotone"
-                dataKey={platform}
-                name={platformDisplayName(platform)}
-                stroke={PLATFORM_COLORS[platform]}
-                strokeWidth={2}
-                dot={false}
-                connectNulls
-              />
-            ))}
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+    <InsightCard
+      title={t("Follower evolution")}
+      action={<GroupingControl grouping={grouping} onChange={setGrouping} />}
+    >
+      <PeriodChart
+        signed
+        label={t("Follower evolution")}
+        platforms={platforms}
+        buckets={buckets}
+        headline={{
+          value: current,
+          caption: gainComplete ? caption : `${caption} (${t("Not tracked")})`,
+        }}
+      />
       <ScreenReaderSeriesTable
         caption={t("Follower evolution")}
         rowHeader={t("Date")}
-        columns={followerPlatforms.map((platform) => ({
+        columns={platforms.map((platform) => ({
           key: platform,
           label: platformDisplayName(platform),
         }))}
-        rows={data}
+        rows={buckets.map((bucket) => ({ label: bucket.label, ...bucket.values }))}
         formatCell={(row, key) =>
           row[key] === undefined ? "—" : formatAnalyticsInteger(Number(row[key]), language)
         }

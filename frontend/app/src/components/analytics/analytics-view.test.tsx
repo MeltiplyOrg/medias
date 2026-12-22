@@ -306,6 +306,10 @@ afterEach(() => {
   cleanup();
 });
 
+function openView(name: string) {
+  fireEvent.click(screen.getByRole("tab", { name }));
+}
+
 describe("analytics view", () => {
   it("keeps profile clearing available when that profile has no capable channels", () => {
     state.selectedBrandProfileId = "empty-profile";
@@ -316,7 +320,7 @@ describe("analytics view", () => {
         "No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.",
       ),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Clear Unknown profile filter" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
     expect(setSelectedBrandProfileId).toHaveBeenCalledWith(null);
   });
 
@@ -469,10 +473,10 @@ describe("analytics view", () => {
     renderView();
     expect(screen.getByRole("heading", { name: "Analytics" })).toBeInTheDocument();
     expect(screen.getByLabelText("Views: 300")).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Engagement by platform" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "About these numbers" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Top posts" })).toBeInTheDocument();
-    expect(screen.getByText(/Metrics are cumulative snapshots/)).toBeInTheDocument();
-    expect(screen.getByText(/Last synced/)).toBeInTheDocument();
+    openView("Breakdown");
+    expect(screen.getByRole("heading", { name: "Engagement by platform" })).toBeInTheDocument();
   });
 
   it("omits the comparison card when the filter narrows to one platform", () => {
@@ -486,17 +490,18 @@ describe("analytics view", () => {
       isPending: false,
     };
     renderView();
+    openView("Breakdown");
     expect(
       screen.queryByRole("heading", { name: "Engagement by platform" }),
     ).not.toBeInTheDocument();
+    openView("Posts");
     expect(screen.getByRole("heading", { name: "Top posts" })).toBeInTheDocument();
   });
 
   it("re-ranks from a Post metric header", () => {
     renderView();
-    expect(
-      within(screen.getByRole("toolbar")).queryByRole("radiogroup", { name: "Metric" }),
-    ).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Metric" })).toBeNull();
+    openView("Posts");
     const topPosts = screen.getByRole("heading", { name: "Top posts" }).closest(".rounded-card");
     if (!topPosts) throw new Error("Top posts card missing");
     fireEvent.click(within(topPosts as HTMLElement).getByRole("button", { name: "Sort by Likes" }));
@@ -512,7 +517,7 @@ describe("analytics view", () => {
     };
     renderView();
     expect(screen.getByText(/Published Last 7 days/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Platform")).toHaveTextContent("Threads");
+    openView("Posts");
     const topPosts = screen.getByRole("heading", { name: "Top posts" }).closest(".rounded-card");
     if (!topPosts) throw new Error("Top posts card missing");
     expect(
@@ -520,6 +525,8 @@ describe("analytics view", () => {
         .getByRole("button", { name: "Sort by Comments" })
         .closest("th"),
     ).toHaveAttribute("aria-sort", "descending");
+    fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
+    expect(screen.getByRole("group", { name: "Platform" })).toHaveTextContent("Threads");
   });
 
   it("names unsupported platforms in a partial-data banner", () => {

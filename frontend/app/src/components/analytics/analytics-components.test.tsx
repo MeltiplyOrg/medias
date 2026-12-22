@@ -5,11 +5,11 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 
 import { useLayoutEffect } from "react";
 import { I18nProvider, useI18n } from "@/lib/i18n";
-import { AnalyticsToolbar } from "./analytics-toolbar";
+import { AnalyticsFilters } from "./analytics-toolbar";
 import { MetricCards } from "./metric-cards";
 import { PlatformEngagementChart } from "./platform-engagement-chart";
 import { TopPostsTable } from "./top-posts-table";
-import type { AnalyticsPostRow, AnalyticsSummary, PlatformAccount, PlatformMetrics } from "@/types";
+import type { AnalyticsPostRow, AnalyticsSummary, PlatformMetrics } from "@/types";
 
 beforeAll(() => {
   class ResizeObserverMock implements ResizeObserver {
@@ -80,7 +80,7 @@ const totals: AnalyticsSummary["totals"] = {
   watch_time_sec: 0,
 };
 
-const toolbarProps = {
+const filterProps = {
   accounts: [],
   brandProfiles: [],
   selectedBrandProfileId: null,
@@ -90,9 +90,7 @@ const toolbarProps = {
   onFormatChange: vi.fn(),
   onPlatformChange: vi.fn(),
   onRangeChange: vi.fn(),
-  onRefresh: vi.fn(),
   platforms: ["instagram", "threads"] as const,
-  refreshing: false,
   selectedAccountId: undefined,
   selectedFormat: undefined,
   selectedPlatform: undefined,
@@ -126,47 +124,28 @@ describe("top posts localization", () => {
   });
 });
 
-describe("analytics toolbar", () => {
-  it("offers filters and a reload without a single-metric mode", () => {
-    const onRefresh = vi.fn();
-    render(<AnalyticsToolbar {...toolbarProps} onRefresh={onRefresh} />);
+describe("analytics filters", () => {
+  it("offers only the Filter control, with no reload or single-metric mode", () => {
+    render(<AnalyticsFilters {...filterProps} />);
+    expect(screen.getByRole("button", { name: "Filter" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Refresh/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("radiogroup", { name: "Metric" })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Refresh analytics" }));
-    expect(onRefresh).toHaveBeenCalledOnce();
   });
 
-  it("keeps active filters as removable chips beside the compact Filter control", () => {
-    const onPlatformChange = vi.fn();
-    const onRangeChange = vi.fn();
+  it("counts active filters and clears them all from one reset", () => {
+    const onResetFilters = vi.fn();
     render(
-      <AnalyticsToolbar
-        {...toolbarProps}
-        accounts={[
-          {
-            display_name: "Alpha IG",
-            id: "account-1",
-            platform: "instagram",
-            platform_user_id: "ig-1",
-          } as PlatformAccount,
-        ]}
-        selectedAccountId="account-1"
+      <AnalyticsFilters
+        {...filterProps}
         selectedFormat="video"
         selectedPlatform="instagram"
         selectedRange="7d"
-        onPlatformChange={onPlatformChange}
-        onRangeChange={onRangeChange}
+        onResetFilters={onResetFilters}
       />,
     );
-    expect(screen.getByText("Filter").closest("summary")).toHaveTextContent("4");
-    fireEvent.click(screen.getByRole("button", { name: "Clear Instagram filter" }));
-    expect(onPlatformChange).toHaveBeenCalledWith(undefined);
-    fireEvent.click(screen.getByRole("button", { name: "Clear Last 7 days filter" }));
-    expect(onRangeChange).toHaveBeenCalledWith("30d");
-  });
-
-  it("marks the reload busy while stored metrics refetch", () => {
-    render(<AnalyticsToolbar {...toolbarProps} refreshing />);
-    expect(screen.getByRole("button", { name: "Refresh analytics" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /^Filter/ })).toHaveTextContent("3");
+    fireEvent.click(screen.getByRole("button", { name: "Reset filters" }));
+    expect(onResetFilters).toHaveBeenCalledOnce();
   });
 });
 

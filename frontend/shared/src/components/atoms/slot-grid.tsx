@@ -1,0 +1,181 @@
+/*
+ * Adapted from TUFFUI "Delivery Heatmap" (https://github.com/yurigok/tuffui)
+ * Adapted from TUFFUI "Tick Gauge" (https://github.com/yurigok/tuffui)
+ *
+ * MIT License
+ * Copyright (c) 2026 TUFFUI contributors
+ *
+ * Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+ * associated documentation files (the "Software"), to deal in the Software without restriction,
+ * including without limitation the rights to use, copy, modify, merge, publish, distribute,
+ * sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be included in all copies or
+ * substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT
+ * NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM,
+ * DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+ */
+import { domAnimation, LazyMotion, m } from "motion/react";
+import { useReducedMotionPreference } from "../primitives/use-reduced-motion";
+import { cn } from "@medias/ui/utils";
+
+const LEVELS = ["h-1/5", "h-2/5", "h-3/5", "h-4/5", "h-full"] as const;
+const DOTS = 5;
+
+export interface Slot {
+  row: number;
+  column: number;
+}
+
+export function SlotGrid({
+  rowLabels,
+  columnLabels,
+  axisEvery,
+  intensity,
+  weak,
+  highlight,
+  active,
+  onActiveChange,
+  label,
+  className,
+}: {
+  rowLabels: readonly string[];
+  columnLabels: readonly string[];
+  axisEvery: number;
+  intensity: (slot: Slot) => number | null;
+  weak?: (slot: Slot) => boolean;
+  highlight?: Slot;
+  active: Slot | null;
+  onActiveChange: (slot: Slot | null) => void;
+  label: string;
+  className?: string;
+}): React.ReactElement {
+  const reduced = useReducedMotionPreference();
+  const rows = rowLabels.length;
+  const totals = columnLabels.map((_, column) =>
+    rowLabels.reduce((sum, __, row) => sum + (intensity({ row, column }) ?? 0), 0),
+  );
+  const peak = Math.max(...totals, Number.EPSILON);
+  const onKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === "Escape") return onActiveChange(null);
+    const steps: Record<string, [number, number]> = {
+      ArrowRight: [0, 1],
+      ArrowLeft: [0, -1],
+      ArrowDown: [1, 0],
+      ArrowUp: [-1, 0],
+    };
+    const step = steps[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const from = active ?? highlight ?? { row: 0, column: 0 };
+    onActiveChange({
+      row: (from.row + step[0] + rows) % rows,
+      column: (from.column + step[1] + columnLabels.length) % columnLabels.length,
+    });
+  };
+
+  return (
+    <LazyMotion features={domAnimation}>
+      <div
+        tabIndex={0}
+        role="group"
+        aria-label={label}
+        onKeyDown={onKeyDown}
+        onBlur={() => onActiveChange(null)}
+        onPointerLeave={() => onActiveChange(null)}
+        className={cn(
+          "flex min-w-0 flex-col gap-1 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          className,
+        )}
+      >
+        <div aria-hidden="true" className="flex gap-0.5 pb-1">
+          <span className="w-8 shrink-0" />
+          {totals.map((total, column) => {
+            const dots = Math.round((total / peak) * DOTS);
+            return (
+              <span
+                key={column}
+                className="flex min-w-0 flex-1 flex-col-reverse items-center gap-0.5"
+              >
+                {Array.from({ length: DOTS }, (_, dot) => (
+                  <span
+                    key={dot}
+                    className={cn(
+                      "size-1 rounded-full",
+                      dot >= dots
+                        ? "bg-line"
+                        : active?.column === column
+                          ? "bg-ink"
+                          : "bg-accent/50",
+                    )}
+                  />
+                ))}
+              </span>
+            );
+          })}
+        </div>
+        {rowLabels.map((rowLabel, row) => (
+          <div key={row} aria-hidden="true" className="flex min-h-4 flex-1 items-stretch gap-0.5">
+            <span
+              className={cn(
+                "flex w-8 shrink-0 items-center truncate text-(length:--font-size-micro)",
+                active?.row === row ? "text-ink" : "text-ink-3",
+              )}
+            >
+              {rowLabel}
+            </span>
+            {columnLabels.map((_, column) => {
+              const value = intensity({ row, column });
+              const current = active ?? highlight;
+              const marked = current?.row === row && current.column === column;
+              return (
+                <span
+                  key={column}
+                  onPointerEnter={() => onActiveChange({ row, column })}
+                  className={cn(
+                    "relative min-w-0 flex-1 rounded-xs bg-line/50",
+                    marked && "ring-2 ring-ink",
+                  )}
+                >
+                  {value !== null && (
+                    <m.span
+                      className={cn(
+                        "absolute inset-x-0 bottom-0 origin-bottom rounded-xs",
+                        weak?.({ row, column }) ? "bg-accent/30" : "bg-accent",
+                        LEVELS[Math.min(LEVELS.length - 1, Math.floor(value * LEVELS.length))],
+                      )}
+                      initial={reduced ? false : { scaleY: 0 }}
+                      animate={{ scaleY: 1 }}
+                      transition={
+                        reduced
+                          ? { duration: 0 }
+                          : { type: "spring", stiffness: 320, damping: 18, delay: column * 0.015 }
+                      }
+                    />
+                  )}
+                </span>
+              );
+            })}
+          </div>
+        ))}
+        <div aria-hidden="true" className="flex gap-0.5">
+          <span className="w-8 shrink-0" />
+          {columnLabels.map((columnLabel, column) => (
+            <span
+              key={column}
+              className="flex min-w-0 flex-1 justify-center font-mono text-(length:--font-size-micro) text-ink-3"
+            >
+              {column % axisEvery === 0 ? columnLabel : ""}
+            </span>
+          ))}
+        </div>
+      </div>
+    </LazyMotion>
+  );
+}

@@ -1,9 +1,6 @@
 import { isPlatform } from "@medias/domain";
-import { RotateCw } from "lucide-react";
-import { Button } from "@medias/ui/button";
 import { FilterSelect, Select, SelectContent, SelectItem, SelectTrigger } from "@medias/ui/select";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
-import { TopToolbar, TopToolbarFilters } from "@/components/layout/top-toolbar";
+import { TopToolbarFilters } from "@/components/layout/top-toolbar";
 import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";
 import {
   BrandProfileSelect,
@@ -60,7 +57,7 @@ export function analyticsFormatLabel(format: AnalyticsFormat, t: (message: strin
   return t(FORMAT_LABELS[format]);
 }
 
-export interface AnalyticsToolbarProps {
+export interface AnalyticsFiltersProps {
   accounts: readonly PlatformAccount[];
   brandProfiles: BrandProfile[];
   selectedBrandProfileId: string | null;
@@ -71,16 +68,13 @@ export interface AnalyticsToolbarProps {
   selectedFormat: AnalyticsFormat | undefined;
   selectedRange: AnalyticsRangePreset;
   selectedPlatform: Platform | undefined;
-  refreshing: boolean;
   onAccountChange: (accountId: string | undefined) => void;
   onFormatChange: (format: AnalyticsFormat | undefined) => void;
   onRangeChange: (range: AnalyticsRangePreset) => void;
   onPlatformChange: (platform: Platform | undefined) => void;
-  onRefresh: () => void;
-  status?: React.ReactNode;
 }
 
-export function AnalyticsToolbar({
+export function AnalyticsFilters({
   accounts,
   brandProfiles,
   selectedBrandProfileId,
@@ -91,14 +85,11 @@ export function AnalyticsToolbar({
   selectedFormat,
   selectedRange,
   selectedPlatform,
-  refreshing,
   onAccountChange,
   onFormatChange,
   onRangeChange,
   onPlatformChange,
-  onRefresh,
-  status,
-}: AnalyticsToolbarProps): React.ReactElement {
+}: AnalyticsFiltersProps): React.ReactElement {
   const { t } = useI18n();
   const accountOptions = selectedPlatform
     ? accounts.filter((account) => account.platform === selectedPlatform)
@@ -114,168 +105,130 @@ export function AnalyticsToolbar({
     Number(selectedPlatform !== undefined) +
     Number(selectedAccountId !== undefined) +
     Number(selectedFormat !== undefined);
-  const refreshButton = (
-    <Button
-      type="button"
-      variant="outline"
-      size="sm"
-      className="shrink-0"
-      onClick={onRefresh}
-      disabled={refreshing}
-      aria-label={t("Refresh analytics")}
-      aria-busy={refreshing}
-    >
-      <RotateCw className={refreshing ? "size-3.5 animate-spin" : "size-3.5"} />
-      <span className="hidden sm:inline">{t("Refresh")}</span>
-    </Button>
-  );
   return (
-    <>
-      <TopToolbar>
-        {status}
-        <div className="ml-auto flex min-w-0 items-center gap-1">
-          <TopToolbarFilters
-            activeCount={activeCount}
-            onClearAll={onResetFilters}
-            fields={[
-              {
-                id: "brandProfile",
-                label: t("Brand Profile"),
-                control: (
-                  <BrandProfileSelect
-                    value={selectedBrandProfileId ?? "all"}
-                    onValueChange={(id) => onBrandProfileChange(id === "all" ? null : id)}
-                    brandProfiles={brandProfiles}
-                    label={t("Brand Profile")}
-                    trigger={<TopToolbarButton label={profileLabel} className="w-full" />}
-                  />
-                ),
-              },
-              {
-                id: "range",
-                label: t("Range"),
-                control: (
-                  <Select
-                    value={selectedRange}
-                    onValueChange={(value) => {
-                      if (isAnalyticsRangePreset(value)) onRangeChange(value);
-                    }}
-                  >
-                    <SelectTrigger asChild aria-label={t("Range")}>
-                      <TopToolbarButton
-                        label={analyticsRangeLabel(selectedRange, t)}
-                        className="w-full"
-                      />
-                    </SelectTrigger>
-                    <SelectContent aria-label={t("Range")}>
-                      {RANGE_OPTIONS.map((range) => (
-                        <SelectItem key={range} value={range}>
-                          {analyticsRangeLabel(range, t)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ),
-              },
-              {
-                id: "platform",
-                label: t("Platform"),
-                control: (
-                  <FilterSelect
-                    value={selectedPlatform ?? "all"}
-                    onValueChange={(value) =>
-                      onPlatformChange(
-                        value === "all" ? undefined : isPlatform(value) ? value : undefined,
-                      )
-                    }
-                    aggregateOption={{ value: "all", label: t("All platforms") }}
-                    options={platforms.map((platform) => ({
-                      value: platform,
-                      label: platformDisplayName(platform),
-                    }))}
-                    ariaLabel={t("Platform")}
-                    disabled={platforms.length === 0}
-                    trigger={
-                      <TopToolbarButton
-                        label={
-                          selectedPlatform
-                            ? platformDisplayName(selectedPlatform)
-                            : t("All platforms")
-                        }
-                        className="w-full"
-                      />
-                    }
-                  />
-                ),
-              },
-              {
-                id: "account",
-                label: t("Account"),
-                control: (
-                  <FilterSelect
-                    value={selectedAccountId ?? "all"}
-                    onValueChange={(value) => onAccountChange(value === "all" ? undefined : value)}
-                    aggregateOption={{ value: "all", label: t("All accounts") }}
-                    options={accountOptions.map((account) => ({
-                      value: account.id,
-                      label: account.display_name ?? account.platform_user_id,
-                    }))}
-                    ariaLabel={t("Account")}
-                    trigger={
-                      <TopToolbarButton
-                        label={selectedAccountId ? accountLabel : t("All accounts")}
-                        className="w-full"
-                      />
-                    }
-                  />
-                ),
-              },
-              {
-                id: "format",
-                label: t("Format"),
-                control: (
-                  <FilterSelect
-                    value={selectedFormat ?? "all"}
-                    onValueChange={(value) =>
-                      onFormatChange(
-                        value === "all" ? undefined : isAnalyticsFormat(value) ? value : undefined,
-                      )
-                    }
-                    aggregateOption={{ value: "all", label: t("All formats") }}
-                    options={ANALYTICS_FORMATS.map((format) => ({
-                      value: format,
-                      label: analyticsFormatLabel(format, t),
-                    }))}
-                    ariaLabel={t("Format")}
-                    trigger={
-                      <TopToolbarButton
-                        label={
-                          selectedFormat
-                            ? analyticsFormatLabel(selectedFormat, t)
-                            : t("All formats")
-                        }
-                        className="w-full"
-                      />
-                    }
-                  />
-                ),
-              },
-            ]}
-          />
-          <TooltipProvider>
-            {refreshing ? (
-              refreshButton
-            ) : (
-              <Tooltip>
-                <TooltipTrigger asChild>{refreshButton}</TooltipTrigger>
-                <TooltipContent>
-                  {t("Reloads stored metrics. Provider syncing runs on its own schedule.")}
-                </TooltipContent>
-              </Tooltip>
-            )}
-          </TooltipProvider>
-        </div>
-      </TopToolbar>
-    </>
+    <TopToolbarFilters
+      activeCount={activeCount}
+      onClearAll={onResetFilters}
+      fields={[
+        {
+          id: "brandProfile",
+          label: t("Brand Profile"),
+          control: (
+            <BrandProfileSelect
+              value={selectedBrandProfileId ?? "all"}
+              onValueChange={(id) => onBrandProfileChange(id === "all" ? null : id)}
+              brandProfiles={brandProfiles}
+              label={t("Brand Profile")}
+              trigger={<TopToolbarButton label={profileLabel} className="w-full" />}
+            />
+          ),
+        },
+        {
+          id: "range",
+          label: t("Range"),
+          control: (
+            <Select
+              value={selectedRange}
+              onValueChange={(value) => {
+                if (isAnalyticsRangePreset(value)) onRangeChange(value);
+              }}
+            >
+              <SelectTrigger asChild aria-label={t("Range")}>
+                <TopToolbarButton
+                  label={analyticsRangeLabel(selectedRange, t)}
+                  className="w-full"
+                />
+              </SelectTrigger>
+              <SelectContent aria-label={t("Range")}>
+                {RANGE_OPTIONS.map((range) => (
+                  <SelectItem key={range} value={range}>
+                    {analyticsRangeLabel(range, t)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ),
+        },
+        {
+          id: "platform",
+          label: t("Platform"),
+          control: (
+            <FilterSelect
+              value={selectedPlatform ?? "all"}
+              onValueChange={(value) =>
+                onPlatformChange(
+                  value === "all" ? undefined : isPlatform(value) ? value : undefined,
+                )
+              }
+              aggregateOption={{ value: "all", label: t("All platforms") }}
+              options={platforms.map((platform) => ({
+                value: platform,
+                label: platformDisplayName(platform),
+              }))}
+              ariaLabel={t("Platform")}
+              disabled={platforms.length === 0}
+              trigger={
+                <TopToolbarButton
+                  label={
+                    selectedPlatform ? platformDisplayName(selectedPlatform) : t("All platforms")
+                  }
+                  className="w-full"
+                />
+              }
+            />
+          ),
+        },
+        {
+          id: "account",
+          label: t("Account"),
+          control: (
+            <FilterSelect
+              value={selectedAccountId ?? "all"}
+              onValueChange={(value) => onAccountChange(value === "all" ? undefined : value)}
+              aggregateOption={{ value: "all", label: t("All accounts") }}
+              options={accountOptions.map((account) => ({
+                value: account.id,
+                label: account.display_name ?? account.platform_user_id,
+              }))}
+              ariaLabel={t("Account")}
+              trigger={
+                <TopToolbarButton
+                  label={selectedAccountId ? accountLabel : t("All accounts")}
+                  className="w-full"
+                />
+              }
+            />
+          ),
+        },
+        {
+          id: "format",
+          label: t("Format"),
+          control: (
+            <FilterSelect
+              value={selectedFormat ?? "all"}
+              onValueChange={(value) =>
+                onFormatChange(
+                  value === "all" ? undefined : isAnalyticsFormat(value) ? value : undefined,
+                )
+              }
+              aggregateOption={{ value: "all", label: t("All formats") }}
+              options={ANALYTICS_FORMATS.map((format) => ({
+                value: format,
+                label: analyticsFormatLabel(format, t),
+              }))}
+              ariaLabel={t("Format")}
+              trigger={
+                <TopToolbarButton
+                  label={
+                    selectedFormat ? analyticsFormatLabel(selectedFormat, t) : t("All formats")
+                  }
+                  className="w-full"
+                />
+              }
+            />
+          ),
+        },
+      ]}
+    />
   );
 }
