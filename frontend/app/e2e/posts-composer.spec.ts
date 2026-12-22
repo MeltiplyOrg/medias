@@ -20,6 +20,8 @@ import {
   controlledProviderAccountId,
   readLiveControlledCopies,
   type ControlledPlatform,
+  showChannel,
+  showSharedContent,
 } from "./publication-fixtures";
 import {
   signIn,
@@ -85,23 +87,6 @@ async function choosePublishingMode(page: Page, mode: "Draft" | "Schedule" | "No
     .getByRole("radiogroup", { name: "Publishing", exact: true })
     .getByRole("radio", { name: mode, exact: true })
     .click();
-}
-
-async function showChannel(page: Page, name: string): Promise<void> {
-  const providers = page.getByRole("tablist", { name: "Channels", exact: true }).getByRole("tab");
-  await expect(providers.nth(1)).toBeVisible();
-  const region = page.getByRole("region", { name, exact: true });
-  for (const provider of (await providers.all()).slice(1)) {
-    await provider.click();
-    const account = page.getByRole("tab", { name: new RegExp(`^${name}`) });
-    if (await account.isVisible()) await account.click();
-    if (await region.isVisible()) return;
-  }
-  throw new Error(`No composer tab shows ${name}`);
-}
-
-async function showSharedContent(page: Page): Promise<void> {
-  await page.getByRole("tab", { name: "All channels", exact: true }).click();
 }
 
 async function saveAndSettle(

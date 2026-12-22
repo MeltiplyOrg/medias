@@ -26,6 +26,9 @@ import {
   tickScheduledDispatcher,
   type ControlledChannelSpec,
   type ControlledPublication,
+  closeFilters,
+  openFilters,
+  showChannel,
 } from "./publication-fixtures";
 import {
   attachmentControlName,
@@ -34,7 +37,7 @@ import {
   pngFixture,
   type MediaFixture,
 } from "./media-fixtures";
-import { openIsolatedOwnerWorkspace, waitForWorkspace } from "./workspace-session";
+import { openIsolatedOwnerWorkspace, waitForWorkspace, selectPostView } from "./workspace-session";
 
 test.use({ screenshot: "only-on-failure", trace: "retain-on-failure" });
 test.setTimeout(600_000);
@@ -77,13 +80,11 @@ async function attachChannels(
   await page.reload();
   await waitForWorkspace(page);
   await activeBrandProfileName(page);
+  await selectPostView(page, "Table");
 }
 
 async function openComposer(page: Page): Promise<void> {
-  await page
-    .locator("main header")
-    .getByRole("button", { name: /create post/i })
-    .click();
+  await page.getByRole("button", { name: "Create post", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "New Post", exact: true })).toBeVisible({
     timeout: 30_000,
   });
@@ -126,7 +127,9 @@ function composerTextarea(page: Page) {
 async function reloadPostsWorkspace(page: Page): Promise<string> {
   await page.reload();
   await waitForWorkspace(page);
-  return activeBrandProfileName(page);
+  const profileName = await activeBrandProfileName(page);
+  await selectPostView(page, "Table");
+  return profileName;
 }
 
 async function targetOnlyChannel(page: Page, keep: string, drop: string): Promise<void> {
@@ -172,6 +175,7 @@ async function toggleChannelAttachment(
   attachmentIndex: number,
   attachmentName: string,
 ): Promise<void> {
+  await showChannel(page, channelName);
   await page
     .getByRole("region", { name: channelName, exact: true })
     .getByRole("button", {
@@ -185,6 +189,7 @@ async function overrideChannelCaption(
   channelName: string,
   caption: string,
 ): Promise<void> {
+  await showChannel(page, channelName);
   const editor = page.getByRole("region", { name: channelName, exact: true });
   await editor
     .getByText(/custom text for/i)
@@ -216,49 +221,24 @@ async function scheduleInMinutes(page: Page, minutesFromNow: number): Promise<vo
   await page.getByRole("button", { name: "Done", exact: true }).click();
 }
 
-async function filterPostsByStatus(page: Page, status: RegExp): Promise<void> {
-  const disclosure = page.locator("summary").filter({ hasText: /^Filter/ });
-  const panel = page.getByRole("group", { name: "Filters", exact: true });
-  if ((await panel.count()) === 0) await disclosure.click();
-  else if ((await panel.getAttribute("data-state")) !== "open") await disclosure.click();
-  await expect(panel).toBeVisible();
-  const addStatus = page.getByRole("button", { name: "Add Post status filter", exact: true });
-  const removeStatus = page.getByRole("button", {
-    name: "Remove Post status filter",
-    exact: true,
-  });
-  if ((await removeStatus.count()) === 0) await addStatus.click();
-  await expect(removeStatus).toBeVisible();
-  const trigger = removeStatus.locator("..").locator('button[aria-haspopup="menu"]');
-  await trigger.click();
-  const menu = page.getByRole("menu", { name: "Post status", exact: true });
-  await menu.getByRole("menuitemcheckbox", { name: "All statuses", exact: true }).click();
-  const option = menu.getByRole("menuitemcheckbox", { name: status });
-  if (!(await option.isChecked())) await option.click();
-  await expect(option).toBeChecked();
-  await page.keyboard.press("Escape");
-  if ((await panel.count()) > 0 && (await panel.getAttribute("data-state")) === "open") {
-    await disclosure.click();
+async function statusFilters(page: Page): Promise<Locator> {
+  const panel = await openFilters(page);
+  const group = panel.getByRole("group", { name: "Post status", exact: true });
+  for (const option of await group.getByRole("checkbox").all()) {
+    if (await option.isChecked()) await option.uncheck();
   }
-  await expect(panel).toBeHidden();
+  return group;
+}
+
+async function filterPostsByStatus(page: Page, status: RegExp): Promise<void> {
+  const group = await statusFilters(page);
+  await group.getByRole("checkbox", { name: status }).check();
+  await closeFilters(page);
 }
 
 async function clearPostStatusFilter(page: Page): Promise<void> {
-  const disclosure = page.locator("summary").filter({ hasText: /^Filter/ });
-  const panel = page.getByRole("group", { name: "Filters", exact: true });
-  if ((await panel.count()) === 0) await disclosure.click();
-  else if ((await panel.getAttribute("data-state")) !== "open") await disclosure.click();
-  await expect(panel).toBeVisible();
-  const removeStatus = page.getByRole("button", {
-    name: "Remove Post status filter",
-    exact: true,
-  });
-  if ((await removeStatus.count()) > 0) await removeStatus.click();
-  await expect(removeStatus).toHaveCount(0);
-  if ((await panel.count()) > 0 && (await panel.getAttribute("data-state")) === "open") {
-    await disclosure.click();
-  }
-  await expect(panel).toBeHidden();
+  await statusFilters(page);
+  await closeFilters(page);
 }
 
 async function waitForPostUnderStatus(
@@ -523,15 +503,14 @@ test("shows the same Post and order in Table, Grid, Calendar, and Details", asyn
   await expect(page.getByText(captions[0], { exact: true })).toBeVisible({
     timeout: 60_000,
   });
-  await page.getByRole("button", { name: /^sort:/i }).click();
-  await page.getByRole("menuitem", { name: "Time: Oldest first", exact: true }).click();
+  await page.getByRole("button", { name: /^sort by .*date/i }).click();
   expect(await captionsInReadingOrder(page, captions)).toEqual(captions);
 
-  await page.getByRole("radio", { name: /^grid$/i }).click();
+  await selectPostView(page, "Grid");
   await expect(page.getByText(captions[0], { exact: true })).toBeVisible();
   expect(await captionsInReadingOrder(page, captions)).toEqual(captions);
 
-  await page.getByRole("radio", { name: /^calendar$/i }).click();
+  await selectPostView(page, "Calendar");
   await page
     .getByRole("group")
     .filter({ has: page.getByText(captions[0], { exact: true }) })
@@ -539,14 +518,14 @@ test("shows the same Post and order in Table, Grid, Calendar, and Details", asyn
     .click();
   const calendarDay = page.getByRole("dialog");
   await expect(calendarDay).toBeVisible();
-  expect(await captionsInReadingOrder(calendarDay, captions)).toEqual(captions);
+  const fanned = calendarDay.getByRole("button", { name: /acceptance scheduled/ });
+  await expect(fanned).toHaveCount(captions.length);
+  for (const [index, caption] of captions.entries())
+    await expect(fanned.nth(index)).toHaveAccessibleName(new RegExp(`${caption}$`));
   await calendarDay.getByRole("button", { name: "Close", exact: true }).click();
   await expect(calendarDay).toBeHidden();
 
-  await page
-    .getByRole("radiogroup", { name: "Post view", exact: true })
-    .getByRole("radio", { name: /^table$/i })
-    .click();
+  await selectPostView(page, "Table");
   await expect(page.getByText(captions[0], { exact: true })).toBeVisible();
   expect(await captionsInReadingOrder(page, captions)).toEqual(captions);
 
@@ -603,7 +582,7 @@ test("keeps separately created identical Posts distinct and publishes only the o
   expect(threadsLive[0].caption).toBe(caption);
   expect(threadsLive[0].media).toEqual([]);
 
-  await filterPostsByStatus(page, /^drafts$/i);
+  await filterPostsByStatus(page, /^draft$/i);
   await expect(page.getByRole("row").filter({ hasText: caption })).toHaveCount(1, {
     timeout: 180_000,
   });
@@ -730,6 +709,7 @@ test("preserves provider choices through drafts and publishes photo and video ta
   await toggleChannelAttachment(page, tiktok.displayName, 2, videoAttachment.name);
   const youtubePanel = page.getByRole("region", { name: youtube.displayName, exact: true });
   const tiktokPanel = page.getByRole("region", { name: tiktok.displayName, exact: true });
+  await showChannel(page, youtube.displayName);
   await youtubePanel.getByRole("textbox", { name: /Video Title/ }).fill("A deliberate video title");
   await expect(
     youtubePanel.getByRole("combobox", { name: "Visibility", exact: true }),
@@ -737,6 +717,7 @@ test("preserves provider choices through drafts and publishes photo and video ta
   await saveDraftAndLeave(page);
   await reloadPostsWorkspace(page);
   await editPostFromRow(page, savedRow);
+  await showChannel(page, youtube.displayName);
   await expect(
     youtubePanel.getByRole("combobox", { name: "Visibility", exact: true }),
   ).toContainText("Choose visibility");
@@ -756,6 +737,7 @@ test("preserves provider choices through drafts and publishes photo and video ta
   await page.setViewportSize({ width: 1440, height: 900 });
   await youtubePanel.getByRole("combobox", { name: "Visibility", exact: true }).click();
   await page.getByRole("option", { name: "Unlisted", exact: true }).click();
+  await showChannel(page, tiktok.displayName);
   await expect(
     tiktokPanel.getByText("Posting as Acceptance TikTok creator", { exact: true }),
   ).toBeVisible();
@@ -776,18 +758,21 @@ test("preserves provider choices through drafts and publishes photo and video ta
   await expect(savedRow).toHaveCount(1);
   await editPostFromRow(page, savedRow);
   await expect(composerTextarea(page)).toHaveValue(caption);
+  await showChannel(page, youtube.displayName);
   await expect
     .soft(youtubePanel.getByRole("combobox", { name: "Visibility", exact: true }))
     .toContainText("Unlisted");
   await expect(
     youtubePanel.getByRole("combobox", { name: "Made for kids", exact: true }),
   ).toContainText("Choose an audience");
+  await showChannel(page, tiktok.displayName);
   await expect
     .soft(tiktokPanel.getByRole("switch", { name: "Disclose commercial content", exact: true }))
     .toBeChecked();
   await expect(
     tiktokPanel.getByRole("switch", { name: "Brand Content", exact: true }),
   ).not.toBeChecked();
+  await showChannel(page, youtube.displayName);
   await youtubePanel.getByRole("combobox", { name: "Made for kids", exact: true }).click();
   await page.getByRole("option", { name: "No, not made for kids", exact: true }).click();
   await page
@@ -795,6 +780,7 @@ test("preserves provider choices through drafts and publishes photo and video ta
     .getByRole("radio", { name: "Now", exact: true })
     .click();
   await expect(page.getByRole("button", { name: "Publish Now", exact: true })).toBeDisabled();
+  await showChannel(page, tiktok.displayName);
   await tiktokPanel.getByRole("switch", { name: "Brand Content", exact: true }).click();
   await expect(
     tiktokPanel.getByRole("link", { name: "Branded Content Policy", exact: true }),
@@ -811,12 +797,14 @@ test("preserves provider choices through drafts and publishes photo and video ta
   await expect(savedRow).toHaveCount(1);
   await editPostFromRow(page, savedRow);
   await expect(composerTextarea(page)).toHaveValue(caption);
+  await showChannel(page, youtube.displayName);
   await expect(
     youtubePanel.getByRole("combobox", { name: "Made for kids", exact: true }),
   ).toContainText("No");
   await expect(
     youtubePanel.getByRole("combobox", { name: "Visibility", exact: true }),
   ).toContainText("Unlisted");
+  await showChannel(page, tiktok.displayName);
   await expect(
     tiktokPanel.getByRole("switch", { name: "Brand Content", exact: true }),
   ).toBeChecked();
@@ -944,6 +932,7 @@ async function captureVideoControls(
   facebookPanel: Locator,
   testInfo: TestInfo,
 ): Promise<void> {
+  await showChannel(page, "Video acceptance facebook");
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     for (const colorScheme of ["light", "dark"] as const) {
@@ -1012,6 +1001,7 @@ test("delivers video to every Platform through Now, Schedule, and Queue", async 
       await page.goto("/posts");
       await waitForWorkspace(page);
       await activeBrandProfileName(page, profileName);
+      await selectPostView(page, "Table");
     }
     await openComposer(page);
     const caption = `Video ${mode} ${Date.now()}`;
@@ -1021,12 +1011,14 @@ test("delivers video to every Platform through Now, Schedule, and Queue", async 
       name: "Video acceptance youtube",
       exact: true,
     });
+    await showChannel(page, "Video acceptance youtube");
     await youtubePanel.getByRole("textbox", { name: /Video Title/ }).fill(caption);
     await youtubePanel.getByRole("combobox", { name: "Visibility", exact: true }).click();
     await page.getByRole("option", { name: "Unlisted", exact: true }).click();
     await youtubePanel.getByRole("combobox", { name: "Made for kids", exact: true }).click();
     await page.getByRole("option", { name: "No, not made for kids", exact: true }).click();
     const tiktokPanel = page.getByRole("region", { name: "Video acceptance tiktok", exact: true });
+    await showChannel(page, "Video acceptance tiktok");
     await expect(
       tiktokPanel.getByText("Posting as Acceptance TikTok creator", { exact: true }),
     ).toBeVisible();
@@ -1043,6 +1035,7 @@ test("delivers video to every Platform through Now, Schedule, and Queue", async 
       name: "Video acceptance facebook",
       exact: true,
     });
+    await showChannel(page, "Video acceptance facebook");
     await expect(facebookPanel.getByRole("combobox", { name: "Publishing method" })).toHaveText(
       "Reel",
     );
@@ -1067,9 +1060,11 @@ test("delivers video to every Platform through Now, Schedule, and Queue", async 
     if (mode === "Now") await allowStitchOnStoredDraft(request, draftResponse, draft);
     await reloadPostsWorkspace(page);
     await editPostFromRow(page, page.getByRole("row").filter({ hasText: caption }));
+    await showChannel(page, "Video acceptance youtube");
     await expect(
       youtubePanel.getByRole("combobox", { name: "Visibility", exact: true }),
     ).toContainText("Unlisted");
+    await showChannel(page, "Video acceptance tiktok");
     await expect(tiktokPanel.getByRole("switch", { name: "Comments", exact: true })).toBeChecked();
     await expect(tiktokPanel.getByRole("switch", { name: "Duet", exact: true })).toBeChecked();
     if (mode === "Now") await retainStitchThroughComposerSave(page, tiktokPanel, draft, caption);
