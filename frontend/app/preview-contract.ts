@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { execFile } from "node:child_process";
+import { createRequire } from "node:module";
 import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { Schema } from "effect";
@@ -14,6 +15,7 @@ import {
 } from "./src/preview/contract-types";
 import { exampleForSchema, resolvePreviewReference } from "./preview-schema";
 
+const mockServiceWorkerPath = createRequire(import.meta.url).resolve("msw/mockServiceWorker.js");
 const trailingSlashPattern = /\/$/;
 const httpStatusPattern = /^\d{3}$/;
 
@@ -183,6 +185,12 @@ export function previewContractPlugin(): Plugin {
   let compiled: Promise<PreviewContract> | undefined;
   return {
     name: "preview-contract",
+    configureServer(server) {
+      server.middlewares.use("/mockServiceWorker.js", (_request, response) => {
+        response.setHeader("Content-Type", "text/javascript");
+        response.end(readFileSync(mockServiceWorkerPath));
+      });
+    },
     resolveId(id) {
       return id === virtualId ? resolvedId : undefined;
     },
@@ -191,15 +199,10 @@ export function previewContractPlugin(): Plugin {
     },
     load(id) {
       if (id !== resolvedId) return;
-      for (const path of [
-        specificationPath,
-        examplesPath,
-        routesDirectory,
-        seedPath,
-        migrationDirectory,
-        seedCompilerPath,
-      ])
+      for (const path of [specificationPath, examplesPath, seedPath, seedCompilerPath])
         this.addWatchFile(path);
+      if (this.environment.mode === "build")
+        for (const directory of [routesDirectory, migrationDirectory]) this.addWatchFile(directory);
       compiled ??= compileContract();
       return compiled.then((contract) => `export default ${JSON.stringify(contract)};`);
     },

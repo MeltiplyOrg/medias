@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vp dev",
+    "dev:ui-preview": "vp dev --mode ui-preview",
     "dev:staging": "CLOUDFLARE_ENV=staging vp dev --mode staging",
     "notices": "node ../../scripts/ci/notices.mjs --project frontend/app --output frontend/app/public/third-party-notices.txt",
     "build": "bun run notices && tsc -b && vp build",

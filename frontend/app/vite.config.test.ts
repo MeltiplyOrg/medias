@@ -1,6 +1,8 @@
+import { statSync } from "node:fs";
 import type { Plugin, PluginOption } from "vite";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
+import { previewContractPlugin } from "./preview-contract";
 import viteConfig from "./vite.config";
 
 type Middleware = (
@@ -203,4 +205,39 @@ describe("canonical frontend origin middleware", () => {
       }),
     ).toEqual({ ended: false, head: undefined, nextCalled: true });
   });
+});
+
+describe("UI preview dev server", () => {
+  it("serves the mock service worker script instead of the app shell", () => {
+    const routes = new Map<string, (request: unknown, response: unknown) => void>();
+    const headers = new Map<string, string>();
+    let body = "";
+    const hook = previewContractPlugin().configureServer;
+    (hook as (server: unknown) => void)({
+      middlewares: {
+        use: (path: string, handler: (request: unknown, response: unknown) => void) =>
+          routes.set(path, handler),
+      },
+    });
+    routes.get("/mockServiceWorker.js")?.(
+      {},
+      {
+        setHeader: (name: string, value: string) => headers.set(name, value),
+        end: (chunk: Buffer) => (body = chunk.toString()),
+      },
+    );
+    expect(headers.get("Content-Type")).toBe("text/javascript");
+    expect(body).toContain("Mock Service Worker");
+  });
+
+  it("watches only files, which the dev server can resolve as module dependencies", async () => {
+    const watched: string[] = [];
+    const load = previewContractPlugin().load as (this: unknown, id: string) => Promise<string>;
+    await load.call(
+      { environment: { mode: "dev" }, addWatchFile: (path: string) => watched.push(path) },
+      "\0virtual:preview-contract",
+    );
+    expect(watched.length).toBeGreaterThan(0);
+    expect(watched.filter((path) => statSync(path).isDirectory())).toEqual([]);
+  }, 60_000);
 });
