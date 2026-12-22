@@ -88,15 +88,6 @@ export async function waitForWorkspace(page: Page) {
   });
 }
 
-export async function selectBreadcrumbProfile(page: Page, profileName: string) {
-  await page
-    .getByRole("navigation", { name: "Breadcrumb", exact: true })
-    .locator('button[aria-haspopup="menu"]')
-    .last()
-    .click();
-  await page.getByRole("menuitemradio").filter({ hasText: profileName }).click();
-}
-
 export async function selectPostView(page: Page, view: "Table" | "Calendar" | "Grid") {
   await page.getByRole("button", { name: /^Post view: / }).click();
   await page.getByRole("menuitemradio", { name: view, exact: true }).click();

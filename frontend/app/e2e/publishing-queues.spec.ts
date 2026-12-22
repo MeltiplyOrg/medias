@@ -9,15 +9,12 @@ import {
   provisionControlledChannels,
   readLiveControlledCopies,
   scriptControlledFailures,
+  selectBreadcrumbProfile,
   showChannel,
   tickScheduledDispatcher,
 } from "./publication-fixtures";
 import { attachmentTitle, publicationVideoFixture } from "./media-fixtures";
-import {
-  openIsolatedOwnerWorkspace,
-  selectBreadcrumbProfile,
-  waitForWorkspace,
-} from "./workspace-session";
+import { openIsolatedOwnerWorkspace, waitForWorkspace } from "./workspace-session";
 
 type Schemas = components["schemas"];
 test.use({ actionTimeout: 30_000 });

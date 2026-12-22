@@ -5,7 +5,6 @@ import type { APIRequestContext, Locator, Page, Response } from "@playwright/tes
 
 import { expect } from "@playwright/test";
 import { Schema } from "effect";
-import { selectBreadcrumbProfile } from "./workspace-session";
 
 export interface ControlledPublication {
   accountId: string;
@@ -89,6 +88,15 @@ export async function openFilters(page: Page): Promise<Locator> {
 export async function closeFilters(page: Page): Promise<void> {
   await page.keyboard.press("Escape");
   await expect(filtersPanel(page)).toBeHidden();
+}
+
+export async function selectBreadcrumbProfile(page: Page, profileName: string) {
+  await page
+    .getByRole("navigation", { name: "Breadcrumb", exact: true })
+    .locator('button[aria-haspopup="menu"]')
+    .last()
+    .click();
+  await page.getByRole("menuitemradio").filter({ hasText: profileName }).click();
 }
 
 export async function activeBrandProfileName(page: Page, profileName?: string): Promise<string> {

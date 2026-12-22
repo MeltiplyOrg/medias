@@ -56,23 +56,23 @@ const credentials = {
   password: "MediasLocal1!",
 };
 
-function postRows(page: Page) {
-  return page.getByRole("table", { name: "Posts table", exact: true }).locator("[data-post-row]");
+function postEntries(page: Page) {
+  return page.locator("main [data-post-details]");
 }
 
 async function waitForPosts(page: Page): Promise<void> {
   await waitForWorkspace(page);
   await expect(page.locator("main")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Posts", exact: true })).toBeVisible();
-  await expect(postRows(page).first()).toBeVisible({
+  await expect(postEntries(page).first()).toBeVisible({
     timeout: 20_000,
   });
 }
 
 async function openFirstPostMedia(page: Page): Promise<void> {
-  const row = postRows(page).first();
-  await expect(row).toBeVisible();
-  await row.click();
+  const entry = postEntries(page).first();
+  await expect(entry).toBeVisible();
+  await entry.click();
   await expect(page.getByRole("heading", { name: /Attachments/i }).first()).toBeVisible({
     timeout: 10_000,
   });
