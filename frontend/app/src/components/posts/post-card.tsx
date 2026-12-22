@@ -159,13 +159,13 @@ export const PostCard = React.memo(function PostCard({
         />
       </div>
       <Button
-        variant="ghost"
+        variant="bare"
         data-post-details
         className={cn(
-          "h-auto justify-start whitespace-normal px-3 text-left font-normal leading-snug text-ink after:absolute after:inset-0 after:z-1 after:rounded-card",
+          "h-auto justify-start whitespace-normal px-3 text-left font-normal leading-snug after:absolute after:inset-0 after:z-1 after:rounded-card",
           preview
-            ? "min-h-11 items-start rounded-none pb-2 pt-0 text-(length:--font-size-ui) hover:bg-transparent"
-            : "mx-2 aspect-4/3 grow items-center rounded-card bg-inset py-4 text-base hover:bg-inset",
+            ? "min-h-11 items-start rounded-none pb-2 pt-0 text-(length:--font-size-ui)"
+            : "mx-2 aspect-4/3 grow items-center rounded-card bg-inset py-4 text-base",
         )}
         onClick={(event) => {
           event.stopPropagation();

@@ -154,8 +154,8 @@ const PostTableRow = React.memo(function PostTableRow({
         </span>
         <Button
           data-post-details
-          variant="ghost"
-          className="block h-auto min-w-0 truncate p-0 text-left text-(length:--font-size-ui) font-normal text-ink hover:bg-transparent hover:underline"
+          variant="bare"
+          className="block h-auto min-w-0 truncate p-0 text-left text-(length:--font-size-ui) font-normal hover:underline"
           title={t("View details")}
           onClick={(event) => {
             event.stopPropagation();

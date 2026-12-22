@@ -46,7 +46,7 @@ export function CalendarDayStack({
         />
       )}
       <Button
-        variant="ghost"
+        variant="bare"
         data-tone={tone}
         aria-label={
           hidden > 0
@@ -54,7 +54,7 @@ export function CalendarDayStack({
             : resolveRowCaption(top) || t("Untitled post")
         }
         className={cn(
-          "absolute inset-x-0 bottom-0 block h-auto overflow-hidden rounded-card border border-line bg-surface p-0 shadow-card transition duration-300 ease-(--ease-spring) hover:border-line-strong hover:bg-surface group-hover/stack:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none",
+          "absolute inset-x-0 bottom-0 block h-auto overflow-hidden rounded-card border border-line bg-surface p-0 shadow-card transition duration-300 ease-(--ease-spring) hover:border-line-strong group-hover/stack:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none",
           hidden > 1 ? "top-2.5" : hidden > 0 ? "top-2" : "top-0",
         )}
         onClick={onOpen}

@@ -6,7 +6,7 @@ import { cn } from "@medias/ui/utils";
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   asChild?: boolean;
   loading?: boolean;
-  variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link";
+  variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | "bare";
   size?: "default" | "sm" | "lg" | "icon";
 }
 
@@ -19,6 +19,7 @@ const variantStyles: Record<NonNullable<ButtonProps["variant"]>, string> = {
   secondary: "bg-secondary text-secondary-foreground hover:bg-hover-2 active:bg-hover-2",
   ghost: "text-ink-2 hover:bg-hover hover:text-ink active:bg-hover-2",
   link: "text-accent-ink underline-offset-4 hover:underline",
+  bare: "text-ink",
 };
 
 const sizeStyles: Record<NonNullable<ButtonProps["size"]>, string> = {

@@ -137,12 +137,12 @@ export function CalendarFanRing({
                     transition={LIFT_SPRING}
                   >
                     <Button
-                      variant="ghost"
+                      variant="bare"
                       aria-label={`${timeLabel(row.date)} · ${
                         resolveRowCaption(row) || t("Untitled post")
                       }`}
                       className={cn(
-                        "block overflow-hidden rounded-screen border border-line bg-surface p-0 shadow-overlay hover:border-line-strong hover:bg-surface",
+                        "block overflow-hidden rounded-screen border border-line bg-surface p-0 shadow-overlay hover:border-line-strong",
                         layout.compact ? "h-36 w-28" : "h-49 w-37.5",
                       )}
                       onClick={() => {
