@@ -2,31 +2,60 @@ import { useContext, useLayoutEffect, type ComponentProps, type ReactNode } from
 import { createPortal } from "react-dom";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@medias/ui/button";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@medias/ui/dropdown-menu";
 import { DynamicIslandMagnet } from "@medias/ui/dynamic-island";
 import { ShaderOutline } from "@medias/ui/shader-outline";
 import { IslandContext } from "./island-context";
 
+export interface IslandChoice {
+  id: string;
+  label: string;
+  onSelect: () => void;
+}
+
 export function IslandAction({
   icon: Icon,
   label,
+  choices,
   ...props
-}: { icon: LucideIcon; label: string } & Pick<
+}: { icon: LucideIcon; label: string; choices?: readonly IslandChoice[] } & Pick<
   ComponentProps<typeof Button>,
   "onClick" | "disabled"
 >) {
+  const button = (
+    <Button
+      variant="island-solid"
+      className="h-7 px-3 text-xs font-semibold pointer-coarse:min-h-9"
+      {...props}
+    >
+      <span data-magnet-label="" className="inline-flex items-center gap-1.5">
+        <Icon className="size-3.5" aria-hidden="true" />
+        {label}
+      </span>
+    </Button>
+  );
   return (
     <DynamicIslandMagnet>
       <ShaderOutline>
-        <Button
-          variant="island-solid"
-          className="h-7 px-3 text-xs font-semibold pointer-coarse:min-h-9"
-          {...props}
-        >
-          <span data-magnet-label="" className="inline-flex items-center gap-1.5">
-            <Icon className="size-3.5" aria-hidden="true" />
-            {label}
-          </span>
-        </Button>
+        {choices ? (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="center">
+              {choices.map((choice) => (
+                <DropdownMenuItem key={choice.id} onSelect={choice.onSelect}>
+                  {choice.label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          button
+        )}
       </ShaderOutline>
     </DynamicIslandMagnet>
   );

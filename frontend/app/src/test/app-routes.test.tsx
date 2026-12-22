@@ -496,6 +496,22 @@ describe("application routes", () => {
 
     await renderApplicationRoute(`/queues?queue_id=${linked.id}&date=2028-02-29&period=month`);
 
+    const button = await screen.findByRole("button", { name: "Launch" });
+    await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
+    expect(network.listedProfiles).toContain(queueBetaProfileId);
+    expect(screen.getByRole("group", { name: "Alpha" })).toBeInTheDocument();
+    expect(screen.queryByText(/linked Queue is no longer available/)).not.toBeInTheDocument();
+    expect(network.detailRequests).not.toContain(linked.id);
+  });
+
+  it("leaves a selected Brand Profile for the linked queue's own", async () => {
+    const network = useQueueWorkspace();
+    const linked = routeQueues[1];
+    writeCookieConsent({ functional: true });
+    localStorage.setItem("medias.selected-brand-profile.user-1.personal", queueAlphaProfileId);
+
+    await renderApplicationRoute(`/queues?queue_id=${linked.id}&date=2028-02-29&period=month`);
+
     await waitFor(() => expect(network.detailRequests).toContain(linked.id));
     const button = await screen.findByRole("button", { name: "Launch" });
     await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
@@ -517,15 +533,19 @@ describe("application routes", () => {
     expect(network.detailRequests).not.toContain(linked.id);
   });
 
-  it("waits for an explicit Brand Profile instead of silently using the first profile", async () => {
+  it("lists every Brand Profile's Queues until one is chosen", async () => {
     const network = useQueueWorkspace();
 
     await renderApplicationRoute("/queues");
 
-    expect(await screen.findByText("Choose a Brand Profile")).toBeInTheDocument();
-    expect(network.listedProfiles).toEqual([]);
-    expect(screen.queryByRole("button", { name: "Weekly" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Launch" })).not.toBeInTheDocument();
+    const alpha = await screen.findByRole("group", { name: "Alpha" });
+    expect(within(alpha).getByRole("button", { name: "Weekly" })).toBeInTheDocument();
+    const beta = screen.getByRole("group", { name: "Beta" });
+    expect(within(beta).getByRole("button", { name: "Launch" })).toBeInTheDocument();
+    expect(new Set(network.listedProfiles)).toEqual(
+      new Set([queueAlphaProfileId, queueBetaProfileId]),
+    );
+    expect(screen.queryByText("Choose a Brand Profile")).not.toBeInTheDocument();
   });
 
   it("uses the only Brand Profile when a workspace has exactly one", async () => {

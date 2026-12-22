@@ -10,6 +10,7 @@ import {
   type QueryClient,
   type QueryKey,
   type InfiniteData,
+  useQueries,
 } from "@tanstack/react-query";
 import { Cause, Effect, Exit } from "effect";
 import { useEffect, useMemo, useState } from "react";
@@ -833,6 +834,30 @@ export function useQueues(scope: SessionScope, brandProfileId: string | null, en
             ),
     getNextPageParam: (lastPage) => lastPage.next_cursor ?? undefined,
     enabled: scope.isSignedIn && enabled,
+  });
+}
+
+export function useQueuesByProfile(scope: SessionScope, brandProfileIds: readonly string[]) {
+  return useQueries({
+    queries: brandProfileIds.map((brandProfileId) => ({
+      queryKey: [...queryKeys.queues(brandProfileId), "overview"],
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        runApiQuery(
+          scope,
+          (api) => api.listQueues({ brand_profile_id: brandProfileId, limit: 50 }),
+          signal,
+        ),
+      enabled: scope.isSignedIn,
+    })),
+    combine: (results) => ({
+      groups: brandProfileIds.map((brandProfileId, index) => ({
+        brandProfileId,
+        queues: results[index]?.data?.items ?? [],
+        truncated: Boolean(results[index]?.data?.next_cursor),
+      })),
+      isPending: results.some((result) => result.isPending),
+      error: results.find((result) => result.error)?.error ?? null,
+    }),
   });
 }
 

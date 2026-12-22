@@ -49,10 +49,12 @@ import {
   useDeleteQueue,
   useQueue,
   useQueues,
+  useQueuesByProfile,
   useRemovePostFromQueue,
 } from "@/lib/queries";
 import { useI18n } from "@/lib/i18n";
 import { IslandAction, PageIsland } from "@/components/layout/page-island";
+import { ProfileFace } from "@/components/workspace/profile-face";
 import { queueValidationErrorMessage, userFacingErrorMessage } from "@/lib/frontend-errors";
 import { useSearchParams } from "@/lib/navigation";
 import { queueCalendarParams, type QueueCalendarPeriod } from "@/lib/queues-search";
@@ -377,7 +379,9 @@ export default function QueuesPage() {
     (profile) => profile.id === urlCalendar.brandProfileId,
   )?.id;
   const shouldResolveLinkedQueue =
-    urlCalendar.queueId !== undefined && urlBrandProfileId === undefined;
+    urlCalendar.queueId !== undefined &&
+    urlBrandProfileId === undefined &&
+    selectedBrandProfileId !== null;
   const linkedQueue = useQueue(scope, urlCalendar.queueId ?? null, shouldResolveLinkedQueue);
   const resolvedBrandProfileId = shouldResolveLinkedQueue
     ? brandProfiles.find((profile) => profile.id === linkedQueue.data?.brand_profile_id)?.id
@@ -391,7 +395,25 @@ export default function QueuesPage() {
     null;
   const resolvingLinkedQueue = shouldResolveLinkedQueue && linkedQueue.isPending;
   const plans = useQueues(scope, activeProfileId, !resolvingLinkedQueue);
-  const queues = plans.data?.pages.flatMap((page) => page.items) ?? [];
+  const overview = activeProfileId === null && brandProfiles.length > 1;
+  const byProfile = useQueuesByProfile(
+    scope,
+    overview ? brandProfiles.map((profile) => profile.id) : [],
+  );
+  const groups = overview
+    ? byProfile.groups.filter((group) => group.queues.length > 0)
+    : [
+        {
+          brandProfileId: activeProfileId ?? "",
+          queues: plans.data?.pages.flatMap((page) => page.items) ?? [],
+          truncated: false,
+        },
+      ];
+  const queues = groups.flatMap((group) => group.queues);
+  const loadingQueues = overview ? byProfile.isPending : plans.isPending;
+  const queuesError = overview ? byProfile.error : plans.error;
+  const profileName = (id: string) =>
+    brandProfiles.find((profile) => profile.id === id)?.name ?? "";
   const selected = queues.find((queue) => queue.id === urlCalendar.queueId) ?? queues[0] ?? null;
   const linkedQueueLoaded = queues.some((queue) => queue.id === urlCalendar.queueId);
   const { fetchNextPage, hasNextPage, isError, isFetchingNextPage, isPending } = plans;
@@ -421,8 +443,8 @@ export default function QueuesPage() {
     urlCalendar.queueId !== undefined &&
     !resolvingLinkedQueue &&
     !linkedQueueLoaded &&
-    !plans.hasNextPage &&
-    plans.data !== undefined;
+    !loadingQueues &&
+    (overview || (!plans.hasNextPage && plans.data !== undefined));
   const calendarPeriod = urlCalendar.period ?? "week";
   const calendarTimeZone = selected?.timezone ?? "UTC";
   let calendarAnchor = toCalendarDate(fromDate(new Date(), calendarTimeZone));
@@ -510,6 +532,10 @@ export default function QueuesPage() {
   const remove = useRemovePostFromQueue(scope);
   const retire = useDeleteQueue(scope);
   const busy = remove.isPending || retire.isPending;
+  function createQueue(brandProfileId: string) {
+    setEditor({ queue: null, key: crypto.randomUUID(), brandProfileId });
+    setEditorOpen(true);
+  }
   function editQueue(queue: PublishingQueue) {
     setEditor({ queue, key: crypto.randomUUID(), brandProfileId: queue.brand_profile_id });
     setEditorOpen(true);
@@ -551,30 +577,30 @@ export default function QueuesPage() {
   }
   return (
     <WorkspaceSurface title={t("Queues")}>
-      {canManageConfiguration && activeProfileId && (
+      {canManageConfiguration && (activeProfileId || overview) && (
         <PageIsland>
           <IslandAction
             icon={Plus}
             label={t("Create Queue")}
-            onClick={() => {
-              setEditor({
-                queue: null,
-                key: crypto.randomUUID(),
-                brandProfileId: activeProfileId,
-              });
-              setEditorOpen(true);
-            }}
+            onClick={activeProfileId ? () => createQueue(activeProfileId) : undefined}
+            choices={
+              overview
+                ? brandProfiles.map((profile) => ({
+                    id: profile.id,
+                    label: profile.name,
+                    onSelect: () => createQueue(profile.id),
+                  }))
+                : undefined
+            }
           />
         </PageIsland>
       )}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-16 lg:overflow-hidden">
         <div className="flex min-h-0 flex-1 flex-col">
-          {!activeProfileId ? (
+          {!activeProfileId && !overview ? (
             <div className="p-4 sm:p-6">
               {workspaceLoading ? (
                 <MeasuredSkeleton label={t("Loading Queues…")} sample={<QueueCardsSample />} />
-              ) : brandProfiles.length > 0 ? (
-                <Alert>{t("Choose a Brand Profile")}</Alert>
               ) : (
                 <Alert>
                   {t(
@@ -588,13 +614,13 @@ export default function QueuesPage() {
                 </Alert>
               )}
             </div>
-          ) : plans.isPending ? (
+          ) : loadingQueues ? (
             <div className="p-4 sm:p-6">
               <MeasuredSkeleton label={t("Loading Queues…")} sample={<QueueCardsSample />} />
             </div>
-          ) : plans.error ? (
+          ) : queuesError ? (
             <div className="p-4 sm:p-6">
-              <Alert variant="destructive">{userFacingErrorMessage(plans.error, language)}</Alert>
+              <Alert variant="destructive">{userFacingErrorMessage(queuesError, language)}</Alert>
             </div>
           ) : queues.length === 0 ? (
             <div className="p-4 sm:p-6">
@@ -637,7 +663,9 @@ export default function QueuesPage() {
                       <SelectContent>
                         {queues.map((queue) => (
                           <SelectItem key={queue.id} value={queue.id}>
-                            {queue.name}
+                            {overview
+                              ? `${queue.name} · ${profileName(queue.brand_profile_id)}`
+                              : queue.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -649,36 +677,65 @@ export default function QueuesPage() {
                 )}
                 <div ref={queueListRef} className="relative hidden space-y-1 lg:block">
                   <SidebarGlideHighlight containerRef={queueListRef} snapThreshold={12} />
-                  {queues.map((queue) => (
-                    <div key={queue.id} className="relative flex min-w-0 items-center gap-1">
-                      <Button
-                        variant={selected?.id === queue.id ? "secondary" : "ghost"}
-                        data-sidebar-item=""
-                        aria-label={queue.name}
-                        aria-pressed={selected?.id === queue.id}
-                        onClick={() => updateUrlCalendar({ queueId: queue.id })}
-                        className={cn(
-                          "relative z-10 h-auto min-h-11 min-w-0 flex-1 justify-start gap-2.5 px-2 py-2 text-left font-normal",
-                          selected?.id === queue.id ? "hover:bg-secondary" : "hover:bg-transparent",
-                        )}
-                      >
-                        <CalendarClock className="size-4 shrink-0 text-ink-3" />
-                        <span className="min-w-0 space-y-0.5">
-                          <span className="block truncate text-(length:--font-size-control) font-medium">
-                            {queue.name}
-                          </span>
-                          <span className="block truncate text-(length:--font-size-micro) text-ink-3">
-                            {queue.timezone}
-                          </span>
-                        </span>
-                      </Button>
-                      {canManageConfiguration && (
-                        <QueueActions queue={queue} onEdit={editQueue} onDelete={deleteQueue} />
+                  {groups.map((group) => (
+                    <div
+                      key={group.brandProfileId}
+                      role={overview ? "group" : undefined}
+                      aria-label={overview ? profileName(group.brandProfileId) : undefined}
+                      className="space-y-1"
+                    >
+                      {overview && (
+                        <p className="flex items-center gap-2 px-2 pt-2 text-xs font-medium text-ink-2">
+                          <ProfileFace
+                            name={profileName(group.brandProfileId)}
+                            className="size-4"
+                          />
+                          {profileName(group.brandProfileId)}
+                        </p>
+                      )}
+                      {group.queues.map((queue) => (
+                        <div key={queue.id} className="relative flex min-w-0 items-center gap-1">
+                          <Button
+                            variant={selected?.id === queue.id ? "secondary" : "ghost"}
+                            data-sidebar-item=""
+                            aria-label={queue.name}
+                            aria-pressed={selected?.id === queue.id}
+                            onClick={() => updateUrlCalendar({ queueId: queue.id })}
+                            className={cn(
+                              "relative z-10 h-auto min-h-11 min-w-0 flex-1 justify-start gap-2.5 px-2 py-2 text-left font-normal",
+                              selected?.id === queue.id
+                                ? "hover:bg-secondary"
+                                : "hover:bg-transparent",
+                            )}
+                          >
+                            <CalendarClock className="size-4 shrink-0 text-ink-3" />
+                            <span className="min-w-0 space-y-0.5">
+                              <span className="block truncate text-(length:--font-size-control) font-medium">
+                                {queue.name}
+                              </span>
+                              <span className="block truncate text-(length:--font-size-micro) text-ink-3">
+                                {queue.timezone}
+                              </span>
+                            </span>
+                          </Button>
+                          {canManageConfiguration && (
+                            <QueueActions queue={queue} onEdit={editQueue} onDelete={deleteQueue} />
+                          )}
+                        </div>
+                      ))}
+                      {group.truncated && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setSelectedBrandProfileId(group.brandProfileId)}
+                        >
+                          {t("Load more Queues")}
+                        </Button>
                       )}
                     </div>
                   ))}
                 </div>
-                {plans.hasNextPage && (
+                {!overview && plans.hasNextPage && (
                   <Button
                     variant="outline"
                     disabled={plans.isFetchingNextPage}
