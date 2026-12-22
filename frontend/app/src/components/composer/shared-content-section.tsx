@@ -1,8 +1,7 @@
 import type React from "react";
 import { Layers } from "lucide-react";
-import { MorphingText } from "@medias/ui/morphing-text";
 import { Textarea } from "@medias/ui/textarea";
-import { Trans, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { platformAccountName } from "@/lib/platform-accounts";
 import { AttachmentSection } from "./attachment-section";
 import { CaptionCount } from "./caption-count";
@@ -17,7 +16,7 @@ export function SharedContentSection({
   state: ComposerState;
   channels: ChannelDraftModel;
 }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const { sharedContent, setSharedContent } = state.content;
   const { ownerProfileId, postId } = state.identity;
   const limit = Math.min(channels.sharedCaptionLimit ?? 10_000, 10_000);
@@ -30,8 +29,8 @@ export function SharedContentSection({
       })
     : null;
   return (
-    <ComposerSection icon={Layers} title={t("Shared Content")}>
-      <div className="flex flex-col gap-4">
+    <>
+      <ComposerSection icon={Layers} title={t("Shared Content")}>
         <div className="flex flex-col gap-2">
           <Textarea
             placeholder={t("What do you want to publish?")}
@@ -44,33 +43,19 @@ export function SharedContentSection({
             autoGrow
             className="min-h-36 max-h-72 resize-none font-normal"
           />
-          <div className="flex flex-wrap items-center justify-between gap-2 text-(length:--font-size-micro) text-ink-3">
-            <span>
-              {ownerProfileId !== null && (
-                <Trans
-                  message="Targeting {count} channel(s)"
-                  values={{
-                    count: (
-                      <MorphingText
-                        value={state.targets.selectedChannels.length}
-                        locale={language}
-                      />
-                    ),
-                  }}
-                />
-              )}
-            </span>
-            <CaptionCount className="font-mono" caption={sharedContent} limit={limit} />
-          </div>
+          <CaptionCount
+            className="self-end font-mono text-(length:--font-size-micro) text-ink-3"
+            caption={sharedContent}
+            limit={limit}
+          />
         </div>
-
-        <AttachmentSection
-          attachments={state.attachments}
-          hasOwner={ownerProfileId !== null}
-          mediaRejection={mediaRejection}
-          pollAssets={postId === null}
-        />
-      </div>
-    </ComposerSection>
+      </ComposerSection>
+      <AttachmentSection
+        attachments={state.attachments}
+        hasOwner={ownerProfileId !== null}
+        mediaRejection={mediaRejection}
+        pollAssets={postId === null}
+      />
+    </>
   );
 }

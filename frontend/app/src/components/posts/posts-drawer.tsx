@@ -60,7 +60,11 @@ export function PostsDrawer({ detail, composer }: PostsDrawerProps): React.React
       closeLabel={t("Close")}
       dismissOnEmptyPress
       className={surface.wide ? "sm:max-w-260" : undefined}
-      bodyClassName={surface.wide ? "flex flex-col pb-20 sm:pb-20 xl:pb-4" : undefined}
+      bodyClassName={
+        surface.wide
+          ? "flex flex-col bg-canvas px-3 pt-3 pb-20 sm:px-4 sm:pt-4 sm:pb-20 xl:pb-4"
+          : "bg-canvas px-3 pt-3 sm:px-4 sm:pt-4"
+      }
     >
       {composer && (composer.open || shown === "composer") && (
         <div

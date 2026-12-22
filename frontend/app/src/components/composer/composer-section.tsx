@@ -1,6 +1,7 @@
 import type React from "react";
 import type { LucideIcon } from "lucide-react";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
+import { Card } from "@medias/ui/card";
 import { cn } from "@medias/ui/utils";
 
 export interface ComposerSectionProps {
@@ -21,7 +22,7 @@ export function ComposerSection({
   children,
 }: ComposerSectionProps): React.ReactElement {
   return (
-    <section className={cn("flex min-w-0 shrink-0 flex-col gap-3", className)}>
+    <Card className={cn("flex min-w-0 shrink-0 flex-col gap-3 p-4", className)}>
       <header className="flex min-w-0 flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           {provider ? (
@@ -36,6 +37,6 @@ export function ComposerSection({
         {action}
       </header>
       {children}
-    </section>
+    </Card>
   );
 }

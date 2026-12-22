@@ -139,9 +139,11 @@ export function AttachmentSection(props: AttachmentSectionProps) {
       >
         {count > 0 && <AttachmentGrid {...props} onPick={pick} />}
         {count === 0 && <EmptyAttachmentState />}
-        <p className="mt-3 text-(length:--font-size-micro) text-ink-3">
-          {t("Removing an attachment queues unused media for deletion when this draft is saved.")}
-        </p>
+        {count > 0 && (
+          <p className="mt-3 text-(length:--font-size-micro) text-ink-3">
+            {t("Removing an attachment queues unused media for deletion when this draft is saved.")}
+          </p>
+        )}
       </div>
     </ComposerSection>
   );

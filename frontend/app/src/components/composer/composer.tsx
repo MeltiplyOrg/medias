@@ -1,16 +1,15 @@
-import { useContext, useEffect } from "react";
+import { useContext, useEffect, useState } from "react";
 import { DestinationSelector } from "@/components/workspace/destination-selector";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
 import type { WorkspaceView } from "@/lib/navigation";
-import { ChannelSections } from "./channel-section";
+import { ChannelTabs, SHARED_TAB } from "./channel-tabs";
 import { ComposerActionBar } from "./composer-action-bar";
 import { ComposerFeedback } from "./composer-feedback";
 import { IslandPreview } from "./island-preview";
 import { LeaveDialog } from "./leave-dialog";
 import { DraftDirtyContext } from "./draft-dirty-context";
 import { PublishingSection } from "./publishing-section";
-import { SharedContentSection } from "./shared-content-section";
 import { useComposer } from "./use-composer";
 import { useLeaveGuard, type LeaveGuard } from "./use-leave-guard";
 
@@ -26,7 +25,7 @@ type ComposerModel = ReturnType<typeof useComposer>;
 function DestinationColumn({ model, guard }: { model: ComposerModel; guard: LeaveGuard }) {
   const { identity, status, targets, schedule } = model.state;
   return (
-    <div className="relative flex min-w-0 flex-col gap-6 @4xl:-my-1 @4xl:min-h-0 @4xl:w-85 @4xl:shrink-0 @4xl:overflow-y-auto @4xl:border-l @4xl:border-line @4xl:py-1 @4xl:pr-1 @4xl:pl-6">
+    <div className="relative flex min-w-0 flex-col gap-3 @4xl:-my-1 @4xl:min-h-0 @4xl:w-85 @4xl:shrink-0 @4xl:overflow-y-auto @4xl:py-1">
       <DestinationSelector
         brandProfiles={targets.brandProfiles}
         accounts={targets.accounts}
@@ -95,24 +94,32 @@ export function Composer({ initialPostId, initialDate, onPostSuccess, onNavigate
   );
   const { publishMode, scheduleDate } = schedule;
   const busy = isInitializing || outcome.isSubmitting;
+  const [pickedTab, setPickedTab] = useState(SHARED_TAB);
+  const activeTab = channels.drafts.some((draft) => draft.channel.id === pickedTab)
+    ? pickedTab
+    : SHARED_TAB;
 
   return (
     <fieldset
       disabled={busy}
       aria-busy={busy}
-      className="@container flex min-h-0 min-w-0 grow flex-col gap-5"
+      className="@container flex min-h-0 min-w-0 grow flex-col gap-3"
     >
       <ComposerFeedback {...state} profileMismatch={profileMismatch} />
 
-      <div className="flex min-w-0 grow flex-col gap-6 @4xl:min-h-0 @4xl:flex-1 @4xl:flex-row @4xl:items-stretch">
+      <div className="flex min-w-0 grow flex-col gap-3 @4xl:min-h-0 @4xl:flex-1 @4xl:flex-row @4xl:items-stretch">
         <div
           role="region"
           aria-label={t("Post content")}
           tabIndex={0}
-          className="hide-scrollbar relative flex min-w-0 flex-1 flex-col gap-6 @4xl:-my-1 @4xl:-ml-1 @4xl:min-h-0 @4xl:overflow-y-auto @4xl:overscroll-contain @4xl:py-1 @4xl:pr-2 @4xl:pl-1"
+          className="hide-scrollbar relative flex min-w-0 flex-1 flex-col @4xl:-my-1 @4xl:min-h-0 @4xl:overflow-y-auto @4xl:overscroll-contain @4xl:py-1"
         >
-          <SharedContentSection state={state} channels={channels} />
-          <ChannelSections state={state} channels={channels} />
+          <ChannelTabs
+            state={state}
+            channels={channels}
+            active={activeTab}
+            onSelect={setPickedTab}
+          />
         </div>
         <DestinationColumn model={model} guard={guard} />
       </div>
@@ -139,6 +146,8 @@ export function Composer({ initialPostId, initialDate, onPostSuccess, onNavigate
         drafts={channels.drafts}
         sharedContent={state.content.sharedContent}
         attachments={state.attachments.attachments}
+        channelId={activeTab}
+        onChannelChange={setPickedTab}
       />
     </fieldset>
   );

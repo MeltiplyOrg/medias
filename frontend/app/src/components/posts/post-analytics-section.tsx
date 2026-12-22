@@ -176,7 +176,7 @@ export function PostAnalyticsSection({ analytics }: { analytics: PostAnalyticsSu
   const labels = new Map(postAnalyticsColumns(t).map((column) => [column.id, column.name]));
   if (!analytics.visible) return null;
   return (
-    <section className="mt-6.5">
+    <section className="shrink-0">
       <h3 className="mb-2 text-(length:--font-size-ui) font-semibold">{t("Analytics")}</h3>
       {analytics.awaiting ? (
         <p className="text-(length:--font-size-ui) text-ink-2">

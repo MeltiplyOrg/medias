@@ -11,10 +11,10 @@ import {
   TriangleAlert,
   Images,
   CircleDot,
-  Share2,
   Ban,
 } from "lucide-react";
 import { Button } from "@medias/ui/button";
+import { Card } from "@medias/ui/card";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
 import { Input } from "@medias/ui/input";
@@ -454,63 +454,61 @@ export function usePostDetailSurface({
       ),
       onClose,
       body: (
-        <>
-          <dl className="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-y-0.5 text-(length:--font-size-control)">
-            <dt className="flex min-h-control items-center gap-1.75 text-ink-2">
-              <CircleDot className="size-3.5 shrink-0 text-ink-3" />
-              {t("Status")}
-            </dt>
-            <dd className="flex min-h-control items-center">
-              <StatusBadge status={status} compact />
-            </dd>
-            <dt className="flex min-h-control items-center gap-1.75 text-ink-2">
-              <Share2 className="size-3.5 shrink-0 text-ink-3" />
-              {t("Channels")}
-            </dt>
-            <dd className="flex min-h-control items-center text-ink">
-              <MorphingText value={post.channels.length} locale={language} />
-            </dd>
-            {dateLabel && (
-              <>
-                <dt className="flex min-h-control items-center gap-1.75 text-ink-2">
-                  <CalendarDays className="size-3.5 shrink-0 text-ink-3" />
-                  {isDraft ? t("Created") : t("Publish date")}
-                </dt>
-                <dd className="flex min-h-control items-center text-ink">{dateLabel}</dd>
-              </>
-            )}
-            {post.post?.queue_membership && (
-              <>
-                <dt className="flex min-h-control items-center gap-1.75 text-ink-2">
-                  <CalendarClock className="size-3.5 shrink-0 text-ink-3" />
-                  {t("Queue")}
-                </dt>
-                <dd className="flex min-h-control min-w-0 items-center text-ink">
-                  <Link className="min-w-0 break-words text-accent-ink underline" to="/queues">
-                    {post.post.queue_membership.queue_name}
-                  </Link>
-                </dd>
-                <dt className="flex min-h-control items-center gap-1.75 text-ink-2">
-                  <Clock className="size-3.5 shrink-0 text-ink-3" />
-                  {t("Assigned time")}
-                </dt>
-                <dd className="flex min-h-control items-center text-ink">
-                  <time className="tabular-nums" dateTime={post.post.queue_membership.assigned_at}>
-                    {assignedLabel ?? post.post.queue_membership.assigned_at}
-                  </time>
-                </dd>
-              </>
-            )}
-          </dl>
-          <section className="mt-6.5">
+        <div className="flex flex-col gap-3">
+          <Card className="shrink-0 p-4">
+            <dl className="grid grid-cols-[112px_minmax(0,1fr)] items-center gap-y-0.5 text-(length:--font-size-control)">
+              <dt className="flex min-h-control items-center gap-1.75 text-ink-2">
+                <CircleDot className="size-3.5 shrink-0 text-ink-3" />
+                {t("Status")}
+              </dt>
+              <dd className="flex min-h-control items-center">
+                <StatusBadge status={status} compact />
+              </dd>
+              {dateLabel && (
+                <>
+                  <dt className="flex min-h-control items-center gap-1.75 text-ink-2">
+                    <CalendarDays className="size-3.5 shrink-0 text-ink-3" />
+                    {isDraft ? t("Created") : t("Publish date")}
+                  </dt>
+                  <dd className="flex min-h-control items-center text-ink">{dateLabel}</dd>
+                </>
+              )}
+              {post.post?.queue_membership && (
+                <>
+                  <dt className="flex min-h-control items-center gap-1.75 text-ink-2">
+                    <CalendarClock className="size-3.5 shrink-0 text-ink-3" />
+                    {t("Queue")}
+                  </dt>
+                  <dd className="flex min-h-control min-w-0 items-center text-ink">
+                    <Link className="min-w-0 break-words text-accent-ink underline" to="/queues">
+                      {post.post.queue_membership.queue_name}
+                    </Link>
+                  </dd>
+                  <dt className="flex min-h-control items-center gap-1.75 text-ink-2">
+                    <Clock className="size-3.5 shrink-0 text-ink-3" />
+                    {t("Assigned time")}
+                  </dt>
+                  <dd className="flex min-h-control items-center text-ink">
+                    <time
+                      className="tabular-nums"
+                      dateTime={post.post.queue_membership.assigned_at}
+                    >
+                      {assignedLabel ?? post.post.queue_membership.assigned_at}
+                    </time>
+                  </dd>
+                </>
+              )}
+            </dl>
+          </Card>
+          <Card className="shrink-0 p-4">
             <h3 className="mb-2 text-(length:--font-size-ui) font-semibold">{t("Caption")}</h3>
             <p className="whitespace-pre-wrap break-words text-(length:--font-size-ui) leading-relaxed text-ink-2">
               {caption || t("No caption")}
             </p>
-          </section>
+          </Card>
 
           {attachments.length > 0 && (
-            <section className="mt-6.5">
+            <Card className="shrink-0 p-4">
               <h3 className="mb-2 flex items-center gap-2 text-(length:--font-size-ui) font-semibold">
                 {t("Attachments")}
                 <span className="text-xs font-normal text-ink-3">
@@ -537,7 +535,7 @@ export function usePostDetailSurface({
                   {t("{count} ordered attachment(s)", { count: attachments.length })}
                 </span>
               </div>
-            </section>
+            </Card>
           )}
 
           {analytics.visible && (
@@ -559,7 +557,7 @@ export function usePostDetailSurface({
             </Suspense>
           )}
 
-          <section className="mt-6.5">
+          <Card className="shrink-0 px-4 pt-4 pb-1">
             <h3 className="mb-2 flex items-center gap-2 text-(length:--font-size-ui) font-semibold">
               {t("Channels")}
               <span className="text-xs font-normal text-ink-3">
@@ -583,8 +581,8 @@ export function usePostDetailSurface({
                 }
               />
             ))}
-          </section>
-        </>
+          </Card>
+        </div>
       ),
     };
   }, [

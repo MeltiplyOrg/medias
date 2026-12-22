@@ -46,7 +46,7 @@ export function PostAnalyticsSectionSample({
   const { t } = useI18n();
   const labels = new Map(postAnalyticsColumns(t).map((column) => [column.id, column.name]));
   return (
-    <section className="mt-6.5">
+    <section className="shrink-0">
       <h3 className="mb-2 text-(length:--font-size-ui) font-semibold">{t("Analytics")}</h3>
       {awaiting ? (
         <p className="text-(length:--font-size-ui)">

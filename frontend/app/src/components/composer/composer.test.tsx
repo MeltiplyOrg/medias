@@ -201,6 +201,10 @@ function ProfileSwitchProbe({ profileId }: { profileId: string }) {
   );
 }
 
+async function openChannelTab(name: string) {
+  fireEvent.click(await screen.findByRole("tab", { name: new RegExp(name) }));
+}
+
 function composerTextarea() {
   return screen.getByPlaceholderText(/what do you want to publish/i);
 }
@@ -1308,6 +1312,7 @@ describe("Composer channel captions", () => {
     expect(channelCaption).toHaveValue("");
     expect(sharedCaption).toHaveValue("Changed");
 
+    await openChannelTab("Alpha Instagram");
     fireEvent.click(screen.getByRole("button", { name: "Remove Custom Override" }));
     expect(channelCaption).toHaveValue("Changed");
     fireEvent.change(sharedCaption, { target: { value: "Next" } });
@@ -1522,6 +1527,7 @@ describe("Composer provider publication choices", () => {
       post,
     });
     await waitFor(() => expect(composerTextarea()).toHaveValue(post.default_text));
+    await openChannelTab(instagramAccount.display_name ?? "");
     expect(screen.getByRole("combobox", { name: "Visibility" })).toHaveTextContent(
       "Choose visibility",
     );
@@ -1560,6 +1566,7 @@ describe("Composer provider publication choices", () => {
         ],
       },
     });
+    await openChannelTab("Video destination");
     await waitFor(() =>
       expect(screen.getByRole("combobox", { name: "Visibility" })).toHaveTextContent("Unlisted"),
     );
@@ -1614,6 +1621,7 @@ describe("Composer provider publication choices", () => {
       },
     });
     await waitFor(() => expect(composerTextarea()).toHaveValue(savedPost.default_text));
+    await openChannelTab("Video destination");
     expect(screen.getByText("Saved footer")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
     await waitFor(() => expect(updatePost).toHaveBeenCalled());
@@ -1671,6 +1679,7 @@ describe("Composer provider publication choices", () => {
     const channelCaption = await screen.findByLabelText("Custom Text for Video destination");
 
     fireEvent.change(channelCaption, { target: { value: "Edited per-channel caption" } });
+    await openChannelTab("Video destination");
     expect(screen.getByText("Saved footer")).toBeVisible();
     expect(screen.queryByText("New template footer")).toBeNull();
 
@@ -1700,6 +1709,7 @@ describe("Composer provider publication choices", () => {
         privacy_levels: ["SELF_ONLY"],
       },
     });
+    await openChannelTab(instagramAccount.display_name ?? "");
     await waitFor(() => expect(screen.getByRole("switch", { name: "Comments" })).not.toBeChecked());
     expect(screen.getByRole("switch", { name: "Duet" })).not.toBeChecked();
     expect(screen.getByRole("switch", { name: "Duet" })).toBeDisabled();
@@ -1711,6 +1721,7 @@ describe("Composer provider publication choices", () => {
       accounts: [{ ...instagramAccount, platform: "tiktok", brand_profile_id: "profile-a" }],
       brandProfiles: composerProfiles,
     });
+    await openChannelTab(instagramAccount.display_name ?? "");
     expect(await screen.findByRole("combobox", { name: "Privacy Level" })).toBeDisabled();
   });
 
@@ -1760,6 +1771,7 @@ describe("Composer provider publication choices", () => {
       },
     });
     await waitFor(() => expect(composerTextarea()).toHaveValue(hydratedPost.default_text));
+    await openChannelTab(instagramAccount.display_name ?? "");
     for (const name of ["Comments", "Duet", "Stitch"]) {
       expect(screen.getByRole("switch", { name })).not.toBeChecked();
       expect(screen.getByRole("switch", { name })).toBeDisabled();

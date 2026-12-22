@@ -17,14 +17,21 @@ interface IslandPreviewProps {
   drafts: readonly ChannelDraft[];
   sharedContent: string;
   attachments: readonly AttachmentEntry[];
+  channelId?: string;
+  onChannelChange?: (channelId: string) => void;
 }
 
-export function IslandPreview({ drafts, sharedContent, attachments }: IslandPreviewProps) {
+export function IslandPreview({
+  drafts,
+  sharedContent,
+  attachments,
+  channelId,
+  onChannelChange,
+}: IslandPreviewProps) {
   const { t } = useI18n();
   const island = useContext(IslandContext);
   const active = useContext(DrawerSectionActiveContext);
   const claim = island?.claim;
-  const [channelId, setChannelId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [direction, setDirection] = useState<1 | -1>(1);
 
@@ -74,7 +81,7 @@ export function IslandPreview({ drafts, sharedContent, attachments }: IslandPrev
               title={candidate.label}
               onClick={() => {
                 setDirection(draft && index < drafts.indexOf(draft) ? -1 : 1);
-                setChannelId(candidate.channel.id);
+                onChannelChange?.(candidate.channel.id);
               }}
             >
               <PlatformIcon

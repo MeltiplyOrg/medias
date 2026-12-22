@@ -162,7 +162,7 @@ export function ComposerFeedback(state: ComposerState & { profileMismatch: boole
   return (
     <div className="flex flex-col gap-3 empty:hidden">
       {ownerProfileId === null && (
-        <Alert variant="info" className="items-center">
+        <Alert variant="info" className="items-center @4xl:hidden">
           <AlertCircle className="size-4 shrink-0" />
           <div className="flex-1">
             {t("Choose a Brand Profile to compose, schedule, or publish.")}
