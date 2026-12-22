@@ -57,6 +57,8 @@ Enforced in [`vite.config.ts`](../vite.config.ts), [`lint/boundaries-plugin.mjs`
 - Removing, moving, or renaming UI reaches beyond the file: search tests, e2e specs, and public guides for the old label and role, delete the component it replaces, and run `bun run test i18n.catalog` when a string is added.
 - Tests and expectations hold in any time zone; CI runs UTC, developer machines do not.
 - Tests co-located and updated; add an isolated visual sample (`*-sample.tsx` / ui-preview) when a component needs one.
+- `check` is not all of CI. Before calling a branch green, also run the root `audit:rules`, `audit:deps`, `audit:new:code` and `audit:new:slop` scripts, and the browser specs in `app/e2e/` that touch the changed screens — a moved button or a new heading breaks them without failing any unit test.
+- Never raise a test or hook timeout to make a suite pass; find what got slow.
 - `bun run --filter frontend-app check` passes; also `bun run --filter frontend-public check` when `frontend/public/` or shared Astro/CSS is touched, and `bun run lint` for boundary changes.
 - Public guides updated when controls, labels, navigation, or workflow entry points move.
 - Any third-party-derived component: fully-free licence verified against the source's LICENSE file, licence header with credit in the code, and the rendered UI checked (screenshot) for watermarks or brand remnants.
