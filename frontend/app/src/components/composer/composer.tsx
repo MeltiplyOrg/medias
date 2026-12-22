@@ -26,7 +26,7 @@ type ComposerModel = ReturnType<typeof useComposer>;
 function DestinationColumn({ model, guard }: { model: ComposerModel; guard: LeaveGuard }) {
   const { identity, status, targets, schedule } = model.state;
   return (
-    <div className="flex min-w-0 flex-col gap-6 @4xl:-my-1 @4xl:min-h-0 @4xl:w-85 @4xl:shrink-0 @4xl:overflow-y-auto @4xl:border-l @4xl:border-line @4xl:py-1 @4xl:pr-1 @4xl:pl-6">
+    <div className="relative flex min-w-0 flex-col gap-6 @4xl:-my-1 @4xl:min-h-0 @4xl:w-85 @4xl:shrink-0 @4xl:overflow-y-auto @4xl:border-l @4xl:border-line @4xl:py-1 @4xl:pr-1 @4xl:pl-6">
       <DestinationSelector
         brandProfiles={targets.brandProfiles}
         accounts={targets.accounts}
@@ -100,7 +100,7 @@ export function Composer({ initialPostId, initialDate, onPostSuccess, onNavigate
     <fieldset
       disabled={busy}
       aria-busy={busy}
-      className="@container flex min-h-0 min-w-0 grow flex-col gap-5 @4xl:overflow-hidden"
+      className="@container flex min-h-0 min-w-0 grow flex-col gap-5"
     >
       <ComposerFeedback {...state} profileMismatch={profileMismatch} />
 
@@ -109,7 +109,7 @@ export function Composer({ initialPostId, initialDate, onPostSuccess, onNavigate
           role="region"
           aria-label={t("Post content")}
           tabIndex={0}
-          className="hide-scrollbar flex min-w-0 flex-1 flex-col gap-6 @4xl:-my-1 @4xl:-ml-1 @4xl:min-h-0 @4xl:overflow-y-auto @4xl:overscroll-contain @4xl:py-1 @4xl:pr-2 @4xl:pl-1"
+          className="hide-scrollbar relative flex min-w-0 flex-1 flex-col gap-6 @4xl:-my-1 @4xl:-ml-1 @4xl:min-h-0 @4xl:overflow-y-auto @4xl:overscroll-contain @4xl:py-1 @4xl:pr-2 @4xl:pl-1"
         >
           <SharedContentSection state={state} channels={channels} />
           <ChannelSections state={state} channels={channels} />

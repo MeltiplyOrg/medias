@@ -245,7 +245,7 @@ const LAYOUTS: Record<string, (props: PostMockupProps) => React.ReactElement> = 
 export function PostMockup(props: PostMockupProps) {
   const Layout = LAYOUTS[props.platform] ?? Facebook;
   return (
-    <div className="max-h-[calc(100dvh-10rem)] overflow-y-auto rounded-screen bg-surface text-ink">
+    <div className="relative max-h-[calc(100dvh-10rem)] overflow-y-auto rounded-screen bg-surface text-ink">
       <Layout {...props} />
     </div>
   );

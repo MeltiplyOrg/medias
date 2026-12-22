@@ -922,3 +922,21 @@ test("production src exports no new test doubles", () => {
     "Remove relocated test doubles from remainingTestDoubleExports",
   );
 });
+
+test("drawer and composer scroll areas are positioned", () => {
+  const files = [
+    join(repositoryRoot, "frontend/shared/src/components/ui/side-dialog.tsx"),
+    ...collectSourceFiles(join(repositoryRoot, "frontend/app/src/components/composer")),
+  ];
+  const found = files.flatMap((file) =>
+    Array.from(readFileSync(file, "utf8").matchAll(/"([^"\n]*)"/g), (match) => match[1])
+      .filter((classes) => /(?:^|\s|:)overflow-(?:y-)?(?:auto|scroll)(?:\s|$)/.test(classes))
+      .filter((classes) => !/(?:^|\s)(?:relative|absolute|fixed|sticky)(?:\s|$)/.test(classes))
+      .map((classes) => `${relative(repositoryRoot, file)}: ${classes}`),
+  );
+  assert.deepEqual(
+    found,
+    [],
+    "Add `relative`: hidden form controls escape an unpositioned scroller and stretch the drawer",
+  );
+});
