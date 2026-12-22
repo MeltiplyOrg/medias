@@ -11,7 +11,7 @@ export function TopToolbar({ children, className }: { children: ReactNode; class
     <div
       role="toolbar"
       className={cn(
-        "relative flex min-h-11 shrink-0 flex-wrap items-center gap-1 border-b border-line px-4 py-2 sm:px-6",
+        "relative flex min-h-11 shrink-0 flex-wrap items-center gap-1 px-4 py-2 sm:px-6",
         className,
       )}
     >
@@ -45,7 +45,7 @@ export function TopToolbarSearch({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel === undefined ? placeholder : (ariaLabel ?? undefined)}
-        className="h-control-sm border-line pl-7 pr-7 text-xs"
+        className="h-control-sm border-transparent bg-inset pl-7 pr-7 text-xs shadow-none"
       />
       {value && (
         <Button

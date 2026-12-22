@@ -76,7 +76,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
         />
       </div>
       <div inert={mobileMenuOpen} className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:h-topbar sm:px-6">
+        <header className="flex h-13 shrink-0 items-center gap-2 bg-surface px-3 sm:h-topbar sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <Button
               variant="ghost"
@@ -113,7 +113,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
           <Button
             variant="outline"
             size="sm"
-            className="shrink-0 border-line bg-inset font-normal text-ink-3 shadow-none pointer-coarse:min-w-11 lg:hidden"
+            className="shrink-0 border-transparent bg-inset font-normal text-ink-3 shadow-none pointer-coarse:min-w-11 lg:hidden"
             onClick={() => setSearchFromTrigger(true)}
             aria-label={t("Search and jump to")}
           >

@@ -17,7 +17,7 @@ import {
   platformDisplayName,
 } from "@/lib/platforms";
 import { platformAccountName, platformAccountUnavailableReason } from "@/lib/platform-accounts";
-import { Trans, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { userFacingErrorMessage } from "@/lib/frontend-errors";
 import {
   channelsBulkDisconnectConfirmMessage,

@@ -84,7 +84,7 @@ function PostViewMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="outline"
+          variant="ghost"
           size="sm"
           aria-label={`${t("Post view")}: ${activeLabel}`}
           className="font-normal pointer-coarse:min-w-11"
@@ -263,7 +263,6 @@ export const PostsToolbar = React.memo(function PostsToolbar({
               )}
             </>
           }
-          className="max-sm:order-3"
           fields={[
             {
               id: "platform",

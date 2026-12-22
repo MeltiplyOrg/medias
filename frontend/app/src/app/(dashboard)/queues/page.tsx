@@ -563,7 +563,7 @@ export default function QueuesPage() {
       }
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:overflow-hidden">
-        <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
           <Select
             value={activeProfileId ?? ""}
             onValueChange={(value) => {
@@ -641,7 +641,7 @@ export default function QueuesPage() {
                 aria-label={t("Publishing Queues")}
                 ref={scrollRef}
                 data-lenis-prevent=""
-                className="max-h-52 min-h-0 min-w-0 shrink-0 overflow-y-auto border-b border-line px-4 py-2 lg:max-h-none lg:w-80 lg:border-b-0 lg:border-r lg:px-2.5 lg:py-4"
+                className="max-h-52 min-h-0 min-w-0 shrink-0 overflow-y-auto px-4 py-2 lg:max-h-none lg:w-80 lg:px-2.5 lg:py-4"
               >
                 <h2 className="hidden px-2 pb-2 text-(length:--font-size-micro) font-semibold uppercase tracking-wide text-ink-3 lg:block">
                   {t("Publishing Queues")}

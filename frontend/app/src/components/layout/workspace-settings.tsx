@@ -220,7 +220,7 @@ export default function WorkspaceSettings() {
       <nav
         ref={navRef}
         aria-label={t("Settings sections")}
-        className="relative flex gap-1 overflow-x-auto border-b border-line bg-surface px-3 py-3 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:px-2.5 md:py-5"
+        className="relative flex gap-1 overflow-x-auto bg-surface px-3 py-3 md:flex-col md:overflow-y-auto md:px-2.5 md:py-5"
       >
         <SidebarGlideHighlight containerRef={navRef} snapThreshold={12} />
         {visibleGroups.map((group, groupIndex) => (
@@ -320,7 +320,7 @@ export default function WorkspaceSettings() {
                   );
                 })}
               </div>
-              <p className="border-t border-line pt-4 text-xs leading-relaxed text-ink-2">
+              <p className="pt-2 text-xs leading-relaxed text-ink-2">
                 {t(
                   "Theme changes apply immediately. Saving your preference across visits requires functional cookie consent.",
                 )}
@@ -342,7 +342,7 @@ export default function WorkspaceSettings() {
                   supportedLanguages.find((option) => option.code === code)?.label ?? code
                 }
               />
-              <p className="border-t border-line pt-4 text-xs text-ink-2">
+              <p className="pt-2 text-xs text-ink-2">
                 {t(
                   "Language changes apply immediately. Saving your preference across visits requires functional cookie consent.",
                 )}

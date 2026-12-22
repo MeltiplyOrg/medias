@@ -132,7 +132,7 @@ export const PostCard = React.memo(function PostCard({
   return (
     <Card
       role="article"
-      className="group/card relative flex min-w-0 cursor-pointer flex-col overflow-hidden hover:border-line-strong data-[selected=true]:border-accent data-[selected=true]:bg-accent-tint"
+      className="group/card relative flex min-w-0 cursor-pointer flex-col overflow-hidden border-transparent shadow-none hover:bg-hover data-[selected=true]:border-accent data-[selected=true]:bg-accent-tint"
       data-selected={selected || undefined}
     >
       <div className="flex min-w-0 items-center gap-2 py-2 pl-3 pr-2">
@@ -171,10 +171,10 @@ export const PostCard = React.memo(function PostCard({
         variant="ghost"
         data-post-details
         className={cn(
-          "h-auto justify-start whitespace-normal rounded-none px-3 text-left font-normal leading-snug text-ink after:absolute after:inset-0 after:z-1 after:rounded-card",
+          "h-auto justify-start whitespace-normal px-3 text-left font-normal leading-snug text-ink after:absolute after:inset-0 after:z-1 after:rounded-card",
           preview
-            ? "min-h-11 items-start pb-2 pt-0 text-(length:--font-size-ui) hover:bg-transparent"
-            : "aspect-4/3 grow items-center bg-inset py-4 text-base hover:bg-inset",
+            ? "min-h-11 items-start rounded-none pb-2 pt-0 text-(length:--font-size-ui) hover:bg-transparent"
+            : "mx-2 aspect-4/3 grow items-center rounded-card bg-inset py-4 text-base hover:bg-inset",
         )}
         onClick={(event) => {
           event.stopPropagation();
@@ -187,7 +187,7 @@ export const PostCard = React.memo(function PostCard({
         </span>
       </Button>
       {preview && (
-        <div className="relative mt-auto flex aspect-4/3 w-full items-center justify-center overflow-hidden bg-inset">
+        <div className="relative mx-2 mt-auto flex aspect-4/3 items-center justify-center overflow-hidden rounded-card bg-inset">
           <MediaPreview
             assetId={preview.asset_id}
             assetType={preview.asset.asset_type}
@@ -209,7 +209,7 @@ export const PostCard = React.memo(function PostCard({
           )}
         </div>
       )}
-      <CardFooter className="min-h-10 min-w-0 justify-between gap-3 border-t border-line px-3 py-2 text-(length:--font-size-micro) text-ink-3">
+      <CardFooter className="min-h-10 min-w-0 justify-between gap-3 px-3 py-2 text-(length:--font-size-micro) text-ink-3">
         <span className="flex shrink-0 items-center gap-1.5">
           {providers.length > 0 ? (
             providers.map((provider) => (

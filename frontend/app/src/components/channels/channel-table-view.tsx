@@ -49,7 +49,7 @@ export function ChannelTableView({
   const { t } = useI18n();
   return (
     <TooltipProvider>
-      <div className="rounded-b-card border border-line border-t-0 bg-surface">
+      <div className="bg-surface">
         <Table variant="directory" className="min-w-220" aria-label={t("Connected accounts")}>
           <colgroup>
             <col className="w-12" />

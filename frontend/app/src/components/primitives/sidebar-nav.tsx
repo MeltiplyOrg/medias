@@ -186,7 +186,7 @@ export function SidebarNav({
       <aside
         ref={asideRef}
         className={cn(
-          "relative flex h-full flex-col border-r border-line bg-canvas",
+          "relative flex h-full flex-col bg-canvas",
           !collapsible ? "w-full" : collapsed ? "w-sidebar-collapsed" : "w-sidebar",
           className,
         )}
@@ -233,7 +233,7 @@ export function SidebarNav({
             <SidebarNavRow
               collapsed={collapsed}
               glideTarget={false}
-              className="border border-line bg-inset text-ink-3 hover:bg-hover"
+              className="bg-hover text-ink-3 hover:bg-hover-2"
               onClick={onSearch}
               aria-label={t("Search and jump to")}
               title={collapsed ? t("Search and jump to") : undefined}
@@ -291,7 +291,7 @@ export function SidebarNav({
             );
           })}
         </nav>
-        <div className="shrink-0 border-t border-line px-2 py-2">
+        <div className="shrink-0 px-2 py-2">
           <SidebarNavRow asChild collapsed={collapsed}>
             <a
               href="https://meltiply.com/medias/docs"

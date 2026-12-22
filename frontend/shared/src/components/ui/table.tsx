@@ -13,7 +13,6 @@ export function Table({
       data-variant={variant}
       className={cn(
         "group/table w-full table-fixed border-separate border-spacing-0 text-(length:--font-size-control)",
-        variant === "spreadsheet" && "[&_th]:border-r [&_td]:border-r [&_td]:border-line-soft",
         className,
       )}
       {...props}
@@ -43,7 +42,7 @@ export function TableHead({ className, ...props }: ComponentProps<"th">) {
     <th
       scope="col"
       className={cn(
-        "sticky top-0 z-10 h-8 border-b border-line bg-surface px-2 text-left text-xs font-medium text-ink-3 first:pl-4 sm:first:pl-6 group-data-[variant=directory]/table:h-10 group-data-[variant=directory]/table:border-t",
+        "sticky top-0 z-10 h-8 border-b border-line-soft bg-surface px-2 text-left text-xs font-medium text-ink-3 first:pl-4 sm:first:pl-6 group-data-[variant=directory]/table:h-10",
         className,
       )}
       {...props}

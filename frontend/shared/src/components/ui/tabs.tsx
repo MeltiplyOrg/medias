@@ -67,7 +67,7 @@ type TabsListProps = Omit<
 
 const listStyles = {
   segment: SEGMENTED_TRACK,
-  line: "relative flex min-h-10 items-center justify-start gap-6 border-b border-line",
+  line: "relative flex min-h-10 items-center justify-start gap-6",
   navigation: "flex flex-col items-stretch gap-1",
 };
 
