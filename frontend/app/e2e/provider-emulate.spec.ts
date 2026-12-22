@@ -3,7 +3,12 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { Pool } from "pg";
 
-import { openOwnerWorkspace, ownerCredentials, waitForWorkspace } from "./workspace-session";
+import {
+  openOwnerWorkspace,
+  ownerCredentials,
+  selectPostView,
+  waitForWorkspace,
+} from "./workspace-session";
 
 test.use({ screenshot: "only-on-failure", trace: "retain-on-failure" });
 
@@ -57,7 +62,10 @@ async function connectEmulatedChannel(
     timeout: 30_000,
   });
 
-  await page.getByRole("button", { name: "Add account", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Add account", exact: true })
+    .and(page.locator(":not([data-sidebar-item])"))
+    .click();
   const dialog = page.getByRole("dialog", { name: "Connect social account", exact: true });
   await expect(dialog).toBeVisible({ timeout: 15_000 });
 
@@ -161,6 +169,7 @@ test.describe("browser OAuth and publishing against local social-media emulators
     await composer.waitFor({ state: "hidden", timeout: 60_000 });
     await waitForWorkspace(page);
 
+    await selectPostView(page, "Table");
     const postRow = page.getByRole("row").filter({ hasText: caption }).first();
     await expect(postRow).toBeVisible({ timeout: 30_000 });
     await expect(postRow).toContainText(/published/i, { timeout: 60_000 });
