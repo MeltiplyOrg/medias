@@ -38,6 +38,7 @@ export function WorkspaceShellSample() {
           </span>
         </div>
         <div className="min-h-0 flex-1 px-2">
+          <SampleNavRow label={t("Search or jump to…")} />
           <div className="mt-3.5 px-2 py-1.25 text-(length:--font-size-micro) font-semibold uppercase tracking-wide">
             {t("Workspace")}
           </div>
@@ -56,19 +57,19 @@ export function WorkspaceShellSample() {
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <span className="size-control shrink-0 bg-muted lg:hidden" />
             <span className="size-5 shrink-0 bg-muted lg:hidden" />
-            <span className="hidden text-xs sm:inline">{t("Workspace")}</span>
-            <span className="text-xs font-medium">{t("Posts")}</span>
+            <span className="hidden text-base sm:inline">{t("Workspace")}</span>
+            <span className="text-base font-semibold">{t("Posts")}</span>
           </div>
           <Button
             variant="outline"
             size="sm"
-            className="pointer-coarse:min-w-11 xl:fixed xl:left-1/2 xl:-translate-x-1/2"
+            className="pointer-coarse:min-w-11 lg:hidden"
             skullet-block=""
           >
             <span className="size-3.5" />
             <span className="hidden sm:inline">{t("Search or jump to…")}</span>
           </Button>
-          <div className="flex items-center justify-end gap-2 sm:flex-1">
+          <div className="flex items-center justify-end gap-2">
             <Button size="sm" skullet-block="">
               <span className="size-4" />
               {t("Create post")}

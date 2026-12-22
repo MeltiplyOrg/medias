@@ -8,6 +8,7 @@ import {
   Moon,
   PanelLeftClose,
   PanelLeftOpen,
+  Search,
   Settings,
   Sun,
 } from "lucide-react";
@@ -18,6 +19,7 @@ import { Button, type ButtonProps } from "@medias/ui/button";
 import { useWorkspaceSignOut } from "@/hooks/use-workspace-sign-out";
 import { cn } from "@medias/ui/utils";
 import { useWorkspace } from "@/context/workspace.context";
+import { formatHotkey, hotkeys } from "@/lib/hotkeys";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { useFunctionalConsent } from "@/lib/use-cookie-consent";
@@ -83,6 +85,7 @@ export interface SidebarNavProps {
   onNavigate: (view: WorkspaceView, options?: { search?: string }) => void;
   className?: string;
   collapsible?: boolean;
+  onSearch?: () => void;
 }
 
 const HEADING_CLASS =
@@ -118,6 +121,7 @@ export function SidebarNav({
   onNavigate,
   className,
   collapsible = true,
+  onSearch,
 }: SidebarNavProps) {
   const { user, workspaceName, workspaces, selectedWorkspaceId, selectWorkspace } = useWorkspace();
   const { t } = useI18n();
@@ -222,6 +226,28 @@ export function SidebarNav({
               onSelect={selectWorkspace}
               collapsed={collapsed}
             />
+          </div>
+        )}
+        {onSearch && (
+          <div className="shrink-0 px-2 pb-1">
+            <SidebarNavRow
+              collapsed={collapsed}
+              glideTarget={false}
+              className="border border-line bg-inset text-ink-3 hover:bg-hover"
+              onClick={onSearch}
+              aria-label={t("Search and jump to")}
+              title={collapsed ? t("Search and jump to") : undefined}
+            >
+              <Search className="size-4" />
+              {!collapsed && (
+                <>
+                  <span className="min-w-0 flex-1 truncate">{t("Search or jump to…")}</span>
+                  <kbd className="font-mono text-(length:--font-size-micro)">
+                    {formatHotkey(hotkeys.commandMenu)}
+                  </kbd>
+                </>
+              )}
+            </SidebarNavRow>
           </div>
         )}
         <nav

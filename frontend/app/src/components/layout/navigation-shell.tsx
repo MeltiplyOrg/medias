@@ -27,10 +27,18 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
-  const searchTriggerRef = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLElement | null>(null);
   const previousViewRef = useRef(currentView);
-  useHotkey(hotkeys.commandMenu, () => setSearchOpen((open) => !open));
+  const searchOpenerRef = useRef<HTMLElement | null>(null);
+  const setSearchFromTrigger = (open: boolean) => {
+    if (open) {
+      const active = document.activeElement;
+      searchOpenerRef.current =
+        active instanceof HTMLElement && active !== document.body ? active : mainRef.current;
+    }
+    setSearchOpen(open);
+  };
+  useHotkey(hotkeys.commandMenu, () => setSearchFromTrigger(!searchOpen));
   const handleNavClick = (view: WorkspaceView, options?: { search?: string }) => {
     onNavigate(view, options);
     setMobileMenuOpen(false);
@@ -61,7 +69,11 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
         {t("Skip to content")}
       </a>
       <div inert={mobileMenuOpen} className="hidden h-full shrink-0 lg:flex">
-        <SidebarNav currentView={currentView} onNavigate={handleNavClick} />
+        <SidebarNav
+          currentView={currentView}
+          onNavigate={handleNavClick}
+          onSearch={() => setSearchFromTrigger(true)}
+        />
       </div>
       <div inert={mobileMenuOpen} className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:h-topbar sm:px-6">
@@ -79,8 +91,8 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
               <Menu className="size-4" />
             </Button>
             <BrandMark className="size-5 shrink-0 lg:hidden" />
-            <nav aria-label={t("Breadcrumb")} className="flex min-w-0 items-center gap-2 text-xs">
-              <div className="hidden truncate text-ink-3 sm:block">
+            <nav aria-label={t("Breadcrumb")} className="flex min-w-0 items-center gap-2 text-base">
+              <div className="hidden truncate text-ink-2 sm:block">
                 {workspaceLoading ? (
                   <MeasuredSkeleton
                     announce={false}
@@ -94,16 +106,15 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
                   />
                 )}
               </div>
-              <ChevronRight className="hidden size-3 shrink-0 text-ink-3 sm:block" />
-              <span className="truncate font-medium">{pageTitle}</span>
+              <ChevronRight className="hidden size-4 shrink-0 text-ink-3 sm:block" />
+              <span className="truncate font-semibold">{pageTitle}</span>
             </nav>
           </div>
           <Button
-            ref={searchTriggerRef}
             variant="outline"
             size="sm"
-            className="shrink-0 border-line bg-inset font-normal text-ink-3 shadow-none pointer-coarse:min-w-11 xl:fixed xl:left-1/2 xl:-translate-x-1/2"
-            onClick={() => setSearchOpen(true)}
+            className="shrink-0 border-line bg-inset font-normal text-ink-3 shadow-none pointer-coarse:min-w-11 lg:hidden"
+            onClick={() => setSearchFromTrigger(true)}
             aria-label={t("Search and jump to")}
           >
             <Search className="size-3.5" />
@@ -112,7 +123,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
               {formatHotkey(hotkeys.commandMenu)}
             </kbd>
           </Button>
-          <div ref={setActionsSlot} className="flex items-center justify-end gap-2 sm:flex-1" />
+          <div ref={setActionsSlot} className="flex items-center justify-end gap-2" />
         </header>
 
         <main
@@ -139,7 +150,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
         open={searchOpen}
         onOpenChange={setSearchOpen}
         onNavigate={handleNavClick}
-        fallbackFocusRef={searchTriggerRef}
+        fallbackFocusRef={searchOpenerRef}
       />
       <Toaster labels={{ region: t("Notifications"), dismiss: t("Dismiss") }} />
     </div>
