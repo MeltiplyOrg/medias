@@ -21,7 +21,7 @@ const FADE = { duration: 0.18, ease: "easeOut" } as const;
 const PULL_RANGE = 280;
 const PULL_X = 64;
 const PULL_Y = 44;
-const GROWTH = 0.55;
+const GROWTH = 0.2;
 
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
