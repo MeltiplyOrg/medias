@@ -78,9 +78,9 @@ export function WorkspaceShellSample() {
         </div>
         <WorkspaceSurface title={t("Posts")}>
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2.25 sm:px-6">
-            <span className="h-control-sm w-full bg-muted pointer-coarse:h-11 sm:w-50" />
-            <span className="h-control-sm w-16 bg-muted pointer-coarse:h-11" />
-            <span className="ml-auto h-control-sm w-40 bg-muted pointer-coarse:h-11" />
+            <span className="h-control-sm w-full bg-muted pointer-coarse:h-11 sm:w-auto sm:flex-1" />
+            <span className="ml-auto h-control-sm w-24 bg-muted pointer-coarse:h-11" />
+            <span className="h-control-sm w-20 bg-muted pointer-coarse:h-11" />
           </div>
           {SAMPLE_CAPTIONS.map((caption) => (
             <div

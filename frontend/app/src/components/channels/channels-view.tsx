@@ -712,12 +712,6 @@ export function ChannelsView() {
                 },
               ]}
             />
-            <span className="ml-auto text-xs tabular-nums text-ink-3">
-              <Trans
-                message="{count} accounts"
-                values={{ count: <MorphingText value={totalMatchingAccounts} locale={language} /> }}
-              />
-            </span>
           </TopToolbar>
           <div
             ref={accountsScrollRef}

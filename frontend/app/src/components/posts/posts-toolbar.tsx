@@ -69,7 +69,7 @@ export interface PostsToolbarProps {
   unresolvedProfileIds: readonly string[];
 }
 
-function MobilePostViewMenu({
+function PostViewMenu({
   value,
   onChange,
 }: {
@@ -84,17 +84,17 @@ function MobilePostViewMenu({
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
           aria-label={`${t("Post view")}: ${activeLabel}`}
-          className="max-sm:order-4 pointer-coarse:min-w-11 max-sm:justify-center sm:hidden"
+          className="font-normal pointer-coarse:min-w-11"
         >
           <CurrentIcon className="size-3.5" aria-hidden="true" />
-          <span className="hidden min-[360px]:inline">{activeLabel}</span>
+          <span>{activeLabel}</span>
           <ChevronDown className="size-3" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start">
+      <DropdownMenuContent align="end">
         <DropdownMenuRadioGroup
           value={value}
           aria-label={t("Post view")}
@@ -175,17 +175,17 @@ export const PostsToolbar = React.memo(function PostsToolbar({
   };
   return (
     <>
-      <TopToolbar className="max-sm:justify-between max-sm:py-1.5">
+      <TopToolbar className="max-sm:py-1.5">
         <TopToolbarSearch
           key="search"
           value={searchQuery}
           onChange={onSearchChange}
           placeholder={t("Search posts...")}
-          className="max-sm:order-1 max-sm:min-w-0 max-sm:flex-1"
         />
         <TopToolbarFilters
           key="filters"
           label={t("Filter & Sort")}
+          className="ml-auto"
           activeCount={activeCount}
           onClearAll={reset}
           options={
@@ -330,25 +330,7 @@ export const PostsToolbar = React.memo(function PostsToolbar({
             },
           ]}
         />
-        <SegmentedControl
-          key="view"
-          options={POST_COLLECTION_MODES}
-          value={viewMode}
-          onChange={onViewModeChange}
-          label={t("Post view")}
-          className="max-sm:hidden overflow-x-auto sm:ml-auto sm:w-auto"
-          renderOption={(mode) => {
-            const Icon = POST_VIEW_OPTIONS[mode].icon;
-            return (
-              <>
-                <Icon className="size-3.5" aria-hidden="true" />
-                <span className="sr-only sm:not-sr-only">{postViewLabel(mode, t)}</span>
-              </>
-            );
-          }}
-        />
-        <MobilePostViewMenu value={viewMode} onChange={onViewModeChange} />
-        <div aria-hidden="true" className="hidden h-0 basis-full max-sm:order-2 max-sm:block" />
+        <PostViewMenu key="view" value={viewMode} onChange={onViewModeChange} />
       </TopToolbar>
     </>
   );

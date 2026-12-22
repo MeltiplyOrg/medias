@@ -37,7 +37,7 @@ export function TopToolbarSearch({
 }) {
   const { t } = useI18n();
   return (
-    <div className={cn("relative w-full shrink-0 sm:w-50", className)}>
+    <div className={cn("relative w-full shrink-0 sm:w-auto sm:min-w-0 sm:flex-1", className)}>
       <Search className="pointer-events-none absolute left-2 top-1/2 size-3 -translate-y-1/2 text-ink-3" />
       <Input
         id={id}
@@ -109,7 +109,7 @@ export function TopToolbarFilters({
           </Button>
         </PopoverTrigger>
         <PopoverContent
-          align="start"
+          align="end"
           aria-label={triggerLabel}
           data-lenis-prevent
           className="flex max-h-[min(36rem,70dvh)] w-96 flex-col overflow-y-auto p-0"
