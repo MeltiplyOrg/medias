@@ -2,7 +2,9 @@ import { errorMessage } from "@medias/domain";
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
+import { SectionCard } from "@medias/ui/section-card";
 import { Input } from "@medias/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@medias/ui/select";
 import { Switch } from "@medias/ui/switch";
@@ -19,7 +21,7 @@ import {
 } from "@/lib/operator-api";
 
 import { OperatorAuditSection } from "./operator-audit-section";
-import { ReasonAction } from "./operator-shared";
+import { OperatorPage, ReasonAction } from "./operator-shared";
 import { ListsSection, UsageSection } from "./operator-workspace-sections";
 
 const planTiers = ["free", "trial", "pro", "team", "enterprise"] as const;
@@ -199,7 +201,7 @@ function OverridesReasonField({
         value={value}
       />
       {showError ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-sm text-red" role="alert">
           {t("Check the override values.")}
         </p>
       ) : null}
@@ -247,8 +249,14 @@ function OverridesPanel({
   };
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas p-3">
-      <h3 className="text-sm font-semibold">{t("Apply quota overrides")}</h3>
+    <SectionCard
+      title={t("Apply quota overrides")}
+      footer={
+        <Button disabled={overridesMutation.isPending} onClick={submit} type="button">
+          {t("Apply")}
+        </Button>
+      }
+    >
       <PlanTierSelect onChange={setPlanTier} value={planTier === "" ? "none" : planTier} />
       <OverridesLimitsFields
         clearAccounts={clearAccounts}
@@ -273,12 +281,9 @@ function OverridesPanel({
         value={reason}
       />
       {overridesMutation.isError ? (
-        <p role="alert">{errorMessage(overridesMutation.error, "")}</p>
+        <Alert variant="destructive">{errorMessage(overridesMutation.error, "")}</Alert>
       ) : null}
-      <Button disabled={overridesMutation.isPending} onClick={submit} type="button">
-        {t("Apply")}
-      </Button>
-    </div>
+    </SectionCard>
   );
 }
 
@@ -318,34 +323,30 @@ export function OperatorWorkspaceDetailPage({ workspaceId }: { workspaceId: stri
     onSuccess: invalidate,
   });
 
-  if (detailQuery.isPending) return <p>{t("Loading…")}</p>;
-  if (detailQuery.isError) return <p role="alert">{errorMessage(detailQuery.error, "")}</p>;
+  if (detailQuery.isPending || detailQuery.isError) {
+    return (
+      <OperatorPage title={t("Workspace details")}>
+        {detailQuery.isError ? (
+          <Alert variant="destructive">{errorMessage(detailQuery.error, "")}</Alert>
+        ) : (
+          <p className="text-sm text-ink-3">{t("Loading…")}</p>
+        )}
+      </OperatorPage>
+    );
+  }
   const workspace = detailQuery.data;
   const { entitlements } = workspace;
+  const actionError = suspendMutation.error ?? unsuspendMutation.error ?? freezeMutation.error;
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
-      <h1 className="text-xl font-semibold">{t("Workspace details")}</h1>
-      <p className="text-sm">
+    <OperatorPage title={t("Workspace details")}>
+      <p className="text-sm text-ink-2">
         {workspace.name} ({workspace.slug})
       </p>
-      {feedback ? (
-        <p role="status" className="text-sm font-medium">
-          {feedback}
-        </p>
-      ) : null}
+      {feedback ? <Alert role="status">{feedback}</Alert> : null}
       <UsageSection workspace={workspace} />
-      <section aria-label={t("Operator actions")} className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">{t("Operator actions")}</h2>
-        {suspendMutation.isError ? (
-          <p role="alert">{errorMessage(suspendMutation.error, "")}</p>
-        ) : null}
-        {unsuspendMutation.isError ? (
-          <p role="alert">{errorMessage(unsuspendMutation.error, "")}</p>
-        ) : null}
-        {freezeMutation.isError ? (
-          <p role="alert">{errorMessage(freezeMutation.error, "")}</p>
-        ) : null}
+      <SectionCard aria-label={t("Operator actions")} title={t("Operator actions")}>
+        {actionError ? <Alert variant="destructive">{errorMessage(actionError, "")}</Alert> : null}
         {entitlements.status === "suspended" ? (
           <ReasonAction
             busy={unsuspendMutation.isPending}
@@ -366,10 +367,10 @@ export function OperatorWorkspaceDetailPage({ workspaceId }: { workspaceId: stri
             freezeMutation.mutate({ frozen: !entitlements.publishing_frozen, reason })
           }
         />
-        <OverridesPanel onDone={invalidate} workspaceId={workspaceId} />
-      </section>
+      </SectionCard>
+      <OverridesPanel onDone={invalidate} workspaceId={workspaceId} />
       <ListsSection workspace={workspace} />
       <OperatorAuditSection workspaceId={workspaceId} />
-    </main>
+    </OperatorPage>
   );
 }

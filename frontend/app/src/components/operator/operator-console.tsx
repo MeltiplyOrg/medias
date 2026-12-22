@@ -3,8 +3,11 @@ import { useMutation, useQuery, useQueryClient, type UseQueryResult } from "@tan
 import { Link } from "@tanstack/react-router";
 import React, { useState } from "react";
 
+import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
 import { Input } from "@medias/ui/input";
+import { Field, FieldList, SectionCard, SettingList, SettingRow } from "@medias/ui/section-card";
+import { StatusPill } from "@medias/ui/status-pill";
 
 import { useI18n } from "@/lib/i18n";
 import { getPublicEnv, isOperatorHostName } from "@/lib/env";
@@ -21,7 +24,7 @@ import {
 } from "@/lib/operator-api";
 
 import { OperatorAuditSection } from "./operator-audit-section";
-import { ReasonAction } from "./operator-shared";
+import { OperatorPage, ReasonAction } from "./operator-shared";
 
 export function OperatorHostGate({
   children,
@@ -37,29 +40,53 @@ export function OperatorHostGate({
 
 export { OperatorWorkspaceDetailPage } from "./operator-workspace-detail";
 
+function ResultsStatus({ query, empty }: { query: UseQueryResult<unknown>; empty: boolean }) {
+  const { t } = useI18n();
+  if (query.isPending) return <p className="text-sm text-ink-3">{t("Loading…")}</p>;
+  if (query.isError) return <Alert variant="destructive">{errorMessage(query.error, "")}</Alert>;
+  if (empty) return <p className="text-sm text-ink-3">{t("No results found.")}</p>;
+  return null;
+}
+
+function WorkspaceLink({ id, name }: { id: string; name: string }) {
+  return (
+    <Link
+      className="text-primary hover:underline"
+      params={{ workspaceId: id }}
+      to="/operator/workspaces/$workspaceId"
+    >
+      {name}
+    </Link>
+  );
+}
+
 function UserResultsSection({ query }: { query: UseQueryResult<OperatorUserSearchResponse> }) {
   const { t } = useI18n();
+  const users = query.data?.users ?? [];
   return (
-    <section className="flex flex-col gap-2" aria-label={t("Users")}>
-      <h2 className="text-base font-semibold">{t("Users")}</h2>
-      {query.isPending ? <p>{t("Loading…")}</p> : null}
-      {query.isError ? <p role="alert">{errorMessage(query.error, "")}</p> : null}
-      {query.data && query.data.users.length === 0 ? <p>{t("No results found.")}</p> : null}
-      <ul className="flex flex-col gap-1">
-        {(query.data?.users ?? []).map((user) => (
-          <li key={user.id}>
-            <Link
-              className="text-primary underline"
-              params={{ userId: user.id }}
-              to="/operator/users/$userId"
-            >
-              {user.display_name ?? user.email}
-            </Link>{" "}
-            ({user.email}) — {user.status}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <SectionCard aria-label={t("Users")} title={t("Users")}>
+      <ResultsStatus query={query} empty={users.length === 0} />
+      {users.length > 0 && (
+        <SettingList>
+          {users.map((user) => (
+            <SettingRow
+              key={user.id}
+              label={
+                <Link
+                  className="text-primary hover:underline"
+                  params={{ userId: user.id }}
+                  to="/operator/users/$userId"
+                >
+                  {user.display_name ?? user.email}
+                </Link>
+              }
+              description={user.email}
+              control={<StatusPill tone="neutral">{user.status}</StatusPill>}
+            />
+          ))}
+        </SettingList>
+      )}
+    </SectionCard>
   );
 }
 
@@ -69,51 +96,45 @@ function WorkspaceResultsSection({
   query: UseQueryResult<OperatorWorkspaceSearchResponse>;
 }) {
   const { t } = useI18n();
+  const workspaces = query.data?.workspaces ?? [];
   return (
-    <section className="flex flex-col gap-2" aria-label={t("Workspaces")}>
-      <h2 className="text-base font-semibold">{t("Workspaces")}</h2>
-      {query.isPending ? <p>{t("Loading…")}</p> : null}
-      {query.isError ? <p role="alert">{errorMessage(query.error, "")}</p> : null}
-      {query.data && query.data.workspaces.length === 0 ? <p>{t("No results found.")}</p> : null}
-      <ul className="flex flex-col gap-1">
-        {(query.data?.workspaces ?? []).map((workspace) => (
-          <li key={workspace.id}>
-            <Link
-              className="text-primary underline"
-              params={{ workspaceId: workspace.id }}
-              to="/operator/workspaces/$workspaceId"
-            >
-              {workspace.name}
-            </Link>{" "}
-            ({workspace.slug}) — {workspace.plan_tier}, {workspace.status}
-          </li>
-        ))}
-      </ul>
-    </section>
+    <SectionCard aria-label={t("Workspaces")} title={t("Workspaces")}>
+      <ResultsStatus query={query} empty={workspaces.length === 0} />
+      {workspaces.length > 0 && (
+        <SettingList>
+          {workspaces.map((workspace) => (
+            <SettingRow
+              key={workspace.id}
+              label={<WorkspaceLink id={workspace.id} name={workspace.name} />}
+              description={`${workspace.slug} · ${workspace.plan_tier}`}
+              control={<StatusPill tone="neutral">{workspace.status}</StatusPill>}
+            />
+          ))}
+        </SettingList>
+      )}
+    </SectionCard>
   );
 }
 
 function UserWorkspacesSection({ user }: { user: OperatorUserDetail }) {
   const { t } = useI18n();
   return (
-    <section aria-label={t("Workspaces")} className="flex flex-col gap-2">
-      <h2 className="text-base font-semibold">{t("Workspaces")}</h2>
-      <ul className="flex flex-col gap-1 text-sm">
+    <SectionCard aria-label={t("Workspaces")} title={t("Workspaces")}>
+      <SettingList>
         {user.workspaces.map((workspace) => (
-          <li key={workspace.id}>
-            <Link
-              className="text-primary underline"
-              params={{ workspaceId: workspace.id }}
-              to="/operator/workspaces/$workspaceId"
-            >
-              {workspace.name}
-            </Link>{" "}
-            ({workspace.slug}) — {workspace.role}, {workspace.plan_tier},{" "}
-            {workspace.publishing_frozen ? t("Publishing frozen") : t("Active")}
-          </li>
+          <SettingRow
+            key={workspace.id}
+            label={<WorkspaceLink id={workspace.id} name={workspace.name} />}
+            description={`${workspace.slug} · ${workspace.role} · ${workspace.plan_tier}`}
+            control={
+              <StatusPill tone={workspace.publishing_frozen ? "orange" : "neutral"}>
+                {workspace.publishing_frozen ? t("Publishing frozen") : t("Active")}
+              </StatusPill>
+            }
+          />
         ))}
-      </ul>
-    </section>
+      </SettingList>
+    </SectionCard>
   );
 }
 
@@ -133,8 +154,7 @@ export function OperatorSearchPage() {
   });
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
-      <h1 className="text-xl font-semibold">{t("Operator Console")}</h1>
+    <OperatorPage title={t("Operator Console")}>
       <form
         className="flex gap-2"
         onSubmit={(event) => {
@@ -156,7 +176,7 @@ export function OperatorSearchPage() {
           <WorkspaceResultsSection query={workspacesQuery} />
         </>
       ) : null}
-    </main>
+    </OperatorPage>
   );
 }
 
@@ -188,9 +208,8 @@ function UserActionsSection({
   const error = banMutation.error ?? unbanMutation.error ?? impersonateMutation.error;
 
   return (
-    <section aria-label={t("Operator actions")} className="flex flex-col gap-2">
-      <h2 className="text-base font-semibold">{t("Operator actions")}</h2>
-      {error ? <p role="alert">{errorMessage(error, "")}</p> : null}
+    <SectionCard aria-label={t("Operator actions")} title={t("Operator actions")}>
+      {error ? <Alert variant="destructive">{errorMessage(error, "")}</Alert> : null}
       {banned ? (
         <ReasonAction
           busy={unbanMutation.isPending}
@@ -211,7 +230,7 @@ function UserActionsSection({
           />
         </>
       )}
-    </section>
+    </SectionCard>
   );
 }
 
@@ -230,34 +249,28 @@ export function OperatorUserDetailPage({ userId }: { userId: string }) {
       queryClient.invalidateQueries({ queryKey: ["operator", "audit"] }),
     ]);
   };
-  if (detailQuery.isPending) return <p>{t("Loading…")}</p>;
-  if (detailQuery.isError) return <p role="alert">{errorMessage(detailQuery.error, "")}</p>;
+  if (detailQuery.isPending || detailQuery.isError) {
+    return (
+      <OperatorPage title={t("User details")}>
+        <ResultsStatus query={detailQuery} empty={false} />
+      </OperatorPage>
+    );
+  }
   const user = detailQuery.data;
 
   return (
-    <main className="mx-auto flex w-full max-w-4xl flex-col gap-6 px-4 py-8">
-      <h1 className="text-xl font-semibold">{t("User details")}</h1>
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt className="font-medium">{t("Name")}</dt>
-        <dd>{user.display_name ?? user.email}</dd>
-        <dt className="font-medium">{t("Email")}</dt>
-        <dd>{user.email}</dd>
-        <dt className="font-medium">{t("Status")}</dt>
-        <dd>{user.status}</dd>
-        <dt className="font-medium">{t("Member since")}</dt>
-        <dd>{new Date(user.created_at).toLocaleString()}</dd>
-        {user.banned_reason ? (
-          <>
-            <dt className="font-medium">{t("Reason (required)")}</dt>
-            <dd>{user.banned_reason}</dd>
-          </>
-        ) : null}
-      </dl>
-      {feedback ? (
-        <p role="status" className="text-sm font-medium">
-          {feedback}
-        </p>
-      ) : null}
+    <OperatorPage title={t("User details")}>
+      {feedback ? <Alert role="status">{feedback}</Alert> : null}
+      <SectionCard title={user.display_name ?? user.email}>
+        <FieldList>
+          <Field label={t("Email")}>{user.email}</Field>
+          <Field label={t("Status")}>{user.status}</Field>
+          <Field label={t("Member since")}>{new Date(user.created_at).toLocaleString()}</Field>
+          {user.banned_reason ? (
+            <Field label={t("Reason (required)")}>{user.banned_reason}</Field>
+          ) : null}
+        </FieldList>
+      </SectionCard>
       <UserActionsSection
         banned={user.status === "banned"}
         onDone={invalidateUser}
@@ -265,6 +278,6 @@ export function OperatorUserDetailPage({ userId }: { userId: string }) {
       />
       <UserWorkspacesSection user={user} />
       <OperatorAuditSection userId={userId} />
-    </main>
+    </OperatorPage>
   );
 }

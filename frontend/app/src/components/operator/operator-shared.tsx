@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
 import { Button } from "@medias/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@medias/ui/collapsible";
 import { Textarea } from "@medias/ui/textarea";
 
 import { useI18n } from "@/lib/i18n";
@@ -22,17 +23,14 @@ export function ReasonAction({
   const trimmed = reason.trim();
 
   return (
-    <div className="flex flex-col gap-2">
-      <Button
-        disabled={busy}
-        onClick={() => setOpen((value) => !value)}
-        type="button"
-        variant="outline"
-      >
-        {label}
-      </Button>
-      {open ? (
-        <div className="flex flex-col gap-2 rounded-lg border border-line bg-canvas p-3">
+    <Collapsible open={open} onOpenChange={setOpen}>
+      <CollapsibleTrigger>
+        <Button disabled={busy} type="button" variant="outline">
+          {label}
+        </Button>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="mt-2 flex flex-col gap-2 rounded-control bg-inset p-3">
           <label className="text-sm font-medium" htmlFor={fieldId}>
             {t("Reason (required)")}
           </label>
@@ -46,11 +44,14 @@ export function ReasonAction({
             value={reason}
           />
           {showError ? (
-            <p className="text-sm text-destructive" role="alert">
+            <p className="text-xs text-red" role="alert">
               {t("Reason is required.")}
             </p>
           ) : null}
-          <div className="flex gap-2">
+          <div className="flex justify-end gap-2">
+            <Button disabled={busy} onClick={() => setOpen(false)} type="button" variant="ghost">
+              {t("Cancel")}
+            </Button>
             <Button
               disabled={busy}
               onClick={() => {
@@ -66,12 +67,18 @@ export function ReasonAction({
             >
               {t("Confirm")}
             </Button>
-            <Button disabled={busy} onClick={() => setOpen(false)} type="button" variant="outline">
-              {t("Cancel")}
-            </Button>
           </div>
         </div>
-      ) : null}
-    </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}
+
+export function OperatorPage({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <main className="mx-auto w-full max-w-2xl space-y-4 px-4 py-8">
+      <h1 className="text-xl font-semibold">{title}</h1>
+      {children}
+    </main>
   );
 }

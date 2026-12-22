@@ -1,3 +1,6 @@
+import { Field, FieldList, SectionCard, SettingList, SettingRow } from "@medias/ui/section-card";
+import { StatusPill } from "@medias/ui/status-pill";
+
 import { useI18n } from "@/lib/i18n";
 import type { OperatorWorkspaceDetail } from "@/lib/operator-api";
 
@@ -7,35 +10,29 @@ export function UsageSection({ workspace }: { workspace: OperatorWorkspaceDetail
   const { t } = useI18n();
   const { entitlements, usage } = workspace;
   return (
-    <section aria-label={t("Details")} className="flex flex-col gap-2">
-      <h2 className="text-base font-semibold">{t("Details")}</h2>
-      <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
-        <dt className="font-medium">{t("Plan tier")}</dt>
-        <dd>{entitlements.plan_tier}</dd>
-        <dt className="font-medium">{t("Status")}</dt>
-        <dd>{entitlements.status}</dd>
-        <dt className="font-medium">{t("Publishing frozen")}</dt>
-        <dd>{entitlements.publishing_frozen ? t("Yes") : t("No")}</dd>
-        <dt className="font-medium">{t("Connected accounts")}</dt>
-        <dd>
+    <SectionCard aria-label={t("Details")} title={t("Details")}>
+      <FieldList>
+        <Field label={t("Plan tier")}>{entitlements.plan_tier}</Field>
+        <Field label={t("Status")}>{entitlements.status}</Field>
+        <Field label={t("Publishing frozen")}>
+          {entitlements.publishing_frozen ? t("Yes") : t("No")}
+        </Field>
+        <Field label={t("Connected accounts")}>
           {usage.connected_accounts} / {entitlements.limits.connected_accounts}
-        </dd>
-        <dt className="font-medium">{t("Daily publishes today")}</dt>
-        <dd>
+        </Field>
+        <Field label={t("Daily publishes today")}>
           {usage.daily_publishes_today} / {entitlements.limits.daily_publishes}
-        </dd>
-        <dt className="font-medium">{t("Storage used")}</dt>
-        <dd>
+        </Field>
+        <Field label={t("Storage used")}>
           {formatStorage(usage.storage_bytes)} / {formatStorage(entitlements.limits.storage_bytes)}
-        </dd>
-        <dt className="font-medium">{t("Overrides")}</dt>
-        <dd>
+        </Field>
+        <Field label={t("Overrides")}>
           {entitlements.overrides.connected_accounts ?? t("None")},{" "}
           {entitlements.overrides.daily_publishes ?? t("None")},{" "}
           {entitlements.overrides.storage_bytes ?? t("None")}
-        </dd>
-      </dl>
-    </section>
+        </Field>
+      </FieldList>
+    </SectionCard>
   );
 }
 
@@ -43,43 +40,50 @@ export function ListsSection({ workspace }: { workspace: OperatorWorkspaceDetail
   const { t } = useI18n();
   return (
     <>
-      <section aria-label={t("Members")} className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">{t("Members")}</h2>
-        <ul className="flex flex-col gap-1 text-sm">
+      <SectionCard aria-label={t("Members")} title={t("Members")}>
+        <SettingList>
           {workspace.members.map((member) => (
-            <li key={member.user_id}>
-              {member.display_name ?? member.email} ({member.email}) — {member.role},{" "}
-              {member.status}
-            </li>
+            <SettingRow
+              key={member.user_id}
+              label={member.display_name ?? member.email}
+              description={`${member.email} · ${member.role}`}
+              control={<StatusPill tone="neutral">{member.status}</StatusPill>}
+            />
           ))}
-        </ul>
-      </section>
-      <section aria-label={t("Channels")} className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">{t("Channels")}</h2>
-        <ul className="flex flex-col gap-1 text-sm">
+        </SettingList>
+      </SectionCard>
+      <SectionCard aria-label={t("Channels")} title={t("Channels")}>
+        <SettingList>
           {workspace.connected_channels.map((channel) => (
-            <li key={channel.platform_user_id}>
-              {channel.platform} — {channel.handle ?? channel.platform_user_id} (
-              {channel.connection_status})
-            </li>
+            <SettingRow
+              key={channel.platform_user_id}
+              label={channel.handle ?? channel.platform_user_id}
+              description={channel.platform}
+              control={<StatusPill tone="neutral">{channel.connection_status}</StatusPill>}
+            />
           ))}
-        </ul>
-      </section>
-      <section aria-label={t("Failed publishes")} className="flex flex-col gap-2">
-        <h2 className="text-base font-semibold">{t("Failed publishes")}</h2>
+        </SettingList>
+      </SectionCard>
+      <SectionCard aria-label={t("Failed publishes")} title={t("Failed publishes")}>
         {workspace.recent_failed_distributions.length === 0 ? (
-          <p className="text-sm">{t("No failed publishes.")}</p>
+          <p className="text-sm text-ink-3">{t("No failed publishes.")}</p>
         ) : (
-          <ul className="flex flex-col gap-1 text-sm">
+          <SettingList>
             {workspace.recent_failed_distributions.map((failed) => (
-              <li key={failed.id}>
-                {failed.platform} — {failed.failure_code ?? t("None")} (
-                {new Date(failed.created_at).toLocaleString()})
-              </li>
+              <SettingRow
+                key={failed.id}
+                label={failed.failure_code ?? t("None")}
+                description={failed.platform}
+                control={
+                  <time className="shrink-0 text-xs text-ink-3" dateTime={failed.created_at}>
+                    {new Date(failed.created_at).toLocaleString()}
+                  </time>
+                }
+              />
             ))}
-          </ul>
+          </SettingList>
         )}
-      </section>
+      </SectionCard>
     </>
   );
 }
