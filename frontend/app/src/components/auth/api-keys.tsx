@@ -25,6 +25,7 @@ function ApiKeyItem({ item, onRevoke }: { item: KeyInfo; onRevoke: (key: KeyInfo
   const { t, language } = useI18n();
   const label = usePermissionLabel();
   const state = { active: t("Active"), expired: t("Expired"), revoked: t("Revoked") };
+  const effective = new Set(item.effective_permissions);
   return (
     <article className="space-y-1 py-3 text-xs text-ink-2 wrap-anywhere first:pt-0 last:pb-0">
       <h3 className="text-sm font-medium text-ink">
@@ -40,9 +41,7 @@ function ApiKeyItem({ item, onRevoke }: { item: KeyInfo; onRevoke: (key: KeyInfo
       </p>
       {item.state === "active" && (
         <>
-          {item.permissions.some(
-            (permission) => !item.effective_permissions.includes(permission),
-          ) && (
+          {item.permissions.some((permission) => !effective.has(permission)) && (
             <p>
               {t("Effective permissions")}:{" "}
               {item.effective_permissions.map(label).join(", ") || "—"}

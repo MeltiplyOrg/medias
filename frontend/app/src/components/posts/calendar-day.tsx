@@ -79,30 +79,41 @@ function DayNumber(props: CalendarDayProps) {
   );
 }
 
-function DayOpener(props: CalendarDayProps) {
-  const { cell, mode, now, posts, slots, isToday, isLoading, morphs, fullDate, onCellClick } =
-    props;
+function openDay({ cell, onCellClick, onOpenDay }: CalendarDayProps, opener: Element) {
+  if (onCellClick) return onCellClick(cell.date);
+  onOpenDay(cell.date, opener.closest('[role="group"]') ?? opener);
+}
+
+function morphAttributes({ cell, morphs }: CalendarDayProps) {
+  if (!morphs) return undefined;
+  return {
+    "data-calendar-date": "",
+    style: { "--calendar-date-name": `calendar-date-${toLocalDateKey(cell.date)}` },
+  };
+}
+
+function useDaySummary({ mode, now, posts, slots, isLoading, fullDate }: CalendarDayProps) {
   const { t } = useI18n();
-  const month = mode === "month";
-  const summarised = Boolean(now) && month && !isLoading && (slots.length > 0 || posts.length > 0);
-  const counts = countSlots(slots);
   const view = t("View posts on {date}", { date: fullDate });
-  const key = toLocalDateKey(cell.date);
+  const summarised =
+    Boolean(now) && mode === "month" && !isLoading && (slots.length > 0 || posts.length > 0);
+  if (!summarised) return { counts: null, label: view };
+  const counts = countSlots(slots);
+  return { counts, label: `${view} · ${t("{filled} filled · {empty} unfilled", { ...counts })}` };
+}
+
+function DayOpener(props: CalendarDayProps) {
+  const { cell, mode, now, isToday } = props;
+  const month = mode === "month";
+  const { counts, label } = useDaySummary(props);
   return (
     <Button
       variant="ghost"
       size="icon"
-      aria-label={
-        summarised ? `${view} · ${t("{filled} filled · {empty} unfilled", { ...counts })}` : view
-      }
+      aria-label={label}
       aria-current={isToday ? "date" : undefined}
-      onClick={(event) => {
-        if (onCellClick) return onCellClick(cell.date);
-        const group = event.currentTarget.closest('[role="group"]');
-        props.onOpenDay(cell.date, group ?? event.currentTarget);
-      }}
-      data-calendar-date={morphs ? "" : undefined}
-      style={morphs ? { "--calendar-date-name": `calendar-date-${key}` } : undefined}
+      onClick={(event) => openDay(props, event.currentTarget)}
+      {...morphAttributes(props)}
       className={cn(
         "tabular-nums",
         !month && "size-7 text-xl font-semibold tracking-tight",
@@ -115,7 +126,7 @@ function DayOpener(props: CalendarDayProps) {
       )}
     >
       {cell.dayNumber}
-      {summarised && <DaySummary counts={counts} />}
+      {counts && <DaySummary counts={counts} />}
     </Button>
   );
 }

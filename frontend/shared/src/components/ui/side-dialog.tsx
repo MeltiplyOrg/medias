@@ -72,6 +72,8 @@ export function SideDialog({
   );
   const hasDescription = description !== undefined && description !== null && description !== false;
 
+  const close = React.useEffectEvent(() => onOpenChange(false));
+
   React.useEffect(() => {
     if (!open) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -80,12 +82,12 @@ export function SideDialog({
       if (document.querySelector(BLOCKING_OVERLAY_SELECTOR)) return;
       event.preventDefault();
       event.stopPropagation();
-      onOpenChange(false);
+      close();
       restoreOpenerFocus();
     };
     window.addEventListener("keydown", onKeyDown, true);
     return () => window.removeEventListener("keydown", onKeyDown, true);
-  }, [open, onOpenChange, restoreOpenerFocus]);
+  }, [open, restoreOpenerFocus]);
 
   React.useEffect(() => {
     if (!open || !dismissOnEmptyPress) return;
@@ -102,7 +104,7 @@ export function SideDialog({
     const dismiss = () => {
       if (!armed) return;
       armed = false;
-      if (!window.getSelection()?.toString()) onOpenChange(false);
+      if (!window.getSelection()?.toString()) close();
     };
     window.addEventListener("pointerdown", arm, true);
     window.addEventListener("click", dismiss, true);
@@ -110,7 +112,7 @@ export function SideDialog({
       window.removeEventListener("pointerdown", arm, true);
       window.removeEventListener("click", dismiss, true);
     };
-  }, [open, dismissOnEmptyPress, onOpenChange]);
+  }, [open, dismissOnEmptyPress]);
 
   return (
     <DialogRoot

@@ -3,23 +3,18 @@ import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { SegmentedControl } from "@medias/ui/segmented-control";
-import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { TooltipProvider } from "@medias/ui/tooltip";
-import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { toLocalDateKey } from "./posts-helpers";
-import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
 import type { PostRow, CalendarDayCell } from "./types";
 import { CalendarTimeGrid } from "./calendar-time-grid";
 import { calendarDateKey, type CalendarPeriod } from "./calendar-dates";
 import type { CalendarSlot } from "./calendar-slots";
-import { calendarRowsClass } from "./calendar-day-layout";
 import { byTime } from "./calendar-month-entries";
-import { CalendarDay } from "./calendar-day";
 import { CalendarPostChip } from "./calendar-chips";
-import { CalendarSample } from "./calendar-sample";
-import { CalendarCellCard } from "./calendar-post-card";
+import { CalendarMonthGrid } from "./calendar-month-grid";
+import { useCalendarFormats } from "./use-calendar-formats";
 import { CalendarFanRing, type FanOrigin } from "./calendar-fan-ring";
 
 export interface PostCalendarGridViewProps {
@@ -166,34 +161,8 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
   timeline,
 }: PostCalendarGridViewProps) {
   const { t, language } = useI18n();
-  const scrollRef = useSmoothScrollContainer();
   const { mode, changeMode, timeZone } = useCalendarPeriod(timeline);
-  const dateLabel = useMemo(
-    () => new Intl.DateTimeFormat(language, { dateStyle: "full" }),
-    [language],
-  );
-  const monthLabel = useMemo(
-    () => new Intl.DateTimeFormat(language, { month: "long", year: "numeric" }),
-    [language],
-  );
-  const shortLabel = useMemo(
-    () => new Intl.DateTimeFormat(language, { month: "short", day: "numeric" }),
-    [language],
-  );
-  const weekdayLabel = useMemo(
-    () => new Intl.DateTimeFormat(language, { weekday: "short" }),
-    [language],
-  );
-  const timeLabel = useMemo(
-    () =>
-      new Intl.DateTimeFormat(language, {
-        timeZone,
-        hour: "2-digit",
-        minute: "2-digit",
-        hourCycle: "h23",
-      }),
-    [language, timeZone],
-  );
+  const formats = useCalendarFormats(language, timeZone);
   const postsByDay = useMemo(() => {
     const grouped = new Map<string, PostRow[]>();
     for (const row of posts) {
@@ -220,22 +189,14 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
     });
   }, [calendarMonth]);
   const days = mode === "month" ? calendarDays : weekDays;
-  const morphKeys = useMemo(
-    () => new Set(weekDays.map((day) => toLocalDateKey(day.date))),
-    [weekDays],
-  );
   const today = todayKey(timeline);
   const label =
     mode === "month"
-      ? monthLabel.format(calendarMonth)
-      : `${shortLabel.format(weekDays[0].date)} – ${shortLabel.format(weekDays[6].date)}, ${weekDays[6].date.getFullYear()}`;
-  const fanDateLabel = useMemo(
-    () => new Intl.DateTimeFormat(language, { weekday: "short", month: "short", day: "numeric" }),
-    [language],
-  );
+      ? formats.month.format(calendarMonth)
+      : `${formats.short.format(weekDays[0].date)} – ${formats.short.format(weekDays[6].date)}, ${weekDays[6].date.getFullYear()}`;
   const { shownFan, openFan, closeFan } = useCalendarFan(openDate, onOpenDateClose);
   const fanRows = rowsOnDay(postsByDay, shownFan?.date);
-  const formatTime = (date: string) => timeLabel.format(new Date(date));
+  const formatTime = (date: string) => formats.time.format(new Date(date));
   const postById = useMemo(() => new Map(posts.map((row) => [row.id, row])), [posts]);
   const renderPostChip = (row: PostRow) => (
     <CalendarPostChip
@@ -247,14 +208,6 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
       onViewDetails={onViewDetails}
     />
   );
-  function renderSampleCard(row: PostRow) {
-    return (
-      <div key={row.id} className="min-h-0 flex-1 overflow-hidden rounded-card border border-line">
-        <CalendarCellCard row={row} time={formatTime(row.date)} />
-      </div>
-    );
-  }
-
   return (
     <TooltipProvider>
       <section
@@ -289,98 +242,33 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
               slots={timeline.slots}
             />
           ) : (
-            <div
-              ref={scrollRef}
-              className={cn(
-                "min-h-0 flex-1 overflow-auto overscroll-contain pb-16",
-                selectionActive && "pb-32",
-              )}
-            >
-              <div
-                className={cn(
-                  "flex flex-1 flex-col",
-                  timeline ? "min-w-0 sm:min-h-160 sm:min-w-196" : "min-h-160 min-w-196",
-                )}
-              >
-                {mode === "month" && (
-                  <div className="grid grid-cols-7 border-b border-line">
-                    {weekDays.map((day) => (
-                      <div
-                        key={day.dayNumber}
-                        className="px-2.5 py-2 text-xs font-medium text-ink-3"
-                      >
-                        {weekdayLabel.format(day.date)}
-                      </div>
-                    ))}
-                  </div>
-                )}
-                <div className="relative flex flex-1 flex-col">
-                  <div
-                    className={cn(
-                      "grid flex-1 grid-cols-7",
-                      calendarRowsClass(mode, Boolean(timeline)),
-                    )}
-                  >
-                    {days.map((cell) => {
-                      const key = toLocalDateKey(cell.date);
-                      return (
-                        <CalendarDay
-                          key={key}
-                          cell={cell}
-                          mode={mode}
-                          now={timeline?.now}
-                          posts={postsByDay.get(key) ?? []}
-                          slots={timeline?.slots.get(key) ?? []}
-                          postById={postById}
-                          isToday={key === today}
-                          isLoading={isLoading}
-                          morphs={Boolean(timeline) && morphKeys.has(key)}
-                          canSchedule={canSchedule}
-                          fullDate={dateLabel.format(cell.date)}
-                          weekday={weekdayLabel.format(cell.date)}
-                          formatTime={formatTime}
-                          renderPost={renderPostChip}
-                          onCellClick={onCellClick}
-                          onOpenDay={openFan}
-                          onScheduleDate={onScheduleDate}
-                          onViewDetails={onViewDetails}
-                        />
-                      );
-                    })}
-                  </div>
-                  {isLoading && (
-                    <MeasuredSkeleton
-                      layout="overlay"
-                      announce={!timeline}
-                      label={t("Loading posts…")}
-                      sample={
-                        <CalendarSample
-                          days={days}
-                          mode={mode}
-                          timeline={Boolean(timeline)}
-                          canSchedule={canSchedule}
-                          hasSlots={(date) =>
-                            Boolean(timeline?.slots.get(toLocalDateKey(date))?.length)
-                          }
-                          renderChip={
-                            mode === "month" && !timeline ? renderSampleCard : renderPostChip
-                          }
-                          perDay={mode === "month" && !timeline ? 1 : undefined}
-                        />
-                      }
-                    />
-                  )}
-                </div>
-              </div>
-            </div>
+            <CalendarMonthGrid
+              days={days}
+              weekDays={weekDays}
+              mode={mode}
+              formats={formats}
+              timeline={timeline}
+              postsByDay={postsByDay}
+              postById={postById}
+              today={today}
+              isLoading={isLoading}
+              canSchedule={canSchedule}
+              selectionActive={selectionActive}
+              formatTime={formatTime}
+              renderPost={renderPostChip}
+              onCellClick={onCellClick}
+              onOpenDay={openFan}
+              onScheduleDate={onScheduleDate}
+              onViewDetails={onViewDetails}
+            />
           )}
         </div>
         {shownFan && fanRows.length > 0 && (
           <CalendarFanRing
             key={toLocalDateKey(shownFan.date)}
             rows={fanRows}
-            dateLabel={dateLabel.format(shownFan.date)}
-            shortDateLabel={fanDateLabel.format(shownFan.date)}
+            dateLabel={formats.date.format(shownFan.date)}
+            shortDateLabel={formats.fanDate.format(shownFan.date)}
             timeLabel={formatTime}
             origin={shownFan.origin}
             onClose={closeFan}

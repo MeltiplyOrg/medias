@@ -114,6 +114,44 @@ function PostCardMenu({
   );
 }
 
+function CardThumbnail({
+  preview,
+  attachments,
+}: {
+  preview: NonNullable<ReturnType<typeof resolveRowPreviewAttachment>>;
+  attachments: number;
+}) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const inView = useInView(ref);
+  return (
+    <div
+      ref={ref}
+      className="relative mx-2 mt-auto flex aspect-4/3 items-center justify-center overflow-hidden rounded-card bg-inset"
+    >
+      <MediaPreview
+        assetId={preview.asset_id}
+        assetType={preview.asset.asset_type}
+        enabled={preview.asset.status === "ready"}
+        deferred={!inView}
+        alt=""
+        className="size-full object-cover"
+        empty={<FileText className="size-8 text-ink-3" />}
+      />
+      {preview.asset.asset_type === "video" && (
+        <span className="absolute flex size-11 items-center justify-center rounded-full bg-ink text-ink-inverse">
+          <Play className="size-5" aria-hidden="true" />
+        </span>
+      )}
+      {attachments > 1 && (
+        <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-chip bg-ink px-1.5 py-0.5 text-(length:--font-size-micro) tabular-nums text-ink-inverse">
+          <Images className="size-3" aria-hidden="true" />
+          {attachments}
+        </span>
+      )}
+    </div>
+  );
+}
+
 export const PostCard = React.memo(function PostCard({
   post,
   postId,
@@ -129,7 +167,6 @@ export const PostCard = React.memo(function PostCard({
   const formats = postDateFormatters(language, timeZone);
   const date = new Date(post.date);
   const providers = resolveRowProviders(post);
-  const [mediaRef, mediaInView] = useInView();
   const preview = resolveRowPreviewAttachment(post);
   const attachments = post.post?.attachments.length ?? 0;
   const analytics =
@@ -188,33 +225,7 @@ export const PostCard = React.memo(function PostCard({
           {rowTitle(post, t)}
         </span>
       </Button>
-      {preview && (
-        <div
-          ref={mediaRef}
-          className="relative mx-2 mt-auto flex aspect-4/3 items-center justify-center overflow-hidden rounded-card bg-inset"
-        >
-          <MediaPreview
-            assetId={preview.asset_id}
-            assetType={preview.asset.asset_type}
-            enabled={preview.asset.status === "ready"}
-            deferred={!mediaInView}
-            alt=""
-            className="size-full object-cover"
-            empty={<FileText className="size-8 text-ink-3" />}
-          />
-          {preview.asset.asset_type === "video" && (
-            <span className="absolute flex size-11 items-center justify-center rounded-full bg-ink text-ink-inverse">
-              <Play className="size-5" aria-hidden="true" />
-            </span>
-          )}
-          {attachments > 1 && (
-            <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-chip bg-ink px-1.5 py-0.5 text-(length:--font-size-micro) tabular-nums text-ink-inverse">
-              <Images className="size-3" aria-hidden="true" />
-              {attachments}
-            </span>
-          )}
-        </div>
-      )}
+      {preview && <CardThumbnail preview={preview} attachments={attachments} />}
       <CardFooter className="min-h-10 min-w-0 justify-between gap-3 px-3 py-2 text-(length:--font-size-micro) text-ink-3">
         <span className="flex shrink-0 items-center gap-1.5">
           {providers.length > 0 ? (
