@@ -1501,5 +1501,11 @@
   "Next best": "Next best",
   "In this range": "In this range",
   "{gain} in this range": "{gain} in this range",
-  "Hours in UTC. Faded: one post.": "Hours in UTC. Faded: one post."
+  "Hours in UTC. Faded: one post.": "Hours in UTC. Faded: one post.",
+  "Content": "Content",
+  "Connections": "Connections",
+  "Manage Brand Profiles": "Manage Brand Profiles",
+  "Docs & SDK": "Docs & SDK",
+  "Report an issue or suggest a feature": "Report an issue or suggest a feature",
+  "Email support": "Email support"
 }

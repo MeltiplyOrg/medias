@@ -1501,5 +1501,11 @@
   "Next best": "Suivants",
   "In this range": "Sur cette période",
   "{gain} in this range": "{gain} sur cette période",
-  "Hours in UTC. Faded: one post.": "Heures en UTC. Atténué : une publication."
+  "Hours in UTC. Faded: one post.": "Heures en UTC. Atténué : une publication.",
+  "Content": "Contenu",
+  "Connections": "Connexions",
+  "Manage Brand Profiles": "Gérer les profils de marque",
+  "Docs & SDK": "Docs et SDK",
+  "Report an issue or suggest a feature": "Signaler un problème ou suggérer une fonction",
+  "Email support": "Contacter le support par e-mail"
 }

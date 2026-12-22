@@ -118,7 +118,6 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   const accountTrigger = page.getByRole("button", { name: "Account menu", exact: true });
   const footerSlots = await Promise.all(
     [
-      page.locator("aside").getByRole("link", { name: /^Help and resources/ }),
       page.locator("aside").getByRole("link", { name: "Settings", exact: true }),
       accountTrigger,
     ].map(async (row) => {
@@ -128,7 +127,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     }),
   );
   for (const slot of footerSlots) {
-    expect(slot.width).toBeCloseTo(16, 0);
+    expect(slot.width).toBeCloseTo(40, 0);
     expect(slot.x).toBeCloseTo(footerSlots[0].x, 0);
   }
   await accountTrigger.click();

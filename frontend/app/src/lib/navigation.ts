@@ -35,6 +35,14 @@ export function workspaceNavItems(placement: WorkspaceNavPlacement): readonly Wo
   return WORKSPACE_NAV_ITEMS.filter((item) => item.placement === placement);
 }
 
+export const SIDEBAR_SECTIONS: readonly {
+  id: "content" | "connections";
+  views: readonly WorkspaceView[];
+}[] = [
+  { id: "content", views: ["posts", "analytics", "queues"] },
+  { id: "connections", views: ["channels"] },
+];
+
 export const PROFILE_SCOPED_VIEWS: ReadonlySet<WorkspaceView> = new Set([
   "posts",
   "analytics",

@@ -18,6 +18,8 @@ import { ComposeRequestContext, createComposeRequests } from "./compose-request-
 import { WorkspaceIsland } from "./workspace-island";
 import { IslandContext } from "./island-context";
 import { BrandProfileCrumb } from "./brand-profile-crumb";
+import { WorkspaceSwitcher } from "./workspace-switcher";
+import { HelpMenu } from "./help-menu";
 import { useIslandHost } from "./use-island-host";
 
 interface NavigationShellProps {
@@ -27,7 +29,13 @@ interface NavigationShellProps {
 }
 
 export function NavigationShell({ currentView, onNavigate, children }: NavigationShellProps) {
-  const { workspaceName, isLoading: workspaceLoading } = useWorkspace();
+  const {
+    workspaceName,
+    workspaces,
+    selectedWorkspaceId,
+    selectWorkspace,
+    isLoading: workspaceLoading,
+  } = useWorkspace();
   const { t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -102,7 +110,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
             >
               <Menu className="size-4" />
             </Button>
-            <BrandMark className="size-5 shrink-0 lg:hidden" />
+            <BrandMark className="hidden size-5 shrink-0 sm:block lg:hidden" />
             <nav aria-label={t("Breadcrumb")} className="flex min-w-0 items-center gap-2 text-base">
               <div className="hidden truncate text-ink-2 sm:block">
                 {workspaceLoading ? (
@@ -110,6 +118,12 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
                     announce={false}
                     label={t("Loading…")}
                     sample={<span>{t("Workspace")}</span>}
+                  />
+                ) : workspaces.length > 1 ? (
+                  <WorkspaceSwitcher
+                    workspaces={workspaces}
+                    selectedWorkspaceId={selectedWorkspaceId}
+                    onSelect={selectWorkspace}
                   />
                 ) : (
                   <RecoverableText text={workspaceName ?? t("Workspace")} className="max-w-full" />
@@ -139,6 +153,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
             </kbd>
           </Button>
           <div ref={setActionsSlot} className="flex items-center justify-end gap-2" />
+          <HelpMenu />
         </header>
 
         <main

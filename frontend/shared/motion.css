@@ -63,6 +63,7 @@ html.theme-changing *::after {
   --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-spring: linear(0, 0.083, 0.261, 0.459, 0.638, 0.782, 0.885, 0.954, 0.995, 1.016, 1.024, 1.025, 1.021, 1.016, 1.012, 1.007, 1.004, 1.002, 1.001, 1.0, 0.999, 0.999, 0.999, 1.0, 1);
 }
 
 @keyframes navigation-panel-in {

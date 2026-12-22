@@ -257,7 +257,26 @@ export function ChannelsView() {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState<BrandProfile | null>(null);
-  const [directoryTab, setDirectoryTab] = useState<"accounts" | "profiles">("accounts");
+  const shouldShowProfiles = tabParam === "profiles";
+  const [directoryTab, setDirectoryTab] = useState<"accounts" | "profiles">(
+    shouldShowProfiles ? "profiles" : "accounts",
+  );
+  const [prevShouldShowProfiles, setPrevShouldShowProfiles] = useState(shouldShowProfiles);
+
+  if (shouldShowProfiles !== prevShouldShowProfiles) {
+    setPrevShouldShowProfiles(shouldShowProfiles);
+    if (shouldShowProfiles) setDirectoryTab("profiles");
+  }
+
+  const selectDirectoryTab = (tab: "accounts" | "profiles") => {
+    setDirectoryTab(tab);
+    if (tab === "accounts" && shouldShowProfiles) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("tab");
+      const query = next.toString();
+      void navigate({ href: `${pathname}${query ? `?${query}` : ""}`, replace: true });
+    }
+  };
 
   const selectionScopeKey = `${scope.workspaceId ?? ""}/${selectedBrandProfileId ?? ""}`;
   const [selection, setSelection] = useState(() => ({
@@ -621,7 +640,7 @@ export function ChannelsView() {
       <Tabs
         value={directoryTab}
         onValueChange={(value) => {
-          if (value === "accounts" || value === "profiles") setDirectoryTab(value);
+          if (value === "accounts" || value === "profiles") selectDirectoryTab(value);
         }}
         className="flex min-h-0 flex-1 flex-col"
       >
@@ -796,7 +815,7 @@ export function ChannelsView() {
             channelCounts={profileChannelCounts}
             onViewChannels={(id) => {
               setSelectedBrandProfileId(id);
-              setDirectoryTab("accounts");
+              selectDirectoryTab("accounts");
             }}
             onEdit={isAdmin ? openProfileEditor : undefined}
           />

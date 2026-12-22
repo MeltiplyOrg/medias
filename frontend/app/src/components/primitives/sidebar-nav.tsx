@@ -1,7 +1,6 @@
-import { forwardRef, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { useRef, type MouseEvent as ReactMouseEvent } from "react";
 import { useRouter } from "@tanstack/react-router";
 import {
-  CircleHelp,
   ChevronsUpDown,
   LogOut,
   Monitor,
@@ -15,22 +14,17 @@ import {
 import { BrandMark } from "@medias/ui/brand-mark";
 import { SidebarGlideHighlight } from "@medias/ui/sidebar-glide-highlight";
 import { AvatarGenerated } from "@medias/ui/avatar";
-import { Button, type ButtonProps } from "@medias/ui/button";
+import { Button } from "@medias/ui/button";
 import { useWorkspaceSignOut } from "@/hooks/use-workspace-sign-out";
 import { cn } from "@medias/ui/utils";
 import { useWorkspace } from "@/context/workspace.context";
-import { formatHotkey, hotkeys } from "@/lib/hotkeys";
+import { formatHotkey, hotkeys, useHotkey } from "@/lib/hotkeys";
 import { useI18n } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
 import { useFunctionalConsent } from "@/lib/use-cookie-consent";
+import { useFunctionalPreference } from "@/lib/use-functional-preference";
 import { reportFrontendError } from "@/lib/frontend-telemetry";
-import {
-  hasCookieConsent,
-  readFunctionalStorage,
-  subscribeCookieConsent,
-  writeFunctionalStorage,
-} from "@medias/ui/cookie-consent";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
+import { TooltipProvider } from "@medias/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -41,55 +35,36 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@medias/ui/dropdown-menu";
-import { workspaceNavItems, type WorkspaceView } from "@/lib/navigation";
+import {
+  PROFILE_SCOPED_VIEWS,
+  SIDEBAR_SECTIONS,
+  workspaceNavItem,
+  workspaceNavItems,
+  type WorkspaceView,
+} from "@/lib/navigation";
 import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
-import { RecoverableText } from "@/components/layout/recoverable-text";
+import { SidebarBrandFolder } from "@/components/layout/sidebar-brand-folder";
+import {
+  SidebarActiveRail,
+  SidebarIcon,
+  SidebarLabel,
+  SidebarRow,
+  SidebarSection,
+} from "@/components/layout/sidebar-row";
 
-const PRIMARY_NAV_ITEMS = workspaceNavItems("primary");
 const UTILITY_NAV_ITEMS = workspaceNavItems("utility");
-const sidebarCollapsedStorageKey = "medias.sidebar-collapsed";
-
-const SidebarNavRow = forwardRef<
-  HTMLButtonElement,
-  ButtonProps & { collapsed?: boolean; active?: boolean; glideTarget?: boolean }
->(({ collapsed = false, active = false, glideTarget = true, title, className, ...props }, ref) => {
-  const row = (
-    <Button
-      ref={ref}
-      variant="ghost"
-      data-sidebar-item={glideTarget ? "" : undefined}
-      data-glide-ignore={glideTarget ? undefined : ""}
-      className={cn(
-        "relative z-10 h-control w-full justify-start gap-2.25 px-2 text-left text-(length:--font-size-ui) font-normal hover:bg-transparent",
-        collapsed && "justify-center px-0",
-        active &&
-          "bg-surface font-medium text-ink shadow-btn hover:bg-surface dark:bg-hover-2 dark:shadow-none dark:hover:bg-hover-2",
-        className,
-      )}
-      {...props}
-    />
-  );
-  return title ? (
-    <Tooltip>
-      <TooltipTrigger asChild>{row}</TooltipTrigger>
-      <TooltipContent side={collapsed ? "right" : "bottom"}>{title}</TooltipContent>
-    </Tooltip>
-  ) : (
-    row
-  );
-});
-SidebarNavRow.displayName = "SidebarNavRow";
+const COLLAPSED_KEY = "medias.sidebar-collapsed";
+const CLOSED_SECTIONS_KEY = "medias.sidebar-closed";
+const BRAND_FOLDER = "brand-profiles";
 
 export interface SidebarNavProps {
   currentView: WorkspaceView;
   onNavigate: (view: WorkspaceView, options?: { search?: string }) => void;
+  onProfileSelected?: () => void;
   className?: string;
   collapsible?: boolean;
   onSearch?: () => void;
 }
-
-const HEADING_CLASS =
-  "mt-3.5 px-2 py-1.25 text-(length:--font-size-micro) font-semibold uppercase tracking-wide text-ink-3";
 
 const ACCOUNT_THEMES = [
   { value: "light", icon: Sun },
@@ -119,47 +94,35 @@ function AccountAvatar({
 export function SidebarNav({
   currentView,
   onNavigate,
+  onProfileSelected,
   className,
   collapsible = true,
   onSearch,
 }: SidebarNavProps) {
-  const { user, workspaceName, workspaces, selectedWorkspaceId, selectWorkspace } = useWorkspace();
+  const { user, workspaces, selectedWorkspaceId, selectWorkspace, setSelectedBrandProfileId } =
+    useWorkspace();
   const { t } = useI18n();
   const { requestedTheme, setTheme } = useTheme();
   const functionalConsent = useFunctionalConsent();
-  const [collapsedPreference, setCollapsedPreference] = useState(
-    () => readFunctionalStorage(sidebarCollapsedStorageKey) === "true",
-  );
-  const collapsed = collapsible && collapsedPreference;
-  const asideRef = useRef<HTMLElement | null>(null);
-  const name = workspaceName ?? t("Medias Workspace");
+  const [collapsedPreference, setCollapsedPreference] = useFunctionalPreference(COLLAPSED_KEY);
+  const [closedPreference, setClosedPreference] = useFunctionalPreference(CLOSED_SECTIONS_KEY);
+  const collapsed = collapsible && collapsedPreference === "true";
+  const closed = new Set(closedPreference?.split(",") ?? []);
+  const containerRef = useRef<HTMLElement | null>(null);
+  const sectionsRef = useRef<HTMLDivElement | null>(null);
+  const utilityRef = useRef<HTMLDivElement | null>(null);
   const handleSignOut = useWorkspaceSignOut();
   const router = useRouter();
 
-  const collapsedPreferenceRef = useRef(collapsedPreference);
-  useEffect(() => {
-    collapsedPreferenceRef.current = collapsedPreference;
-  }, [collapsedPreference]);
-
-  useEffect(
-    () =>
-      subscribeCookieConsent(() => {
-        if (!hasCookieConsent("functional")) return;
-        if (readFunctionalStorage(sidebarCollapsedStorageKey) === "true") {
-          setCollapsedPreference(true);
-          return;
-        }
-        writeFunctionalStorage(
-          sidebarCollapsedStorageKey,
-          collapsedPreferenceRef.current ? "true" : null,
-        );
-      }),
-    [],
-  );
-
-  const setCollapsed = (next: boolean) => {
-    setCollapsedPreference(next);
-    writeFunctionalStorage(sidebarCollapsedStorageKey, next ? "true" : null);
+  const toggleCollapsed = () => setCollapsedPreference(collapsed ? null : "true");
+  useHotkey(hotkeys.sidebar, () => {
+    if (collapsible) toggleCollapsed();
+  });
+  const setOpen = (id: string, open: boolean) => {
+    const next = new Set(closed);
+    if (open) next.delete(id);
+    else next.add(id);
+    setClosedPreference(next.size > 0 ? [...next].join(",") : null);
   };
 
   const navigateFromLink = (event: ReactMouseEvent, view: WorkspaceView) => {
@@ -181,178 +144,178 @@ export function SidebarNav({
       .preloadRoute({ to: path })
       .catch((cause: unknown) => reportFrontendError(cause, "route-preload"));
   };
+
+  const selectProfile = (profileId: string | null) => {
+    setSelectedBrandProfileId(profileId);
+    if (!PROFILE_SCOPED_VIEWS.has(currentView)) onNavigate("posts");
+    else onProfileSelected?.();
+  };
+
+  const navRow = (view: WorkspaceView) => {
+    const item = workspaceNavItem(view);
+    const Icon = item.icon;
+    return (
+      <SidebarRow
+        asChild
+        key={item.id}
+        collapsed={collapsed}
+        tip={t(item.label)}
+        active={currentView === item.id}
+        onClick={(event) => navigateFromLink(event, item.id)}
+        onMouseEnter={() => preloadRoute(item.path)}
+        onFocus={() => preloadRoute(item.path)}
+        onPointerDown={() => preloadRoute(item.path)}
+        aria-current={currentView === item.id ? "page" : undefined}
+        aria-label={t(item.label)}
+      >
+        <a href={item.path}>
+          <SidebarIcon>
+            <Icon className="size-4" />
+          </SidebarIcon>
+          <SidebarLabel collapsed={collapsed}>{t(item.label)}</SidebarLabel>
+        </a>
+      </SidebarRow>
+    );
+  };
+
+  const toggleLabel = collapsed ? t("Expand sidebar") : t("Collapse sidebar");
+  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
+  const accountSeed = user?.email ?? user?.id ?? user?.name ?? "medias-user";
+
   return (
-    <TooltipProvider>
+    <TooltipProvider delayDuration={150}>
       <aside
-        ref={asideRef}
+        ref={containerRef}
         className={cn(
-          "relative flex h-full flex-col bg-canvas",
+          "relative flex h-full flex-col overflow-hidden bg-canvas transition-[width] duration-500 ease-(--ease-spring) motion-reduce:transition-none",
           !collapsible ? "w-full" : collapsed ? "w-sidebar-collapsed" : "w-sidebar",
           className,
         )}
         aria-label={t("Workspace navigation")}
       >
-        <SidebarGlideHighlight containerRef={asideRef} snapThreshold={26} />
-        <div
-          className={cn("flex h-topbar shrink-0 items-center gap-2 px-3", !collapsible && "pr-12")}
-        >
-          <BrandMark className="size-5.5 shrink-0 text-ink" />
-          {!collapsed && (
-            <>
-              <RecoverableText
-                text={name}
-                className="flex-1 text-(length:--font-size-ui) font-semibold"
-              />
-              {collapsible && (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-6 shrink-0"
-                  onClick={() => setCollapsed(true)}
-                  aria-label={t("Collapse sidebar")}
-                  title={t("Collapse sidebar")}
-                >
-                  <PanelLeftClose className="size-3.5" />
-                </Button>
-              )}
-            </>
-          )}
+        <SidebarGlideHighlight containerRef={containerRef} snapThreshold={26} />
+        <div className="flex h-topbar shrink-0 items-center px-3">
+          <SidebarIcon>
+            <BrandMark className="size-5.5 text-ink" />
+          </SidebarIcon>
+          <SidebarLabel
+            collapsed={collapsed}
+            className="text-(length:--font-size-ui) font-semibold"
+          >
+            Medias
+          </SidebarLabel>
         </div>
-        {workspaces.length > 1 && (
-          <div className="shrink-0 px-2 pb-1">
+        {!collapsible && workspaces.length > 1 && (
+          <div className="flex shrink-0 px-3 pb-2">
             <WorkspaceSwitcher
               workspaces={workspaces}
               selectedWorkspaceId={selectedWorkspaceId}
               onSelect={selectWorkspace}
-              collapsed={collapsed}
             />
           </div>
         )}
         {onSearch && (
-          <div className="shrink-0 px-2 pb-1">
-            <SidebarNavRow
+          <div className="shrink-0 px-1.5">
+            <SidebarRow
               collapsed={collapsed}
-              glideTarget={false}
-              className="bg-hover text-ink-3 hover:bg-hover-2"
+              tip={t("Search and jump to")}
+              glide={false}
+              className="bg-inset text-ink-3 hover:bg-hover-2"
               onClick={onSearch}
               aria-label={t("Search and jump to")}
-              title={collapsed ? t("Search and jump to") : undefined}
             >
-              <Search className="size-4" />
-              {!collapsed && (
-                <>
-                  <span className="min-w-0 flex-1 truncate">{t("Search or jump to…")}</span>
-                  <kbd className="font-mono text-(length:--font-size-micro)">
-                    {formatHotkey(hotkeys.commandMenu)}
-                  </kbd>
-                </>
-              )}
-            </SidebarNavRow>
+              <SidebarIcon>
+                <Search className="size-4" />
+              </SidebarIcon>
+              <SidebarLabel collapsed={collapsed}>{t("Search or jump to…")}</SidebarLabel>
+              <kbd
+                className={cn(
+                  "mr-2 shrink-0 font-mono text-(length:--font-size-micro) transition-opacity motion-reduce:transition-none",
+                  collapsed && "opacity-0",
+                )}
+              >
+                {formatHotkey(hotkeys.commandMenu)}
+              </kbd>
+            </SidebarRow>
           </div>
         )}
         <nav
           aria-label={t("Workspace")}
-          className="hide-scrollbar min-h-0 flex-1 overflow-y-auto px-2 pb-3"
+          className="hide-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-1.5 pb-3"
         >
-          {collapsed && (
-            <SidebarNavRow
-              collapsed
-              className="mb-1"
-              onClick={() => setCollapsed(false)}
-              aria-label={t("Expand sidebar")}
-              title={t("Expand sidebar")}
-            >
-              <PanelLeftOpen className="size-4" />
-            </SidebarNavRow>
-          )}
-          {!collapsed && <div className={HEADING_CLASS}>{t("Workspace")}</div>}
-          {PRIMARY_NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <div key={item.id} className="relative">
-                <SidebarNavRow
-                  asChild
-                  collapsed={collapsed}
-                  active={currentView === item.id}
-                  onClick={(event) => navigateFromLink(event, item.id)}
-                  onMouseEnter={() => preloadRoute(item.path)}
-                  onFocus={() => preloadRoute(item.path)}
-                  onPointerDown={() => preloadRoute(item.path)}
-                  aria-current={currentView === item.id ? "page" : undefined}
-                  aria-label={t(item.label)}
-                  title={collapsed ? t(item.label) : undefined}
-                >
-                  <a href={item.path}>
-                    <Icon className="size-4" />
-                    {!collapsed && <span>{t(item.label)}</span>}
-                  </a>
-                </SidebarNavRow>
-              </div>
-            );
-          })}
-        </nav>
-        <div className="shrink-0 px-2 py-2">
-          <SidebarNavRow asChild collapsed={collapsed}>
-            <a
-              href="https://meltiply.com/medias/docs"
-              target="_blank"
-              rel="noreferrer"
-              data-theme-link
-              aria-label={`${t("Help and resources")} (${t("opens in a new tab")})`}
-              title={
-                collapsed ? `${t("Help and resources")} (${t("opens in a new tab")})` : undefined
-              }
-            >
-              <CircleHelp className="size-4" />
-              {!collapsed && t("Help and resources")}
-            </a>
-          </SidebarNavRow>
-          {UTILITY_NAV_ITEMS.map((item) => {
-            const Icon = item.icon;
-            return (
-              <SidebarNavRow
-                asChild
-                key={item.id}
+          <div ref={sectionsRef} className="relative">
+            {SIDEBAR_SECTIONS.map((section) => (
+              <SidebarSection
+                key={section.id}
+                label={section.id === "content" ? t("Content") : t("Connections")}
                 collapsed={collapsed}
-                active={currentView === item.id}
-                onClick={(event) => navigateFromLink(event, item.id)}
-                onMouseEnter={() => preloadRoute(item.path)}
-                onFocus={() => preloadRoute(item.path)}
-                aria-label={t(item.label)}
-                aria-current={currentView === item.id ? "page" : undefined}
-                title={collapsed ? t(item.label) : undefined}
+                open={!closed.has(section.id)}
+                onOpenChange={(open) => setOpen(section.id, open)}
               >
-                <a href={item.path}>
-                  <Icon className="size-4" />
-                  {!collapsed && t(item.label)}
-                </a>
-              </SidebarNavRow>
-            );
-          })}
+                {section.views.map(navRow)}
+                {section.id === "connections" && (
+                  <SidebarBrandFolder
+                    collapsed={collapsed}
+                    open={!closed.has(BRAND_FOLDER)}
+                    onOpenChange={(open) => setOpen(BRAND_FOLDER, open)}
+                    onSelect={selectProfile}
+                    onManage={() => onNavigate("channels", { search: "tab=profiles" })}
+                  />
+                )}
+              </SidebarSection>
+            ))}
+            {currentView !== "settings" && <SidebarActiveRail containerRef={sectionsRef} />}
+          </div>
+        </nav>
+        <div className="flex shrink-0 flex-col gap-0.5 px-1.5 py-2">
+          <div ref={utilityRef} className="relative flex flex-col gap-0.5">
+            {UTILITY_NAV_ITEMS.map((item) => navRow(item.id))}
+            {currentView === "settings" && <SidebarActiveRail containerRef={utilityRef} />}
+          </div>
+          {collapsible && (
+            <SidebarRow
+              collapsed={collapsed}
+              tip={`${toggleLabel} (${formatHotkey(hotkeys.sidebar)})`}
+              onClick={toggleCollapsed}
+              aria-label={toggleLabel}
+              aria-expanded={!collapsed}
+            >
+              <SidebarIcon>
+                <ToggleIcon className="size-4" />
+              </SidebarIcon>
+              <SidebarLabel collapsed={collapsed}>{t("Collapse sidebar")}</SidebarLabel>
+              <kbd
+                className={cn(
+                  "mr-2 shrink-0 font-mono text-(length:--font-size-micro) text-ink-3 transition-opacity motion-reduce:transition-none",
+                  collapsed && "opacity-0",
+                )}
+              >
+                {formatHotkey(hotkeys.sidebar)}
+              </kbd>
+            </SidebarRow>
+          )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <SidebarNavRow
+              <SidebarRow
                 collapsed={collapsed}
-                glideTarget={false}
+                tip={t("Account menu")}
+                glide={false}
                 className="h-9"
                 aria-label={t("Account menu")}
-                title={collapsed ? t("Account menu") : undefined}
               >
-                <span className="flex size-4 shrink-0 items-center justify-center">
-                  <AccountAvatar
-                    seed={user?.email ?? user?.id ?? user?.name ?? "medias-user"}
-                    src={user?.avatarUrl}
-                  />
-                </span>
-                {!collapsed && (
-                  <>
-                    <span className="min-w-0 flex-1 truncate font-medium text-ink">
-                      {user?.name || t("Creator")}
-                    </span>
-                    <ChevronsUpDown className="size-3.25 shrink-0 text-ink-3" />
-                  </>
-                )}
-              </SidebarNavRow>
+                <SidebarIcon>
+                  <AccountAvatar seed={accountSeed} src={user?.avatarUrl} />
+                </SidebarIcon>
+                <SidebarLabel collapsed={collapsed} className="font-medium text-ink">
+                  {user?.name || t("Creator")}
+                </SidebarLabel>
+                <ChevronsUpDown
+                  className={cn(
+                    "mr-2 size-3.25 shrink-0 text-ink-3 transition-opacity motion-reduce:transition-none",
+                    collapsed && "opacity-0",
+                  )}
+                />
+              </SidebarRow>
             </DropdownMenuTrigger>
             <DropdownMenuContent
               side="top"
@@ -363,11 +326,7 @@ export function SidebarNav({
               aria-label={t("Account menu")}
             >
               <div className="flex min-w-0 items-center gap-2.5 px-2 pb-2.5 pt-2">
-                <AccountAvatar
-                  seed={user?.email ?? user?.id ?? user?.name ?? "medias-user"}
-                  src={user?.avatarUrl}
-                  className="size-8"
-                />
+                <AccountAvatar seed={accountSeed} src={user?.avatarUrl} className="size-8" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-(length:--font-size-ui) font-semibold">
                     {user?.name || t("Creator")}
@@ -416,6 +375,16 @@ export function SidebarNav({
             </DropdownMenuContent>
           </DropdownMenu>
         </div>
+        {collapsible && (
+          <Button
+            variant="ghost"
+            tabIndex={-1}
+            aria-hidden="true"
+            title={toggleLabel}
+            onClick={toggleCollapsed}
+            className="absolute inset-y-0 right-0 z-20 h-full min-h-0 w-1.5 cursor-col-resize rounded-none p-0 opacity-0 transition-opacity hover:bg-line-strong hover:opacity-100 motion-reduce:transition-none pointer-coarse:hidden"
+          />
+        )}
       </aside>
     </TooltipProvider>
   );

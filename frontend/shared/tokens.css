@@ -126,7 +126,7 @@
   --workspace-topbar-height: 46px;
   --control-height: 30px;
   --control-height-sm: 26px;
-  --workspace-sidebar-collapsed-width: 52px;
+  --workspace-sidebar-collapsed-width: 64px;
 
   --background: var(--page);
   --foreground: var(--ink);

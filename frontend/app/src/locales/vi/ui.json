@@ -1501,5 +1501,11 @@
   "Next best": "Tốt tiếp theo",
   "In this range": "Trong khoảng này",
   "{gain} in this range": "{gain} trong khoảng này",
-  "Hours in UTC. Faded: one post.": "Giờ theo UTC. Mờ: chỉ một bài."
+  "Hours in UTC. Faded: one post.": "Giờ theo UTC. Mờ: chỉ một bài.",
+  "Content": "Nội dung",
+  "Connections": "Kết nối",
+  "Manage Brand Profiles": "Quản lý hồ sơ thương hiệu",
+  "Docs & SDK": "Tài liệu & SDK",
+  "Report an issue or suggest a feature": "Báo lỗi hoặc đề xuất tính năng",
+  "Email support": "Gửi email hỗ trợ"
 }

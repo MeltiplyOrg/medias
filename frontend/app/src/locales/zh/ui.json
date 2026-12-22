@@ -1501,5 +1501,11 @@
   "Next best": "次佳时段",
   "In this range": "所选范围内",
   "{gain} in this range": "所选范围内 {gain}",
-  "Hours in UTC. Faded: one post.": "时间为 UTC。浅色表示仅一篇帖子。"
+  "Hours in UTC. Faded: one post.": "时间为 UTC。浅色表示仅一篇帖子。",
+  "Content": "内容",
+  "Connections": "连接",
+  "Manage Brand Profiles": "管理品牌档案",
+  "Docs & SDK": "文档与 SDK",
+  "Report an issue or suggest a feature": "报告问题或建议功能",
+  "Email support": "邮件联系支持"
 }

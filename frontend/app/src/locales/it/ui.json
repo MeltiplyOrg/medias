@@ -1501,5 +1501,11 @@
   "Next best": "Successivi migliori",
   "In this range": "In questo periodo",
   "{gain} in this range": "{gain} in questo periodo",
-  "Hours in UTC. Faded: one post.": "Orari in UTC. Sbiadito: un solo post."
+  "Hours in UTC. Faded: one post.": "Orari in UTC. Sbiadito: un solo post.",
+  "Content": "Contenuti",
+  "Connections": "Collegamenti",
+  "Manage Brand Profiles": "Gestisci profili del brand",
+  "Docs & SDK": "Documentazione e SDK",
+  "Report an issue or suggest a feature": "Segnala un problema o suggerisci una funzione",
+  "Email support": "Scrivi al supporto"
 }

@@ -13,9 +13,19 @@ const ignore = () => {};
 
 function SampleNavRow({ label }: { label: string }) {
   return (
-    <div className="flex h-control items-center gap-2.25 px-2 text-(length:--font-size-ui)">
-      <span className="size-4 bg-muted" />
+    <div className="flex h-control items-center pl-1.5 text-(length:--font-size-ui)">
+      <span className="flex w-10 shrink-0 justify-center">
+        <span className="size-4 bg-muted" />
+      </span>
       <span>{label}</span>
+    </div>
+  );
+}
+
+function SampleHeading({ label }: { label: string }) {
+  return (
+    <div className="mt-3 flex h-7 items-center pl-1.5 text-(length:--font-size-micro) font-semibold uppercase tracking-wide">
+      {label}
     </div>
   );
 }
@@ -27,25 +37,25 @@ export function WorkspaceShellSample() {
   return (
     <div className="flex size-full overflow-hidden">
       <div className="hidden h-full w-sidebar shrink-0 flex-col bg-canvas lg:flex">
-        <div className="flex h-topbar shrink-0 items-center gap-2 px-3">
-          <span className="size-5.5 bg-muted" />
-          <span className="text-(length:--font-size-ui) font-semibold">
-            {t("Medias Workspace")}
+        <div className="flex h-topbar shrink-0 items-center px-3">
+          <span className="flex w-10 shrink-0 justify-center">
+            <span className="size-5.5 bg-muted" />
           </span>
+          <span className="text-(length:--font-size-ui) font-semibold">Medias</span>
         </div>
-        <div className="min-h-0 flex-1 px-2">
-          <SampleNavRow label={t("Medias Workspace")} />
+        <div className="min-h-0 flex-1 px-1.5">
           <SampleNavRow label={t("Search or jump to…")} />
-          <div className="mt-3.5 px-2 py-1.25 text-(length:--font-size-micro) font-semibold uppercase tracking-wide">
-            {t("Workspace")}
-          </div>
-          {[t("Posts"), t("Analytics"), t("Channels"), t("Queues")].map((label) => (
+          <SampleHeading label={t("Content")} />
+          {[t("Posts"), t("Analytics"), t("Queues")].map((label) => (
             <SampleNavRow key={label} label={label} />
           ))}
+          <SampleHeading label={t("Connections")} />
+          <SampleNavRow label={t("Channels")} />
+          <SampleNavRow label={t("Brand Profiles")} />
         </div>
-        <div className="shrink-0 p-2">
-          <SampleNavRow label={t("Help and resources")} />
+        <div className="shrink-0 px-1.5 py-2">
           <SampleNavRow label={t("Settings")} />
+          <SampleNavRow label={t("Collapse sidebar")} />
           <SampleNavRow label={t("Creator")} />
         </div>
       </div>

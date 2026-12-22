@@ -22,6 +22,7 @@ import DashboardLayout from "../../app/(dashboard)/layout";
 import { I18nProvider, loadLanguage } from "@/lib/i18n";
 import RouteErrorFallback from "@/components/layout/route-error";
 import * as frontendTelemetry from "@/lib/frontend-telemetry";
+import { SIDEBAR_SECTIONS, workspaceNavItems } from "@/lib/navigation";
 
 const mocks = vi.hoisted(() => ({
   reportFrontendError: vi.fn(),
@@ -202,9 +203,6 @@ describe("workspace navigation selection", () => {
       name: "Workspace navigation",
     });
     expect(within(drawer).getByRole("link", { name: "Queues" })).toBeVisible();
-    expect(
-      within(drawer).getByRole("link", { name: "Help and resources (opens in a new tab)" }),
-    ).toBeVisible();
     expect(within(drawer).getByRole("link", { name: "Settings" })).toBeVisible();
 
     fireEvent.click(within(drawer).getByRole("link", { name: "Channels" }));
@@ -312,6 +310,58 @@ describe("workspace navigation selection", () => {
     }
   });
 
+  it("offers docs, issue reporting and email support from the top bar", async () => {
+    await renderWorkspace();
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Help and resources" }), {
+      button: 0,
+    });
+    const menu = await screen.findByRole("menu", { name: "Help and resources" });
+
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.getAttribute("href")),
+    ).toEqual([
+      "https://meltiply.com/medias/docs",
+      "https://github.com/MeltiplyOrg/medias/issues/new",
+      "mailto:support@medias.meltiply.com",
+    ]);
+  });
+
+  it("keeps every sidebar control mounted when the rail collapses", async () => {
+    mocks.workspace.brandProfiles = [{ id: "profile-a", name: "Alpha Brand" }];
+    await renderWorkspace();
+    const sidebar = screen.getByRole("complementary", { name: "Workspace navigation" });
+    const controls = () => [...sidebar.querySelectorAll("a, button, svg")];
+    const toggle = screen.getByRole("button", { name: "Collapse sidebar" });
+    const before = controls().filter((element) => !toggle.contains(element));
+
+    fireEvent.click(toggle);
+
+    const after = controls().filter((element) => !toggle.contains(element));
+    expect(after).toHaveLength(before.length);
+    for (const [index, element] of after.entries()) expect(element).toBe(before[index]);
+  });
+
+  it("places every primary destination in a sidebar section", () => {
+    expect(SIDEBAR_SECTIONS.flatMap((section) => section.views).toSorted()).toEqual(
+      workspaceNavItems("primary")
+        .map((item) => item.id)
+        .toSorted(),
+    );
+  });
+
+  it("filters by Brand Profile from the sidebar folder", async () => {
+    mocks.workspace.brandProfiles = [{ id: "profile-a", name: "Alpha Brand" }];
+    await renderWorkspace();
+    const sidebar = within(screen.getByRole("complementary", { name: "Workspace navigation" }));
+
+    fireEvent.click(sidebar.getByRole("button", { name: "Alpha Brand" }));
+
+    expect(mocks.workspace.setSelectedBrandProfileId).toHaveBeenCalledWith("profile-a");
+  });
+
   it("persists the collapsed rail only through functional storage consent", async () => {
     writeCookieConsent({ functional: true });
     await renderWorkspace();
@@ -391,12 +441,12 @@ describe("workspace navigation selection", () => {
 
     await renderWorkspace();
 
-    expect(screen.getByRole("button", { name: "Medias Arbeitsbereich" })).toBeVisible();
+    expect(screen.getByRole("navigation", { name: "Navigation" })).toHaveTextContent(
+      "Arbeitsbereich",
+    );
     expect(screen.getByRole("button", { name: "Kontomenü" })).toBeVisible();
     expect(screen.getByRole("link", { name: "Einstellungen" })).toBeVisible();
-    expect(
-      screen.getByRole("link", { name: "Hilfe und Ressourcen (wird in einem neuen Tab geöffnet)" }),
-    ).toBeVisible();
+    expect(screen.getByRole("button", { name: "Hilfe und Ressourcen" })).toBeVisible();
   });
 });
 

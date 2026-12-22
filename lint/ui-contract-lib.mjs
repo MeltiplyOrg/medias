@@ -17,6 +17,7 @@ export function normalizeStem(stem) {
 export const CANONICAL_FLAT_OWNERS = Object.freeze({
   alert: "ui",
   centeralertdialog: "ui",
+  collapsible: "ui",
   avatar: "ui",
   badge: "ui",
   button: "ui",

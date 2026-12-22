@@ -1,4 +1,4 @@
-import { Building2, Check, ChevronsUpDown } from "lucide-react";
+import { Check, ChevronsUpDown } from "lucide-react";
 
 import { Button } from "@medias/ui/button";
 import {
@@ -17,14 +17,12 @@ interface WorkspaceSwitcherProps {
   workspaces: readonly MyWorkspace[];
   selectedWorkspaceId: string | null;
   onSelect: (workspaceId: string | null) => void;
-  collapsed?: boolean;
 }
 
 export function WorkspaceSwitcher({
   workspaces,
   selectedWorkspaceId,
   onSelect,
-  collapsed = false,
 }: WorkspaceSwitcherProps): React.ReactElement | null {
   const { t } = useI18n();
 
@@ -39,24 +37,16 @@ export function WorkspaceSwitcher({
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
+          size="sm"
           aria-label={t("Switch workspace")}
-          title={collapsed ? activeWorkspace.name : undefined}
-          className={cn(
-            "h-control w-full justify-start gap-2 px-2 text-left text-(length:--font-size-ui) font-normal hover:bg-transparent",
-            collapsed && "justify-center px-0",
-          )}
+          title={activeWorkspace.name}
+          className="min-w-0 shrink gap-1.5 px-1.5 text-base font-normal"
         >
-          <Building2 className="size-4 shrink-0" aria-hidden="true" />
-          {!collapsed && (
-            <>
-              <span className="min-w-0 flex-1 truncate font-medium">{activeWorkspace.name}</span>
-              <ChevronsUpDown className="size-3.25 shrink-0 text-ink-3" aria-hidden="true" />
-            </>
-          )}
+          <span className="truncate">{activeWorkspace.name}</span>
+          <ChevronsUpDown className="size-3.5 shrink-0 text-ink-3" aria-hidden="true" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        side={collapsed ? "right" : "bottom"}
         align="start"
         sideOffset={8}
         className="max-w-65"

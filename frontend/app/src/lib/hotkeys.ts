@@ -10,6 +10,7 @@ export type Hotkey = {
 
 export const hotkeys = {
   commandMenu: { key: "k", mod: true },
+  sidebar: { key: "b", mod: true },
   devBox: { key: "d", mod: true, shift: true },
 } as const satisfies Record<string, Hotkey>;
 

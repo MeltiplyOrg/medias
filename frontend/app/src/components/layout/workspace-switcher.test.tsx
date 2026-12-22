@@ -34,7 +34,6 @@ function renderSwitcher(props: {
   workspaces: MyWorkspace[];
   selectedWorkspaceId: string | null;
   onSelect?: (workspaceId: string | null) => void;
-  collapsed?: boolean;
 }) {
   return render(
     <I18nProvider>
@@ -42,7 +41,6 @@ function renderSwitcher(props: {
         workspaces={props.workspaces}
         selectedWorkspaceId={props.selectedWorkspaceId}
         onSelect={props.onSelect ?? vi.fn()}
-        collapsed={props.collapsed}
       />
     </I18nProvider>,
   );

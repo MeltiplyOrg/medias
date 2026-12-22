@@ -1501,5 +1501,11 @@
   "Next best": "Nächstbeste",
   "In this range": "In diesem Zeitraum",
   "{gain} in this range": "{gain} in diesem Zeitraum",
-  "Hours in UTC. Faded: one post.": "Uhrzeiten in UTC. Blass: ein Beitrag."
+  "Hours in UTC. Faded: one post.": "Uhrzeiten in UTC. Blass: ein Beitrag.",
+  "Content": "Inhalte",
+  "Connections": "Verbindungen",
+  "Manage Brand Profiles": "Markenprofile verwalten",
+  "Docs & SDK": "Doku & SDK",
+  "Report an issue or suggest a feature": "Problem melden oder Funktion vorschlagen",
+  "Email support": "Support per E-Mail"
 }

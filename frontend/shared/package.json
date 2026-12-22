@@ -9,6 +9,7 @@
     "./avatar": "./src/components/ui/avatar.tsx",
     "./badge": "./src/components/ui/badge.tsx",
     "./button": "./src/components/ui/button.tsx",
+    "./collapsible": "./src/components/ui/collapsible.tsx",
     "./card": "./src/components/ui/card.tsx",
     "./center-alert-dialog": "./src/components/ui/center-alert-dialog.tsx",
     "./center-dialog": "./src/components/ui/center-dialog.tsx",
