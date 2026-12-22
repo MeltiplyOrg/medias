@@ -836,10 +836,7 @@
   "Likes, comments, and shares measured between snapshots.": "快照之间测得的点赞、评论和分享。",
   "Metrics": "指标",
   "Best time to post": "最佳发布时间",
-  "Average performance by publication weekday and hour (UTC).": "按发布星期和小时（UTC）计算的平均表现。",
   "Engagement": "互动总量",
-  "Best slot: {day} {hour}:00 · {value} average · {posts} posts": "最佳时段：{day} {hour}:00 · 平均 {value} · {posts} 条帖子",
-  "Not enough measured posts to recommend a time.": "用于推荐时间的已测帖子数量不足。",
   "{day} {hour}:00 · {posts} posts · {value} average": "{day} {hour}:00 · {posts} 条帖子 · 平均 {value}",
   "No measured posts": "没有已测帖子",
   "Follower history is not available yet.": "粉丝历史记录尚不可用。",
@@ -851,7 +848,6 @@
   "Total engagement": "总互动量",
   "{count} posts": "{count} 条帖子",
   "Best": "最佳",
-  "Formats are derived from each published Distribution's frozen attachments.": "形式源自各已发布分发的固定附件。",
   "Engagement rate": "互动率",
   "Follower gain": "粉丝增长",
   "Not tracked": "未追踪",
@@ -877,8 +873,6 @@
   "Cumulative measured change indexed to 100 at the first measured period. Hover for absolute values.": "累计测量变化，以首个测量周期为 100 进行索引。悬停查看绝对值。",
   "Engagement by platform": "各平台互动",
   "Likes, comments, and shares by platform for {range}": "各平台在{range}内的点赞、评论和分享",
-  "Posts, per-post averages, and totals stay separate.": "帖子数、单帖平均值和总计分别显示。",
-  "Bars compare average engagement per post.": "条形比较每帖的平均互动量。",
   "Not tracked by the connected providers: {metrics}.": "已连接的提供商未跟踪：{metrics}。",
   "Close navigation menu": "关闭导航菜单",
   "Connect a Channel": "连接频道",
@@ -1506,6 +1500,6 @@
   "About these numbers": "关于这些数据",
   "Next best": "次佳时段",
   "In this range": "所选范围内",
-  "Average engagement, hours in UTC. Faded: one post.": "平均互动量，时间为 UTC。浅色表示仅一篇帖子。",
-  "{gain} in this range": "所选范围内 {gain}"
+  "{gain} in this range": "所选范围内 {gain}",
+  "Hours in UTC. Faded: one post.": "时间为 UTC。浅色表示仅一篇帖子。"
 }

@@ -11,6 +11,7 @@ import type { Platform } from "@/types";
 export interface PeriodBucket {
   key: string;
   label: string;
+  days: readonly string[];
   values: Partial<Record<Platform, number>>;
 }
 
@@ -85,6 +86,7 @@ export function PeriodChart({
           return {
             key: item.key,
             label: item.label,
+            strands: item.days,
             value: Math.max(0, own),
             total: Math.max(0, all),
             text: compact(own),

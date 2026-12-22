@@ -4,13 +4,13 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {
-  BestTimeHeatmap,
   buildFollowerSeries,
   ContentFormatBreakdown,
   FollowerEvolutionChart,
   PlatformBreakdownTable,
   CohortChart,
 } from "./analytics-insights";
+import { BestTimes } from "./analytics-overview";
 import type { AnalyticsDashboard } from "@/types";
 
 beforeAll(() => {
@@ -197,10 +197,13 @@ describe("analytics insights dashboard components", () => {
     expect(series.data.map((row) => row.facebook)).toEqual([10, 110, 130]);
   });
 
-  it("renders the 7x24 best time heatmap and identifies the best slot", () => {
-    render(<BestTimeHeatmap dashboard={fixture} />);
+  it("maps best times on a 7x24 grid and names the best slot", () => {
+    render(<BestTimes dashboard={fixture} />);
     expect(screen.getByRole("heading", { name: "Best time to post" })).toBeInTheDocument();
-    expect(screen.getByText(/Best slot: Mon 14:00 · 25 average · 3 posts/)).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Best time to post" })).toBeInTheDocument();
+    expect(screen.getByText("Mon 14:00")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("radio", { name: "Views" }));
+    expect(screen.getByText("200")).toBeInTheDocument();
   });
 
   it("renders follower evolution and current/gain totals", () => {

@@ -836,10 +836,7 @@
   "Likes, comments, and shares measured between snapshots.": "Lượt thích, bình luận và chia sẻ đo được giữa các bản chụp.",
   "Metrics": "Chỉ số",
   "Best time to post": "Thời điểm đăng bài tốt nhất",
-  "Average performance by publication weekday and hour (UTC).": "Hiệu suất trung bình theo thứ và giờ đăng bài (UTC).",
   "Engagement": "Lượt tương tác",
-  "Best slot: {day} {hour}:00 · {value} average · {posts} posts": "Khung giờ tốt nhất: {day} {hour}:00 · tb {value} · {posts} bài viết",
-  "Not enough measured posts to recommend a time.": "Chưa đủ số bài viết được đo để gợi ý thời điểm.",
   "{day} {hour}:00 · {posts} posts · {value} average": "{day} {hour}:00 · {posts} bài viết · tb {value}",
   "No measured posts": "Không có bài viết được đo lường",
   "Follower history is not available yet.": "Lịch sử người theo dõi chưa khả dụng.",
@@ -851,7 +848,6 @@
   "Total engagement": "Tổng tương tác",
   "{count} posts": "{count} bài viết",
   "Best": "Tốt nhất",
-  "Formats are derived from each published Distribution's frozen attachments.": "Định dạng được lấy từ tệp đính kèm cố định của mỗi lượt phân phối đã xuất bản.",
   "Engagement rate": "Tỷ lệ tương tác",
   "Follower gain": "Tăng người theo dõi",
   "Not tracked": "Không theo dõi",
@@ -877,8 +873,6 @@
   "Cumulative measured change indexed to 100 at the first measured period. Hover for absolute values.": "Thay đổi tích lũy đo được, được chuẩn hóa về 100 tại kỳ đo đầu tiên. Di chuột để xem giá trị tuyệt đối.",
   "Engagement by platform": "Tương tác theo nền tảng",
   "Likes, comments, and shares by platform for {range}": "Lượt thích, bình luận và chia sẻ theo nền tảng cho {range}",
-  "Posts, per-post averages, and totals stay separate.": "Số bài, trung bình mỗi bài và tổng số được tách riêng.",
-  "Bars compare average engagement per post.": "Các thanh so sánh tương tác trung bình mỗi bài.",
   "Not tracked by the connected providers: {metrics}.": "Nhà cung cấp đã kết nối không theo dõi: {metrics}.",
   "Close navigation menu": "Đóng menu điều hướng",
   "Connect a Channel": "Kết nối kênh",
@@ -1506,6 +1500,6 @@
   "About these numbers": "Về các số liệu này",
   "Next best": "Tốt tiếp theo",
   "In this range": "Trong khoảng này",
-  "Average engagement, hours in UTC. Faded: one post.": "Tương tác trung bình, giờ theo UTC. Mờ: chỉ một bài.",
-  "{gain} in this range": "{gain} trong khoảng này"
+  "{gain} in this range": "{gain} trong khoảng này",
+  "Hours in UTC. Faded: one post.": "Giờ theo UTC. Mờ: chỉ một bài."
 }

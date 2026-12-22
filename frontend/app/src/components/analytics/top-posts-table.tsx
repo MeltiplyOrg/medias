@@ -1,16 +1,12 @@
 import { Badge } from "@medias/ui/badge";
 import { Button } from "@medias/ui/button";
 import { Empty, EmptyDescription } from "@medias/ui/empty";
+import { Card } from "@medias/ui/card";
+import { MorphingText } from "@medias/ui/morphing-text";
 import { SegmentedControl } from "@medias/ui/segmented-control";
-import {
-  SortableTableHead,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@medias/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@medias/ui/table";
+import { TickBar } from "@medias/ui/tick-gauge";
+import { cn } from "@medias/ui/utils";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { platformDisplayName } from "@/lib/platforms";
 import { useI18n } from "@/lib/i18n";
@@ -23,6 +19,7 @@ import {
   formatAnalyticsTimestamp,
 } from "./analytics-helpers";
 import { analyticsMetricLabel } from "./analytics-toolbar";
+import { METRIC_ICONS } from "./metric-icons";
 import type { AnalyticsMetric, AnalyticsPostRow } from "@/types";
 
 interface TopPostsTableProps {
@@ -93,26 +90,88 @@ function MetricValue({ row, metric }: { row: AnalyticsPostRow; metric: Analytics
   );
 }
 
-function MetricHeader({
-  metric,
-  activeMetric,
-  onMetricChange,
-}: {
-  metric: AnalyticsMetric;
-  activeMetric: AnalyticsMetric;
-  onMetricChange: (metric: AnalyticsMetric) => void;
-}) {
+const PODIUM = 3;
+function MetricName({ metric }: { metric: AnalyticsMetric }) {
   const { t } = useI18n();
-  const label = analyticsMetricLabel(metric, t);
+  const Icon = METRIC_ICONS[metric];
   return (
-    <SortableTableHead
-      align="right"
-      sorted={activeMetric === metric ? "descending" : false}
-      aria-label={t("Sort by {metric}", { metric: label })}
-      onSort={() => onMetricChange(metric)}
+    <span className="inline-flex items-center gap-1">
+      <Icon className="size-3.5" aria-hidden="true" />
+      {analyticsMetricLabel(metric, t)}
+    </span>
+  );
+}
+
+function Published({ row }: { row: AnalyticsPostRow }) {
+  const { language } = useI18n();
+  return (
+    <time
+      dateTime={row.published_at}
+      title={formatAnalyticsTimestamp(row.published_at, language)}
+      className="whitespace-nowrap text-xs text-ink-3"
     >
-      {label}
-    </SortableTableHead>
+      {formatAnalyticsRelativeTime(row.published_at, language)}
+    </time>
+  );
+}
+
+function PodiumCard({
+  row,
+  rank,
+  metric,
+  peak,
+}: {
+  row: AnalyticsPostRow;
+  rank: number;
+  metric: AnalyticsMetric;
+  peak: number;
+}) {
+  const { language } = useI18n();
+  const state = analyticsRowMetricState(row);
+  const measured = state !== "unsupported" && state !== "awaiting-sync";
+  return (
+    <li className="min-w-0">
+      <Card className="flex h-full flex-col gap-3 p-4">
+        <div className="flex items-center justify-between gap-2">
+          <span
+            className={cn(
+              "grid size-7 place-items-center rounded-full font-mono text-sm font-semibold",
+              rank === 0 ? "bg-accent text-ink-inverse" : "bg-accent-tint text-accent-ink",
+            )}
+          >
+            {rank + 1}
+          </span>
+          <Published row={row} />
+        </div>
+        <PostIdentity row={row} />
+        <p className="mt-auto flex items-baseline gap-2">
+          <span className="font-mono text-3xl font-semibold leading-none tabular-nums text-ink">
+            {measured ? (
+              <MorphingText value={row[metric]} locale={language} />
+            ) : (
+              <MetricValue row={row} metric={metric} />
+            )}
+          </span>
+          <span className="text-xs text-ink-3">
+            <MetricName metric={metric} />
+          </span>
+        </p>
+        <TickBar value={measured && peak > 0 ? row[metric] / peak : 0} />
+        <dl className="grid grid-cols-3 gap-2">
+          {ANALYTICS_METRICS.filter((key) => key !== metric).map((key) => (
+            <div key={key} className="rounded-control bg-hover px-2 py-1.5">
+              <dt className="truncate text-(length:--font-size-micro) text-ink-3">
+                <MetricName metric={key} />
+              </dt>
+              <dd className="text-sm text-ink">
+                <MetricValue row={row} metric={key} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <PlatformSummary row={row} />
+      </Card>
+    </li>
   );
 }
 
@@ -125,104 +184,119 @@ export function TopPostsTable({
   onMetricChange,
   onLoadMore,
 }: TopPostsTableProps): React.ReactElement {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const canLoadMore = hasMore && limit < ANALYTICS_MAX_LIMIT;
+  const peak = Math.max(0, ...posts.map((row) => row[metric]));
+  const rest = posts.slice(PODIUM);
   return (
     <div className="flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-ink">{t("Top posts")}</h2>
+        <SegmentedControl
+          options={ANALYTICS_METRICS}
+          value={metric}
+          onChange={(value) => onMetricChange(value)}
+          label={t("Metric")}
+          renderOption={(value) => analyticsMetricLabel(value, t)}
+        />
+      </div>
       {posts.length === 0 ? (
         <Empty className="min-h-40">
           <EmptyDescription>{t("No published posts in this range.")}</EmptyDescription>
         </Empty>
       ) : (
         <>
-          <div className="hidden overflow-x-auto lg:block">
-            <Table className="min-w-[900px]">
-              <colgroup>
-                <col className="w-[28%]" />
-                <col className="w-[17%]" />
-                <col className="w-[11%]" />
-                <col className="w-[11%]" />
-                <col className="w-[11%]" />
-                <col className="w-[11%]" />
-                <col className="w-[11%]" />
-              </colgroup>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="whitespace-nowrap">{t("Post")}</TableHead>
-                  <TableHead className="whitespace-nowrap">{t("Platforms")}</TableHead>
-                  <TableHead className="whitespace-nowrap">{t("Published")}</TableHead>
-                  {ANALYTICS_METRICS.map((key) => (
-                    <MetricHeader
-                      key={key}
-                      metric={key}
-                      activeMetric={metric}
-                      onMetricChange={onMetricChange}
-                    />
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {posts.map((row) => {
-                  const exact = formatAnalyticsTimestamp(row.published_at, language);
-                  return (
-                    <TableRow key={row.post_id}>
-                      <TableCell>
-                        <PostIdentity row={row} />
-                      </TableCell>
-                      <TableCell>
-                        <PlatformSummary row={row} />
-                      </TableCell>
-                      <TableCell className="whitespace-nowrap">
-                        <time dateTime={row.published_at} title={exact}>
-                          {formatAnalyticsRelativeTime(row.published_at, language)}
-                        </time>
-                      </TableCell>
+          <ol className="grid gap-3 lg:grid-cols-3">
+            {posts.slice(0, PODIUM).map((row, rank) => (
+              <PodiumCard key={row.post_id} row={row} rank={rank} metric={metric} peak={peak} />
+            ))}
+          </ol>
+          {rest.length > 0 && (
+            <Card>
+              <div className="hidden overflow-x-auto lg:block">
+                <Table className="min-w-[900px]">
+                  <colgroup>
+                    <col className="w-[5%]" />
+                    <col className="w-[31%]" />
+                    <col className="w-[15%]" />
+                    <col className="w-[9%]" />
+                    <col className="w-[10%]" />
+                    <col className="w-[10%]" />
+                    <col className="w-[10%]" />
+                    <col className="w-[10%]" />
+                  </colgroup>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>#</TableHead>
+                      <TableHead className="whitespace-nowrap">{t("Post")}</TableHead>
+                      <TableHead className="whitespace-nowrap">{t("Platforms")}</TableHead>
+                      <TableHead className="whitespace-nowrap">{t("Published")}</TableHead>
                       {ANALYTICS_METRICS.map((key) => (
-                        <TableCell key={key} className="whitespace-nowrap text-right">
-                          <MetricValue row={row} metric={key} />
-                        </TableCell>
+                        <TableHead
+                          key={key}
+                          aria-sort={key === metric ? "descending" : undefined}
+                          className="whitespace-nowrap text-right"
+                        >
+                          <MetricName metric={key} />
+                        </TableHead>
                       ))}
                     </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </div>
-          <div className="flex justify-end px-4 lg:hidden">
-            <SegmentedControl
-              options={ANALYTICS_METRICS}
-              value={metric}
-              onChange={onMetricChange}
-              label={t("Metric")}
-              renderOption={(value) => analyticsMetricLabel(value, t)}
-            />
-          </div>
-          <ul className="divide-y divide-line lg:hidden">
-            {posts.map((row) => {
-              const exact = formatAnalyticsTimestamp(row.published_at, language);
-              return (
-                <li key={row.post_id} className="flex flex-col gap-2 px-4 py-3">
-                  <PostIdentity row={row} />
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <PlatformSummary row={row} />
-                    <time dateTime={row.published_at} title={exact} className="text-xs text-ink-3">
-                      {formatAnalyticsRelativeTime(row.published_at, language)}
-                    </time>
-                  </div>
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
-                    {ANALYTICS_METRICS.map((key) => (
-                      <div key={key} className="flex items-baseline justify-between gap-2">
-                        <dt className="text-xs text-ink-3">{analyticsMetricLabel(key, t)}</dt>
-                        <dd className="text-sm text-ink">
-                          <MetricValue row={row} metric={key} />
-                        </dd>
-                      </div>
+                  </TableHeader>
+                  <TableBody>
+                    {rest.map((row, index) => (
+                      <TableRow key={row.post_id}>
+                        <TableCell className="font-mono text-ink-3">{index + PODIUM + 1}</TableCell>
+                        <TableCell>
+                          <PostIdentity row={row} />
+                        </TableCell>
+                        <TableCell>
+                          <PlatformSummary row={row} />
+                        </TableCell>
+                        <TableCell>
+                          <Published row={row} />
+                        </TableCell>
+                        {ANALYTICS_METRICS.map((key) => (
+                          <TableCell key={key} className="whitespace-nowrap text-right">
+                            <MetricValue row={row} metric={key} />
+                            {key === metric && (
+                              <TickBar
+                                value={peak > 0 ? row[key] / peak : 0}
+                                ticks={10}
+                                className="ml-auto mt-1 h-1.5 w-16"
+                              />
+                            )}
+                          </TableCell>
+                        ))}
+                      </TableRow>
                     ))}
-                  </dl>
-                </li>
-              );
-            })}
-          </ul>
+                  </TableBody>
+                </Table>
+              </div>
+              <ol className="divide-y divide-line lg:hidden" start={PODIUM + 1}>
+                {rest.map((row) => (
+                  <li key={row.post_id} className="flex flex-col gap-2 px-4 py-3">
+                    <PostIdentity row={row} />
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <PlatformSummary row={row} />
+                      <Published row={row} />
+                    </div>
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
+                      {ANALYTICS_METRICS.map((key) => (
+                        <div key={key} className="flex items-baseline justify-between gap-2">
+                          <dt className="text-xs text-ink-3">
+                            <MetricName metric={key} />
+                          </dt>
+                          <dd className="text-sm text-ink">
+                            <MetricValue row={row} metric={key} />
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          )}
         </>
       )}
       {canLoadMore && (

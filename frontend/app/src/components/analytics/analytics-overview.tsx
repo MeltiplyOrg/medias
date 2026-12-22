@@ -2,6 +2,7 @@ import { useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { Card } from "@medias/ui/card";
+import { SegmentedControl } from "@medias/ui/segmented-control";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { SlotGrid, type Slot } from "@medias/ui/slot-grid";
 import { TickBar, TickGauge } from "@medias/ui/tick-gauge";
@@ -13,6 +14,7 @@ import { bestSlot, formatAverage, useWeekdayLabels } from "./analytics-insights"
 import { analyticsFormatLabel, analyticsMetricLabel } from "./analytics-toolbar";
 import type { AnalyticsDashboard, AnalyticsMetric, AnalyticsPostRow } from "@/types";
 
+const SLOT_METRICS = ["avg_engagement", "avg_likes", "avg_views"] as const;
 const HOURS = Array.from({ length: 24 }, (_, hour) => String(hour).padStart(2, "0"));
 
 function OverviewCard({
@@ -28,7 +30,7 @@ function OverviewCard({
 }) {
   return (
     <Card className="flex min-w-0 flex-col gap-3 p-4">
-      <header className="flex min-h-6 items-start justify-between gap-2">
+      <header className="flex min-h-6 flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <h3 className="text-sm font-semibold leading-tight text-ink">{title}</h3>
           {hint && <p className="mt-1 text-(length:--font-size-micro) text-ink-3">{hint}</p>}
@@ -48,20 +50,34 @@ export function BestTimes({ dashboard }: { dashboard: AnalyticsDashboard }) {
   const { t, language } = useI18n();
   const weekdays = useWeekdayLabels(language);
   const [active, setActive] = useState<Slot | null>(null);
+  const [metric, setMetric] = useState<(typeof SLOT_METRICS)[number]>("avg_engagement");
   const cells = new Map(dashboard.best_times.map((row) => [`${row.day_of_week}:${row.hour}`, row]));
-  const { best } = bestSlot(dashboard.best_times, "avg_engagement");
-  const scale = best?.avg_engagement ?? bestSlot(dashboard.best_times, "avg_engagement").max;
+  const { best, max } = bestSlot(dashboard.best_times, metric);
+  const scale = best?.[metric] ?? max;
   const slotName = (day: number, hour: number) => `${weekdays[day]?.short ?? ""} ${HOURS[hour]}:00`;
   const shown = active ? { day_of_week: active.row, hour: active.column } : best;
   const shownRow = shown ? cells.get(`${shown.day_of_week}:${shown.hour}`) : undefined;
   const runnersUp = dashboard.best_times
     .filter((row) => row.posts >= 2 && row !== best)
-    .sort((left, right) => right.avg_engagement - left.avg_engagement)
+    .sort((left, right) => right[metric] - left[metric])
     .slice(0, 3);
   return (
     <OverviewCard
       title={t("Best time to post")}
-      hint={t("Average engagement, hours in UTC. Faded: one post.")}
+      hint={t("Hours in UTC. Faded: one post.")}
+      action={
+        <SegmentedControl
+          options={SLOT_METRICS}
+          value={metric}
+          onChange={setMetric}
+          label={t("Metric")}
+          renderOption={(value) =>
+            value === "avg_engagement"
+              ? t("Engagement")
+              : analyticsMetricLabel(value === "avg_likes" ? "likes" : "views", t)
+          }
+        />
+      }
     >
       {dashboard.best_times.length === 0 ? (
         <Empty message={t("No published posts in this range.")} />
@@ -72,7 +88,7 @@ export function BestTimes({ dashboard }: { dashboard: AnalyticsDashboard }) {
               {shown ? slotName(shown.day_of_week, shown.hour) : t("Not enough data")}
             </span>
             <span className="text-xs text-ink-3">
-              {shownRow ? formatAverage(shownRow.avg_engagement, language) : t("No measured posts")}
+              {shownRow ? formatAverage(shownRow[metric], language) : t("No measured posts")}
             </span>
           </p>
           <SlotGrid
@@ -81,7 +97,7 @@ export function BestTimes({ dashboard }: { dashboard: AnalyticsDashboard }) {
             axisEvery={6}
             intensity={({ row, column }) => {
               const cell = cells.get(`${row}:${column}`);
-              return cell && scale > 0 ? Math.min(1, cell.avg_engagement / scale) : null;
+              return cell && scale > 0 ? Math.min(1, cell[metric] / scale) : null;
             }}
             weak={({ row, column }) => (cells.get(`${row}:${column}`)?.posts ?? 0) < 2}
             highlight={best ? { row: best.day_of_week, column: best.hour } : undefined}

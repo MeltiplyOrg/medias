@@ -118,25 +118,50 @@ export function TickGauge({
 
 const BAR_TICKS = 20;
 
+export type TickShade = "strong" | "medium" | "soft";
+
+const SHADES: Record<TickShade, string> = {
+  strong: "bg-accent",
+  medium: "bg-accent/60",
+  soft: "bg-accent/30",
+};
+
+export interface TickSegment {
+  value: number;
+  shade: TickShade;
+}
+
 export function TickBar({
-  value,
+  value = 0,
+  segments,
+  ticks = BAR_TICKS,
   className,
 }: {
-  value: number;
+  value?: number;
+  segments?: readonly TickSegment[];
+  ticks?: number;
   className?: string;
 }): React.ReactElement {
-  const filled = value > 0 ? Math.max(1, Math.round(Math.min(value, 1) * BAR_TICKS)) : 0;
+  const ends: { end: number; shade: TickShade }[] = [];
+  for (const segment of segments ?? [{ value, shade: "strong" as const }]) {
+    const size =
+      segment.value > 0 ? Math.max(1, Math.round(Math.min(segment.value, 1) * ticks)) : 0;
+    ends.push({ end: (ends.at(-1)?.end ?? 0) + size, shade: segment.shade });
+  }
   return (
     <span aria-hidden="true" className={cn("flex h-3 w-full items-stretch gap-px", className)}>
-      {Array.from({ length: BAR_TICKS }, (_, index) => (
-        <span
-          key={index}
-          className={cn(
-            "flex-1 rounded-full transition-colors duration-500",
-            index < filled ? "bg-accent" : "bg-line",
-          )}
-        />
-      ))}
+      {Array.from({ length: ticks }, (_, index) => {
+        const segment = ends.find((end) => index < end.end);
+        return (
+          <span
+            key={index}
+            className={cn(
+              "flex-1 rounded-full transition-colors duration-500 motion-reduce:transition-none",
+              segment ? SHADES[segment.shade] : "bg-line",
+            )}
+          />
+        );
+      })}
     </span>
   );
 }

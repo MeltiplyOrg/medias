@@ -206,14 +206,16 @@ describe("top Posts table", () => {
         onLoadMore={() => {}}
       />,
     );
+    const [podiumList] = screen.getAllByRole("list");
+    const podium = within(podiumList);
+    expect(podiumList).toHaveTextContent("1,200");
+    expect(podium.getAllByText("Partial")).toHaveLength(1);
+    expect(podium.getAllByText("Not supported")).toHaveLength(4);
     const table = within(screen.getByRole("table"));
-    expect(table.getAllByText("1,200")).toHaveLength(1);
-    expect(table.getAllByText("Partial")).toHaveLength(1);
-    expect(table.getAllByText("Not supported")).toHaveLength(4);
     expect(table.getAllByText("Awaiting sync")).toHaveLength(4);
   });
 
-  it("re-ranks from a metric header and loads more of the cohort", () => {
+  it("re-ranks from the metric control and loads more of the cohort", () => {
     const onMetricChange = vi.fn();
     const onLoadMore = vi.fn();
     render(
@@ -227,7 +229,7 @@ describe("top Posts table", () => {
         onLoadMore={onLoadMore}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Sort by Comments" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Comments" }));
     expect(onMetricChange).toHaveBeenCalledWith("comments");
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
     expect(onLoadMore).toHaveBeenCalledOnce();

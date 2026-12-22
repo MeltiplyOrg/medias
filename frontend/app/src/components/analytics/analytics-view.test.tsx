@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { TestMemoryRouter } from "@/test/router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -498,13 +498,10 @@ describe("analytics view", () => {
     expect(screen.getByRole("heading", { name: "Top posts" })).toBeInTheDocument();
   });
 
-  it("re-ranks from a Post metric header", () => {
+  it("re-ranks from the Posts metric control", () => {
     renderView();
-    expect(screen.queryByRole("radiogroup", { name: "Metric" })).toBeNull();
     openView("Posts");
-    const topPosts = screen.getByRole("heading", { name: "Top posts" }).closest(".rounded-card");
-    if (!topPosts) throw new Error("Top posts card missing");
-    fireEvent.click(within(topPosts as HTMLElement).getByRole("button", { name: "Sort by Likes" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Likes" }));
     expect(navigate).toHaveBeenCalledWith({ href: "/analytics?metric=likes&range=30d" });
   });
 
@@ -518,13 +515,7 @@ describe("analytics view", () => {
     renderView();
     expect(screen.getByText(/Published Last 7 days/)).toBeInTheDocument();
     openView("Posts");
-    const topPosts = screen.getByRole("heading", { name: "Top posts" }).closest(".rounded-card");
-    if (!topPosts) throw new Error("Top posts card missing");
-    expect(
-      within(topPosts as HTMLElement)
-        .getByRole("button", { name: "Sort by Comments" })
-        .closest("th"),
-    ).toHaveAttribute("aria-sort", "descending");
+    expect(screen.getByRole("radio", { name: "Comments" })).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
     expect(screen.getByRole("group", { name: "Platform" })).toHaveTextContent("Threads");
   });

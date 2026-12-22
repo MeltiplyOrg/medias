@@ -836,10 +836,7 @@
   "Likes, comments, and shares measured between snapshots.": "Likes, Kommentare und geteilte Inhalte zwischen Snapshots gemessen.",
   "Metrics": "Kennzahlen",
   "Best time to post": "Beste Zeit zum Veröffentlichen",
-  "Average performance by publication weekday and hour (UTC).": "Durchschnittliche Leistung nach Veröffentlichungstag und Uhrzeit (UTC).",
   "Engagement": "Interaktion",
-  "Best slot: {day} {hour}:00 · {value} average · {posts} posts": "Bester Zeitpunkt: {day} {hour}:00 · Ø {value} · {posts} Beiträge",
-  "Not enough measured posts to recommend a time.": "Nicht genügend gemessene Beiträge für eine Zeitempfehlung.",
   "{day} {hour}:00 · {posts} posts · {value} average": "{day} {hour}:00 · {posts} Beiträge · Ø {value}",
   "No measured posts": "Keine gemessenen Beiträge",
   "Follower history is not available yet.": "Follower-Verlauf ist noch nicht verfügbar.",
@@ -851,7 +848,6 @@
   "Total engagement": "Gesamte Interaktion",
   "{count} posts": "{count} Beiträge",
   "Best": "Bestes",
-  "Formats are derived from each published Distribution's frozen attachments.": "Formate basieren auf den fixierten Anhängen jeder veröffentlichten Distribution.",
   "Engagement rate": "Interaktionsrate",
   "Follower gain": "Follower-Zuwachs",
   "Not tracked": "Nicht erfasst",
@@ -877,8 +873,6 @@
   "Cumulative measured change indexed to 100 at the first measured period. Hover for absolute values.": "Kumulierte gemessene Veränderung, indexiert auf 100 in der ersten gemessenen Periode. Bewegen Sie den Mauszeiger über das Diagramm, um absolute Werte anzuzeigen.",
   "Engagement by platform": "Interaktion nach Plattform",
   "Likes, comments, and shares by platform for {range}": "Likes, Kommentare und Shares nach Plattform für {range}",
-  "Posts, per-post averages, and totals stay separate.": "Beiträge, Durchschnitte pro Beitrag und Summen bleiben getrennt.",
-  "Bars compare average engagement per post.": "Balken vergleichen die durchschnittliche Interaktion pro Beitrag.",
   "Not tracked by the connected providers: {metrics}.": "Nicht von den verbundenen Anbietern erfasst: {metrics}.",
   "Close navigation menu": "Navigationsmenü schließen",
   "Connect a Channel": "Kanal verbinden",
@@ -1506,6 +1500,6 @@
   "About these numbers": "Über diese Zahlen",
   "Next best": "Nächstbeste",
   "In this range": "In diesem Zeitraum",
-  "Average engagement, hours in UTC. Faded: one post.": "Durchschnittliches Engagement, Uhrzeiten in UTC. Blass: ein Beitrag.",
-  "{gain} in this range": "{gain} in diesem Zeitraum"
+  "{gain} in this range": "{gain} in diesem Zeitraum",
+  "Hours in UTC. Faded: one post.": "Uhrzeiten in UTC. Blass: ein Beitrag."
 }

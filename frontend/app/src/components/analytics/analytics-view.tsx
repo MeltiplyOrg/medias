@@ -43,7 +43,6 @@ import {
 } from "./analytics-overview";
 import { cohortTrends, followerSummary } from "./analytics-trends";
 import {
-  BestTimeHeatmap,
   CohortChart,
   ContentFormatBreakdown,
   FollowerEvolutionChart,
@@ -435,30 +434,22 @@ export function AnalyticsView(): React.ReactElement {
                       )}
                       <ContentFormatBreakdown dashboard={dashboard} />
                     </div>
-                    <BestTimeHeatmap dashboard={dashboard} />
                   </>
                 )}
               </TabsContent>
 
               <TabsContent value="posts" className="mt-0 min-w-0">
-                <Card>
-                  <CardHeader className="p-4 pb-0">
-                    <CardTitle className="text-sm">{t("Top posts")}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="p-0 pt-2">
-                    <TopPostsTable
-                      posts={posts}
-                      metric={metric}
-                      limit={limit}
-                      hasMore={postsQuery.data?.has_more ?? false}
-                      loadingMore={postsQuery.isFetching && !postsQuery.isPending}
-                      onMetricChange={(nextMetric) =>
-                        updateSearch({ accountId, format, metric: nextMetric, platform, range })
-                      }
-                      onLoadMore={() => setLimit(nextAnalyticsLimit(limit))}
-                    />
-                  </CardContent>
-                </Card>
+                <TopPostsTable
+                  posts={posts}
+                  metric={metric}
+                  limit={limit}
+                  hasMore={postsQuery.data?.has_more ?? false}
+                  loadingMore={postsQuery.isFetching && !postsQuery.isPending}
+                  onMetricChange={(nextMetric) =>
+                    updateSearch({ accountId, format, metric: nextMetric, platform, range })
+                  }
+                  onLoadMore={() => setLimit(nextAnalyticsLimit(limit))}
+                />
               </TabsContent>
             </Tabs>
           </>

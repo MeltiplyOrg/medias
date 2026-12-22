@@ -27,6 +27,17 @@ import { cn } from "@medias/ui/utils";
 
 const LEVELS = ["h-1/5", "h-2/5", "h-3/5", "h-4/5", "h-full"] as const;
 const DOTS = 5;
+const SHADES = [
+  "bg-accent/40",
+  "bg-accent/55",
+  "bg-accent/70",
+  "bg-accent/85",
+  "bg-accent",
+] as const;
+
+function levelOf(value: number): number {
+  return Math.min(LEVELS.length - 1, Math.floor(value * LEVELS.length));
+}
 
 export interface Slot {
   row: number;
@@ -112,7 +123,7 @@ export function SlotGrid({
                         ? "bg-line"
                         : active?.column === column
                           ? "bg-ink"
-                          : "bg-accent/50",
+                          : SHADES[levelOf(total / peak)],
                     )}
                   />
                 ))}
@@ -146,9 +157,10 @@ export function SlotGrid({
                   {value !== null && (
                     <m.span
                       className={cn(
-                        "absolute inset-x-0 bottom-0 origin-bottom rounded-xs",
-                        weak?.({ row, column }) ? "bg-accent/30" : "bg-accent",
-                        LEVELS[Math.min(LEVELS.length - 1, Math.floor(value * LEVELS.length))],
+                        "absolute inset-x-0 bottom-0 origin-bottom rounded-xs transition-colors duration-500",
+                        SHADES[levelOf(value)],
+                        weak?.({ row, column }) && "opacity-35",
+                        LEVELS[levelOf(value)],
                       )}
                       initial={reduced ? false : { scaleY: 0 }}
                       animate={{ scaleY: 1 }}

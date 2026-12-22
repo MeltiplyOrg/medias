@@ -836,10 +836,7 @@
   "Likes, comments, and shares measured between snapshots.": "Likes, comments, and shares measured between snapshots.",
   "Metrics": "Metrics",
   "Best time to post": "Best time to post",
-  "Average performance by publication weekday and hour (UTC).": "Average performance by publication weekday and hour (UTC).",
   "Engagement": "Engagement",
-  "Best slot: {day} {hour}:00 · {value} average · {posts} posts": "Best slot: {day} {hour}:00 · {value} average · {posts} posts",
-  "Not enough measured posts to recommend a time.": "Not enough measured posts to recommend a time.",
   "{day} {hour}:00 · {posts} posts · {value} average": "{day} {hour}:00 · {posts} posts · {value} average",
   "No measured posts": "No measured posts",
   "Follower history is not available yet.": "Follower history is not available yet.",
@@ -851,7 +848,6 @@
   "Total engagement": "Total engagement",
   "{count} posts": "{count} posts",
   "Best": "Best",
-  "Formats are derived from each published Distribution's frozen attachments.": "Formats are derived from each published Distribution's frozen attachments.",
   "Engagement rate": "Engagement rate",
   "Follower gain": "Follower gain",
   "Not tracked": "Not tracked",
@@ -877,8 +873,6 @@
   "Cumulative measured change indexed to 100 at the first measured period. Hover for absolute values.": "Cumulative measured change indexed to 100 at the first measured period. Hover for absolute values.",
   "Engagement by platform": "Engagement by platform",
   "Likes, comments, and shares by platform for {range}": "Likes, comments, and shares by platform for {range}",
-  "Posts, per-post averages, and totals stay separate.": "Posts, per-post averages, and totals stay separate.",
-  "Bars compare average engagement per post.": "Bars compare average engagement per post.",
   "Not tracked by the connected providers: {metrics}.": "Not tracked by the connected providers: {metrics}.",
   "Close navigation menu": "Close navigation menu",
   "Connect a Channel": "Connect a Channel",
@@ -1506,6 +1500,6 @@
   "About these numbers": "About these numbers",
   "Next best": "Next best",
   "In this range": "In this range",
-  "Average engagement, hours in UTC. Faded: one post.": "Average engagement, hours in UTC. Faded: one post.",
-  "{gain} in this range": "{gain} in this range"
+  "{gain} in this range": "{gain} in this range",
+  "Hours in UTC. Faded: one post.": "Hours in UTC. Faded: one post."
 }
