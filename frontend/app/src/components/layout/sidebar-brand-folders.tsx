@@ -1,0 +1,227 @@
+import { ChevronDown, Layers, Plus, Settings2, TriangleAlert } from "lucide-react";
+import { AvatarGenerated } from "@medias/ui/avatar";
+import { Button } from "@medias/ui/button";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@medias/ui/collapsible";
+import { cn } from "@medias/ui/utils";
+import { PlatformIcon } from "@/components/primitives/platform-icon";
+import { useWorkspace } from "@/context/workspace.context";
+import { useI18n } from "@/lib/i18n";
+import { platformAccountName, platformAccountUnavailableReason } from "@/lib/platform-accounts";
+import { platformDisplayName } from "@/lib/platforms";
+import type { BrandProfile } from "@/types";
+import { SidebarIcon, SidebarLabel, SidebarRow } from "./sidebar-row";
+
+const CHILD_ROW = "pl-5";
+
+interface SidebarBrandFoldersProps {
+  collapsed: boolean;
+  isOpen: (profileId: string) => boolean;
+  onOpenChange: (profileId: string, open: boolean) => void;
+  onSelect: (profileId: string | null) => void;
+  onOpenChannel: (profileId: string) => void;
+  onAddChannel: (profileId: string) => void;
+  onManage: () => void;
+}
+
+export function SidebarBrandFolders({
+  collapsed,
+  isOpen,
+  onOpenChange,
+  onSelect,
+  onOpenChannel,
+  onAddChannel,
+  onManage,
+}: SidebarBrandFoldersProps) {
+  const { brandProfiles, selectedBrandProfile, isAdmin } = useWorkspace();
+  const { t } = useI18n();
+  const selectedId = selectedBrandProfile?.id ?? null;
+
+  if (brandProfiles.length === 0) {
+    return (
+      isAdmin && (
+        <SidebarRow collapsed={collapsed} tip={t("Create Brand Profile")} onClick={onManage}>
+          <SidebarIcon>
+            <Plus className="size-4" aria-hidden="true" />
+          </SidebarIcon>
+          <SidebarLabel collapsed={collapsed}>{t("Create Brand Profile")}</SidebarLabel>
+        </SidebarRow>
+      )
+    );
+  }
+
+  return (
+    <>
+      <div className="relative">
+        <SidebarRow
+          collapsed={collapsed}
+          tip={t("All Brand Profiles")}
+          aria-pressed={selectedId === null}
+          onClick={() => onSelect(null)}
+          className={cn(selectedId === null && "font-medium text-ink")}
+        >
+          <SidebarIcon>
+            <span
+              className={cn(
+                "flex size-5 items-center justify-center rounded-full bg-surface",
+                selectedId === null && "ring-2 ring-accent",
+              )}
+            >
+              <Layers className="size-3" aria-hidden="true" />
+            </span>
+          </SidebarIcon>
+          <SidebarLabel collapsed={collapsed}>{t("All Brand Profiles")}</SidebarLabel>
+        </SidebarRow>
+        <Button
+          variant="ghost"
+          size="icon"
+          data-glide-ignore=""
+          inert={collapsed}
+          onClick={onManage}
+          aria-label={t("Manage Brand Profiles")}
+          title={t("Manage Brand Profiles")}
+          className={cn(
+            "absolute top-1/2 right-1.5 z-20 size-6 -translate-y-1/2 text-ink-3 transition-opacity motion-reduce:transition-none",
+            collapsed && "opacity-0",
+          )}
+        >
+          <Settings2 className="size-3.5" aria-hidden="true" />
+        </Button>
+      </div>
+      {brandProfiles.map((profile) => (
+        <BrandFolder
+          key={profile.id}
+          profile={profile}
+          collapsed={collapsed}
+          selected={selectedId === profile.id}
+          open={isOpen(profile.id)}
+          onOpenChange={(open) => onOpenChange(profile.id, open)}
+          onSelect={() => onSelect(profile.id)}
+          onOpenChannel={() => onOpenChannel(profile.id)}
+          onAddChannel={() => onAddChannel(profile.id)}
+        />
+      ))}
+    </>
+  );
+}
+
+function BrandFolder({
+  profile,
+  collapsed,
+  selected,
+  open,
+  onOpenChange,
+  onSelect,
+  onOpenChannel,
+  onAddChannel,
+}: {
+  profile: BrandProfile;
+  collapsed: boolean;
+  selected: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSelect: () => void;
+  onOpenChannel: () => void;
+  onAddChannel: () => void;
+}) {
+  const { integrations, isAdmin } = useWorkspace();
+  const { t, tStatus } = useI18n();
+  const channels = integrations.filter((account) => account.brand_profile_id === profile.id);
+
+  return (
+    <Collapsible open={open} onOpenChange={onOpenChange}>
+      <div className="relative">
+        <SidebarRow
+          collapsed={collapsed}
+          tip={profile.name}
+          aria-pressed={selected}
+          onClick={() => {
+            if (selected) onOpenChange(!open);
+            else {
+              onSelect();
+              onOpenChange(true);
+            }
+          }}
+          className={cn(selected && "font-medium text-ink")}
+        >
+          <SidebarIcon>
+            <AvatarGenerated
+              seed={profile.name}
+              aria-hidden="true"
+              className={cn("size-5", selected && "ring-2 ring-accent")}
+            />
+          </SidebarIcon>
+          <SidebarLabel collapsed={collapsed} className="pr-8">
+            {profile.name}
+          </SidebarLabel>
+        </SidebarRow>
+        <CollapsibleTrigger>
+          <Button
+            variant="ghost"
+            size="icon"
+            data-glide-ignore=""
+            inert={collapsed}
+            aria-label={t("Show channels of {name}", { name: profile.name })}
+            className={cn(
+              "absolute top-1/2 right-1.5 z-20 size-6 -translate-y-1/2 text-ink-3 transition-opacity motion-reduce:transition-none",
+              collapsed && "opacity-0",
+            )}
+          >
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                "size-3 transition-transform duration-300 ease-(--ease-spring) motion-reduce:transition-none",
+                !open && "-rotate-90",
+              )}
+            />
+          </Button>
+        </CollapsibleTrigger>
+      </div>
+      <CollapsibleContent>
+        <div className="flex flex-col gap-0.5 pt-0.5">
+          {channels.map((account) => {
+            const name = platformAccountName(account);
+            const label = `${name} · ${platformDisplayName(account.platform)}`;
+            const unavailable = platformAccountUnavailableReason(account) !== null;
+            return (
+              <SidebarRow
+                key={account.id}
+                collapsed={collapsed}
+                tip={label}
+                aria-label={unavailable ? `${label}, ${tStatus(account.connection_status)}` : label}
+                onClick={onOpenChannel}
+                className={CHILD_ROW}
+              >
+                <SidebarIcon>
+                  <PlatformIcon provider={account.platform} className="size-4" />
+                </SidebarIcon>
+                <SidebarLabel collapsed={collapsed}>{name}</SidebarLabel>
+                {unavailable && (
+                  <TriangleAlert
+                    aria-hidden="true"
+                    className={cn(
+                      "mr-2.5 size-3.5 shrink-0 text-orange transition-opacity motion-reduce:transition-none",
+                      collapsed && "opacity-0",
+                    )}
+                  />
+                )}
+              </SidebarRow>
+            );
+          })}
+          {channels.length === 0 && isAdmin && (
+            <SidebarRow
+              collapsed={collapsed}
+              tip={t("Add account")}
+              onClick={onAddChannel}
+              className={cn(CHILD_ROW, "text-ink-3")}
+            >
+              <SidebarIcon>
+                <Plus className="size-4" aria-hidden="true" />
+              </SidebarIcon>
+              <SidebarLabel collapsed={collapsed}>{t("Add account")}</SidebarLabel>
+            </SidebarRow>
+          )}
+        </div>
+      </CollapsibleContent>
+    </Collapsible>
+  );
+}

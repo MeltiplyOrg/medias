@@ -51,7 +51,7 @@ export function WorkspaceShellSample() {
           ))}
           <SampleHeading label={t("Connections")} />
           <SampleNavRow label={t("Channels")} />
-          <SampleNavRow label={t("Brand Profiles")} />
+          <SampleNavRow label={t("All Brand Profiles")} />
         </div>
         <div className="shrink-0 px-1.5 py-2">
           <SampleNavRow label={t("Settings")} />

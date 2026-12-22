@@ -31,6 +31,14 @@ const mocks = vi.hoisted(() => ({
   workspace: {
     user: { id: "u1", email: "owner@example.test", name: "Owner" },
     brandProfiles: [] as { id: string; name: string }[],
+    integrations: [] as {
+      id: string;
+      brand_profile_id: string;
+      platform: string;
+      platform_user_id: string;
+      display_name: string;
+      connection_status: string;
+    }[],
     selectedBrandProfile: null as null | { id: string; name: string },
     selectedBrandProfileId: null,
     workspaceName: null as string | null,
@@ -147,6 +155,7 @@ beforeEach(() => {
   mocks.workspace.workspaceName = null;
   mocks.workspace.selectedBrandProfile = null;
   mocks.workspace.brandProfiles = [];
+  mocks.workspace.integrations = [];
   mocks.setTheme.mockReset();
 });
 
@@ -360,6 +369,36 @@ describe("workspace navigation selection", () => {
     fireEvent.click(sidebar.getByRole("button", { name: "Alpha Brand" }));
 
     expect(mocks.workspace.setSelectedBrandProfileId).toHaveBeenCalledWith("profile-a");
+  });
+
+  it("lists each Brand Profile's own channels inside its folder", async () => {
+    mocks.workspace.brandProfiles = [{ id: "profile-a", name: "Alpha Brand" }];
+    mocks.workspace.integrations = [
+      {
+        id: "channel-a",
+        brand_profile_id: "profile-a",
+        platform: "youtube",
+        platform_user_id: "uc-a",
+        display_name: "Alpha Videos",
+        connection_status: "connected",
+      },
+      {
+        id: "channel-b",
+        brand_profile_id: "profile-b",
+        platform: "tiktok",
+        platform_user_id: "tt-b",
+        display_name: "Other Clips",
+        connection_status: "connected",
+      },
+    ];
+    await renderWorkspace();
+    const sidebar = within(screen.getByRole("complementary", { name: "Workspace navigation" }));
+
+    expect(sidebar.getByRole("button", { name: "Alpha Videos · YouTube" })).toBeVisible();
+    expect(sidebar.queryByText("Other Clips")).toBeNull();
+
+    fireEvent.click(sidebar.getByRole("button", { name: "Show channels of Alpha Brand" }));
+    await waitFor(() => expect(sidebar.queryByText("Alpha Videos")).toBeNull());
   });
 
   it("persists the collapsed rail only through functional storage consent", async () => {

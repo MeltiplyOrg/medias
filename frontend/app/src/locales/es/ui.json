@@ -1507,5 +1507,6 @@
   "Manage Brand Profiles": "Administrar perfiles de marca",
   "Docs & SDK": "Documentación y SDK",
   "Report an issue or suggest a feature": "Informar un problema o sugerir una función",
-  "Email support": "Escribir a soporte"
+  "Email support": "Escribir a soporte",
+  "Show channels of {name}": "Mostrar canales de {name}"
 }

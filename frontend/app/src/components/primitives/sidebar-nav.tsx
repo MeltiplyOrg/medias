@@ -43,7 +43,7 @@ import {
   type WorkspaceView,
 } from "@/lib/navigation";
 import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
-import { SidebarBrandFolder } from "@/components/layout/sidebar-brand-folder";
+import { SidebarBrandFolders } from "@/components/layout/sidebar-brand-folders";
 import {
   SidebarActiveRail,
   SidebarIcon,
@@ -55,7 +55,6 @@ import {
 const UTILITY_NAV_ITEMS = workspaceNavItems("utility");
 const COLLAPSED_KEY = "medias.sidebar-collapsed";
 const CLOSED_SECTIONS_KEY = "medias.sidebar-closed";
-const BRAND_FOLDER = "brand-profiles";
 
 export interface SidebarNavProps {
   currentView: WorkspaceView;
@@ -254,11 +253,19 @@ export function SidebarNav({
               >
                 {section.views.map(navRow)}
                 {section.id === "connections" && (
-                  <SidebarBrandFolder
+                  <SidebarBrandFolders
                     collapsed={collapsed}
-                    open={!closed.has(BRAND_FOLDER)}
-                    onOpenChange={(open) => setOpen(BRAND_FOLDER, open)}
+                    isOpen={(id) => !closed.has(id)}
+                    onOpenChange={setOpen}
                     onSelect={selectProfile}
+                    onOpenChannel={(id) => {
+                      setSelectedBrandProfileId(id);
+                      onNavigate("channels");
+                    }}
+                    onAddChannel={(id) => {
+                      setSelectedBrandProfileId(id);
+                      onNavigate("channels", { search: "tab=add" });
+                    }}
                     onManage={() => onNavigate("channels", { search: "tab=profiles" })}
                   />
                 )}
