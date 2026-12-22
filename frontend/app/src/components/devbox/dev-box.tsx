@@ -46,6 +46,7 @@ import { isDevServer } from "@/lib/env";
 import { clearHelpersDom, HelpersTab } from "./helpers-tab";
 import { clearLayoutOverlays } from "./layout-overlays";
 import { clearViewportFrame } from "./viewport-frame";
+import { keepAgentationAboveDrawers } from "./agentation-layer";
 import { SkeletonsTab } from "./skeletons-tab";
 import { TraceTab } from "./trace-tab";
 import { RoutesTab } from "./routes-tab";
@@ -142,6 +143,12 @@ export function DevBox({
   const hasPreviewControls = Boolean(previewControls);
   const tabs = devBoxTabs.filter((tab) => tab !== "preview" || hasPreviewControls);
   const activeTab = state.tab === "preview" && !hasPreviewControls ? "skeletons" : state.tab;
+
+  const feedbackToolShown = state.feedbackTool && (functionalConsent || isDevServer());
+  useEffect(
+    () => (feedbackToolShown ? keepAgentationAboveDrawers() : undefined),
+    [feedbackToolShown],
+  );
 
   const hasInteractedRef = useRef(false);
   const update = useCallback((patch: Partial<DevBoxState>) => {
@@ -427,7 +434,7 @@ export function DevBox({
         )}
       </div>
 
-      {state.feedbackTool && (functionalConsent || isDevServer()) && (
+      {feedbackToolShown && (
         <Suspense
           fallback={
             <div className="fixed bottom-4 right-4">

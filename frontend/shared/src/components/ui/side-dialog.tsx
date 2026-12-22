@@ -21,6 +21,7 @@ const BLOCKING_OVERLAY_SELECTOR = [
   '[role="listbox"][data-state="open"]:not([hidden])',
   '[data-slot="popover-content"][data-state="open"]:not([hidden])',
   '[data-menu-surface][data-state="open"]:not([hidden])',
+  "#feedback-cursor-styles",
 ].join(", ");
 const OCCUPIED_SELECTOR = [
   "a, button, input, select, textarea, label, summary, article, tr",
