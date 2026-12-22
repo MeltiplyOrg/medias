@@ -67,6 +67,22 @@ function restrictedStringRule(pattern, message, { exemptFile, templates = false 
   };
 }
 
+function featureElementRule(message, violates, { exemptFile } = {}) {
+  return {
+    meta: { type: "problem", messages: { restricted: message } },
+    create(context) {
+      const filename = normalizePath(context.filename ?? "");
+      if (filename.includes(".test.") || exemptFile?.test(filename)) return {};
+      return {
+        JSXOpeningElement(node) {
+          if (node.name.type === "JSXIdentifier" && violates(node, context))
+            context.report({ node, messageId: "restricted" });
+        },
+      };
+    },
+  };
+}
+
 const boundariesPlugin = {
   meta: { name: "boundaries" },
   rules: {
@@ -192,69 +208,32 @@ const boundariesPlugin = {
         };
       },
     },
-    "no-tinted-card-button": {
-      meta: {
-        type: "problem",
-        messages: {
-          restricted:
-            'A Button that paints a card surface uses variant="bare", so pressing it never changes the card\'s colour.',
-        },
+    "no-tinted-card-button": featureElementRule(
+      'A Button that paints a card surface uses variant="bare", so pressing it never changes the card\'s colour.',
+      (element, context) => {
+        if (element.name.name !== "Button") return false;
+        if (attributeNamed(element, "variant")?.value?.value !== "ghost") return false;
+        const className = attributeNamed(element, "className")?.value;
+        if (!className) return false;
+        const literals = context.sourceCode.getText(className).match(quotedText) ?? [];
+        return literals.some((literal) => cardSurfaceUtilityPattern.test(literal.slice(1, -1)));
       },
-      create(context) {
-        if ((context.filename ?? "").includes(".test.")) return {};
-        return {
-          JSXOpeningElement(node) {
-            if (node.name.type !== "JSXIdentifier" || node.name.name !== "Button") return;
-            if (attributeNamed(node, "variant")?.value?.value !== "ghost") return;
-            const className = attributeNamed(node, "className")?.value;
-            if (!className) return;
-            const literals = context.sourceCode.getText(className).match(quotedText) ?? [];
-            if (literals.some((literal) => cardSurfaceUtilityPattern.test(literal.slice(1, -1))))
-              context.report({ node, messageId: "restricted" });
-          },
-        };
+    ),
+    "no-hand-built-page": featureElementRule(
+      "Only the workspace shell and the operator layout own a <main>. A full-page screen renders StandalonePage from @medias/ui/standalone-page.",
+      (element) => element.name.name === "main",
+      { exemptFile: pageLayoutOwnerPattern },
+    ),
+    "island-tone-variant": featureElementRule(
+      'A Button on the dark island uses variant="island", "island-tint" or "island-solid" instead of repainting its own hover colour.',
+      (element, context) => {
+        if (element.name.name !== "Button") return false;
+        const className = attributeNamed(element, "className")?.value;
+        return Boolean(
+          className && context.sourceCode.getText(className).includes("hover:bg-island-ink"),
+        );
       },
-    },
-    "no-hand-built-page": {
-      meta: {
-        type: "problem",
-        messages: {
-          restricted:
-            "Only the workspace shell and the operator layout own a <main>. A full-page screen renders StandalonePage from @medias/ui/standalone-page.",
-        },
-      },
-      create(context) {
-        const filename = normalizePath(context.filename ?? "");
-        if (filename.includes(".test.") || pageLayoutOwnerPattern.test(filename)) return {};
-        return {
-          JSXOpeningElement(node) {
-            if (node.name.type === "JSXIdentifier" && node.name.name === "main")
-              context.report({ node, messageId: "restricted" });
-          },
-        };
-      },
-    },
-    "island-tone-variant": {
-      meta: {
-        type: "problem",
-        messages: {
-          restricted:
-            'A Button on the dark island uses variant="island", "island-tint" or "island-solid" instead of repainting its own hover colour.',
-        },
-      },
-      create(context) {
-        if ((context.filename ?? "").includes(".test.")) return {};
-        return {
-          JSXOpeningElement(node) {
-            if (node.name.type !== "JSXIdentifier" || node.name.name !== "Button") return;
-            const className = attributeNamed(node, "className")?.value;
-            if (!className) return;
-            if (context.sourceCode.getText(className).includes("hover:bg-island-ink"))
-              context.report({ node, messageId: "restricted" });
-          },
-        };
-      },
-    },
+    ),
     "no-canonical-ui-clones": {
       meta: {
         type: "problem",

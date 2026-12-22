@@ -74,7 +74,7 @@ export function controlledProviderAccountId(platform: ControlledPlatform): strin
 
 const fixtureBrandProfileNames = new WeakMap<Page, string>();
 
-export function filtersPanel(page: Page): Locator {
+function filtersPanel(page: Page): Locator {
   return page.getByRole("dialog", { name: /^Filter/ });
 }
 

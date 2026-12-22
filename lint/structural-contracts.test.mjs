@@ -445,7 +445,12 @@ test("reporting disclosure and installation identifiers stay scoped to reality",
   }
   assert.match(
     onboarding,
-    /stored\?\.destination_configured[\s\S]*Share feedback sends only your selected answer to PostHog Cloud/,
+    /destinationConfigured=\{stored\?\.destination_configured === true\}/,
+    "onboarding must pass the stored destination state to the feedback copy",
+  );
+  assert.match(
+    onboarding,
+    /destinationConfigured\s*\?\s*t\(\s*"Optional\.[^"]*Share feedback sends only your selected answer to PostHog Cloud/,
     "onboarding feedback copy must name PostHog only when a destination is configured",
   );
   assert.match(
