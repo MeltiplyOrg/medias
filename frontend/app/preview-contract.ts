@@ -204,7 +204,10 @@ export function previewContractPlugin(): Plugin {
       if (this.environment.mode === "build")
         for (const directory of [routesDirectory, migrationDirectory]) this.addWatchFile(directory);
       compiled ??= compileContract();
-      return compiled.then((contract) => `export default ${JSON.stringify(contract)};`);
+      return compiled.then((contract) => ({
+        code: `export default ${JSON.stringify(contract)};`,
+        map: { mappings: "" },
+      }));
     },
   };
 }

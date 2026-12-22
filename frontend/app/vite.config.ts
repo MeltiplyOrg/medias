@@ -7,6 +7,7 @@ import { defineConfig, type Plugin, lazyPlugins } from "vite-plus";
 import { isLoopbackUrl } from "../shared/loopback-url";
 import { renderThemeBootstrap, themeBootstrapMarker } from "../shared/theme-bootstrap-source";
 import { previewContractPlugin } from "./preview-contract";
+import { devCompressionPlugin } from "./dev-compression";
 
 const environmentAssignmentPattern = /^([^#=]+)=(.*)$/;
 const sourceExtensionPattern = /\.(tsx?|jsx?)$/;
@@ -228,11 +229,13 @@ export default defineConfig(({ mode, command }) => {
           viteEnvironment: { name: "frontend" },
           config: () => frontendWorkerConfig(localApp, localApiPort),
         }),
+      devCompressionPlugin(),
       rootEnvReloadPlugin(),
       canonicalFrontendOriginPlugin(canonical),
       themeBootstrapPlugin(),
       devOnlyStubPlugin(uiPreview, command === "build"),
     ]),
+    optimizeDeps: { rolldownOptions: { output: { minify: true } } },
     server: {
       host: process.env.FRONTEND_DEV_HOST ?? "127.0.0.1",
       port: Number(process.env.MEDIAS_FRONTEND_PORT ?? 3000),

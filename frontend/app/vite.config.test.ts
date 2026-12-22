@@ -1,9 +1,11 @@
 import { statSync } from "node:fs";
+import { brotliDecompressSync } from "node:zlib";
 import type { Plugin, PluginOption } from "vite";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { previewContractPlugin } from "./preview-contract";
 import viteConfig from "./vite.config";
+import { devCompressionPlugin } from "./dev-compression";
 
 type Middleware = (
   request: { headers: Record<string, string | undefined>; url?: string },
@@ -225,6 +227,39 @@ describe("shared workspace watching", () => {
       } as never,
     );
     expect(watched.some((path) => /\/frontend\/shared\/$/.test(path))).toBe(true);
+  });
+});
+
+describe("dev server compression", () => {
+  function serve(url: string, body: string) {
+    let handler: ((request: unknown, response: unknown, next: () => void) => void) | undefined;
+    const configureServer = devCompressionPlugin().configureServer as (server: unknown) => void;
+    configureServer({ middlewares: { use: (use: typeof handler) => (handler = use) } });
+    const headers = new Map<string, unknown>([["content-type", "text/javascript"]]);
+    let sent: Buffer | string = "";
+    const response = {
+      headersSent: false,
+      getHeader: (name: string) => headers.get(name.toLowerCase()),
+      setHeader: (name: string, value: unknown) => headers.set(name.toLowerCase(), value),
+      appendHeader: (name: string, value: unknown) => headers.set(name.toLowerCase(), value),
+      end: (chunk: Buffer | string) => (sent = chunk),
+    };
+    handler?.({ url, headers: { "accept-encoding": "gzip, br" } }, response, () => {});
+    response.end(body);
+    return { encoding: headers.get("content-encoding"), text: () => brotliDecompressSync(sent) };
+  }
+  const code = "export const value = 1;\n".repeat(100);
+  const map = "//# sourceMappingURL=data:application/json;base64,e30=";
+
+  it("compresses modules and drops the inline map of prebundled dependencies", () => {
+    const served = serve("/node_modules/.vite/deps/effect.js?v=1", `${code}${map}`);
+    expect(served.encoding).toBe("br");
+    expect(String(served.text())).toBe(code);
+  });
+
+  it("keeps the source map of application modules", () => {
+    const served = serve("/src/main.tsx", `${code}${map}`);
+    expect(String(served.text())).toBe(`${code}${map}`);
   });
 });
 
