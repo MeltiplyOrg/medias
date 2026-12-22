@@ -113,12 +113,7 @@ function BillingSectionView({
   }
   return (
     <section aria-label={t("Billing")} className="flex flex-col gap-4">
-      {embedded ? null : (
-        <>
-          <h1 className="text-xl font-semibold">{t("Billing")}</h1>
-          <p className="text-sm text-ink-2">{t("Manage your workspace plan and subscription.")}</p>
-        </>
-      )}
+      {embedded ? null : <h1 className="sr-only">{t("Billing")}</h1>}
       {error ? <Alert variant="destructive">{error}</Alert> : null}
       <dl className="m-0">
         {rows.map((row) => (
@@ -171,14 +166,7 @@ export function BillingSettingsSection({ embedded = false }: { embedded?: boolea
   if (!data || !data.billing.configured) {
     return (
       <section aria-label={t("Billing")} className="flex flex-col gap-4">
-        {embedded ? null : (
-          <>
-            <h1 className="text-xl font-semibold">{t("Billing")}</h1>
-            <p className="text-sm text-ink-2">
-              {t("Manage your workspace plan and subscription.")}
-            </p>
-          </>
-        )}
+        {embedded ? null : <h1 className="sr-only">{t("Billing")}</h1>}
         <p className="text-sm text-ink-2">
           {t("Billing is not configured for this installation.")}
         </p>

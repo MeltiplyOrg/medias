@@ -1,5 +1,5 @@
 import { createPortal } from "react-dom";
-import { LoaderCircle, X, type LucideIcon } from "lucide-react";
+import { ArrowLeftRight, ListChecks, LoaderCircle, X, type LucideIcon } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
@@ -12,6 +12,8 @@ export interface BulkSelectionBarProps {
   busyLabel: string;
   actionIcon: LucideIcon;
   onClear: () => void;
+  onSelectAll: () => void;
+  onInvertSelection: () => void;
   onAction: () => void;
   busy?: boolean;
 }
@@ -22,6 +24,8 @@ export function BulkSelectionBar({
   busyLabel,
   actionIcon: ActionIcon,
   onClear,
+  onSelectAll,
+  onInvertSelection,
   onAction,
   busy = false,
 }: BulkSelectionBarProps) {
@@ -47,6 +51,31 @@ export function BulkSelectionBar({
             components={{ count: <MorphingText value={count} locale={language} /> }}
           />
         </span>
+        <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-ink-inverse/20" />
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="shrink-0 gap-1.5 text-ink-inverse opacity-85 hover:bg-ink-inverse/14 hover:text-ink-inverse hover:opacity-100"
+          aria-label={t("Select all")}
+          disabled={busy}
+          onClick={onSelectAll}
+        >
+          <ListChecks className="size-3.5 shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline">{t("Select all")}</span>
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          size="sm"
+          className="shrink-0 gap-1.5 text-ink-inverse opacity-85 hover:bg-ink-inverse/14 hover:text-ink-inverse hover:opacity-100"
+          aria-label={t("Invert selection")}
+          disabled={busy}
+          onClick={onInvertSelection}
+        >
+          <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden="true" />
+          <span className="hidden sm:inline">{t("Invert selection")}</span>
+        </Button>
         <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-ink-inverse/20" />
         <Button
           type="button"

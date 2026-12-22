@@ -1,7 +1,7 @@
 import { errorMessage, isWorkspaceRole } from "@medias/domain";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Navigate } from "@tanstack/react-router";
-import { Crown, MoreHorizontal, ShieldCheck, UserPlus, Users } from "lucide-react";
+import { Crown, MoreHorizontal, UserPlus, Users } from "lucide-react";
 
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
@@ -89,11 +89,7 @@ function memberLabel(member: WorkspaceMember): string {
   return member.display_name?.trim() || member.email;
 }
 
-export default function SettingsPage({
-  embedded = false,
-}: {
-  embedded?: boolean;
-} = {}): React.ReactElement {
+export default function SettingsPage(): React.ReactElement {
   const { t, language } = useI18n();
   const { canManageSettings, isInstallationOwner, isLoading, user } = useWorkspace();
   const scope = useSessionScope();
@@ -284,22 +280,7 @@ export default function SettingsPage({
   };
 
   return (
-    <section
-      className={
-        embedded ? "flex min-h-0 flex-1 flex-col gap-4" : "mx-auto w-full max-w-300 space-y-6"
-      }
-    >
-      {!embedded && (
-        <div className="space-y-2">
-          <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-ink-3">
-            <ShieldCheck className="size-3.5" aria-hidden="true" />
-            {t("Administration")}
-          </span>
-          <h1 className="text-(length:--text-title) font-semibold leading-8 tracking-page-title text-ink">
-            {t("Settings")}
-          </h1>
-        </div>
-      )}
+    <section className="flex min-h-0 flex-1 flex-col gap-4">
       {loadFailed && (
         <Alert variant="destructive">
           {t("Some settings could not be loaded. Try again in a moment.")}

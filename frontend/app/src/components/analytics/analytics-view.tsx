@@ -57,8 +57,7 @@ function AnalyticsBody({ children }: { children: React.ReactNode }) {
 
 export function AnalyticsView(): React.ReactElement {
   const scope = useSessionScope();
-  const { brandProfiles, selectedBrandProfile, selectedBrandProfileId, setSelectedBrandProfileId } =
-    useWorkspace();
+  const { brandProfiles, selectedBrandProfileId, setSelectedBrandProfileId } = useWorkspace();
   const { t, language } = useI18n();
   const pathname = usePathname();
   const searchParams = useRepeatedSearchParams();
@@ -146,7 +145,6 @@ export function AnalyticsView(): React.ReactElement {
   const error = dashboardQuery.error ?? postsQuery.error ?? referenceError;
   const refreshing =
     (dashboardQuery.isFetching || postsQuery.isFetching) && !dashboardQuery.isPending;
-  const scopeLabel = selectedBrandProfile?.name ?? t("All Brand Profiles");
   const summary = dashboardQuery.data?.cohort;
   const lastSyncedAt = summary?.last_synced_at ?? null;
   const noAnalyticsProviders = referencesResolved && analyticsPlatforms?.length === 0;
@@ -210,12 +208,8 @@ export function AnalyticsView(): React.ReactElement {
       </span>
     ) : null;
 
-  const description = t("{profile} · Performance for published posts in this workspace.", {
-    profile: scopeLabel,
-  });
-
   return (
-    <WorkspaceSurface title={t("Analytics")} description={description} actions={lastSyncStatus}>
+    <WorkspaceSurface title={t("Analytics")}>
       {!loading && (
         <AnalyticsToolbar
           accounts={accountsQuery.data ?? []}
@@ -275,6 +269,7 @@ export function AnalyticsView(): React.ReactElement {
             });
           }}
           onRefresh={refresh}
+          status={lastSyncStatus}
         />
       )}
       <AnalyticsBody>

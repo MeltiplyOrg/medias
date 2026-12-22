@@ -83,7 +83,11 @@ export function TopToolbarFilters({
   fields,
   onClearAll,
   className,
+  label,
+  options,
 }: {
+  label?: string;
+  options?: ReactNode;
   activeCount: number;
   fields: readonly CollectionFilterField[];
   onClearAll: () => void;
@@ -175,7 +179,7 @@ export function TopToolbarFilters({
           }}
         >
           <ListFilter className="size-3.5" aria-hidden="true" />
-          {t("Filter")}
+          {label ?? t("Filter")}
           {activeCount > 0 && (
             <span className="rounded-chip bg-accent-tint px-1 text-(length:--font-size-micro) text-accent-ink">
               {activeCount}
@@ -188,7 +192,8 @@ export function TopToolbarFilters({
           aria-label={t("Filters")}
           data-menu-surface=""
           data-state={open && !closing ? "open" : "closed"}
-          className="absolute left-4 top-full z-(--z-toolbar-panel) mt-1 flex max-h-[min(420px,70dvh)] w-140 max-w-[calc(100%-2rem)] flex-col overflow-hidden sm:left-6 sm:max-w-[calc(100%-3rem)]"
+          data-lenis-prevent
+          className="absolute left-4 top-full z-(--z-toolbar-panel) mt-1 flex max-h-[min(560px,75dvh)] w-140 max-w-[calc(100%-2rem)] flex-col overflow-y-auto sm:left-6 sm:max-w-[calc(100%-3rem)]"
         >
           <div className="flex min-h-8 items-center justify-between px-2 py-1">
             <h2 data-menu-label="" className="flex-1">
@@ -208,10 +213,7 @@ export function TopToolbarFilters({
               </Button>
             )}
           </div>
-          <div
-            data-lenis-prevent
-            className="max-h-[55dvh] space-y-1.5 overflow-y-auto px-2 pb-1.5 pt-0.5"
-          >
+          <div className="space-y-1.5 px-2 pb-1.5 pt-0.5">
             {visibleFields.length === 0 ? (
               <p className="pb-1 text-xs leading-relaxed text-ink-3">
                 {t("No filters applied. Add a filter to narrow this collection.")}
@@ -289,9 +291,19 @@ export function TopToolbarFilters({
               ))}
             </div>
           )}
+          {options && <div className="space-y-2 border-t border-line px-2 py-2">{options}</div>}
         </div>
       </details>
     </TooltipProvider>
+  );
+}
+
+export function TopToolbarOption({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="grid grid-cols-[64px_minmax(0,1fr)] items-start gap-1.5">
+      <span className="flex h-control-sm items-center text-xs text-ink-3">{label}</span>
+      <div className="flex min-w-0 flex-wrap items-center gap-1">{children}</div>
+    </div>
   );
 }
 

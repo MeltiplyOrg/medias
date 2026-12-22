@@ -13,6 +13,7 @@ import { formatHotkey, hotkeys, useHotkey } from "@/lib/hotkeys";
 import { useI18n } from "@/lib/i18n";
 import { WorkspaceSearch } from "./workspace-search";
 import { RecoverableText } from "./recoverable-text";
+import { TopBarActionsContext } from "./top-bar-actions-context";
 
 interface NavigationShellProps {
   currentView: WorkspaceView;
@@ -25,6 +26,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
   const { t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
   const searchTriggerRef = useRef<HTMLButtonElement>(null);
   const mainRef = useRef<HTMLElement | null>(null);
   const previousViewRef = useRef(currentView);
@@ -63,53 +65,54 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
       </div>
       <div inert={mobileMenuOpen} className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:h-topbar sm:px-6">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="shrink-0 lg:hidden"
-            onClick={() => setMobileMenuOpen(true)}
-            aria-label={t("Open navigation menu")}
-            aria-expanded={mobileMenuOpen}
-            aria-controls="mobile-navigation"
-            aria-haspopup="dialog"
-          >
-            <Menu className="size-4" />
-          </Button>
-          <BrandMark className="size-5 shrink-0 lg:hidden" />
-          <nav aria-label={t("Breadcrumb")} className="flex min-w-0 items-center gap-2 text-xs">
-            <div className="hidden truncate text-ink-3 sm:block">
-              {workspaceLoading ? (
-                <MeasuredSkeleton
-                  announce={false}
-                  label={t("Loading…")}
-                  sample={<span>{t("Workspace")}</span>}
-                />
-              ) : (
-                <RecoverableText
-                  text={selectedBrandProfile?.name ?? t("Workspace")}
-                  className="max-w-full"
-                />
-              )}
-            </div>
-            <ChevronRight className="hidden size-3 shrink-0 text-ink-3 sm:block" />
-            <span className="font-medium">{pageTitle}</span>
-          </nav>
-          <div className="ml-auto flex shrink-0 items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <Button
-              ref={searchTriggerRef}
-              variant="outline"
-              size="sm"
-              className="border-line bg-inset font-normal text-ink-3 shadow-none pointer-coarse:min-w-11"
-              onClick={() => setSearchOpen(true)}
-              aria-label={t("Search and jump to")}
+              variant="ghost"
+              size="icon"
+              className="shrink-0 lg:hidden"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label={t("Open navigation menu")}
+              aria-expanded={mobileMenuOpen}
+              aria-controls="mobile-navigation"
+              aria-haspopup="dialog"
             >
-              <Search className="size-3.5" />
-              <span className="hidden sm:inline">{t("Search or jump to…")}</span>
-              <kbd className="ml-3 hidden font-mono text-(length:--font-size-micro) sm:inline">
-                {formatHotkey(hotkeys.commandMenu)}
-              </kbd>
+              <Menu className="size-4" />
             </Button>
+            <BrandMark className="size-5 shrink-0 lg:hidden" />
+            <nav aria-label={t("Breadcrumb")} className="flex min-w-0 items-center gap-2 text-xs">
+              <div className="hidden truncate text-ink-3 sm:block">
+                {workspaceLoading ? (
+                  <MeasuredSkeleton
+                    announce={false}
+                    label={t("Loading…")}
+                    sample={<span>{t("Workspace")}</span>}
+                  />
+                ) : (
+                  <RecoverableText
+                    text={selectedBrandProfile?.name ?? t("Workspace")}
+                    className="max-w-full"
+                  />
+                )}
+              </div>
+              <ChevronRight className="hidden size-3 shrink-0 text-ink-3 sm:block" />
+              <span className="truncate font-medium">{pageTitle}</span>
+            </nav>
           </div>
+          <Button
+            ref={searchTriggerRef}
+            variant="outline"
+            size="sm"
+            className="shrink-0 border-line bg-inset font-normal text-ink-3 shadow-none pointer-coarse:min-w-11 xl:fixed xl:left-1/2 xl:-translate-x-1/2"
+            onClick={() => setSearchOpen(true)}
+            aria-label={t("Search and jump to")}
+          >
+            <Search className="size-3.5" />
+            <span className="hidden sm:inline">{t("Search or jump to…")}</span>
+            <kbd className="ml-3 hidden font-mono text-(length:--font-size-micro) sm:inline">
+              {formatHotkey(hotkeys.commandMenu)}
+            </kbd>
+          </Button>
+          <div ref={setActionsSlot} className="flex items-center justify-end gap-2 sm:flex-1" />
         </header>
 
         <main
@@ -119,7 +122,11 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
           tabIndex={-1}
           className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface"
         >
-          <div className="flex h-full min-h-0 w-full min-w-0 flex-col">{children}</div>
+          <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
+            <TopBarActionsContext.Provider value={actionsSlot}>
+              {children}
+            </TopBarActionsContext.Provider>
+          </div>
         </main>
       </div>
       <MobileNavigationSidebar

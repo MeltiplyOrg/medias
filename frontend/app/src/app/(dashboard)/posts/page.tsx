@@ -8,7 +8,7 @@ import { resolvePostsStatusFilter } from "@/lib/posts-search";
 function resolveViewMode(viewParam: string | null): PostViewMode {
   return viewParam === "table" || viewParam === "calendar" || viewParam === "grid"
     ? viewParam
-    : "table";
+    : "grid";
 }
 
 const resolveStatusFilter = resolvePostsStatusFilter;

@@ -83,6 +83,7 @@ export interface AnalyticsToolbarProps {
   onRangeChange: (range: AnalyticsRangePreset) => void;
   onPlatformChange: (platform: Platform | undefined) => void;
   onRefresh: () => void;
+  status?: React.ReactNode;
 }
 
 export function AnalyticsToolbar({
@@ -102,6 +103,7 @@ export function AnalyticsToolbar({
   onRangeChange,
   onPlatformChange,
   onRefresh,
+  status,
 }: AnalyticsToolbarProps): React.ReactElement {
   const { t } = useI18n();
   const accountOptions = selectedPlatform
@@ -123,7 +125,7 @@ export function AnalyticsToolbar({
       type="button"
       variant="outline"
       size="sm"
-      className="ml-auto shrink-0"
+      className="shrink-0"
       onClick={onRefresh}
       disabled={refreshing}
       aria-label={t("Refresh analytics")}
@@ -272,18 +274,21 @@ export function AnalyticsToolbar({
             },
           ]}
         />
-        <TooltipProvider>
-          {refreshing ? (
-            refreshButton
-          ) : (
-            <Tooltip>
-              <TooltipTrigger asChild>{refreshButton}</TooltipTrigger>
-              <TooltipContent>
-                {t("Reloads stored metrics. Provider syncing runs on its own schedule.")}
-              </TooltipContent>
-            </Tooltip>
-          )}
-        </TooltipProvider>
+        <div className="ml-auto flex min-w-0 items-center gap-3">
+          {status}
+          <TooltipProvider>
+            {refreshing ? (
+              refreshButton
+            ) : (
+              <Tooltip>
+                <TooltipTrigger asChild>{refreshButton}</TooltipTrigger>
+                <TooltipContent>
+                  {t("Reloads stored metrics. Provider syncing runs on its own schedule.")}
+                </TooltipContent>
+              </Tooltip>
+            )}
+          </TooltipProvider>
+        </div>
       </TopToolbar>
       {activeCount > 0 && (
         <TopToolbarFilterChips>

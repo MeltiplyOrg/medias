@@ -313,7 +313,10 @@ export function SidebarNav({
                 title={collapsed ? t("Account menu") : undefined}
               >
                 <span className="flex size-4 shrink-0 items-center justify-center">
-                  <AccountAvatar seed={user?.email ?? user?.id ?? user?.name ?? "medias-user"} src={user?.avatarUrl} />
+                  <AccountAvatar
+                    seed={user?.email ?? user?.id ?? user?.name ?? "medias-user"}
+                    src={user?.avatarUrl}
+                  />
                 </span>
                 {!collapsed && (
                   <>
@@ -334,7 +337,11 @@ export function SidebarNav({
               aria-label={t("Account menu")}
             >
               <div className="flex min-w-0 items-center gap-2.5 px-2 pb-2.5 pt-2">
-                <AccountAvatar seed={user?.email ?? user?.id ?? user?.name ?? "medias-user"} src={user?.avatarUrl} className="size-8" />
+                <AccountAvatar
+                  seed={user?.email ?? user?.id ?? user?.name ?? "medias-user"}
+                  src={user?.avatarUrl}
+                  className="size-8"
+                />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-(length:--font-size-ui) font-semibold">
                     {user?.name || t("Creator")}

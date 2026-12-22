@@ -63,8 +63,6 @@ function tableProps(): PostTableViewProps {
     hiddenColumns: new Set(),
     onSortChange: vi.fn(),
     onViewDetails: vi.fn(),
-    canCreate: true,
-    onCreatePost: vi.fn(),
     selectedIds: new Set(),
     onToggleSelection: vi.fn(),
     onSetSelection: vi.fn(),
@@ -131,13 +129,7 @@ describe("PostTableView loading", () => {
     }));
     const view = render(
       <I18nProvider>
-        <PostTableView
-          {...tableProps()}
-          canCreate={false}
-          groupBy="none"
-          isLoading={false}
-          posts={rows}
-        />
+        <PostTableView {...tableProps()} groupBy="none" isLoading={false} posts={rows} />
       </I18nProvider>,
     );
 
@@ -165,8 +157,6 @@ describe("PostTableView analytics", () => {
             hiddenColumns={new Set()}
             onSortChange={vi.fn()}
             onViewDetails={vi.fn()}
-            canCreate={false}
-            onCreatePost={vi.fn()}
             selectedIds={new Set()}
             onToggleSelection={vi.fn()}
             onSetSelection={vi.fn()}

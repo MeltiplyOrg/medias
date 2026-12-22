@@ -1,6 +1,5 @@
 import React, { useCallback, useLayoutEffect, useMemo, useRef } from "react";
-import { LayoutGrid, Plus } from "lucide-react";
-import { Button } from "@medias/ui/button";
+import { LayoutGrid } from "lucide-react";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { Empty, EmptyIcon, EmptyTitle, EmptyDescription } from "@medias/ui/empty";
 import { cn } from "@medias/ui/utils";
@@ -10,7 +9,6 @@ import { PostCard } from "./post-card";
 import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
 import type { BrandProfile, PostRow, PostSelectionProps } from "./types";
 import { PostGridSample } from "./post-grid-sample";
-import { SelectAllPostsRow } from "./select-all-posts-row";
 
 export interface PostGridCardViewProps extends PostSelectionProps {
   posts: PostRow[];
@@ -23,8 +21,6 @@ export interface PostGridCardViewProps extends PostSelectionProps {
   canDelete: (post: PostRow) => boolean;
   onEdit: (postId: string) => void;
   onDelete: (postId: string) => void;
-  canCreate: boolean;
-  onCreatePost: () => void;
   onViewDetails: (postId: string) => void;
 }
 
@@ -41,8 +37,6 @@ export const PostGridCardView = React.memo(function PostGridCardView({
   canDelete,
   onEdit,
   onDelete,
-  canCreate,
-  onCreatePost,
   onViewDetails,
   selectedIds,
   onToggleSelection,
@@ -67,11 +61,22 @@ export const PostGridCardView = React.memo(function PostGridCardView({
     () => new Map(brandProfiles.map((profile) => [profile.id, profile])),
     [brandProfiles],
   );
-  const selectablePosts = canSelect ? posts.filter(canSelect) : posts;
-  const selectableIds = selectablePosts.map((post) => post.id);
-  const selectedCount = selectableIds.reduce((count, id) => count + Number(selectedIds.has(id)), 0);
-  const allSelected = selectableIds.length > 0 && selectedCount === selectableIds.length;
-  const selectAll = () => onSetSelection(selectableIds, !allSelected);
+  const anchorRef = useRef<string | null>(null);
+  const toggleSelection = useCallback(
+    (postId: string, extendRange?: boolean) => {
+      const anchor = anchorRef.current;
+      anchorRef.current = postId;
+      const ids = posts.map((post) => post.id);
+      const from = anchor === null ? -1 : ids.indexOf(anchor);
+      const to = ids.indexOf(postId);
+      if (extendRange && from >= 0 && to >= 0) {
+        onSetSelection(ids.slice(Math.min(from, to), Math.max(from, to) + 1), true);
+        return;
+      }
+      onToggleSelection(postId);
+    },
+    [posts, onSetSelection, onToggleSelection],
+  );
   if (isLoading)
     return (
       <div className={cn(GRID_VIEWPORT_CLASS, "overflow-hidden")}>
@@ -80,7 +85,6 @@ export const PostGridCardView = React.memo(function PostGridCardView({
           sample={
             <PostGridSample
               gridColumnClass={gridColumnClass}
-              onSelectAll={selectAll}
               onToggleSelection={onToggleSelection}
               onViewDetails={onViewDetails}
               onEdit={onEdit}
@@ -101,23 +105,12 @@ export const PostGridCardView = React.memo(function PostGridCardView({
           <EmptyDescription>
             {t("Try adjusting your search query, status, or date range filters.")}
           </EmptyDescription>
-          {canCreate && (
-            <Button variant="outline" onClick={onCreatePost} className="mt-3">
-              <Plus className="size-3.5" />
-              {t("Create post")}
-            </Button>
-          )}
         </Empty>
         {footer}
       </div>
     );
   return (
     <div ref={attachViewport} className={cn(GRID_VIEWPORT_CLASS, selectedIds.size > 0 && "pb-32")}>
-      <SelectAllPostsRow
-        checked={allSelected}
-        disabled={selectionDisabled || selectableIds.length === 0}
-        onChange={selectAll}
-      />
       <div className={cn("grid gap-3", gridColumnClass)}>
         {posts.map((post) => {
           const profile = profiles.get(post.brandProfileId);
@@ -129,8 +122,9 @@ export const PostGridCardView = React.memo(function PostGridCardView({
               profileName={profile?.name ?? t("Unknown profile")}
               profileColorClass={profile ? brandProfileColorClass(profile.color) : "bg-line"}
               selected={selectedIds.has(post.id)}
+              selecting={selectedIds.size > 0}
               selectionDisabled={selectionDisabled || !(canSelect?.(post) ?? true)}
-              onToggleSelection={onToggleSelection}
+              onToggleSelection={toggleSelection}
               canMutate={canMutate}
               canDelete={canDelete(post)}
               onViewDetails={onViewDetails}

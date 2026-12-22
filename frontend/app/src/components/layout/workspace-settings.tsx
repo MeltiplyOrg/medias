@@ -76,72 +76,52 @@ export default function WorkspaceSettings() {
   } = useWorkspace();
   const { t, language, setLanguage } = useI18n();
   const sections = useMemo<
-    Record<
-      SettingsSection,
-      { label: string; navLabel: string; description: string; icon: typeof Palette }
-    >
+    Record<SettingsSection, { label: string; navLabel: string; icon: typeof Palette }>
   >(
     () => ({
       billing: {
         label: t("Billing"),
         navLabel: t("Billing"),
-        description: t("Manage your workspace plan and subscription."),
         icon: CreditCard,
       },
       data: {
         label: t("Your data"),
         navLabel: t("Your data"),
-        description: t("Download a copy of your data or delete it for good."),
         icon: Database,
       },
       administration: {
         label: t("Administration"),
         navLabel: t("Administration"),
-        description: t(
-          "Manage who can access this installation, the shared workspace, and its audit trail.",
-        ),
         icon: Users,
       },
       appearance: {
         label: t("Appearance"),
         navLabel: t("Appearance"),
-        description: t("Choose the palette for this device."),
         icon: Palette,
       },
       language: {
         label: t("Language"),
         navLabel: t("Language"),
-        description: t("Choose the language used throughout your workspace."),
         icon: Languages,
       },
       publishing: {
         label: t("Publishing"),
         navLabel: t("Publishing"),
-        description: t(
-          "Choose the publishing timezone, reusable signatures, and notification choices.",
-        ),
         icon: Send,
       },
       account: {
         label: t("Account and workspace"),
         navLabel: t("Account"),
-        description: t("Your installation identity. These details are read-only."),
         icon: UserRound,
       },
       privacy: {
         label: t("Privacy"),
         navLabel: t("Privacy"),
-        description: t(
-          "Review what this installation shares with the Medias maintainer and who decides it.",
-        ),
         icon: Eye,
       },
       security: {
         label: t("Account security"),
         navLabel: t("Security"),
-        description: t(
-          "Change your password, set up an authenticator, or replace recovery codes. Security changes require your current password.",
-        ),
         icon: ShieldCheck,
       },
     }),
@@ -243,9 +223,6 @@ export default function WorkspaceSettings() {
         className="relative flex gap-1 overflow-x-auto border-b border-line bg-surface px-3 py-3 md:flex-col md:overflow-y-auto md:border-b-0 md:border-r md:px-2.5 md:py-5"
       >
         <SidebarGlideHighlight containerRef={navRef} snapThreshold={12} />
-        <span className="hidden px-2 pb-2 text-(length:--font-size-micro) font-semibold uppercase tracking-wide text-ink-3 md:block">
-          {t("Settings")}
-        </span>
         {visibleGroups.map((group, groupIndex) => (
           <div
             key={group.id}
@@ -300,10 +277,7 @@ export default function WorkspaceSettings() {
               : "max-w-2xl",
           )}
         >
-          <h1 className="text-(length:--text-title) font-semibold leading-tight tracking-page-title">
-            {current.label}
-          </h1>
-          <p className="mb-6 mt-1 text-(length:--font-size-ui) text-ink-2">{current.description}</p>
+          <h1 className="sr-only">{current.label}</h1>
           {section === "appearance" && (
             <section aria-label={t("Theme")} className="space-y-4">
               <h2 className="text-(length:--font-size-ui) font-semibold">{t("Theme")}</h2>
@@ -403,7 +377,7 @@ export default function WorkspaceSettings() {
           {section === "data" && <DataSettingsSection />}
           {section === "publishing" && <PublishingPreferencesSection />}
           {section === "billing" && <BillingSettingsSection embedded />}
-          {section === "administration" && <SettingsPage embedded />}
+          {section === "administration" && <SettingsPage />}
         </div>
       </div>
     </div>

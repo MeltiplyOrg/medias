@@ -1,13 +1,11 @@
 import React from "react";
-import { ArrowDownUp, ChevronDown, Columns3, Minus, Plus, Rows3 } from "lucide-react";
+import { Check, ChevronDown, Minus, Plus } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { SegmentedControl } from "@medias/ui/segmented-control";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuCheckboxItem,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   FilterChecklist,
@@ -20,6 +18,7 @@ import {
   TopToolbarFilterChips,
   TopToolbarFilterChip,
   TopToolbarReset,
+  TopToolbarOption,
 } from "@/components/layout/top-toolbar";
 import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";
 import {
@@ -30,7 +29,6 @@ import {
   PlatformFilterSelect,
   platformFilterLabel,
 } from "@/components/workspace/platform-filter-select";
-import { effectMoveEasing, playEffect } from "@medias/ui/effects";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { useI18n } from "@/lib/i18n";
 import type { PostGroupBy } from "./post-groups";
@@ -45,7 +43,8 @@ import {
 
 const GRID_COLUMN_MIN = 2;
 const GRID_COLUMN_MAX = 5;
-const VIEW_CONTROL_MORPH_MS = 220;
+const SORT_OPTIONS = ["date-desc", "date-asc"] as const;
+const GROUP_OPTIONS = ["none", "status", "profile"] as const;
 
 export interface PostsToolbarProps {
   searchQuery: string;
@@ -168,9 +167,6 @@ export const PostsToolbar = React.memo(function PostsToolbar({
         ? tStatus(statusFilter[0])
         : t("{count} statuses", { count: statusFilter.length });
   const platformLabel = platformFilterLabel(platformFilter, t);
-  const sortLabel = sortKey === "date-desc" ? t("Newest") : t("Oldest");
-  const groupLabel =
-    groupBy === "status" ? t("Status") : groupBy === "profile" ? t("Brand Profile") : t("None");
   const dateLabel =
     dateFilter === "today"
       ? t("Today")
@@ -197,8 +193,92 @@ export const PostsToolbar = React.memo(function PostsToolbar({
         />
         <TopToolbarFilters
           key="filters"
+          label={t("Filter & Sort")}
           activeCount={activeCount}
           onClearAll={reset}
+          options={
+            <>
+              <TopToolbarOption label={t("Sort")}>
+                <SegmentedControl
+                  options={SORT_OPTIONS}
+                  value={sortKey}
+                  onChange={onSortChange}
+                  label={t("Sort")}
+                  renderOption={(key) => (key === "date-desc" ? t("Newest") : t("Oldest"))}
+                />
+              </TopToolbarOption>
+              {viewMode === "table" && (
+                <TopToolbarOption label={t("Group")}>
+                  <SegmentedControl
+                    options={GROUP_OPTIONS}
+                    value={groupBy}
+                    onChange={onGroupByChange}
+                    label={t("Group")}
+                    renderOption={(group) =>
+                      group === "status"
+                        ? t("Status")
+                        : group === "profile"
+                          ? t("Brand Profile")
+                          : t("None")
+                    }
+                  />
+                </TopToolbarOption>
+              )}
+              {viewMode === "table" && (
+                <TopToolbarOption label={t("Columns")}>
+                  {columnOptions.map((column) => {
+                    const shown = !hiddenColumns.has(column.id);
+                    return (
+                      <Button
+                        key={column.id}
+                        variant={shown ? "secondary" : "outline"}
+                        size="sm"
+                        aria-pressed={shown}
+                        className="rounded-chip px-2 text-(length:--font-size-micro) font-normal shadow-none"
+                        onClick={() => onToggleColumn(column.id)}
+                      >
+                        {shown && <Check className="size-3" aria-hidden="true" />}
+                        {column.label}
+                      </Button>
+                    );
+                  })}
+                </TopToolbarOption>
+              )}
+              {viewMode === "grid" && (
+                <TopToolbarOption label={t("Columns")}>
+                  <div className="flex items-center gap-1 text-xs tabular-nums">
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="size-6.5"
+                      aria-label={t("Decrease grid columns")}
+                      disabled={columns <= GRID_COLUMN_MIN}
+                      onClick={() =>
+                        onColumnsChange((count) => Math.max(GRID_COLUMN_MIN, count - 1))
+                      }
+                    >
+                      <Minus className="size-3" />
+                    </Button>
+                    <span className="w-5 text-center">
+                      <MorphingText value={columns} locale={language} />
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="icon"
+                      className="size-6.5"
+                      aria-label={t("Increase grid columns")}
+                      disabled={columns >= GRID_COLUMN_MAX}
+                      onClick={() =>
+                        onColumnsChange((count) => Math.min(GRID_COLUMN_MAX, count + 1))
+                      }
+                    >
+                      <Plus className="size-3" />
+                    </Button>
+                  </div>
+                </TopToolbarOption>
+              )}
+            </>
+          }
           className="max-sm:order-3"
           fields={[
             {
@@ -273,83 +353,6 @@ export const PostsToolbar = React.memo(function PostsToolbar({
             },
           ]}
         />
-        <DropdownMenu key="sort">
-          <DropdownMenuTrigger asChild>
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={`${t("Sort:")} ${sortLabel}`}
-              className="max-sm:order-5 pointer-coarse:min-w-11 max-sm:justify-center"
-            >
-              <ArrowDownUp className="size-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {t("Sort:")} {sortLabel}
-              </span>
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start">
-            <DropdownMenuItem onSelect={() => onSortChange("date-desc")}>
-              {t("Time: Newest first")}
-            </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => onSortChange("date-asc")}>
-              {t("Time: Oldest first")}
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {viewMode === "table" && (
-          <DropdownMenu key="group">
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={`${t("Group:")} ${groupLabel}`}
-                className="max-sm:order-6 pointer-coarse:min-w-11 max-sm:justify-center"
-              >
-                <Rows3 className="size-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">
-                  {t("Group:")} {groupLabel}
-                </span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem onSelect={() => onGroupByChange("status")}>
-                {t("Status")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => onGroupByChange("profile")}>
-                {t("Brand Profile")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => onGroupByChange("none")}>
-                {t("None")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-        {viewMode === "table" && (
-          <DropdownMenu key="columns">
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="ghost"
-                size="sm"
-                aria-label={t("Columns")}
-                className="max-sm:order-7 pointer-coarse:min-w-11 max-sm:justify-center"
-              >
-                <Columns3 className="size-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">{t("Columns")}</span>
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              {columnOptions.map((column) => (
-                <DropdownMenuCheckboxItem
-                  key={column.id}
-                  checked={!hiddenColumns.has(column.id)}
-                  onCheckedChange={() => onToggleColumn(column.id)}
-                >
-                  {column.label}
-                </DropdownMenuCheckboxItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
         <SegmentedControl
           key="view"
           options={POST_COLLECTION_MODES}
@@ -369,31 +372,6 @@ export const PostsToolbar = React.memo(function PostsToolbar({
         />
         <MobilePostViewMenu value={viewMode} onChange={onViewModeChange} />
         <div aria-hidden="true" className="hidden h-0 basis-full max-sm:order-2 max-sm:block" />
-        <MorphingControl key="grid-columns" open={viewMode === "grid"} className="max-sm:order-8">
-          <div className="flex items-center text-(length:--font-size-micro) tabular-nums">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-6"
-              aria-label={t("Decrease grid columns")}
-              disabled={columns <= GRID_COLUMN_MIN}
-              onClick={() => onColumnsChange((count) => Math.max(GRID_COLUMN_MIN, count - 1))}
-            >
-              <Minus className="size-3" />
-            </Button>
-            <MorphingText value={columns} locale={language} />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-6"
-              aria-label={t("Increase grid columns")}
-              disabled={columns >= GRID_COLUMN_MAX}
-              onClick={() => onColumnsChange((count) => Math.min(GRID_COLUMN_MAX, count + 1))}
-            >
-              <Plus className="size-3" />
-            </Button>
-          </div>
-        </MorphingControl>
       </TopToolbar>
       {activeCount > 0 && (
         <TopToolbarFilterChips>
@@ -418,84 +396,3 @@ export const PostsToolbar = React.memo(function PostsToolbar({
     </>
   );
 });
-
-function MorphingControl({
-  open,
-  children,
-  className,
-}: {
-  open: boolean;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  const boxRef = React.useRef<HTMLDivElement>(null);
-
-  React.useLayoutEffect(() => {
-    const box = boxRef.current;
-    if (!box) return;
-    const content = box.firstElementChild;
-    if (!(content instanceof HTMLElement)) return;
-    if ((box.dataset.morph === "open") === open) return;
-
-    let active = true;
-    let animation: Animation | null = null;
-
-    let inner = 0;
-    const outer = requestAnimationFrame(() => {
-      inner = requestAnimationFrame(() => {
-        const gap = Number.parseFloat(getComputedStyle(box.parentElement ?? box).columnGap) || 0;
-        const closedEdge = { width: "0px", marginLeft: `-${gap}px` };
-
-        if (open) {
-          box.dataset.morph = "open";
-          const width = content.getBoundingClientRect().width;
-          if (width > 0) {
-            animation = playEffect(
-              box,
-              [closedEdge, { width: `${width}px`, marginLeft: "0px" }],
-              0,
-              {
-                duration: VIEW_CONTROL_MORPH_MS,
-                easing: effectMoveEasing,
-              },
-            );
-          }
-          return;
-        }
-
-        const width = content.getBoundingClientRect().width;
-        const effect =
-          width > 0
-            ? playEffect(box, [{ width: `${width}px`, marginLeft: "0px" }, closedEdge], 0, {
-                duration: VIEW_CONTROL_MORPH_MS,
-                easing: effectMoveEasing,
-                fill: "forwards",
-              })
-            : null;
-        animation = effect;
-        if (!effect) {
-          delete box.dataset.morph;
-          return;
-        }
-        const settle = () => {
-          if (!active) return;
-          delete box.dataset.morph;
-          effect.cancel();
-        };
-        effect.finished.then(settle, settle);
-      });
-    });
-    return () => {
-      active = false;
-      animation?.cancel();
-      cancelAnimationFrame(outer);
-      cancelAnimationFrame(inner);
-    };
-  }, [open]);
-
-  return (
-    <div ref={boxRef} data-control-morph className={className}>
-      <div className="flex items-center">{children}</div>
-    </div>
-  );
-}

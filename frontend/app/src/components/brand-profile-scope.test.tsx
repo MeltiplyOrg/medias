@@ -342,6 +342,11 @@ function renderChannels() {
   );
 }
 
+function showBrandProfilesTab() {
+  fireEvent.mouseDown(screen.getByRole("tab", { name: /Brand Profiles/ }));
+  fireEvent.click(screen.getByRole("tab", { name: /Brand Profiles/ }));
+}
+
 function openProfileEditorFromDirectory(name: string) {
   const tab = screen.getByRole("tab", { name: /Brand Profiles/ });
   fireEvent.mouseDown(tab);
@@ -494,7 +499,7 @@ describe("Channels table contract", () => {
     expect(queryMutations.disconnect.mutateAsync).toHaveBeenCalledWith(connectedAccount.id);
   });
 
-  it("disables Add account without Brand Profiles and opens in-place profile creation", () => {
+  it("offers only profile creation without Brand Profiles and opens it in place", () => {
     workspace.brandProfiles = [];
     renderChannels();
 
@@ -504,13 +509,11 @@ describe("Channels table contract", () => {
     fireEvent.change(search, { target: { value: "nothing connected" } });
     fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
     expect(search).toHaveValue("");
-    const header = within(screen.getByRole("banner"));
-    expect(header.getByRole("button", { name: "Add account" })).toBeDisabled();
-    expect(header.getByRole("button", { name: "Create Brand Profile" })).toBeVisible();
-    expect(screen.getAllByRole("button", { name: "Add account" })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Create Brand Profile" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add account" })).not.toBeInTheDocument();
     expect(screen.getByText("Create a Brand Profile before connecting accounts.")).toBeVisible();
 
-    fireEvent.click(header.getByRole("button", { name: "Create Brand Profile" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create Brand Profile" }));
 
     const dialog = screen.getByRole("dialog", { name: "Create Brand Profile" });
     expect(within(dialog).getByLabelText("Profile name")).toBeVisible();
@@ -518,6 +521,16 @@ describe("Channels table contract", () => {
       within(dialog).getByRole("radiogroup", { name: "Choose a profile color" }),
     ).toBeVisible();
     expect(within(dialog).getByRole("button", { name: "Create profile" })).toBeDisabled();
+  });
+
+  it("swaps the top bar action to profile creation on the Brand Profiles tab", () => {
+    renderChannels();
+
+    expect(screen.queryByRole("button", { name: "Create Brand Profile" })).not.toBeInTheDocument();
+    showBrandProfilesTab();
+
+    expect(screen.getByRole("button", { name: "Create Brand Profile" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Add account" })).not.toBeInTheDocument();
   });
 
   it("directs non-admin members to a workspace admin when no profile exists", () => {
@@ -615,6 +628,7 @@ describe("Channels table contract", () => {
 
   it("moves focus to the newly selected swatch on arrow, Home, and End keys", () => {
     renderChannels();
+    showBrandProfilesTab();
 
     fireEvent.click(screen.getByRole("button", { name: "Create Brand Profile" }));
     const dialog = screen.getByRole("dialog", { name: "Create Brand Profile" });
@@ -640,6 +654,7 @@ describe("Channels table contract", () => {
 
   it("omits rectangular button backgrounds on hover of the color picker cells", () => {
     renderChannels();
+    showBrandProfilesTab();
 
     fireEvent.click(screen.getByRole("button", { name: "Create Brand Profile" }));
     const dialog = screen.getByRole("dialog", { name: "Create Brand Profile" });
@@ -757,9 +772,6 @@ describe("Channels table contract", () => {
     const addAccountActions = screen.getAllByRole("button", { name: "Add account" });
     expect(addAccountActions).toHaveLength(1);
     expect(addAccountActions[0]).toBeEnabled();
-    expect(within(screen.getByRole("banner")).getByRole("button", { name: "Add account" })).toBe(
-      addAccountActions[0],
-    );
 
     fireEvent.click(addAccountActions[0]);
 
@@ -1090,7 +1102,7 @@ describe("Posts surfaces", () => {
     expect(screen.queryByRole("button", { name: "Edit post" })).not.toBeInTheDocument();
   });
 
-  it("uses a publishing-calendar count and explains empty draft-only calendars", () => {
+  it("explains empty draft-only calendars", () => {
     const draft: Post = {
       ...publishedPost,
       status: "draft",
@@ -1103,8 +1115,6 @@ describe("Posts surfaces", () => {
       </TestMemoryRouter>,
     );
 
-    const header = screen.getByRole("heading", { name: "Posts" }).closest("header");
-    expect(header?.querySelector("p")).toHaveTextContent("entries in the publishing calendar");
     expect(
       screen.getByText(
         "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.",

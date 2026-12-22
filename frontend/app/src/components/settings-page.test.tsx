@@ -217,7 +217,6 @@ describe("settings administration surface", () => {
   it("renders members, seats, and owner-only administration controls", async () => {
     await renderSettings();
 
-    expect(screen.getByRole("heading", { name: "Settings" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Workspace members" })).toBeInTheDocument();
     expect(screen.getByRole("table", { name: "Pending invitations" })).toBeInTheDocument();
     expect(screen.getByText("gamma@medias.local")).toBeInTheDocument();

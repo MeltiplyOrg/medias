@@ -1,5 +1,5 @@
 import React, { Fragment, startTransition, useEffect, useMemo, useState } from "react";
-import { ChevronDown, Paperclip, Plus } from "lucide-react";
+import { ChevronDown, Paperclip } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { SelectionCheckbox } from "@medias/ui/input";
@@ -47,8 +47,6 @@ export interface PostTableViewProps extends PostSelectionProps {
   hiddenColumns: ReadonlySet<string>;
   onSortChange: (key: PostSortKey) => void;
   onViewDetails: (postId: string) => void;
-  canCreate: boolean;
-  onCreatePost: () => void;
 }
 
 function PostRowCell({
@@ -223,8 +221,6 @@ export const PostTableView = React.memo(function PostTableView({
   hiddenColumns,
   onSortChange,
   onViewDetails,
-  canCreate,
-  onCreatePost,
   selectedIds,
   onToggleSelection,
   onSetSelection,
@@ -390,20 +386,6 @@ export const PostTableView = React.memo(function PostTableView({
           </Fragment>
         );
       })}
-      {canCreate && posts.length > 0 && (
-        <TableRow>
-          <TableCell colSpan={columnCount}>
-            <Button
-              variant="ghost"
-              className="h-8.5 w-full justify-start gap-2 px-0 text-(length:--font-size-control) font-normal text-ink-3"
-              onClick={onCreatePost}
-            >
-              <Plus className="size-3.5" />
-              {t("Create post")}
-            </Button>
-          </TableCell>
-        </TableRow>
-      )}
     </TableBody>
   );
   return (
@@ -473,12 +455,6 @@ export const PostTableView = React.memo(function PostTableView({
       {!isLoading && posts.length === 0 && (
         <Empty className="sticky left-0 w-full px-4">
           <EmptyDescription>{t("No posts found matching the active filters.")}</EmptyDescription>
-          {canCreate && (
-            <Button variant="outline" onClick={onCreatePost}>
-              <Plus className="size-3.5" />
-              {t("Create post")}
-            </Button>
-          )}
         </Empty>
       )}
       {!isLoading && <div className="sticky left-0 w-full px-4">{footer}</div>}

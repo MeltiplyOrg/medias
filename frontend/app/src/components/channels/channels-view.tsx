@@ -35,7 +35,6 @@ import {
 import { Empty, EmptyIcon, EmptyTitle, EmptyDescription } from "@medias/ui/empty";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@medias/ui/tabs";
-import { SegmentedControl } from "@medias/ui/segmented-control";
 import { BrandProfileDirectory } from "@/components/workspace/brand-profile-directory";
 import { Badge } from "@medias/ui/badge";
 import { Button } from "@medias/ui/button";
@@ -44,6 +43,7 @@ import { Card } from "@medias/ui/card";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { Alert } from "@medias/ui/alert";
 import { toast } from "@medias/ui/toast";
+import { FilterSelect } from "@medias/ui/select";
 import { useLatchedValue } from "@medias/ui/use-latched-value";
 import {
   CenterAlertDialog,
@@ -69,6 +69,7 @@ import {
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { BrandProfileDialog } from "@/components/workspace/brand-profile-dialog";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
+import { TopBarButton } from "@/components/layout/top-bar-button";
 import { BulkSelectionBar } from "@/components/layout/bulk-selection-bar";
 import { ChannelTableView, type ChannelTableEntry } from "./channel-table-view";
 import {
@@ -191,6 +192,7 @@ export function ChannelsView() {
     selectedPlatforms,
     setSelectedPlatforms,
     isAdmin,
+    isLoading: workspaceLoading,
   } = useWorkspace();
   const scope = useSessionScope();
   const { t, tStatus, language } = useI18n();
@@ -420,6 +422,17 @@ export function ChannelsView() {
     });
   }, [channelEntries]);
 
+  const setVisibleSelection = (next: (selected: boolean) => boolean) => {
+    setSelection((prev) => {
+      const ids = new Set(prev.ids);
+      for (const { account } of channelEntries) {
+        if (next(ids.has(account.id))) ids.add(account.id);
+        else ids.delete(account.id);
+      }
+      return { ...prev, ids };
+    });
+  };
+
   const handleToggleSelection = useCallback((id: string) => {
     setSelection((prev) => {
       const next = new Set(prev.ids);
@@ -570,38 +583,23 @@ export function ChannelsView() {
   return (
     <WorkspaceSurface
       title={t("Channels")}
-      description={
-        <Trans
-          message="{count} connected accounts across {profiles} Brand Profiles."
-          values={{
-            count: <MorphingText value={accounts.length} locale={language} />,
-            profiles: <MorphingText value={brandProfiles.length} locale={language} />,
-          }}
-        />
-      }
       className="mx-auto max-w-300"
       actions={
-        <>
-          {isAdmin && (
-            <Button
-              onClick={() => setAddAccountOpen(true)}
-              disabled={brandProfiles.length === 0}
-              aria-describedby={
-                brandProfiles.length === 0 ? "add-account-disabled-note" : undefined
-              }
-              className="max-sm:px-2"
-            >
-              <Plus className="size-4" />
-              {t("Add account")}
-            </Button>
-          )}
-          {isAdmin && (
-            <Button variant="outline" onClick={() => openProfileEditor()} className="max-sm:px-2">
-              <UserPlus className="size-4" />
-              {t("Create Brand Profile")}
-            </Button>
-          )}
-        </>
+        isAdmin &&
+        (directoryTab === "profiles" || (!workspaceLoading && brandProfiles.length === 0) ? (
+          <TopBarButton
+            icon={UserPlus}
+            label={t("Create Brand Profile")}
+            onClick={() => openProfileEditor()}
+          />
+        ) : (
+          <TopBarButton
+            icon={Plus}
+            label={t("Add account")}
+            disabled={brandProfiles.length === 0}
+            onClick={() => setAddAccountOpen(true)}
+          />
+        ))
       }
     >
       {visibleOAuthMessage && (
@@ -674,6 +672,7 @@ export function ChannelsView() {
               onClearAll={() => {
                 setSelectedPlatforms([]);
                 setSelectedBrandProfileId(null);
+                setStatusFilter("all");
               }}
               fields={[
                 {
@@ -686,6 +685,29 @@ export function ChannelsView() {
                       value={selectedPlatforms}
                       onValueChange={setSelectedPlatforms}
                       trigger={<TopToolbarButton label={platformFilterText} className="w-full" />}
+                    />
+                  ),
+                },
+                {
+                  id: "status",
+                  label: t("Connection status"),
+                  active: statusFilter !== "all",
+                  onClear: () => setStatusFilter("all"),
+                  control: (
+                    <FilterSelect
+                      value={statusFilter}
+                      onValueChange={(value) =>
+                        setStatusFilter(
+                          CONNECTION_FILTER_OPTIONS.find((option) => option === value) ?? "all",
+                        )
+                      }
+                      aggregateOption={{ value: "all", label: t("All statuses") }}
+                      options={CONNECTION_STATUSES.map((status) => ({
+                        value: status,
+                        label: tStatus(status),
+                      }))}
+                      ariaLabel={t("Connection status")}
+                      trigger={<TopToolbarButton label={statusFilterLabel} className="w-full" />}
                     />
                   ),
                 },
@@ -706,14 +728,6 @@ export function ChannelsView() {
                   ),
                 },
               ]}
-            />
-            <SegmentedControl
-              options={CONNECTION_FILTER_OPTIONS}
-              value={statusFilter}
-              onChange={setStatusFilter}
-              label={t("Connection status")}
-              className="max-w-full overflow-x-auto"
-              renderOption={(status) => (status === "all" ? t("All statuses") : tStatus(status))}
             />
             <span className="ml-auto text-xs tabular-nums text-ink-3">
               <Trans
@@ -790,7 +804,7 @@ export function ChannelsView() {
                     )}
                   </EmptyDescription>
                   {brandProfiles.length === 0 && (
-                    <p id="add-account-disabled-note" className="mt-2 text-xs text-ink-3">
+                    <p className="mt-2 text-xs text-ink-3">
                       {isAdmin
                         ? t("Create a Brand Profile before connecting accounts.")
                         : t("Ask a workspace admin to create a Brand Profile.")}
@@ -1047,6 +1061,8 @@ export function ChannelsView() {
           busyLabel={t("Disconnecting…")}
           busy={bulkRunning}
           onClear={() => setSelection((prev) => ({ ...prev, ids: new Set<string>() }))}
+          onSelectAll={() => setVisibleSelection(() => true)}
+          onInvertSelection={() => setVisibleSelection((selected) => !selected)}
           onAction={openBulkDisconnect}
         />
       )}

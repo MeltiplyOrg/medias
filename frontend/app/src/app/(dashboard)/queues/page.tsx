@@ -4,7 +4,7 @@ import { fromDate, parseDate, toCalendarDate } from "@internationalized/date";
 import { canonicalizeTimeZone } from "@medias/domain";
 import { CalendarClock, MoreHorizontal, Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
 import { Button } from "@medias/ui/button";
-import { Empty, EmptyDescription, EmptyIcon, EmptyTitle } from "@medias/ui/empty";
+import { Empty, EmptyDescription, EmptyIcon } from "@medias/ui/empty";
 import { Input } from "@medias/ui/input";
 import { Alert } from "@medias/ui/alert";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
@@ -41,6 +41,7 @@ import {
 import { useMediasAuth } from "@/components/auth/auth-provider";
 import { useWorkspace } from "@/context/workspace.context";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
+import { TopBarButton } from "@/components/layout/top-bar-button";
 import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import {
@@ -542,14 +543,11 @@ export default function QueuesPage() {
   return (
     <WorkspaceSurface
       title={t("Queues")}
-      description={
-        <span className="hidden sm:inline">
-          {t("Reusable weekly publishing plans with durable assigned times.")}
-        </span>
-      }
       actions={
         canManageConfiguration && (
-          <Button
+          <TopBarButton
+            icon={Plus}
+            label={t("Create Queue")}
             disabled={!activeProfileId}
             onClick={() => {
               if (!activeProfileId) return;
@@ -560,15 +558,12 @@ export default function QueuesPage() {
               });
               setEditorOpen(true);
             }}
-          >
-            <Plus />
-            {t("Create Queue")}
-          </Button>
+          />
         )
       }
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain lg:overflow-hidden">
-        <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-line px-4 pb-3 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
           <Select
             value={activeProfileId ?? ""}
             onValueChange={(value) => {
@@ -635,7 +630,6 @@ export default function QueuesPage() {
                 <EmptyIcon>
                   <CalendarClock className="size-5" aria-hidden="true" />
                 </EmptyIcon>
-                <EmptyTitle>{t("Queues")}</EmptyTitle>
                 <EmptyDescription>
                   {t("No Queues yet. Create a plan, then choose Queue in the composer.")}
                 </EmptyDescription>

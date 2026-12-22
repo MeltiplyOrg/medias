@@ -253,10 +253,6 @@
       "sourceHash": "2fc385cd20083a63",
       "translationHash": "fc15ecfad06c606d"
     },
-    "de::ui::{count} connected accounts across {profiles} Brand Profiles.": {
-      "sourceHash": "9af5a2a808adbebf",
-      "translationHash": "e90150b5280bc10b"
-    },
     "de::ui::Channel directory sections": {
       "sourceHash": "84a85890079f200a",
       "translationHash": "114ff18e331be03c"
@@ -332,10 +328,6 @@
     "de::ui::Post actions": {
       "sourceHash": "fd242418c6e91eca",
       "translationHash": "025863d7a6f22dbc"
-    },
-    "de::ui::Showing {count} posts across your Brand Profiles.": {
-      "sourceHash": "73276895d0697814",
-      "translationHash": "b9ff3790f592724d"
     },
     "de::ui::Posts table": {
       "sourceHash": "f233a767eac11823",
@@ -421,29 +413,13 @@
       "sourceHash": "3907fa7f80722a6f",
       "translationHash": "7e3b7ad2611e5d93"
     },
-    "de::ui::Choose the palette for this device.": {
-      "sourceHash": "5aea2a260e4afefa",
-      "translationHash": "14316e1e2b6778da"
-    },
-    "de::ui::Choose the language used throughout your workspace.": {
-      "sourceHash": "1bca8f9dd966f13a",
-      "translationHash": "3f3c3dbb0dedba7e"
-    },
     "de::ui::Account and workspace": {
       "sourceHash": "24683c13eeb644fc",
       "translationHash": "4ad22312aef65ab4"
     },
-    "de::ui::Your installation identity. These details are read-only.": {
-      "sourceHash": "a95697508cbc369c",
-      "translationHash": "ffe9a30738de6c71"
-    },
     "de::ui::Security": {
       "sourceHash": "8f6fb4eb7f42c0e2",
       "translationHash": "4474c752608931d9"
-    },
-    "de::ui::Change your password, set up an authenticator, or replace recovery codes. Security changes require your current password.": {
-      "sourceHash": "fb4da4006bb4ff68",
-      "translationHash": "969e8fb372db2ea9"
     },
     "de::ui::Settings sections": {
       "sourceHash": "e26d51d36781ba17",
@@ -2645,10 +2621,6 @@
       "sourceHash": "2fc385cd20083a63",
       "translationHash": "1e4f211e59c0cd2a"
     },
-    "es::ui::{count} connected accounts across {profiles} Brand Profiles.": {
-      "sourceHash": "9af5a2a808adbebf",
-      "translationHash": "9f6f5a184502c568"
-    },
     "es::ui::Channel directory sections": {
       "sourceHash": "84a85890079f200a",
       "translationHash": "96ba28d48eccb466"
@@ -2724,10 +2696,6 @@
     "es::ui::Post actions": {
       "sourceHash": "fd242418c6e91eca",
       "translationHash": "3021c59ffbcf48b0"
-    },
-    "es::ui::Showing {count} posts across your Brand Profiles.": {
-      "sourceHash": "73276895d0697814",
-      "translationHash": "b3dd928974096af2"
     },
     "es::ui::Posts table": {
       "sourceHash": "f233a767eac11823",
@@ -2813,29 +2781,13 @@
       "sourceHash": "3907fa7f80722a6f",
       "translationHash": "e3e9cbaccaec3d2a"
     },
-    "es::ui::Choose the palette for this device.": {
-      "sourceHash": "5aea2a260e4afefa",
-      "translationHash": "be1fb31eddf18418"
-    },
-    "es::ui::Choose the language used throughout your workspace.": {
-      "sourceHash": "1bca8f9dd966f13a",
-      "translationHash": "70909c22cd260a93"
-    },
     "es::ui::Account and workspace": {
       "sourceHash": "24683c13eeb644fc",
       "translationHash": "9e809d73ea6a5e2d"
     },
-    "es::ui::Your installation identity. These details are read-only.": {
-      "sourceHash": "a95697508cbc369c",
-      "translationHash": "16ebc78e554f31a3"
-    },
     "es::ui::Security": {
       "sourceHash": "8f6fb4eb7f42c0e2",
       "translationHash": "b64167f58e1cf0c3"
-    },
-    "es::ui::Change your password, set up an authenticator, or replace recovery codes. Security changes require your current password.": {
-      "sourceHash": "fb4da4006bb4ff68",
-      "translationHash": "1015dcf2a75e63fb"
     },
     "es::ui::Settings sections": {
       "sourceHash": "e26d51d36781ba17",
@@ -5037,10 +4989,6 @@
       "sourceHash": "2fc385cd20083a63",
       "translationHash": "c248fab14361f560"
     },
-    "fr::ui::{count} connected accounts across {profiles} Brand Profiles.": {
-      "sourceHash": "9af5a2a808adbebf",
-      "translationHash": "335a02d9671a2afa"
-    },
     "fr::ui::Channel directory sections": {
       "sourceHash": "84a85890079f200a",
       "translationHash": "f68df664c02ff262"
@@ -5116,10 +5064,6 @@
     "fr::ui::Post actions": {
       "sourceHash": "fd242418c6e91eca",
       "translationHash": "db67562d96a97d57"
-    },
-    "fr::ui::Showing {count} posts across your Brand Profiles.": {
-      "sourceHash": "73276895d0697814",
-      "translationHash": "b23377d7d9af829b"
     },
     "fr::ui::Posts table": {
       "sourceHash": "f233a767eac11823",
@@ -5205,29 +5149,13 @@
       "sourceHash": "3907fa7f80722a6f",
       "translationHash": "04140bf2a113078a"
     },
-    "fr::ui::Choose the palette for this device.": {
-      "sourceHash": "5aea2a260e4afefa",
-      "translationHash": "059e69f21d8c738b"
-    },
-    "fr::ui::Choose the language used throughout your workspace.": {
-      "sourceHash": "1bca8f9dd966f13a",
-      "translationHash": "4a2e77378bc78bf0"
-    },
     "fr::ui::Account and workspace": {
       "sourceHash": "24683c13eeb644fc",
       "translationHash": "e9d75b74b9044c91"
     },
-    "fr::ui::Your installation identity. These details are read-only.": {
-      "sourceHash": "a95697508cbc369c",
-      "translationHash": "194e4547042d4e2a"
-    },
     "fr::ui::Security": {
       "sourceHash": "8f6fb4eb7f42c0e2",
       "translationHash": "e20a865a1fd31714"
-    },
-    "fr::ui::Change your password, set up an authenticator, or replace recovery codes. Security changes require your current password.": {
-      "sourceHash": "fb4da4006bb4ff68",
-      "translationHash": "0c2675c98c8cf10c"
     },
     "fr::ui::Settings sections": {
       "sourceHash": "e26d51d36781ba17",
@@ -7429,10 +7357,6 @@
       "sourceHash": "2fc385cd20083a63",
       "translationHash": "e84f3c85f54ef915"
     },
-    "it::ui::{count} connected accounts across {profiles} Brand Profiles.": {
-      "sourceHash": "9af5a2a808adbebf",
-      "translationHash": "6106c7520a9e3216"
-    },
     "it::ui::Channel directory sections": {
       "sourceHash": "84a85890079f200a",
       "translationHash": "99e29cfbda37f637"
@@ -7508,10 +7432,6 @@
     "it::ui::Post actions": {
       "sourceHash": "fd242418c6e91eca",
       "translationHash": "8f5951a25ab7fa00"
-    },
-    "it::ui::Showing {count} posts across your Brand Profiles.": {
-      "sourceHash": "73276895d0697814",
-      "translationHash": "2e9afc5d3dfd2cd6"
     },
     "it::ui::Posts table": {
       "sourceHash": "f233a767eac11823",
@@ -7597,29 +7517,13 @@
       "sourceHash": "3907fa7f80722a6f",
       "translationHash": "f9ce8fd2b603f6c6"
     },
-    "it::ui::Choose the palette for this device.": {
-      "sourceHash": "5aea2a260e4afefa",
-      "translationHash": "c88d63dbdbe01ae9"
-    },
-    "it::ui::Choose the language used throughout your workspace.": {
-      "sourceHash": "1bca8f9dd966f13a",
-      "translationHash": "44264026c3a22684"
-    },
     "it::ui::Account and workspace": {
       "sourceHash": "24683c13eeb644fc",
       "translationHash": "d327d882ca829bd6"
     },
-    "it::ui::Your installation identity. These details are read-only.": {
-      "sourceHash": "a95697508cbc369c",
-      "translationHash": "bf8c3c16b9981b74"
-    },
     "it::ui::Security": {
       "sourceHash": "8f6fb4eb7f42c0e2",
       "translationHash": "e1d158129a3173a9"
-    },
-    "it::ui::Change your password, set up an authenticator, or replace recovery codes. Security changes require your current password.": {
-      "sourceHash": "fb4da4006bb4ff68",
-      "translationHash": "f0cb1f2fa6ba9b12"
     },
     "it::ui::Settings sections": {
       "sourceHash": "e26d51d36781ba17",
@@ -9821,10 +9725,6 @@
       "sourceHash": "2fc385cd20083a63",
       "translationHash": "2a86633ef4deb4aa"
     },
-    "pt-BR::ui::{count} connected accounts across {profiles} Brand Profiles.": {
-      "sourceHash": "9af5a2a808adbebf",
-      "translationHash": "bfd90c610b65fc3f"
-    },
     "pt-BR::ui::Channel directory sections": {
       "sourceHash": "84a85890079f200a",
       "translationHash": "d218e938d8ee2b8d"
@@ -9900,10 +9800,6 @@
     "pt-BR::ui::Post actions": {
       "sourceHash": "fd242418c6e91eca",
       "translationHash": "7017ce278fbbcec3"
-    },
-    "pt-BR::ui::Showing {count} posts across your Brand Profiles.": {
-      "sourceHash": "73276895d0697814",
-      "translationHash": "1f5f723b59d57623"
     },
     "pt-BR::ui::Posts table": {
       "sourceHash": "f233a767eac11823",
@@ -9989,29 +9885,13 @@
       "sourceHash": "3907fa7f80722a6f",
       "translationHash": "04f9f0a78dbe13be"
     },
-    "pt-BR::ui::Choose the palette for this device.": {
-      "sourceHash": "5aea2a260e4afefa",
-      "translationHash": "b678271904c5eaed"
-    },
-    "pt-BR::ui::Choose the language used throughout your workspace.": {
-      "sourceHash": "1bca8f9dd966f13a",
-      "translationHash": "2e6e17541569e8ac"
-    },
     "pt-BR::ui::Account and workspace": {
       "sourceHash": "24683c13eeb644fc",
       "translationHash": "436c0f497e5fb55f"
     },
-    "pt-BR::ui::Your installation identity. These details are read-only.": {
-      "sourceHash": "a95697508cbc369c",
-      "translationHash": "b08cf4ba04b2e7d8"
-    },
     "pt-BR::ui::Security": {
       "sourceHash": "8f6fb4eb7f42c0e2",
       "translationHash": "d5668a0b8310b59f"
-    },
-    "pt-BR::ui::Change your password, set up an authenticator, or replace recovery codes. Security changes require your current password.": {
-      "sourceHash": "fb4da4006bb4ff68",
-      "translationHash": "174b63ed3643408d"
     },
     "pt-BR::ui::Settings sections": {
       "sourceHash": "e26d51d36781ba17",
@@ -12213,10 +12093,6 @@
       "sourceHash": "2fc385cd20083a63",
       "translationHash": "c9450b65c2cbaa29"
     },
-    "vi::ui::{count} connected accounts across {profiles} Brand Profiles.": {
-      "sourceHash": "9af5a2a808adbebf",
-      "translationHash": "d10a49d5dadbd55d"
-    },
     "vi::ui::Channel directory sections": {
       "sourceHash": "84a85890079f200a",
       "translationHash": "222fa6150163413f"
@@ -12292,10 +12168,6 @@
     "vi::ui::Post actions": {
       "sourceHash": "fd242418c6e91eca",
       "translationHash": "0a24c0c35cd5c2b2"
-    },
-    "vi::ui::Showing {count} posts across your Brand Profiles.": {
-      "sourceHash": "73276895d0697814",
-      "translationHash": "f2a57f60fd7711f1"
     },
     "vi::ui::Posts table": {
       "sourceHash": "f233a767eac11823",
@@ -12381,29 +12253,13 @@
       "sourceHash": "3907fa7f80722a6f",
       "translationHash": "0813b59ef278e385"
     },
-    "vi::ui::Choose the palette for this device.": {
-      "sourceHash": "5aea2a260e4afefa",
-      "translationHash": "965a858dd4d25bce"
-    },
-    "vi::ui::Choose the language used throughout your workspace.": {
-      "sourceHash": "1bca8f9dd966f13a",
-      "translationHash": "d4a22f0dd4ba31df"
-    },
     "vi::ui::Account and workspace": {
       "sourceHash": "24683c13eeb644fc",
       "translationHash": "7147d4057a425441"
     },
-    "vi::ui::Your installation identity. These details are read-only.": {
-      "sourceHash": "a95697508cbc369c",
-      "translationHash": "4ce5ab0e2319b04f"
-    },
     "vi::ui::Security": {
       "sourceHash": "8f6fb4eb7f42c0e2",
       "translationHash": "cb2457ac61fb6421"
-    },
-    "vi::ui::Change your password, set up an authenticator, or replace recovery codes. Security changes require your current password.": {
-      "sourceHash": "fb4da4006bb4ff68",
-      "translationHash": "de4747b9224917f8"
     },
     "vi::ui::Settings sections": {
       "sourceHash": "e26d51d36781ba17",
@@ -14605,10 +14461,6 @@
       "sourceHash": "2fc385cd20083a63",
       "translationHash": "0ee19788ffccc16f"
     },
-    "zh::ui::{count} connected accounts across {profiles} Brand Profiles.": {
-      "sourceHash": "9af5a2a808adbebf",
-      "translationHash": "b1b1996932829c77"
-    },
     "zh::ui::Channel directory sections": {
       "sourceHash": "84a85890079f200a",
       "translationHash": "074aa8ffc1b865c5"
@@ -14684,10 +14536,6 @@
     "zh::ui::Post actions": {
       "sourceHash": "fd242418c6e91eca",
       "translationHash": "ea458d3da59d3feb"
-    },
-    "zh::ui::Showing {count} posts across your Brand Profiles.": {
-      "sourceHash": "73276895d0697814",
-      "translationHash": "9d4181de3187b521"
     },
     "zh::ui::Posts table": {
       "sourceHash": "f233a767eac11823",
@@ -14773,29 +14621,13 @@
       "sourceHash": "3907fa7f80722a6f",
       "translationHash": "86a63f23a076b11e"
     },
-    "zh::ui::Choose the palette for this device.": {
-      "sourceHash": "5aea2a260e4afefa",
-      "translationHash": "3932dbd91f784952"
-    },
-    "zh::ui::Choose the language used throughout your workspace.": {
-      "sourceHash": "1bca8f9dd966f13a",
-      "translationHash": "bb3ddfc70cf297fa"
-    },
     "zh::ui::Account and workspace": {
       "sourceHash": "24683c13eeb644fc",
       "translationHash": "6993770f9e6b7c7d"
     },
-    "zh::ui::Your installation identity. These details are read-only.": {
-      "sourceHash": "a95697508cbc369c",
-      "translationHash": "c9b5541555d80c57"
-    },
     "zh::ui::Security": {
       "sourceHash": "8f6fb4eb7f42c0e2",
       "translationHash": "afb63a620bdcff15"
-    },
-    "zh::ui::Change your password, set up an authenticator, or replace recovery codes. Security changes require your current password.": {
-      "sourceHash": "fb4da4006bb4ff68",
-      "translationHash": "feabcf7bb6a2a7de"
     },
     "zh::ui::Settings sections": {
       "sourceHash": "e26d51d36781ba17",
@@ -17192,34 +17024,6 @@
     "zh::ui::No analytics-capable Channel connected": {
       "sourceHash": "a2c3bb900e709adc",
       "translationHash": "b496c5ff2fcd8b85"
-    },
-    "de::ui::{profile} · Performance for published posts in this workspace.": {
-      "sourceHash": "87c0288135d67e4f",
-      "translationHash": "e5634bb949fa5370"
-    },
-    "es::ui::{profile} · Performance for published posts in this workspace.": {
-      "sourceHash": "87c0288135d67e4f",
-      "translationHash": "816f1588777647d7"
-    },
-    "fr::ui::{profile} · Performance for published posts in this workspace.": {
-      "sourceHash": "87c0288135d67e4f",
-      "translationHash": "73e3a35ea6fadb55"
-    },
-    "it::ui::{profile} · Performance for published posts in this workspace.": {
-      "sourceHash": "87c0288135d67e4f",
-      "translationHash": "b50a83af6decef22"
-    },
-    "pt-BR::ui::{profile} · Performance for published posts in this workspace.": {
-      "sourceHash": "87c0288135d67e4f",
-      "translationHash": "2e0bb13641dcbd4f"
-    },
-    "vi::ui::{profile} · Performance for published posts in this workspace.": {
-      "sourceHash": "87c0288135d67e4f",
-      "translationHash": "100ec423299d7e4f"
-    },
-    "zh::ui::{profile} · Performance for published posts in this workspace.": {
-      "sourceHash": "87c0288135d67e4f",
-      "translationHash": "e9553ec451db7213"
     },
     "de::ui::Some filters in this analytics link were invalid or repeated. They were normalized to the values now shown in the URL.": {
       "sourceHash": "be57850cd5a154bb",

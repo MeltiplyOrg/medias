@@ -21,8 +21,6 @@ const props: PostGridCardViewProps = {
   canDelete: () => true,
   onEdit: vi.fn(),
   onDelete: vi.fn(),
-  canCreate: true,
-  onCreatePost: vi.fn(),
   onViewDetails: vi.fn(),
   selectedIds: new Set(),
   onToggleSelection: vi.fn(),

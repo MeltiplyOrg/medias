@@ -3,6 +3,7 @@ import { useState, useCallback, useMemo } from "react";
 import { useWorkspace } from "@/context/workspace.context";
 import { Button } from "@medias/ui/button";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
+import { TopBarButton } from "@/components/layout/top-bar-button";
 import { BulkSelectionBar } from "@/components/layout/bulk-selection-bar";
 import { AlertCircle, Plus, Trash2 } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
@@ -16,8 +17,7 @@ import {
   usePosts,
   POSTS_PAGE_SIZE,
 } from "@/lib/queries";
-import { MorphingText } from "@medias/ui/morphing-text";
-import { Trans, useI18n } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import {
   postsBulkDeleteConfirmMessage,
   postsBulkDeleteRemainingMessage,
@@ -97,7 +97,7 @@ async function runBounded<TItem, TResult>(
 }
 
 export function PostsView({
-  initialViewMode = "table",
+  initialViewMode = "grid",
   initialStatusFilter = "all",
   initialPostId,
   initialComposerOpen = false,
@@ -114,7 +114,7 @@ export function PostsView({
     isAdmin,
   } = useWorkspace();
   const scope = useSessionScope();
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const pt = usePilotT();
   const publishingTimeZone = usePublishingTimeZone();
   const searchParams = useSearchParams();
@@ -144,7 +144,7 @@ export function PostsView({
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [sortKey, setSortKey] = useState<PostSortKey>("date-desc");
   const [columns, setColumns] = useState<number>(4);
-  const [groupBy, setGroupBy] = useState<PostGroupBy>("status");
+  const [groupBy, setGroupBy] = useState<PostGroupBy>("none");
   const [hiddenColumns, setHiddenColumns] = useState<ReadonlySet<string>>(new Set());
   const [requestedGridPage, setRequestedGridPage] = useState(0);
   const gridCriteria = JSON.stringify([
@@ -688,6 +688,20 @@ export function PostsView({
 
   const selectedIds = useMemo(() => new Set(selectedPosts.keys()), [selectedPosts]);
 
+  const visibleSelectableIds = () => visiblePosts.filter(canDeletePost).map((post) => post.id);
+  const handleSelectAllPosts = () => handleSetPostSelection(visibleSelectableIds(), true);
+  const handleInvertPostSelection = () => {
+    const ids = visibleSelectableIds();
+    handleSetPostSelection(
+      ids.filter((id) => !selectedIds.has(id)),
+      true,
+    );
+    handleSetPostSelection(
+      ids.filter((id) => selectedIds.has(id)),
+      false,
+    );
+  };
+
   const detailPost = detailPostId ? (rowByPostId.get(detailPostId) ?? null) : null;
 
   const detailSurface = usePostDetailSurface({
@@ -816,11 +830,9 @@ export function PostsView({
         footer={pagination}
         brandProfiles={brandProfiles}
         canMutate={canWriteContent}
-        canCreate={canWriteContent}
         canDelete={canDeletePost}
         onEdit={handleEditPost}
         onDelete={handleDeletePostAction}
-        onCreatePost={handleCreatePost}
         onViewDetails={handleViewDetails}
         selectedIds={selectedIds}
         onToggleSelection={handleTogglePostSelection}
@@ -837,8 +849,6 @@ export function PostsView({
         brandProfiles={brandProfiles}
         groupBy={groupBy}
         hiddenColumns={hiddenColumns}
-        canCreate={canWriteContent}
-        onCreatePost={handleCreatePost}
         onSortChange={setSortKey}
         onViewDetails={handleViewDetails}
         selectedIds={selectedIds}
@@ -852,28 +862,9 @@ export function PostsView({
   return (
     <WorkspaceSurface
       title={t("Posts")}
-      description={
-        isLoading ? (
-          <span>{t("Loading posts…")}</span>
-        ) : isCalendarMode ? (
-          <Trans
-            message="Showing {count} entries in the publishing calendar."
-            values={{ count: <MorphingText value={visiblePosts.length} locale={language} /> }}
-          />
-        ) : (
-          <Trans
-            message="Showing {count} posts across your Brand Profiles."
-            values={{ count: <MorphingText value={visiblePosts.length} locale={language} /> }}
-          />
-        )
-      }
-      reserveActionHeight
       actions={
         canWriteContent ? (
-          <Button variant="default" onClick={handleCreatePost}>
-            <Plus className="size-4" />
-            {t("Create post")}
-          </Button>
+          <TopBarButton icon={Plus} label={t("Create post")} onClick={handleCreatePost} />
         ) : undefined
       }
     >
@@ -998,6 +989,8 @@ export function PostsView({
           actionIcon={Trash2}
           busyLabel={t("Deleting…")}
           onClear={handleClearPostSelection}
+          onSelectAll={handleSelectAllPosts}
+          onInvertSelection={handleInvertPostSelection}
           onAction={openBulkDelete}
           busy={bulkDeleteBusy}
         />
