@@ -191,6 +191,11 @@
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+@utility content-on-screen {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 20rem;
+}
+
 .ws-boot {
   display: flex;
   width: 100%;

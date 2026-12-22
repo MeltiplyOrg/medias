@@ -1,4 +1,12 @@
-import React, { useCallback, useLayoutEffect, useMemo, useRef } from "react";
+import React, {
+  startTransition,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
@@ -22,6 +30,8 @@ export interface PostGridCardViewProps extends PostSelectionProps {
   onDelete: (postId: string) => void;
   onViewDetails: (postId: string) => void;
 }
+
+const FIRST_SCREEN_CARDS = 12;
 
 export const PostGridCardView = React.memo(function PostGridCardView({
   posts,
@@ -59,6 +69,8 @@ export const PostGridCardView = React.memo(function PostGridCardView({
     () => new Map(brandProfiles.map((profile) => [profile.id, profile])),
     [brandProfiles],
   );
+  const [mountedAll, setMountedAll] = useState(false);
+  useEffect(() => startTransition(() => setMountedAll(true)), []);
   const anchorRef = useRef<string | null>(null);
   const toggleSelection = useCallback(
     (postId: string, extendRange?: boolean) => {
@@ -94,7 +106,7 @@ export const PostGridCardView = React.memo(function PostGridCardView({
   return (
     <div ref={attachViewport} className={GRID_VIEWPORT_CLASS}>
       <div className={cn("grid gap-3", gridColumnClass)}>
-        {posts.map((post) => {
+        {(mountedAll ? posts : posts.slice(0, FIRST_SCREEN_CARDS)).map((post) => {
           const profile = profiles.get(post.brandProfileId);
           return (
             <PostCard

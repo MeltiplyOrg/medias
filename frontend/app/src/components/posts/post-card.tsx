@@ -22,6 +22,7 @@ import {
 import { SelectionCheckbox } from "@medias/ui/input";
 import { Card, CardFooter } from "@medias/ui/card";
 import { cn } from "@medias/ui/utils";
+import { useInView } from "@medias/ui/use-in-view";
 import { MediaPreview } from "@/components/media/media-preview";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { useI18n } from "@/lib/i18n";
@@ -128,6 +129,7 @@ export const PostCard = React.memo(function PostCard({
   const formats = postDateFormatters(language, timeZone);
   const date = new Date(post.date);
   const providers = resolveRowProviders(post);
+  const [mediaRef, mediaInView] = useInView();
   const preview = resolveRowPreviewAttachment(post);
   const attachments = post.post?.attachments.length ?? 0;
   const analytics =
@@ -138,7 +140,7 @@ export const PostCard = React.memo(function PostCard({
   return (
     <Card
       role="article"
-      className="group/card relative flex min-w-0 cursor-pointer flex-col overflow-hidden border-line hover:border-line-strong data-[selected=true]:border-accent data-[selected=true]:bg-accent-tint"
+      className="content-on-screen group/card relative flex min-w-0 cursor-pointer flex-col overflow-hidden border-line hover:border-line-strong data-[selected=true]:border-accent data-[selected=true]:bg-accent-tint"
       data-selected={selected || undefined}
     >
       <div className="flex min-w-0 items-center gap-2 py-2 pl-3 pr-2">
@@ -187,11 +189,15 @@ export const PostCard = React.memo(function PostCard({
         </span>
       </Button>
       {preview && (
-        <div className="relative mx-2 mt-auto flex aspect-4/3 items-center justify-center overflow-hidden rounded-card bg-inset">
+        <div
+          ref={mediaRef}
+          className="relative mx-2 mt-auto flex aspect-4/3 items-center justify-center overflow-hidden rounded-card bg-inset"
+        >
           <MediaPreview
             assetId={preview.asset_id}
             assetType={preview.asset.asset_type}
             enabled={preview.asset.status === "ready"}
+            deferred={!mediaInView}
             alt=""
             className="size-full object-cover"
             empty={<FileText className="size-8 text-ink-3" />}

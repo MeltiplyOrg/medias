@@ -11,17 +11,20 @@ interface MediaPreviewSource {
   hintPath?: string;
   fallbackSrc?: string;
   enabled?: boolean;
+  deferred?: boolean;
 }
 
 function useMediaPreview(source: MediaPreviewSource) {
   const scope = useSessionScope();
   const assetQuery = useAsset(scope, source.assetId, source.assetType === undefined);
-  const previewQuery = useAssetPreviewUrl(scope, source.assetId, source.enabled ?? true);
+  const ready = source.enabled ?? true;
+  const previewQuery = useAssetPreviewUrl(scope, source.assetId, ready && !source.deferred);
   const assetType = source.assetType ?? assetQuery.data?.asset_type;
   const src = previewQuery.data?.url ?? source.fallbackSrc ?? "";
   const isVideo =
     assetType === "video" || (assetType === undefined && isVideoPath(source.hintPath ?? ""));
-  return { src, isVideo };
+  const waiting = !src && ready && (Boolean(source.deferred) || previewQuery.isLoading);
+  return { src, isVideo, waiting };
 }
 
 export interface MediaPreviewProps extends MediaPreviewSource {
@@ -38,14 +41,24 @@ export function MediaPreview({
   empty,
   ...source
 }: MediaPreviewProps): React.ReactElement {
-  const { src, isVideo } = useMediaPreview(source);
+  const { src, isVideo, waiting } = useMediaPreview(source);
   if (isVideo) {
     return (
       <video src={src || undefined} className={cn(className, videoClassName)} preload="metadata" />
     );
   }
   if (src) {
-    return <img src={src} alt={alt} className={className} loading="lazy" />;
+    return (
+      <img
+        src={src}
+        alt={alt}
+        className={cn(
+          "transition-opacity duration-300 motion-reduce:transition-none starting:opacity-0",
+          className,
+        )}
+        loading="lazy"
+      />
+    );
   }
-  return <>{empty}</>;
+  return <>{waiting ? null : empty}</>;
 }

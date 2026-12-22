@@ -3,6 +3,7 @@ import { useReducedMotionPreference } from "@medias/ui/use-reduced-motion";
 
 const PAD = 10;
 const OVERSAMPLE = 1.3;
+const SETTLE_MS = 1500;
 const COLORS = [
   ["colorA", "--shader-a"],
   ["colorB", "--shader-b"],
@@ -76,6 +77,76 @@ function rgb(hex: string): [number, number, number] {
   return [((value >> 16) & 255) / 255, ((value >> 8) & 255) / 255, (value & 255) / 255];
 }
 
+function paintOutline(canvas: HTMLCanvasElement, reducedMotion: boolean) {
+  const gl = canvas.getContext("webgl", { premultipliedAlpha: true });
+  const program = gl && createProgram(gl);
+  if (!gl || !program) return undefined;
+
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  gl.useProgram(program);
+  const position = gl.getAttribLocation(program, "position");
+  gl.enableVertexAttribArray(position);
+  gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+
+  const uniform = (name: string) => gl.getUniformLocation(program, name);
+  const resolution = uniform("resolution");
+  const size = uniform("size");
+  const time = uniform("time");
+  const energy = uniform("energy");
+  const styles = getComputedStyle(canvas);
+  for (const [name, token] of COLORS) {
+    gl.uniform3f(uniform(name), ...rgb(styles.getPropertyValue(token)));
+  }
+  gl.uniform1f(uniform("pad"), PAD);
+
+  let elapsed = 0;
+  let level = 0;
+  let previous = 0;
+  let frame = 0;
+  let width = 0;
+  let height = 0;
+  const draw = () => {
+    if (!width || !height) return;
+    const scale = window.devicePixelRatio * OVERSAMPLE;
+    if (canvas.width !== Math.round(width * scale)) {
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+    }
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(resolution, canvas.width, canvas.height);
+    gl.uniform2f(size, width, height);
+    gl.uniform1f(time, elapsed);
+    gl.uniform1f(energy, level);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    canvas.dataset.painted = "";
+  };
+  const tick = (now: number) => {
+    const delta = previous ? Math.min((now - previous) / 1000, 0.05) : 0;
+    previous = now;
+    const target = Number(canvas.closest<HTMLElement>("[data-energy]")?.dataset.energy ?? 0);
+    level += (target - level) * Math.min(delta * 8, 1);
+    elapsed += delta * (1 + level * 1.8);
+    draw();
+    frame = requestAnimationFrame(tick);
+  };
+
+  const observer = new ResizeObserver(() => {
+    width = canvas.offsetWidth;
+    height = canvas.offsetHeight;
+    draw();
+  });
+  observer.observe(canvas);
+  if (!reducedMotion) frame = requestAnimationFrame(tick);
+  return () => {
+    cancelAnimationFrame(frame);
+    observer.disconnect();
+    gl.deleteBuffer(buffer);
+    gl.deleteProgram(program);
+  };
+}
+
 export function ShaderOutline({ children }: { children: ReactNode }) {
   const reducedMotion = useReducedMotionPreference();
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -83,74 +154,23 @@ export function ShaderOutline({ children }: { children: ReactNode }) {
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas || typeof WebGLRenderingContext === "undefined") return;
-    const gl = canvas.getContext("webgl", { premultipliedAlpha: true });
-    const program = gl && createProgram(gl);
-    if (!gl || !program) return;
-
-    const buffer = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-    gl.useProgram(program);
-    const position = gl.getAttribLocation(program, "position");
-    gl.enableVertexAttribArray(position);
-    gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-
-    const uniform = (name: string) => gl.getUniformLocation(program, name);
-    const resolution = uniform("resolution");
-    const size = uniform("size");
-    const time = uniform("time");
-    const energy = uniform("energy");
-    const styles = getComputedStyle(canvas);
-    for (const [name, token] of COLORS) {
-      gl.uniform3f(uniform(name), ...rgb(styles.getPropertyValue(token)));
-    }
-    gl.uniform1f(uniform("pad"), PAD);
-
-    let elapsed = 0;
-    let level = 0;
-    let previous = 0;
-    let frame = 0;
-    const draw = () => {
-      const width = canvas.offsetWidth;
-      const height = canvas.offsetHeight;
-      if (!width || !height) return;
-      const scale = window.devicePixelRatio * OVERSAMPLE;
-      if (canvas.width !== Math.round(width * scale)) {
-        canvas.width = Math.round(width * scale);
-        canvas.height = Math.round(height * scale);
-      }
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      gl.uniform2f(resolution, canvas.width, canvas.height);
-      gl.uniform2f(size, width, height);
-      gl.uniform1f(time, elapsed);
-      gl.uniform1f(energy, level);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-    };
-    const tick = (now: number) => {
-      const delta = previous ? Math.min((now - previous) / 1000, 0.05) : 0;
-      previous = now;
-      const target = Number(canvas.closest<HTMLElement>("[data-energy]")?.dataset.energy ?? 0);
-      level += (target - level) * Math.min(delta * 8, 1);
-      elapsed += delta * (1 + level * 1.8);
-      draw();
-      frame = requestAnimationFrame(tick);
-    };
-
-    const observer = new ResizeObserver(draw);
-    observer.observe(canvas);
-    if (!reducedMotion) frame = requestAnimationFrame(tick);
+    let dispose: (() => void) | undefined;
+    const timer = setTimeout(() => {
+      dispose = paintOutline(canvas, reducedMotion);
+    }, SETTLE_MS);
     return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      gl.deleteBuffer(buffer);
-      gl.deleteProgram(program);
+      clearTimeout(timer);
+      dispose?.();
     };
   }, [reducedMotion]);
 
   return (
     <span className="relative flex">
       <span aria-hidden="true" className="pointer-events-none absolute -inset-2.5">
-        <canvas ref={canvasRef} className="size-full" />
+        <canvas
+          ref={canvasRef}
+          className="size-full opacity-0 transition-opacity duration-700 data-painted:opacity-100 motion-reduce:transition-none"
+        />
       </span>
       <span className="relative flex">{children}</span>
     </span>
