@@ -266,7 +266,7 @@ export function NavigationDialogContent({
       <DialogBackdropPrimitive
         render={renderOpenDiv}
         data-navigation-scrim=""
-        className="fixed inset-0 z-50 m-0 size-full bg-overlay/60 lg:hidden"
+        className="fixed inset-0 z-50 m-0 size-full bg-overlay/50 lg:hidden"
       />
       <DialogContentPrimitive
         ref={attachRef}
