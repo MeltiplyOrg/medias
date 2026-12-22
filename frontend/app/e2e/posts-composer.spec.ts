@@ -912,7 +912,7 @@ test("reports an actionable processing failure and blocks publishing", async ({
   request,
 }) => {
   const { profileName } = await openIsolatedOwnerWorkspace(page);
-  const [threads] = await attachChannels(page, request, profileName, ["threads"]);
+  await attachChannels(page, request, profileName, ["threads"]);
   await openComposer(page);
 
   const png = pngFixture();
@@ -938,7 +938,7 @@ test("reports an actionable processing failure and blocks publishing", async ({
   });
   const violation = page.getByRole("listitem").filter({ hasText: attachmentTitle(broken.name) });
   await expect(violation).toBeVisible();
-  await expect(violation).toContainText(threads);
+  await expect(violation).toContainText("Retry or replace it, or remove it before submitting.");
 });
 
 test("identifies media-required channels before submitting text-only posts", async ({
@@ -1120,10 +1120,7 @@ test("reopens a draft whose provider options have no distribution", async ({ pag
 
   await reloadWithScopedProfile(page);
   await selectPostView(page, "Table");
-  await editPostFromRow(
-    page,
-    page.getByRole("row").filter({ hasText: created.response.id.slice(-6) }),
-  );
+  await editPostFromRow(page, page.getByRole("row").filter({ hasText: title }));
   await expect(composerTextarea(page)).toHaveValue(caption);
   await showChannel(page, channel);
   await expect(channelPanel.getByPlaceholder(/enter youtube title/i)).toHaveValue(title);
@@ -1165,10 +1162,7 @@ test("keeps an enabled but blank channel caption blank across saves", async ({ p
 
   await reloadWithScopedProfile(page);
   await selectPostView(page, "Table");
-  await editPostFromRow(
-    page,
-    page.getByRole("row").filter({ hasText: saved.response.id.slice(-6) }),
-  );
+  await editPostFromRow(page, page.getByRole("row").filter({ hasText: caption }));
   await showChannel(page, channel);
   await expect(composerTextarea(page)).toHaveValue(caption);
   await expect(channelPanel.getByRole("button", { name: /remove custom override/i })).toBeVisible();
