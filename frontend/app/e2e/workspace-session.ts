@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Page, type Locator } from "@playwright/test";
 import { Pool } from "pg";
 import { activeBrandProfileName } from "./publication-fixtures";
 import { frontendOrigin } from "./ports";
@@ -86,6 +86,19 @@ export async function waitForWorkspace(page: Page) {
   await expect(page.getByRole("heading", { name: "Posts", exact: true })).toBeVisible({
     timeout: 30_000,
   });
+}
+
+export async function selectPostView(page: Page, view: "Table" | "Calendar" | "Grid") {
+  await page.getByRole("button", { name: /^Post view: / }).click();
+  await page.getByRole("menuitemradio", { name: view, exact: true }).click();
+  await expect(page.getByRole("button", { name: `Post view: ${view}`, exact: true })).toBeVisible();
+}
+
+export async function openCalendarPeriod(page: Page): Promise<Locator> {
+  await selectPostView(page, "Calendar");
+  return page
+    .getByRole("region", { name: "Publishing calendar", exact: true })
+    .getByRole("radiogroup", { name: "Calendar period", exact: true });
 }
 
 export async function openIsolatedOwnerWorkspace(page: Page): Promise<IsolatedWorkspace> {

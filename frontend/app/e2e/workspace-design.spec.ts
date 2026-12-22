@@ -1,11 +1,18 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { Schema } from "effect";
-import { openIsolatedOwnerWorkspace, waitForWorkspace } from "./workspace-session";
+import {
+  openCalendarPeriod,
+  openIsolatedOwnerWorkspace,
+  selectPostView,
+  waitForWorkspace,
+} from "./workspace-session";
 import {
   activeBrandProfileName,
   controlledProviderAccountId,
   closeComposer,
+  closeFilters,
   editPostFromRow,
+  openFilters,
   provisionControlledChannels,
 } from "./publication-fixtures";
 
@@ -209,6 +216,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
       });
     await closeComposer(page);
   }
+  await selectPostView(page, "Table");
   const firstPost = page.getByRole("row").filter({ hasText: "Studio update" });
   await firstPost.getByRole("checkbox", { name: "Select post", exact: true }).check();
   const selectAllPosts = page.getByRole("checkbox", {
@@ -241,9 +249,6 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await expect(
     inspector.getByText("Studio update — ready for the next publishing window.", { exact: true }),
   ).toBeVisible();
-  await expect(inspector.locator("header code").first()).toHaveText(
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/,
-  );
   await page.screenshot({
     path: testInfo.outputPath("post-drawer-sliding-in-desktop.png"),
     fullPage: true,
@@ -263,7 +268,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await inspectAnotherPost("Second draft — selection review.");
   await expect(inspector).toBeVisible();
   await inspectAnotherPost("Studio update — ready for the next publishing window.");
-  await page.setViewportSize({ width: 1440, height: 360 });
+  await page.setViewportSize({ width: 1440, height: 240 });
   const collectionViewport = page
     .getByRole("table", { name: "Posts table", exact: true })
     .locator("..");
@@ -289,10 +294,11 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   const liveCaption = page.getByPlaceholder(/what do you want to publish/i);
   const unsavedCaption = "Studio update — an unsaved edit survives inspection.";
   await liveCaption.fill(unsavedCaption);
+  await page.setViewportSize({ width: 1808, height: 984 });
   await page
     .getByRole("row")
     .filter({ hasText: "Second draft — selection review." })
-    .click({ position: { x: 220, y: 20 } });
+    .click({ position: { x: 90, y: 20 } });
   await expect(
     inspector.getByText("Second draft — selection review.", { exact: true }),
   ).toBeVisible();
@@ -301,19 +307,16 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await expect(inspector).toBeHidden();
   await expect(liveCaption).toBeVisible();
   await expect(liveCaption).toHaveValue(unsavedCaption);
-  await closeComposer(page);
-
-  await inspectTrigger.click();
-  const drawerCreate = inspector.getByRole("button", { name: "New Post", exact: true });
-  await expect(drawerCreate).toBeVisible();
-  await drawerCreate.click();
-  await expect(page.getByPlaceholder(/what do you want to publish/i)).toBeVisible();
-  await expect(page.locator("[data-side-dialog]")).toHaveCount(1);
-  await expect(drawerCreate).toBeHidden();
-  await closeComposer(page);
+  await page
+    .getByRole("dialog", { name: /^(?:new post|edit post)$/i })
+    .getByRole("button", { name: "Close", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Discard", exact: true }).click();
+  await expect(liveCaption).toBeHidden();
+  await page.setViewportSize({ width: 1440, height: 1000 });
 
   const searchTrigger = page
-    .getByRole("banner")
+    .locator("aside")
     .getByRole("button", { name: "Search and jump to", exact: true });
   await searchTrigger.click();
   const search = page.getByRole("dialog", { name: "Search and jump to", exact: true });
@@ -326,13 +329,10 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await search.getByRole("combobox").fill(workspace.profileName);
   await search.getByRole("option", { name: workspace.profileName, exact: true }).click();
   await expect(
-    page.getByRole("button", { name: `Clear ${workspace.profileName} filter`, exact: true }),
-  ).toBeVisible();
-  await expect(
     page.locator("aside").getByRole("button", { name: workspace.profileName, exact: true }),
-  ).toHaveCount(0);
+  ).toHaveAttribute("aria-pressed", "true");
   await expect(
-    page.locator("aside").getByRole("button", { name: "Search and jump to", exact: true }),
+    page.getByRole("banner").getByRole("button", { name: "Search and jump to", exact: true }),
   ).toHaveCount(0);
   await page.keyboard.press("Control+k");
   await search.getByRole("combobox").fill("Channels");
@@ -341,13 +341,18 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await expect(page.getByRole("heading", { name: "Channels", exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "Connected accounts" })).toBeVisible();
   await expect(page.getByRole("row").filter({ hasText: "Studio Instagram" })).toBeVisible();
-  const connectionFilters = page.getByRole("radiogroup", {
-    name: "Connection status",
-    exact: true,
-  });
-  await connectionFilters.getByRole("radio", { name: "Expired", exact: true }).click();
+  const chooseConnectionStatus = async (status: string) => {
+    const panel = await openFilters(page);
+    await panel
+      .getByRole("group", { name: "Connection status", exact: true })
+      .getByRole("combobox")
+      .click();
+    await page.getByRole("option", { name: status, exact: true }).click();
+    await closeFilters(page);
+  };
+  await chooseConnectionStatus("Expired");
   await expect(page.getByText("No accounts match the active filters.")).toBeVisible();
-  await connectionFilters.getByRole("radio", { name: "All statuses", exact: true }).click();
+  await chooseConnectionStatus("All statuses");
   await expect(page.getByRole("row").filter({ hasText: "Studio Threads" })).toBeVisible();
   const connectionCell = page
     .getByRole("row")
@@ -369,14 +374,10 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     path: testInfo.outputPath("channels-user-1808.png"),
     fullPage: true,
   });
-  const filterSummary = page.locator("summary").filter({ hasText: /^Filter/ });
-  await filterSummary.click();
-  const filterPanel = page.getByRole("group", { name: "Filters", exact: true });
-  await filterPanel.getByRole("button", { name: "Add Platform filter", exact: true }).click();
-  const platformFilterTrigger = filterPanel.getByRole("button", {
-    name: "All platforms",
-    exact: true,
-  });
+  const filterPanel = await openFilters(page);
+  const platformFilterTrigger = filterPanel
+    .getByRole("group", { name: "Platform", exact: true })
+    .getByRole("button");
   const platformTriggerBox = await platformFilterTrigger.boundingBox();
   await platformFilterTrigger.click();
   const platformMenuSurface = page.locator(
@@ -395,16 +396,17 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await page.getByRole("menuitemcheckbox", { name: "Instagram", exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("row").filter({ hasText: "Studio Threads" })).toHaveCount(0);
-  if (!(await filterSummary.locator("..").evaluate((element) => element.hasAttribute("open"))))
-    await filterSummary.click();
+  await openFilters(page);
   await page.screenshot({
     animations: "disabled",
     path: testInfo.outputPath("channels-filter-builder.png"),
     fullPage: true,
   });
-  await filterPanel.getByRole("button", { name: "Remove Platform filter", exact: true }).click();
-  await expect(page.getByRole("row").filter({ hasText: "Studio Threads" })).toBeVisible();
+  await platformFilterTrigger.click();
+  await page.getByRole("menuitemcheckbox", { name: "Instagram", exact: true }).click();
   await page.keyboard.press("Escape");
+  await expect(page.getByRole("row").filter({ hasText: "Studio Threads" })).toBeVisible();
+  await closeFilters(page);
   await connectionCell.getByRole("button", { name: "Connected", exact: true }).hover();
   await expect(page.getByRole("tooltip")).toContainText("Connected");
   await page.screenshot({
@@ -412,7 +414,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     path: testInfo.outputPath("channels-health-tooltip.png"),
     fullPage: true,
   });
-  await page.getByRole("heading", { name: "Channels", exact: true }).hover();
+  await page.mouse.move(0, 0);
   await page.setViewportSize({ width: 1440, height: 1000 });
   await page.getByRole("tab", { name: /Brand Profiles/ }).click();
   await page.screenshot({
@@ -532,66 +534,30 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     fullPage: true,
   });
 
-  await page
-    .locator("summary")
-    .filter({ hasText: /^Filter/ })
-    .click();
-  const postsFilterPanel = page.getByRole("group", { name: "Filters", exact: true });
-  await postsFilterPanel
-    .getByRole("button", { name: "Add Post status filter", exact: true })
-    .click();
-  const statusControl = postsFilterPanel
-    .getByRole("button", { name: "Remove Post status filter", exact: true })
-    .locator("..")
-    .locator('button[aria-haspopup="menu"]');
-  expect(await postsFilterPanel.evaluate(menuSurfaceChrome)).toEqual(accountMenuSurface);
+  const postsFilterPanel = await openFilters(page);
   await expect(postsFilterPanel).toHaveAttribute("data-state", "open");
-  const statusControlBox = await statusControl.boundingBox();
-  await statusControl.click();
-  const openMenuSurface = page.getByRole("menu", { name: "Post status", exact: true });
-  await expect(openMenuSurface).toBeVisible();
-  await expect
-    .poll(async () => (await openMenuSurface.boundingBox())?.width ?? 0)
-    .toBeGreaterThanOrEqual((statusControlBox?.width ?? 0) - 1);
-  expect(await openMenuSurface.evaluate(menuSurfaceChrome)).toEqual(accountMenuSurface);
-  expect(
-    await openMenuSurface.locator("[data-menu-item]").first().evaluate(menuItemChrome),
-  ).toEqual(accountMenuItem);
-  await page.screenshot({
-    animations: "disabled",
-    path: testInfo.outputPath("posts-filter-menu-desktop.png"),
-    fullPage: true,
-  });
-
-  await page.keyboard.press("Escape");
-  await postsFilterPanel.getByRole("heading", { name: "Filter by", exact: true }).click();
-  await expect(postsFilterPanel).toBeVisible();
-  await statusControl.click();
-  const draftsOption = openMenuSurface.getByRole("menuitemcheckbox", {
-    name: "Drafts",
+  const statusChecklist = postsFilterPanel.getByRole("group", {
+    name: "Post status",
     exact: true,
   });
-  const publishedOption = openMenuSurface.getByRole("menuitemcheckbox", {
+  const draftsOption = statusChecklist.getByRole("checkbox", { name: "Draft", exact: true });
+  const publishedOption = statusChecklist.getByRole("checkbox", {
     name: "Published",
     exact: true,
   });
-  await draftsOption.click();
-  await publishedOption.click();
+  await draftsOption.check();
+  await publishedOption.check();
   await expect(draftsOption).toBeChecked();
   await expect(publishedOption).toBeChecked();
-  await expect(openMenuSurface).toBeVisible();
-  await openMenuSurface
-    .getByRole("menuitemcheckbox", { name: "All statuses", exact: true })
-    .click();
+  await page.screenshot({
+    animations: "disabled",
+    path: testInfo.outputPath("posts-filter-panel-desktop.png"),
+    fullPage: true,
+  });
+  await postsFilterPanel.getByRole("button", { name: "Reset", exact: true }).click();
   await expect(draftsOption).not.toBeChecked();
   await expect(publishedOption).not.toBeChecked();
-  await page.keyboard.press("Escape");
-
-  await postsFilterPanel
-    .getByRole("button", { name: "Remove Post status filter", exact: true })
-    .click();
-  await page.keyboard.press("Escape");
-  await expect(postsFilterPanel).toBeHidden();
+  await closeFilters(page);
   await expect(
     page.locator("aside").getByRole("button", { name: "Table", exact: true }),
   ).toHaveCount(0);
@@ -601,29 +567,21 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await expect(
     page.locator("aside").getByRole("button", { name: "Calendar", exact: true }),
   ).toHaveCount(0);
-  const viewSelector = page.getByRole("radiogroup", { name: "Post view", exact: true });
-  await expect(viewSelector.getByRole("radio")).toHaveText(["Table", "Calendar", "Grid"]);
+  await page.getByRole("button", { name: /^Post view: / }).click();
+  await expect(page.getByRole("menuitemradio")).toHaveText(["Table", "Calendar", "Grid"]);
+  await page.keyboard.press("Escape");
   await activeBrandProfileName(page);
-  const selectPostView = async (view: "Grid" | "Calendar" | "Table") => {
-    const viewButton = viewSelector.getByRole("radio", { name: view, exact: true });
-    await viewButton.click();
-    await expect(viewButton).toHaveAttribute("aria-checked", "true");
-  };
   const capturePostView = (view: string) =>
     page.screenshot({
       animations: "disabled",
       path: testInfo.outputPath(`posts-${view}-desktop.png`),
       fullPage: true,
     });
-  await selectPostView("Grid");
+  await selectPostView(page, "Grid");
   await capturePostView("grid");
-  await selectPostView("Calendar");
+  const period = await openCalendarPeriod(page);
   await capturePostView("calendar");
   const calendar = page.getByRole("region", { name: "Publishing calendar", exact: true });
-  const period = calendar.getByRole("radiogroup", {
-    name: "Calendar period",
-    exact: true,
-  });
   await period.getByRole("radio", { name: "Week", exact: true }).click();
   const currentWeek = await calendar.getByRole("heading").innerText();
   await calendar.getByRole("button", { name: "Next week", exact: true }).click();
@@ -653,7 +611,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   ).toBeVisible();
   await page.keyboard.press("Escape");
   await closeComposer(page);
-  await selectPostView("Table");
+  await selectPostView(page, "Table");
   const postsTable = page.getByRole("table", { name: "Posts table", exact: true });
   await expect(postsTable.getByRole("columnheader", { name: "Actions", exact: true })).toHaveCount(
     0,
@@ -662,10 +620,13 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     0,
   );
   await expect(page.getByRole("columnheader", { name: "Status" })).toBeVisible();
-  await page.getByRole("button", { name: "Columns" }).click();
-  await page.getByRole("menuitemcheckbox", { name: "Status" }).click();
+  const columnsPanel = await openFilters(page);
+  await columnsPanel
+    .getByRole("group", { name: "Columns", exact: true })
+    .getByRole("checkbox", { name: "Status", exact: true })
+    .uncheck();
   await expect(page.getByRole("columnheader", { name: "Status" })).toHaveCount(0);
-  await page.keyboard.press("Escape");
+  await closeFilters(page);
   await capturePostView("table");
   await page.locator("aside").getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Dark", exact: true }).click();
@@ -682,35 +643,24 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     fullPage: true,
   });
 
+  await selectPostView(page, "Table");
   await page.setViewportSize({ width: 390, height: 844 });
   const mobileMenu = page.getByRole("button", { name: "Open navigation menu", exact: true });
   await expect(mobileMenu).toBeVisible();
 
   const postsSearch = page.getByRole("textbox", { name: "Search posts...", exact: true });
   const mobileViewMenu = page.getByRole("button", { name: /^Post view: / });
-  const postsFilterSummary = page
-    .locator("summary")
-    .filter({ hasText: /^Filter/ })
-    .first();
-  const sortButton = page.getByRole("button", { name: /^Sort: / });
-  const groupButton = page.getByRole("button", { name: /^Group: / });
-  const columnsButton = page.getByRole("button", { name: "Columns", exact: true });
-  const [searchBox, viewBox, filterBox, sortBox, groupBox, columnsBox] = await Promise.all([
+  const filterButton = page.getByRole("button", { name: /^Filter/ });
+  const [searchBox, viewBox, filterBox] = await Promise.all([
     postsSearch.boundingBox(),
     mobileViewMenu.boundingBox(),
-    postsFilterSummary.boundingBox(),
-    sortButton.boundingBox(),
-    groupButton.boundingBox(),
-    columnsButton.boundingBox(),
+    filterButton.boundingBox(),
   ]);
-  if (!searchBox || !viewBox || !filterBox || !sortBox || !groupBox || !columnsBox) {
+  if (!searchBox || !viewBox || !filterBox) {
     throw new Error("posts chrome controls must render before their rows can be verified");
   }
   expect(searchBox.y + searchBox.height).toBeLessThan(filterBox.y);
   expect(Math.abs(filterBox.y - viewBox.y)).toBeLessThan(6);
-  expect(Math.abs(filterBox.y - sortBox.y)).toBeLessThan(6);
-  expect(Math.abs(sortBox.y - groupBox.y)).toBeLessThan(6);
-  expect(Math.abs(groupBox.y - columnsBox.y)).toBeLessThan(6);
 
   await mobileViewMenu.click();
   await expect(page.getByRole("menuitemradio")).toHaveCount(3);
@@ -722,7 +672,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await expect(page.getByRole("menu")).toBeHidden();
   const chromeGeometry = await page.evaluate(() => {
     const main = document.querySelector<HTMLElement>("#workspace-content");
-    const header = main?.querySelector<HTMLElement>("header");
+    const header = document.querySelector<HTMLElement>("header");
     const toolbar = main?.querySelector<HTMLElement>('[role="toolbar"]');
     const table = main?.querySelector<HTMLElement>("table");
     return {

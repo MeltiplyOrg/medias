@@ -21,7 +21,12 @@ import {
   readLiveControlledCopies,
   type ControlledPlatform,
 } from "./publication-fixtures";
-import { signIn, openIsolatedOwnerWorkspace, waitForWorkspace } from "./workspace-session";
+import {
+  signIn,
+  openIsolatedOwnerWorkspace,
+  selectPostView,
+  waitForWorkspace,
+} from "./workspace-session";
 
 test.use({ screenshot: "only-on-failure", trace: "retain-on-failure" });
 test.setTimeout(240_000);
@@ -82,6 +87,23 @@ async function choosePublishingMode(page: Page, mode: "Draft" | "Schedule" | "No
     .click();
 }
 
+async function showChannel(page: Page, name: string): Promise<void> {
+  const providers = page.getByRole("tablist", { name: "Channels", exact: true }).getByRole("tab");
+  await expect(providers.nth(1)).toBeVisible();
+  const region = page.getByRole("region", { name, exact: true });
+  for (const provider of (await providers.all()).slice(1)) {
+    await provider.click();
+    const account = page.getByRole("tab", { name: new RegExp(`^${name}`) });
+    if (await account.isVisible()) await account.click();
+    if (await region.isVisible()) return;
+  }
+  throw new Error(`No composer tab shows ${name}`);
+}
+
+async function showSharedContent(page: Page): Promise<void> {
+  await page.getByRole("tab", { name: "All channels", exact: true }).click();
+}
+
 async function saveAndSettle(
   page: Page,
   expected: readonly (readonly [string, string])[],
@@ -92,6 +114,7 @@ async function saveAndSettle(
 
 async function reopenDraft(page: Page, caption: string): Promise<void> {
   await closeComposer(page);
+  await selectPostView(page, "Table");
   const row = page.getByRole("row").filter({ hasText: caption });
   await expect(row).toBeVisible({ timeout: 30_000 });
   await editPostFromRow(page, row);
@@ -353,6 +376,7 @@ test("restores unsaved edits on a reopened saved draft after a reload", async ({
     .toBe(1);
 
   await reloadWithScopedProfile(page);
+  await selectPostView(page, "Table");
   const row = page.getByRole("row").filter({ hasText: savedCaption });
   await expect(row).toBeVisible({ timeout: 30_000 });
   await editPostFromRow(page, row);
@@ -492,6 +516,7 @@ test("recovers independent profile copies and retries only unfinished publishing
   await composerFileInput(page).setInputFiles(video);
   await expectAttachmentPhases(page, [[video.name, "Ready"]]);
   const secondaryPanel = page.getByRole("region", { name: "Secondary Threads", exact: true });
+  await showChannel(page, "Secondary Threads");
   await secondaryPanel
     .getByRole("textbox", { name: "Custom Text for Secondary Threads", exact: true })
     .fill(secondaryCaption);
@@ -529,6 +554,7 @@ test("recovers independent profile copies and retries only unfinished publishing
   await reloadWithScopedProfile(page);
   await openComposer(page);
   await expect(composerTextarea(page)).toHaveValue(caption);
+  await showChannel(page, "Secondary Threads");
   await expect(
     secondaryPanel.getByRole("textbox", { name: "Custom Text for Secondary Threads", exact: true }),
   ).toHaveValue(secondaryCaption);
@@ -661,6 +687,7 @@ test("replaces one attachment without changing the count, order, or channel sele
 
   const narrowPanel = page.getByRole("region", { name: narrow, exact: true });
   const silentPanel = page.getByRole("region", { name: silent, exact: true });
+  await showChannel(page, narrow);
   await narrowPanel.getByRole("switch", { name: "Use post attachments", exact: true }).click();
   const narrowRow = narrowPanel.getByRole("button", {
     name: attachmentControlName("2. ", gif.name),
@@ -668,8 +695,10 @@ test("replaces one attachment without changing the count, order, or channel sele
   await expect(narrowRow).toBeVisible({ timeout: 60_000 });
   await narrowRow.click();
   await expect(narrowRow).toHaveAttribute("aria-pressed", "true");
+  await showChannel(page, silent);
   await silentPanel.getByRole("switch", { name: "Use post attachments", exact: true }).click();
 
+  await showSharedContent(page);
   await page.getByRole("button", { name: "Replace attachment 2" }).click();
   await composerFileInput(page).setInputFiles({
     mimeType: camera.mimeType,
@@ -686,6 +715,7 @@ test("replaces one attachment without changing the count, order, or channel sele
   await expect(page.getByText(gif.name)).toHaveCount(0);
   await expect(composerTextarea(page)).toHaveValue(caption);
 
+  await showChannel(page, narrow);
   await expect(
     narrowPanel.getByRole("button", {
       name: attachmentControlName("2. ", camera.name),
@@ -696,10 +726,12 @@ test("replaces one attachment without changing the count, order, or channel sele
       name: attachmentControlName("1. ", png.name),
     }),
   ).toHaveAttribute("aria-pressed", "false");
+  await showChannel(page, silent);
   await expect(
     silentPanel.getByRole("switch", { name: "Use post attachments", exact: true }),
   ).toHaveAttribute("aria-checked", "false");
 
+  await showSharedContent(page);
   await saveAndSettle(page, [
     [png.name, "Ready"],
     [camera.name, "Ready"],
@@ -707,6 +739,7 @@ test("replaces one attachment without changing the count, order, or channel sele
   ]);
 
   await reloadWithScopedProfile(page);
+  await selectPostView(page, "Table");
   await editPostFromRow(page, page.getByRole("row").filter({ hasText: caption }));
   await expect(composerTextarea(page)).toHaveValue(caption);
   await expectAttachmentPhases(page, [
@@ -715,6 +748,7 @@ test("replaces one attachment without changing the count, order, or channel sele
     [clip.name, "3. "],
   ]);
   await expect(page.getByText(gif.name)).toHaveCount(0);
+  await showChannel(page, narrow);
   const reopenedPanel = page.getByRole("region", { name: narrow, exact: true });
   await expect(
     reopenedPanel.getByRole("button", {
@@ -726,6 +760,7 @@ test("replaces one attachment without changing the count, order, or channel sele
       name: attachmentControlName("1. ", png.name),
     }),
   ).toHaveAttribute("aria-pressed", "false");
+  await showChannel(page, silent);
   await expect(
     silentPanel.getByRole("switch", { name: "Use post attachments", exact: true }),
   ).toHaveAttribute("aria-checked", "false");
@@ -1020,7 +1055,9 @@ test("reopens one Post with its ordered attachments and channel targets", async 
 
   const instagramPanel = page.getByRole("region", { name: instagram, exact: true });
   const threadsPanel = page.getByRole("region", { name: threads, exact: true });
+  await showChannel(page, instagram);
   await instagramPanel.getByRole("switch", { name: "Use post attachments", exact: true }).click();
+  await showChannel(page, threads);
   await threadsPanel
     .getByRole("textbox", { name: `Custom Text for ${threads}`, exact: true })
     .fill("Threads-only caption");
@@ -1028,15 +1065,18 @@ test("reopens one Post with its ordered attachments and channel targets", async 
   const savedPreview = new RegExp(`${caption}|Threads-only caption`);
 
   await reloadWithScopedProfile(page);
+  await selectPostView(page, "Table");
   await editPostFromRow(page, page.getByRole("row").filter({ hasText: savedPreview }));
   await expect(composerTextarea(page)).toHaveValue(caption);
   await expectAttachmentPhases(page, [
     [gif.name, "1. "],
     [png.name, "2. "],
   ]);
+  await showChannel(page, instagram);
   await expect(
     instagramPanel.getByRole("switch", { name: "Use post attachments", exact: true }),
   ).toHaveAttribute("aria-checked", "false");
+  await showChannel(page, threads);
   await expect(
     threadsPanel.getByRole("textbox", { name: `Custom Text for ${threads}`, exact: true }),
   ).toHaveValue("Threads-only caption");
@@ -1046,12 +1086,14 @@ test("reopens one Post with its ordered attachments and channel targets", async 
   await signIn(secondPage, credentials);
   await waitForWorkspace(secondPage);
   await activeBrandProfileName(secondPage, profileName);
+  await selectPostView(secondPage, "Table");
   await editPostFromRow(secondPage, secondPage.getByRole("row").filter({ hasText: savedPreview }));
   await expect(composerTextarea(secondPage)).toHaveValue(caption);
   await expectAttachmentPhases(secondPage, [
     [gif.name, "1. "],
     [png.name, "2. "],
   ]);
+  await showChannel(secondPage, threads);
   await expect(
     secondPage
       .getByRole("region", { name: threads, exact: true })
@@ -1072,9 +1114,11 @@ test("reopens a draft whose provider options have no distribution", async ({ pag
   const title = "Title without a distribution";
   const tags = "alpha, beta";
   const channelPanel = page.getByRole("region", { name: channel, exact: true });
+  await showChannel(page, channel);
   await channelPanel.getByPlaceholder(/enter youtube title/i).fill(title);
   await channelPanel.getByPlaceholder(/tech, tutorial/i).fill(tags);
   const caption = "Provider options without a distribution";
+  await showSharedContent(page);
   await composerTextarea(page).fill(caption);
   await saveDraft(page);
 
@@ -1090,11 +1134,13 @@ test("reopens a draft whose provider options have no distribution", async ({ pag
   });
 
   await reloadWithScopedProfile(page);
+  await selectPostView(page, "Table");
   await editPostFromRow(
     page,
     page.getByRole("row").filter({ hasText: created.response.id.slice(-6) }),
   );
   await expect(composerTextarea(page)).toHaveValue(caption);
+  await showChannel(page, channel);
   await expect(channelPanel.getByPlaceholder(/enter youtube title/i)).toHaveValue(title);
   await expect(channelPanel.getByPlaceholder(/tech, tutorial/i)).toHaveValue(tags);
 
@@ -1123,6 +1169,7 @@ test("keeps an enabled but blank channel caption blank across saves", async ({ p
     name: `Custom Text for ${channel}`,
     exact: true,
   });
+  await showChannel(page, channel);
   await expect(override).toHaveValue(caption);
   await override.fill("");
   await saveDraft(page);
@@ -1132,10 +1179,12 @@ test("keeps an enabled but blank channel caption blank across saves", async ({ p
   expect(saved.response.targets[0]?.description_override).toBe("");
 
   await reloadWithScopedProfile(page);
+  await selectPostView(page, "Table");
   await editPostFromRow(
     page,
     page.getByRole("row").filter({ hasText: saved.response.id.slice(-6) }),
   );
+  await showChannel(page, channel);
   await expect(composerTextarea(page)).toHaveValue(caption);
   await expect(channelPanel.getByRole("button", { name: /remove custom override/i })).toBeVisible();
   await expect(override).toHaveValue("");

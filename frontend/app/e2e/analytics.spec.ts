@@ -3,7 +3,9 @@ import { expect, test } from "@playwright/test";
 import { seedAnalyticsCohort } from "./analytics-fixtures";
 import {
   activeBrandProfileName,
+  closeFilters,
   controlledProviderAccountId,
+  openFilters,
   provisionControlledChannels,
 } from "./publication-fixtures";
 import { openIsolatedOwnerWorkspace } from "./workspace-session";
@@ -46,71 +48,74 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
   await sidebar.getByRole("link", { name: "Analytics", exact: true }).click();
   await expect(page).toHaveURL(/\/analytics(?:\?|$)/);
   await expect(page.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();
-  await expect(page.getByText(`${workspace.profileName} · Performance`)).toBeVisible();
+  await activeBrandProfileName(page, workspace.profileName);
 
   await expect(page.getByLabel("Views: 4,080")).toBeVisible();
   await expect(page.getByLabel("Published destinations: 14")).toBeVisible();
-  await expect(page.getByText(/Metrics are cumulative snapshots/)).toBeVisible();
+  await page.getByRole("button", { name: "About these numbers" }).hover();
+  await expect(page.getByRole("tooltip")).toContainText("Metrics are cumulative snapshots");
+  await expect(page.getByRole("tooltip")).toContainText("Last synced");
 
+  const openTab = (name: "Overview" | "Breakdown" | "Posts") =>
+    page.getByRole("tab", { name, exact: true }).click();
+  await openTab("Breakdown");
   const chartTable = page.locator("div.sr-only table").filter({ hasText: "Total engagement" });
   await expect(chartTable).toContainText("Instagram");
   await expect(chartTable).toContainText("3,820");
   await expect(chartTable).toContainText("Threads");
   await expect(chartTable.getByRole("row", { name: /TikTok/ })).toContainText("60");
 
-  const table = page.locator("div.hidden.lg\\:block table");
-  await expect(table.locator("tbody tr")).toHaveCount(10);
-  await expect(table.locator("tbody tr").first()).toContainText("Analytics E2E older");
+  await openTab("Posts");
+  const posts = page.getByRole("tabpanel", { name: "Posts", exact: true });
+  const podium = posts.getByRole("listitem").filter({ hasText: "Analytics E2E" });
+  const table = posts.getByRole("table");
+  const rows = table.locator("tbody tr");
+  await expect(podium).toHaveCount(3);
+  await expect(podium.first()).toContainText("Analytics E2E older");
+  await expect(rows).toHaveCount(7);
   await page.getByRole("button", { name: "Load more" }).click();
-  await expect(table.locator("tbody tr")).toHaveCount(12);
-  const tiktokOnly = table.getByRole("row", { name: /Analytics E2E TikTok only/ });
+  await expect(rows).toHaveCount(9);
+  const tiktokOnly = posts.getByRole("row", { name: /Analytics E2E TikTok only/ });
   await expect(tiktokOnly).toContainText("50");
   await expect(table.getByText("Not supported")).toHaveCount(0);
   await expect(table.getByText("Awaiting sync", { exact: true })).toHaveCount(4);
   await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
 
-  await table.getByRole("button", { name: "Sort by Shares" }).click();
+  const ranking = posts.getByRole("radiogroup", { name: "Metric", exact: true });
+  await ranking.getByRole("radio", { name: "Shares", exact: true }).click();
   await expect(page).toHaveURL(/metric=shares/);
-  await expect(table.locator("tbody tr").first()).toContainText("Analytics E2E launch");
+  await expect(podium.first()).toContainText("Analytics E2E launch");
 
-  const filterSummary = page.getByRole("toolbar").locator("summary");
-  const ensureFiltersOpen = async () => {
-    if (!(await page.getByRole("group", { name: "Filters" }).isVisible())) {
-      await filterSummary.click();
-    }
-  };
-
-  await ensureFiltersOpen();
-  await page.getByRole("button", { name: "Add Range filter" }).click();
-  await page.getByRole("radio", { name: "Last 7 days" }).click();
+  await openTab("Overview");
+  const range = page.getByRole("radiogroup", { name: "Range", exact: true });
+  await range.getByRole("radio", { name: "Last 7 days" }).click();
   await expect(page).toHaveURL(/range=7d/);
   await expect(page.getByLabel("Views: 3,180")).toBeVisible();
   await page.goBack();
   await expect(page.getByLabel("Views: 4,080")).toBeVisible();
   await expect(page).toHaveURL(/range=30d/);
 
-  await ensureFiltersOpen();
-  await page.getByRole("button", { name: "Add Platform filter" }).click();
-  await page.getByRole("combobox", { name: "Platform" }).click();
+  await openTab("Breakdown");
+  const comparison = page.getByRole("heading", { name: "Engagement by platform" });
+  await expect(comparison).toBeVisible();
+  const filters = await openFilters(page);
+  await filters.getByRole("combobox", { name: "Platform", exact: true }).click();
   await page.getByRole("option", { name: "Threads" }).click();
+  await closeFilters(page);
   await expect(page).toHaveURL(/platform=threads/);
+  await expect(comparison).toBeHidden();
+  await openTab("Overview");
   await expect(page.getByLabel("Views: 200")).toBeVisible();
   await expect(page.getByLabel("Published destinations: 1")).toBeVisible();
-  await expect(table.locator("tbody tr")).toHaveCount(1);
-  await expect(page.getByRole("heading", { name: "Engagement by platform" })).toBeHidden();
+  await openTab("Posts");
+  await expect(podium).toHaveCount(1);
   await page.goBack();
+  await openTab("Overview");
   await expect(page.getByLabel("Views: 4,080")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Engagement by platform" })).toBeVisible();
 
-  if (await page.getByRole("group", { name: "Filters" }).isVisible()) {
-    await filterSummary.click();
-  }
-
-  await page.getByRole("button", { name: "Refresh analytics" }).click();
-  await expect(page.getByText(/Last synced/)).toBeVisible();
-
-  await table.getByRole("button", { name: "Sort by Views" }).focus();
-  await page.keyboard.press("Enter");
+  await openTab("Posts");
+  await ranking.getByRole("radio", { checked: true }).focus();
+  await page.keyboard.press("Home");
   await expect(page).toHaveURL(/metric=views/);
 
   await page.evaluate(() => {
@@ -140,7 +145,7 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await activeBrandProfileName(page);
-  await expect(page.getByRole("heading", { name: "Engagement by platform" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Best time to post" })).toBeVisible();
   await expect(page.getByLabel("Views: 4,080")).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
@@ -153,7 +158,7 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
   );
   expect(overflow).toBeLessThanOrEqual(1);
 
-  const heatmap = page.locator("[data-best-time-heatmap]");
+  const heatmap = page.getByRole("group", { name: "Best time to post", exact: true });
   await expect(heatmap).toBeVisible();
   await expect
     .poll(() => heatmap.evaluate((element) => element.scrollWidth <= element.clientWidth + 1))

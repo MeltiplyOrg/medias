@@ -1,6 +1,11 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { openIsolatedOwnerWorkspace, waitForWorkspace } from "./workspace-session";
+import {
+  openCalendarPeriod,
+  openIsolatedOwnerWorkspace,
+  selectPostView,
+  waitForWorkspace,
+} from "./workspace-session";
 
 async function focusedElementIsFocusVisible(page: Page): Promise<boolean> {
   return page.evaluate(() => {
@@ -128,48 +133,15 @@ test("keeps segmented selection keyboard-complete across Posts and Calendar", as
   await openIsolatedOwnerWorkspace(page);
   await waitForWorkspace(page);
 
-  const postView = page.getByRole("radiogroup", { name: "Post view", exact: true });
-  const gridRadio = postView.getByRole("radio", { name: "Grid", exact: true });
-  const calendarRadio = postView.getByRole("radio", { name: "Calendar", exact: true });
-  const tableRadio = postView.getByRole("radio", { name: "Table", exact: true });
-  await expect(postView).toBeVisible();
-  await expect(postView.getByRole("radio", { checked: true })).toHaveCount(1);
-
-  const fineGeometry = await segmentedGeometry(postView);
-  expect(fineGeometry.trackHeight).toBeCloseTo(28, 0);
-  for (const height of fineGeometry.itemHeights) expect(height).toBeCloseTo(24, 0);
-
-  await gridRadio.click();
-  await expect(gridRadio).toBeChecked();
-  await page.keyboard.press("ArrowLeft");
-  await expect(calendarRadio).toBeChecked();
-  await expectKeyboardFocus(page, calendarRadio);
-  await page.keyboard.press("ArrowRight");
-  await expect(gridRadio).toBeChecked();
-  await expectKeyboardFocus(page, gridRadio);
-  await page.keyboard.press("Home");
-  await expect(tableRadio).toBeChecked();
-  await expectKeyboardFocus(page, tableRadio);
-  await page.keyboard.press("End");
-  await expect(gridRadio).toBeChecked();
-  await expectKeyboardFocus(page, gridRadio);
-  await page.screenshot({
-    animations: "disabled",
-    path: testInfo.outputPath("shared-components-posts-radio-keyboard.png"),
-  });
-
-  const travel = await sampleHighlightTravel(page, postView, tableRadio);
-  expect(travel.changed).toBe(true);
-  expect(travel.travelledFrames).toBeGreaterThan(0);
-  await expect(tableRadio).toBeChecked();
-
-  await calendarRadio.click();
-  const calendar = page.getByRole("region", { name: "Publishing calendar", exact: true });
-  await expect(calendar).toBeVisible();
-  const period = calendar.getByRole("radiogroup", { name: "Calendar period", exact: true });
+  const period = await openCalendarPeriod(page);
   const monthRadio = period.getByRole("radio", { name: "Month", exact: true });
   const weekRadio = period.getByRole("radio", { name: "Week", exact: true });
   await expect(period.getByRole("radio", { checked: true })).toHaveCount(1);
+
+  const fineGeometry = await segmentedGeometry(period);
+  expect(fineGeometry.trackHeight).toBeCloseTo(28, 0);
+  for (const height of fineGeometry.itemHeights) expect(height).toBeCloseTo(24, 0);
+
   await monthRadio.click();
   await page.keyboard.press("End");
   await expect(weekRadio).toBeChecked();
@@ -183,13 +155,17 @@ test("keeps segmented selection keyboard-complete across Posts and Calendar", as
   await page.keyboard.press("ArrowLeft");
   await expect(monthRadio).toBeChecked();
   await expectKeyboardFocus(page, monthRadio);
+
+  const travel = await sampleHighlightTravel(page, period, weekRadio);
+  expect(travel.changed).toBe(true);
+  expect(travel.travelledFrames).toBeGreaterThan(0);
+  await expect(weekRadio).toBeChecked();
   await page.screenshot({
     animations: "disabled",
     path: testInfo.outputPath("shared-components-calendar-period-keyboard.png"),
   });
 
-  await gridRadio.click();
-  await expect(gridRadio).toBeChecked();
+  await selectPostView(page, "Grid");
   const gridSurface = page
     .getByRole("checkbox", { name: "Select all visible posts" })
     .or(page.getByText("No posts match filters", { exact: true }));
@@ -208,19 +184,21 @@ test("keeps segmented selection keyboard-complete across Posts and Calendar", as
   });
 
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await expect(postView).toBeVisible();
+  const reducedPeriod = await openCalendarPeriod(page);
+  const reducedWeek = reducedPeriod.getByRole("radio", { name: "Week", exact: true });
+  await reducedPeriod.getByRole("radio", { name: "Month", exact: true }).click();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.evaluate(() => {
     const { promise, resolve } = Promise.withResolvers<void>();
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
     return promise;
   });
-  const liveReduced = await sampleHighlightTravel(page, postView, tableRadio);
+  const liveReduced = await sampleHighlightTravel(page, reducedPeriod, reducedWeek);
   expect(liveReduced.changed).toBe(true);
   expect(liveReduced.travelledFrames).toBe(0);
   expect(liveReduced.finalSample.scaleX).toBeCloseTo(1, 2);
   expect(liveReduced.finalSample.translateX).toBeCloseTo(0, 1);
-  await expect(tableRadio).toBeChecked();
+  await expect(reducedWeek).toBeChecked();
 });
 
 test.describe("reduced motion segmented travel", () => {
@@ -235,14 +213,15 @@ test.describe("reduced motion segmented travel", () => {
       true,
     );
 
-    const postView = page.getByRole("radiogroup", { name: "Post view", exact: true });
-    const gridRadio = postView.getByRole("radio", { name: "Grid", exact: true });
-    const travel = await sampleHighlightTravel(page, postView, gridRadio);
+    const period = await openCalendarPeriod(page);
+    const weekRadio = period.getByRole("radio", { name: "Week", exact: true });
+    const travel = await sampleHighlightTravel(page, period, weekRadio);
     expect(travel.changed).toBe(true);
     expect(travel.travelledFrames).toBe(0);
     expect(travel.finalSample.scaleX).toBeCloseTo(1, 2);
     expect(travel.finalSample.translateX).toBeCloseTo(0, 1);
-    await expect(gridRadio).toBeChecked();
+    await expect(weekRadio).toBeChecked();
+    await selectPostView(page, "Grid");
     await expect(
       page
         .getByRole("checkbox", { name: "Select all visible posts" })
@@ -483,9 +462,9 @@ test.describe("coarse pointer segmented chrome", () => {
     await openIsolatedOwnerWorkspace(page);
     await waitForWorkspace(page);
 
-    const postView = page.getByRole("radiogroup", { name: "Post view", exact: true });
-    await expect(postView.getByRole("radio")).toHaveCount(3);
-    const postsGeometry = await segmentedGeometry(postView);
+    const period = await openCalendarPeriod(page);
+    await expect(period.getByRole("radio")).toHaveCount(2);
+    const postsGeometry = await segmentedGeometry(period);
     expect(postsGeometry.trackHeight).toBeGreaterThanOrEqual(47.5);
     for (const height of postsGeometry.itemHeights) {
       expect(height).toBeGreaterThanOrEqual(43.5);

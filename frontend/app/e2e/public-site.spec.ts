@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const publicUrl = process.env.MEDIAS_E2E_PUBLIC_URL?.trim();
 
@@ -19,6 +19,13 @@ function publicPath(baseUrl: string, pathname: string): string {
   return new URL(`.${pathname}`, baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`).href;
 }
 
+async function openShowcase(page: Page): Promise<Locator> {
+  const features = page.locator("#features");
+  await features.scrollIntoViewIfNeeded();
+  await expect(features.locator("astro-island")).not.toHaveAttribute("ssr");
+  return features;
+}
+
 test.describe("public site verification", () => {
   test.skip(!publicUrl, "MEDIAS_E2E_PUBLIC_URL is required for the public-site journeys");
 
@@ -26,7 +33,7 @@ test.describe("public site verification", () => {
     await allowFunctionalConsent(page);
   });
 
-  test("keeps landing navigation, samples, and phone disclosure honest", async ({
+  test("keeps landing navigation, samples, and the phone header honest", async ({
     page,
   }, testInfo) => {
     test.setTimeout(90_000);
@@ -34,7 +41,7 @@ test.describe("public site verification", () => {
 
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(publicPath(origin, "/"));
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Finally, in sync.");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Ship together.");
 
     await page.keyboard.press("Tab");
     const skipLink = page.getByRole("link", { name: "Skip to content", exact: true });
@@ -48,36 +55,28 @@ test.describe("public site verification", () => {
       await expect(page.locator(`#${section}`)).toBeInViewport();
     }
 
-    await expect(page.getByText("Interactive demo · sample content")).toBeVisible();
-    await expect(page.getByText("Illustrative workflow").first()).toBeVisible();
-    await expect(page.getByTitle("Demo connection").first()).toBeVisible();
-    await expect(page.getByText("Demo account", { exact: true })).toBeVisible();
+    const features = await openShowcase(page);
+    const channels = features.getByRole("radiogroup", { name: "Preview a channel caption" });
+    await expect(channels.getByRole("radio", { name: "Instagram" })).toBeChecked();
+    await channels.getByRole("radio", { name: "TikTok" }).click();
+    await expect(features.getByText("Look up. Slow down.", { exact: true })).toBeVisible();
+    await features.getByRole("button", { name: "Add to queue", exact: true }).click();
+    await expect(features.getByRole("status").filter({ hasText: /^Assigned / })).toBeVisible();
+    await features.getByRole("switch", { name: "content:write" }).click();
+    await expect(
+      features.getByRole("status").filter({ hasText: "insufficient_api_key_scope" }),
+    ).toBeVisible();
+    expect(await features.locator("form").count()).toBe(0);
 
-    const postsTab = page.getByRole("tab", { name: "Posts", exact: true });
-    const channelsTab = page.getByRole("tab", { name: "Channels", exact: true });
-    const postsPanel = page.getByRole("tabpanel", { name: "Posts", exact: true });
-    const channelsPanel = page.getByRole("tabpanel", { name: "Channels", exact: true });
-    await expect(postsTab).toHaveAttribute("aria-selected", "true");
-    await expect(postsPanel).toBeVisible();
-    await channelsTab.click();
-    await expect(channelsTab).toHaveAttribute("aria-selected", "true");
-    await expect(channelsPanel).toBeVisible();
-    await expect(postsPanel).toBeHidden();
-    await page.keyboard.press("ArrowLeft");
-    await expect(postsTab).toBeFocused();
-    await expect(postsTab).toHaveAttribute("aria-selected", "true");
-    await expect(postsPanel).toBeVisible();
-
-    const sampleActions = page.locator(".preview-main a.button");
-    expect(await sampleActions.count()).toBeGreaterThan(0);
-    for (const href of await sampleActions.evaluateAll((links) =>
+    const signInLinks = page.getByRole("link", { name: /^(Log in|Get started)/ });
+    expect(await signInLinks.count()).toBeGreaterThan(0);
+    for (const href of await signInLinks.evaluateAll((links) =>
       links.map((link) => (link as HTMLAnchorElement).href),
     )) {
       const url = new URL(href);
       expect(url.origin).not.toBe(new URL(origin).origin);
       expect(url.pathname).toBe("/sign-in");
     }
-    expect(await page.locator(".preview-main form, .preview-main input").count()).toBe(0);
 
     await expect(page.getByRole("button", { name: /Switch to .* theme/ })).toHaveCount(0);
     await expect(page.locator("html")).not.toHaveClass(/dark/);
@@ -96,18 +95,14 @@ test.describe("public site verification", () => {
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
-    const menu = page.locator(".menu-toggle");
-    await expect(menu).toHaveAttribute("aria-label", "Open navigation");
-    await menu.click();
-    const mobileNav = page.getByRole("navigation", { name: "Mobile navigation", exact: true });
-    await expect(mobileNav).toBeVisible();
-    await expect(menu).toHaveAttribute("aria-expanded", "true");
-    await expect(menu).toHaveAttribute("aria-label", "Close navigation");
-    await page.keyboard.press("Escape");
-    await expect(mobileNav).toBeHidden();
-    await expect(menu).toBeFocused();
-    await expect(menu).toHaveAttribute("aria-expanded", "false");
-    await expect(menu).toHaveAttribute("aria-label", "Open navigation");
+    const header = page.getByRole("banner");
+    const docsLink = header
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: "Docs", exact: true });
+    await expect(docsLink).toBeInViewport();
+    expect((await docsLink.boundingBox())!.height).toBeLessThanOrEqual(44);
+    await expect(header.getByRole("link", { name: "Log in", exact: true })).toBeInViewport();
+    await expect(header.getByRole("link", { name: /^Get started/ })).toBeInViewport();
     await page.screenshot({
       animations: "disabled",
       fullPage: true,
@@ -206,20 +201,26 @@ test.describe("public site verification", () => {
     expect(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches)).toBe(
       true,
     );
-    const panelAnimationTargets = await page.evaluate(() => {
-      const tab = document.getElementById("tab-channels");
-      if (!(tab instanceof HTMLButtonElement)) throw new Error("Channels tab is missing");
-      tab.click();
-      return document
-        .getAnimations()
-        .flatMap((animation) => {
-          const target = (animation.effect as KeyframeEffect | null)?.target;
-          return target instanceof Element && target.closest(".preview-main") ? [target] : [];
-        })
-        .map((target) => target.className || target.tagName);
-    });
-    expect(panelAnimationTargets).toEqual([]);
-    const channelsPanel = page.getByRole("tabpanel", { name: "Channels", exact: true });
-    await expect(channelsPanel).toBeVisible();
+    const features = await openShowcase(page);
+    await features.getByRole("radio", { name: "TikTok" }).click();
+    await features.getByRole("button", { name: "Add to queue", exact: true }).click();
+    await features.getByRole("switch", { name: "content:write" }).click();
+    await expect(features.getByText("insufficient_api_key_scope")).toBeVisible();
+    const travelling = await page.evaluate(() =>
+      document.getAnimations().flatMap((animation) => {
+        const effect = animation.effect as KeyframeEffect | null;
+        const target = effect?.target;
+        if (!(target instanceof Element) || !target.closest("#features")) return [];
+        const moves = effect!
+          .getKeyframes()
+          .some((frame) =>
+            ["transform", "translate", "scale", "filter", "height", "width"].some(
+              (property) => property in frame,
+            ),
+          );
+        return moves ? [target.getAttribute("class") ?? target.tagName] : [];
+      }),
+    );
+    expect(travelling).toEqual([]);
   });
 });

@@ -74,19 +74,29 @@ export function controlledProviderAccountId(platform: ControlledPlatform): strin
 
 const fixtureBrandProfileNames = new WeakMap<Page, string>();
 
+export function filtersPanel(page: Page): Locator {
+  return page.getByRole("dialog", { name: /^Filter/ });
+}
+
+export async function openFilters(page: Page): Promise<Locator> {
+  const panel = filtersPanel(page);
+  if (!(await panel.isVisible())) await page.getByRole("button", { name: /^Filter/ }).click();
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+export async function closeFilters(page: Page): Promise<void> {
+  await page.keyboard.press("Escape");
+  await expect(filtersPanel(page)).toBeHidden();
+}
+
 export async function activeBrandProfileName(page: Page, profileName?: string): Promise<string> {
   const name = profileName ?? fixtureBrandProfileNames.get(page);
   if (!name) throw new Error("A new browser page must select its named fixture Brand Profile.");
-  const disclosure = page.locator("summary").filter({ hasText: /^Filter/ });
-  if (!(await disclosure.locator("..").evaluate((element) => element.hasAttribute("open")))) {
-    await disclosure.click();
-  }
-  const addProfile = page.getByRole("button", { name: "Add Brand Profile filter", exact: true });
-  if (await addProfile.isVisible()) await addProfile.click();
-  const trigger = page
-    .getByRole("button", { name: "Remove Brand Profile filter", exact: true })
-    .locator("..")
-    .locator('button[aria-haspopup="menu"], button[role="combobox"]');
+  const panel = await openFilters(page);
+  const trigger = panel
+    .getByRole("group", { name: "Brand Profile", exact: true })
+    .locator('button[aria-haspopup="menu"], [role="combobox"]');
   await expect(trigger).toBeVisible({ timeout: 30_000 });
   const popupRole = await trigger.getAttribute("aria-haspopup");
   await trigger.click();
@@ -115,9 +125,7 @@ export async function activeBrandProfileName(page: Page, profileName?: string): 
     await page.getByRole("option", { name, exact: true }).click();
   }
   fixtureBrandProfileNames.set(page, name);
-  const filters = page.getByRole("group", { name: "Filters", exact: true });
-  if ((await filters.getAttribute("data-state")) === "open") await disclosure.click();
-  await expect(filters).toBeHidden();
+  await closeFilters(page);
   return name;
 }
 
