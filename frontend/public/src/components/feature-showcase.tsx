@@ -21,7 +21,7 @@ interface FeatureShowcaseProps {
   guides: { compose: string; queues: string; keys: string };
 }
 
-function useReveal<T extends HTMLElement>(key: unknown) {
+function useReveal<T extends HTMLElement>(key: string | number | boolean | null) {
   const ref = useRef<T>(null);
   const mounted = useRef(false);
   useEffect(() => {
@@ -120,8 +120,8 @@ function QueuePanel({ guide }: { guide: string }) {
     setQueue(({ week, filled }) => {
       const slot = nextOpenSlot(filled);
       return slot === null
-        ? { week: week + 1, filled: {}, latest: -1 }
-        : { week, filled: { ...filled, [slot]: queuedTitle }, latest: slot };
+        ? { week: week + 1, filled: new Map<number, string>(), latest: -1 }
+        : { week, filled: new Map(filled).set(slot, queuedTitle), latest: slot };
     });
 
   return (
@@ -146,14 +146,14 @@ function QueuePanel({ guide }: { guide: string }) {
           <li
             key={`${day}-${time}`}
             ref={index === queue.latest ? latestRef : null}
-            data-filled={index in queue.filled}
+            data-filled={queue.filled.has(index)}
             data-latest={index === queue.latest}
           >
             <span className="showcase-time">
               <span className="showcase-hidden">{day} </span>
               {time}
             </span>
-            <span className="showcase-slot-title">{queue.filled[index] ?? "Open"}</span>
+            <span className="showcase-slot-title">{queue.filled.get(index) ?? "Open"}</span>
           </li>
         ))}
       </ol>

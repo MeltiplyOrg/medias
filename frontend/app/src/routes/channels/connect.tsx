@@ -4,7 +4,7 @@ import { RouteErrorFallback as errorComponent } from "@/components/layout/fronte
 
 import ChannelConnectPage from "@/app/channel-connect-route";
 import { AuthBoundary } from "@/components/auth/auth-boundary";
-import { RequireAuth } from "@/components/auth/auth-provider";
+import { RequireAuth } from "@/components/auth/require-auth";
 
 export const Route = createFileRoute("/channels/connect")({
   errorComponent,

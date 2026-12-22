@@ -1,6 +1,9 @@
 import { useContext, useLayoutEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { DynamicIslandConfirm, type DynamicIslandConfirmProps } from "@medias/ui/dynamic-island";
+import {
+  DynamicIslandConfirm,
+  type DynamicIslandConfirmProps,
+} from "@medias/ui/dynamic-island-confirm";
 import { IslandContext } from "./island-context";
 
 export function IslandConfirm({ open, ...props }: DynamicIslandConfirmProps) {

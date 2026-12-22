@@ -80,15 +80,7 @@ export const PostGridCardView = React.memo(function PostGridCardView({
       <div className={cn(GRID_VIEWPORT_CLASS, "overflow-hidden")}>
         <MeasuredSkeleton
           label={t("Loading posts…")}
-          sample={
-            <PostGridSample
-              gridColumnClass={gridColumnClass}
-              onToggleSelection={onToggleSelection}
-              onViewDetails={onViewDetails}
-              onEdit={onEdit}
-              onDelete={onDelete}
-            />
-          }
+          sample={<PostGridSample gridColumnClass={gridColumnClass} />}
         />
       </div>
     );

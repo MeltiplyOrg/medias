@@ -1513,5 +1513,20 @@
   "{from}–{to} of {total}": "{from}–{to} de {total}",
   "Previous posts": "Publicaciones anteriores",
   "Next posts": "Publicaciones siguientes",
-  "Posts for {date}": "Publicaciones del {date}"
+  "Posts for {date}": "Publicaciones del {date}",
+  "Preview": "Vista previa",
+  "Post preview": "Vista previa de la publicación",
+  "Your channel": "Tu canal",
+  "Select a channel to see its layout.": "Selecciona un canal para ver su diseño.",
+  "Your caption appears here.": "Tu texto aparece aquí.",
+  "Just now": "Ahora mismo",
+  "Video title": "Título del video",
+  "Select all": "Seleccionar todo",
+  "Invert selection": "Invertir selección",
+  "Display": "Visualización",
+  "Post options": "Opciones de la publicación",
+  "No channels": "Sin canales",
+  "Filter & Sort": "Filtrar y ordenar",
+  "Sort": "Ordenar",
+  "Group": "Agrupar"
 }

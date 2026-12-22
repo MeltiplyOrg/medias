@@ -4,7 +4,6 @@ import { Info, TriangleAlert } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@medias/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@medias/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
@@ -34,24 +33,13 @@ import { AnalyticsEmpty } from "./analytics-empty";
 import { AnalyticsFilters, analyticsRangeLabel } from "./analytics-toolbar";
 import { AnalyticsRangeDock } from "./analytics-range-dock";
 import { AnalyticsLoadingSkeleton } from "./analytics-loading-skeleton";
-import { MetricCards, type Measure } from "./metric-cards";
-import {
-  BestTimes,
-  EngagementGauge,
-  FormatShare,
-  PlatformShare,
-  TopPostsList,
-} from "./analytics-overview";
-import { cohortTrends, followerSummary } from "./analytics-trends";
-import {
-  CohortChart,
-  ContentFormatBreakdown,
-  FollowerEvolutionChart,
-  PlatformBreakdownTable,
-} from "./analytics-insights";
-import { comparablePlatformRows, PlatformEngagementChart } from "./platform-engagement-chart";
+import { type Measure } from "./metric-cards";
+import { followerSummary } from "./analytics-trends";
+import { comparablePlatformRows } from "./platform-engagement-chart";
 import { TopPostsTable } from "./top-posts-table";
 import type { Platform } from "@/types";
+
+import { AnalyticsBreakdownPanel, AnalyticsOverviewPanel } from "./analytics-panels";
 
 function AnalyticsBody({ children }: { children: React.ReactNode }) {
   return (
@@ -380,70 +368,26 @@ export function AnalyticsView(): React.ReactElement {
                 </Alert>
               )}
               <TabsContent value="overview" className="mt-0 flex min-w-0 flex-col gap-3">
-                <MetricCards
-                  totals={summary.totals}
-                  trends={
-                    dashboard ? { ...cohortTrends(dashboard), followers: followers?.trend } : {}
-                  }
+                <AnalyticsOverviewPanel
+                  summary={summary}
+                  dashboard={dashboard}
                   followers={followers}
-                  selected={shownMeasure}
-                  onSelect={setMeasure}
+                  measure={shownMeasure}
+                  onMeasureChange={setMeasure}
+                  posts={posts}
+                  metric={metric}
+                  onViewAll={() => setView("posts")}
                 />
-                {dashboard && (
-                  <>
-                    <div className="grid gap-3 xl:grid-cols-3">
-                      <div className="min-w-0 xl:col-span-2">
-                        {shownMeasure === "followers" ? (
-                          <FollowerEvolutionChart dashboard={dashboard} />
-                        ) : (
-                          <CohortChart dashboard={dashboard} measure={shownMeasure} />
-                        )}
-                      </div>
-                      <BestTimes dashboard={dashboard} />
-                    </div>
-                    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-                      <EngagementGauge dashboard={dashboard} />
-                      <PlatformShare dashboard={dashboard} />
-                      <FormatShare dashboard={dashboard} />
-                      <TopPostsList
-                        posts={posts}
-                        metric={metric}
-                        onViewAll={() => setView("posts")}
-                      />
-                    </div>
-                  </>
-                )}
               </TabsContent>
 
               <TabsContent value="breakdown" className="mt-0 flex min-w-0 flex-col gap-3">
                 {dashboard && (
-                  <>
-                    <Card>
-                      <CardHeader className="p-4 pb-0">
-                        <CardTitle className="text-sm">{t("Platform breakdown")}</CardTitle>
-                      </CardHeader>
-                      <CardContent className="p-0 pt-2">
-                        <PlatformBreakdownTable dashboard={dashboard} />
-                      </CardContent>
-                    </Card>
-                    <div className="grid gap-3 lg:grid-cols-2">
-                      {showComparison && (
-                        <Card className="flex h-full flex-col">
-                          <CardHeader className="p-4 pb-0">
-                            <CardTitle className="text-sm">{t("Engagement by platform")}</CardTitle>
-                          </CardHeader>
-                          <CardContent className="flex flex-1 flex-col p-4">
-                            <PlatformEngagementChart
-                              rows={summary.by_platform}
-                              rangeLabel={rangeLabel}
-                              unsupportedPlatforms={summary.unsupported_platforms}
-                            />
-                          </CardContent>
-                        </Card>
-                      )}
-                      <ContentFormatBreakdown dashboard={dashboard} />
-                    </div>
-                  </>
+                  <AnalyticsBreakdownPanel
+                    summary={summary}
+                    dashboard={dashboard}
+                    showComparison={showComparison}
+                    rangeLabel={rangeLabel}
+                  />
                 )}
               </TabsContent>
 

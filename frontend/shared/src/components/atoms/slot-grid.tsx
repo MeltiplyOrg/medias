@@ -44,6 +44,130 @@ export interface Slot {
   column: number;
 }
 
+const ARROW_STEPS = new Map([
+  ["ArrowRight", { row: 0, column: 1 }],
+  ["ArrowLeft", { row: 0, column: -1 }],
+  ["ArrowDown", { row: 1, column: 0 }],
+  ["ArrowUp", { row: -1, column: 0 }],
+]);
+
+function SlotTotals({
+  totals,
+  activeColumn,
+}: {
+  totals: readonly number[];
+  activeColumn: number | undefined;
+}) {
+  const peak = Math.max(...totals, Number.EPSILON);
+  return (
+    <div aria-hidden="true" className="flex gap-0.5 pb-1">
+      <span className="w-8 shrink-0" />
+      {totals.map((total, column) => {
+        const dots = Math.round((total / peak) * DOTS);
+        return (
+          <span key={column} className="flex min-w-0 flex-1 flex-col-reverse items-center gap-0.5">
+            {Array.from({ length: DOTS }, (_, dot) => (
+              <span
+                key={dot}
+                className={cn(
+                  "size-1 rounded-full",
+                  dot >= dots
+                    ? "bg-line"
+                    : activeColumn === column
+                      ? "bg-ink"
+                      : SHADES[levelOf(total / peak)],
+                )}
+              />
+            ))}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function SlotRow({
+  row,
+  label,
+  columns,
+  intensity,
+  weak,
+  current,
+  activeRow,
+  onActiveChange,
+}: {
+  row: number;
+  label: string;
+  columns: number;
+  intensity: (slot: Slot) => number | null;
+  weak: ((slot: Slot) => boolean) | undefined;
+  current: Slot | null | undefined;
+  activeRow: number | undefined;
+  onActiveChange: (slot: Slot | null) => void;
+}) {
+  const reduced = useReducedMotionPreference();
+  return (
+    <div aria-hidden="true" className="flex min-h-4 flex-1 items-stretch gap-0.5">
+      <span
+        className={cn(
+          "flex w-8 shrink-0 items-center truncate text-(length:--font-size-micro)",
+          activeRow === row ? "text-ink" : "text-ink-3",
+        )}
+      >
+        {label}
+      </span>
+      {Array.from({ length: columns }, (_, column) => {
+        const value = intensity({ row, column });
+        const marked = current?.row === row && current.column === column;
+        return (
+          <span
+            key={column}
+            onPointerEnter={() => onActiveChange({ row, column })}
+            className={cn(
+              "relative min-w-0 flex-1 rounded-xs bg-line/50",
+              marked && "ring-2 ring-ink",
+            )}
+          >
+            {value !== null && (
+              <m.span
+                className={cn(
+                  "absolute inset-x-0 bottom-0 origin-bottom rounded-xs transition-colors duration-500",
+                  SHADES[levelOf(value)],
+                  weak?.({ row, column }) && "opacity-35",
+                  LEVELS[levelOf(value)],
+                )}
+                initial={reduced ? false : { scaleY: 0 }}
+                animate={{ scaleY: 1 }}
+                transition={
+                  reduced
+                    ? { duration: 0 }
+                    : { type: "spring", stiffness: 320, damping: 18, delay: column * 0.015 }
+                }
+              />
+            )}
+          </span>
+        );
+      })}
+    </div>
+  );
+}
+
+function SlotAxis({ labels, every }: { labels: readonly string[]; every: number }) {
+  return (
+    <div aria-hidden="true" className="flex gap-0.5">
+      <span className="w-8 shrink-0" />
+      {labels.map((label, column) => (
+        <span
+          key={column}
+          className="flex min-w-0 flex-1 justify-center font-mono text-(length:--font-size-micro) text-ink-3"
+        >
+          {column % every === 0 ? label : ""}
+        </span>
+      ))}
+    </div>
+  );
+}
+
 export function SlotGrid({
   rowLabels,
   columnLabels,
@@ -67,27 +191,19 @@ export function SlotGrid({
   label: string;
   className?: string;
 }): React.ReactElement {
-  const reduced = useReducedMotionPreference();
   const rows = rowLabels.length;
   const totals = columnLabels.map((_, column) =>
     rowLabels.reduce((sum, __, row) => sum + (intensity({ row, column }) ?? 0), 0),
   );
-  const peak = Math.max(...totals, Number.EPSILON);
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === "Escape") return onActiveChange(null);
-    const steps: Record<string, [number, number]> = {
-      ArrowRight: [0, 1],
-      ArrowLeft: [0, -1],
-      ArrowDown: [1, 0],
-      ArrowUp: [-1, 0],
-    };
-    const step = steps[event.key];
+    const step = ARROW_STEPS.get(event.key);
     if (!step) return;
     event.preventDefault();
     const from = active ?? highlight ?? { row: 0, column: 0 };
     onActiveChange({
-      row: (from.row + step[0] + rows) % rows,
-      column: (from.column + step[1] + columnLabels.length) % columnLabels.length,
+      row: (from.row + step.row + rows) % rows,
+      column: (from.column + step.column + columnLabels.length) % columnLabels.length,
     });
   };
 
@@ -105,88 +221,21 @@ export function SlotGrid({
           className,
         )}
       >
-        <div aria-hidden="true" className="flex gap-0.5 pb-1">
-          <span className="w-8 shrink-0" />
-          {totals.map((total, column) => {
-            const dots = Math.round((total / peak) * DOTS);
-            return (
-              <span
-                key={column}
-                className="flex min-w-0 flex-1 flex-col-reverse items-center gap-0.5"
-              >
-                {Array.from({ length: DOTS }, (_, dot) => (
-                  <span
-                    key={dot}
-                    className={cn(
-                      "size-1 rounded-full",
-                      dot >= dots
-                        ? "bg-line"
-                        : active?.column === column
-                          ? "bg-ink"
-                          : SHADES[levelOf(total / peak)],
-                    )}
-                  />
-                ))}
-              </span>
-            );
-          })}
-        </div>
+        <SlotTotals totals={totals} activeColumn={active?.column} />
         {rowLabels.map((rowLabel, row) => (
-          <div key={row} aria-hidden="true" className="flex min-h-4 flex-1 items-stretch gap-0.5">
-            <span
-              className={cn(
-                "flex w-8 shrink-0 items-center truncate text-(length:--font-size-micro)",
-                active?.row === row ? "text-ink" : "text-ink-3",
-              )}
-            >
-              {rowLabel}
-            </span>
-            {columnLabels.map((_, column) => {
-              const value = intensity({ row, column });
-              const current = active ?? highlight;
-              const marked = current?.row === row && current.column === column;
-              return (
-                <span
-                  key={column}
-                  onPointerEnter={() => onActiveChange({ row, column })}
-                  className={cn(
-                    "relative min-w-0 flex-1 rounded-xs bg-line/50",
-                    marked && "ring-2 ring-ink",
-                  )}
-                >
-                  {value !== null && (
-                    <m.span
-                      className={cn(
-                        "absolute inset-x-0 bottom-0 origin-bottom rounded-xs transition-colors duration-500",
-                        SHADES[levelOf(value)],
-                        weak?.({ row, column }) && "opacity-35",
-                        LEVELS[levelOf(value)],
-                      )}
-                      initial={reduced ? false : { scaleY: 0 }}
-                      animate={{ scaleY: 1 }}
-                      transition={
-                        reduced
-                          ? { duration: 0 }
-                          : { type: "spring", stiffness: 320, damping: 18, delay: column * 0.015 }
-                      }
-                    />
-                  )}
-                </span>
-              );
-            })}
-          </div>
+          <SlotRow
+            key={row}
+            row={row}
+            label={rowLabel}
+            columns={columnLabels.length}
+            intensity={intensity}
+            weak={weak}
+            current={active ?? highlight}
+            activeRow={active?.row}
+            onActiveChange={onActiveChange}
+          />
         ))}
-        <div aria-hidden="true" className="flex gap-0.5">
-          <span className="w-8 shrink-0" />
-          {columnLabels.map((columnLabel, column) => (
-            <span
-              key={column}
-              className="flex min-w-0 flex-1 justify-center font-mono text-(length:--font-size-micro) text-ink-3"
-            >
-              {column % axisEvery === 0 ? columnLabel : ""}
-            </span>
-          ))}
-        </div>
+        <SlotAxis labels={columnLabels} every={axisEvery} />
       </div>
     </LazyMotion>
   );

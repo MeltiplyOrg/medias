@@ -116,7 +116,7 @@ describe("workspace search shortcut", () => {
 
   it("opens from the keyboard, navigates to a destination, and closes without trapping focus", async () => {
     setPlatform("Win32");
-    const { onNavigate, trigger } = renderShell();
+    const { onNavigate } = renderShell();
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
 
@@ -129,7 +129,7 @@ describe("workspace search shortcut", () => {
 
     expect(onNavigate).toHaveBeenCalledWith("channels", undefined);
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(trigger).toHaveFocus();
+    expect(screen.getByRole("main")).toHaveFocus();
 
     fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     expect(await screen.findByRole("dialog", { name: "Search and jump to" })).toBeVisible();

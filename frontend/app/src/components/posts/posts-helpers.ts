@@ -8,13 +8,14 @@ import {
   type PublicationStatus,
 } from "@/lib/publication-status";
 import type { Distribution, Platform, Post, PostAttachment, PostTarget } from "@/types";
-import type {
-  ChannelMediaItem,
-  FilterCriteria,
-  PostRow,
-  PostSelectionEntry,
-  PostSortColumn,
-  PostSortKey,
+import {
+  POST_SORT_COLUMNS,
+  type ChannelMediaItem,
+  type FilterCriteria,
+  type PostRow,
+  type PostSelectionEntry,
+  type PostSortColumn,
+  type PostSortKey,
 } from "./types";
 
 export function normalizePostStatus(row: PostRow): PublicationStatus {
@@ -217,7 +218,7 @@ export function resolveCancellableDistributionIds(row: PostRow): string[] {
 }
 
 export function toLocalDateKey(d: Date | string): string {
-  const date = typeof d === "string" ? new Date(d) : d;
+  const date = new Date(d);
   if (isNaN(date.getTime())) return "";
   const y = date.getFullYear();
   const m = String(date.getMonth() + 1).padStart(2, "0");
@@ -304,19 +305,23 @@ const STATUS_SORT_ORDER: readonly PublicationStatus[] = [
   "cancelled",
 ];
 
-export function parsePostSort(key: PostSortKey): {
-  column: PostSortColumn;
-  ascending: boolean;
-} {
+export function parsePostSort(key: PostSortKey) {
   const ascending = key.endsWith("-asc");
-  return { column: key.slice(0, ascending ? -4 : -5) as PostSortColumn, ascending };
+  const column =
+    POST_SORT_COLUMNS.find(
+      (candidate) => key === `${candidate}-asc` || key === `${candidate}-desc`,
+    ) ?? "date";
+  return { column, ascending };
+}
+
+function isTextColumn(column: PostSortColumn): boolean {
+  return column === "post" || column === "channels" || column === "profile";
 }
 
 export function nextPostSort(current: PostSortKey, column: PostSortColumn): PostSortKey {
   const sort = parsePostSort(current);
   if (sort.column === column) return `${column}-${sort.ascending ? "desc" : "asc"}`;
-  const textual = column === "post" || column === "channels" || column === "profile";
-  return `${column}-${textual || column === "status" ? "asc" : "desc"}`;
+  return `${column}-${isTextColumn(column) || column === "status" ? "asc" : "desc"}`;
 }
 
 export function resolveRowAnalytics(row: PostRow) {
@@ -324,6 +329,11 @@ export function resolveRowAnalytics(row: PostRow) {
     row.channels.some((channel) => channel.status === "published")
     ? row.post?.analytics
     : null;
+}
+
+function statusRank(row: PostRow): number | null {
+  const rank = STATUS_SORT_ORDER.indexOf(normalizePostStatus(row));
+  return rank < 0 ? null : rank;
 }
 
 function postSortValue(
@@ -336,15 +346,20 @@ function postSortValue(
       return new Date(row.date).getTime();
     case "post":
       return resolveRowCaption(row) || null;
-    case "status": {
-      const rank = STATUS_SORT_ORDER.indexOf(normalizePostStatus(row));
-      return rank < 0 ? null : rank;
-    }
+    case "status":
+      return statusRank(row);
     case "channels":
       return resolveRowProviders(row).toSorted().join(" ") || null;
     case "profile":
       return profileNames?.get(row.brandProfileId) ?? null;
-    default:
+    case "views":
+    case "likes":
+    case "comments":
+    case "shares":
+    case "saves":
+    case "clicks":
+    case "impressions":
+    case "reach":
       return resolveRowAnalytics(row)?.[column] ?? null;
   }
 }
@@ -356,6 +371,7 @@ function sortPostRows(
 ): PostRow[] {
   const { column, ascending } = parsePostSort(key);
   const direction = ascending ? 1 : -1;
+  const textual = isTextColumn(column);
   return rows
     .map((row) => ({
       row,
@@ -366,10 +382,9 @@ function sortPostRows(
       if (a.value === null || b.value === null) {
         return Number(a.value === null) - Number(b.value === null) || b.time - a.time;
       }
-      const order =
-        typeof a.value === "string"
-          ? a.value.localeCompare(String(b.value))
-          : a.value - Number(b.value);
+      const order = textual
+        ? String(a.value).localeCompare(String(b.value))
+        : Number(a.value) - Number(b.value);
       return order * direction || b.time - a.time;
     })
     .map((entry) => entry.row);

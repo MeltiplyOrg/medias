@@ -150,7 +150,7 @@ export const AvatarGenerated = React.forwardRef<HTMLSpanElement, AvatarGenerated
     const generated = (
       <img
         src={src}
-        alt={imageSrc ? "" : (label ?? "")}
+        alt={label ?? ""}
         className="aspect-square size-full object-cover"
         draggable={false}
       />

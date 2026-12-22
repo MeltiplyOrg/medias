@@ -1,41 +1,17 @@
 import { useId, useRef, type MouseEvent as ReactMouseEvent } from "react";
 import { LazyMotion, domMax, m } from "motion/react";
 import { useRouter } from "@tanstack/react-router";
-import {
-  ChevronsUpDown,
-  LogOut,
-  Monitor,
-  Moon,
-  PanelLeftClose,
-  PanelLeftOpen,
-  Search,
-  Settings,
-  Sun,
-} from "lucide-react";
+import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { BrandMark } from "@medias/ui/brand-mark";
 import { SidebarGlideHighlight } from "@medias/ui/sidebar-glide-highlight";
-import { AvatarGenerated } from "@medias/ui/avatar";
 import { Button } from "@medias/ui/button";
-import { useWorkspaceSignOut } from "@/hooks/use-workspace-sign-out";
 import { cn } from "@medias/ui/utils";
 import { useWorkspace } from "@/context/workspace.context";
 import { formatHotkey, hotkeys, useHotkey } from "@/lib/hotkeys";
 import { useI18n } from "@/lib/i18n";
-import { useTheme } from "@/lib/theme";
-import { useFunctionalConsent } from "@/lib/use-cookie-consent";
 import { useFunctionalPreference } from "@/lib/use-functional-preference";
 import { reportFrontendError } from "@/lib/frontend-telemetry";
 import { TooltipProvider } from "@medias/ui/tooltip";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@medias/ui/dropdown-menu";
 import {
   PROFILE_SCOPED_VIEWS,
   SIDEBAR_SECTIONS,
@@ -45,6 +21,7 @@ import {
 } from "@/lib/navigation";
 import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
 import { SidebarBrandFolders } from "@/components/layout/sidebar-brand-folders";
+import { SidebarAccountMenu } from "@/components/layout/sidebar-account-menu";
 import {
   SidebarActivePill,
   SidebarIcon,
@@ -63,32 +40,7 @@ export interface SidebarNavProps {
   onProfileSelected?: () => void;
   className?: string;
   collapsible?: boolean;
-  onSearch?: () => void;
-}
-
-const ACCOUNT_THEMES = [
-  { value: "light", icon: Sun },
-  { value: "dark", icon: Moon },
-  { value: "system", icon: Monitor },
-] as const;
-
-function AccountAvatar({
-  seed,
-  src,
-  className,
-}: {
-  seed: string;
-  src?: string | null;
-  className?: string;
-}) {
-  return (
-    <AvatarGenerated
-      seed={seed}
-      imageSrc={src}
-      className={cn("size-6 shrink-0", className)}
-      aria-hidden="true"
-    />
-  );
+  onSearch?: (trigger: HTMLElement) => void;
 }
 
 export function SidebarNav({
@@ -99,18 +51,15 @@ export function SidebarNav({
   collapsible = true,
   onSearch,
 }: SidebarNavProps) {
-  const { user, workspaces, selectedWorkspaceId, selectWorkspace, setSelectedBrandProfileId } =
+  const { workspaces, selectedWorkspaceId, selectWorkspace, setSelectedBrandProfileId } =
     useWorkspace();
   const { t } = useI18n();
-  const { requestedTheme, setTheme } = useTheme();
-  const functionalConsent = useFunctionalConsent();
   const [collapsedPreference, setCollapsedPreference] = useFunctionalPreference(COLLAPSED_KEY);
   const [closedPreference, setClosedPreference] = useFunctionalPreference(CLOSED_SECTIONS_KEY);
   const collapsed = collapsible && collapsedPreference === "true";
   const closed = new Set(closedPreference?.split(",") ?? []);
   const containerRef = useRef<HTMLElement | null>(null);
   const pillId = useId();
-  const handleSignOut = useWorkspaceSignOut();
   const router = useRouter();
 
   const toggleCollapsed = () => setCollapsedPreference(collapsed ? null : "true");
@@ -180,7 +129,6 @@ export function SidebarNav({
 
   const toggleLabel = collapsed ? t("Expand sidebar") : t("Collapse sidebar");
   const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
-  const accountSeed = user?.email ?? user?.id ?? user?.name ?? "medias-user";
 
   return (
     <LazyMotion features={domMax} strict>
@@ -222,7 +170,7 @@ export function SidebarNav({
                 tip={t("Search and jump to")}
                 glide={false}
                 className="bg-inset text-ink-3 hover:bg-hover-2"
-                onClick={onSearch}
+                onClick={(event) => onSearch(event.currentTarget)}
                 aria-label={t("Search and jump to")}
               >
                 <SidebarIcon>
@@ -298,85 +246,10 @@ export function SidebarNav({
                 </kbd>
               </SidebarRow>
             )}
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <SidebarRow
-                  collapsed={collapsed}
-                  tip={t("Account menu")}
-                  className="h-9"
-                  aria-label={t("Account menu")}
-                >
-                  <SidebarIcon>
-                    <AccountAvatar seed={accountSeed} src={user?.avatarUrl} />
-                  </SidebarIcon>
-                  <SidebarLabel collapsed={collapsed} className="font-medium text-ink">
-                    {user?.name || t("Creator")}
-                  </SidebarLabel>
-                  <ChevronsUpDown
-                    className={cn(
-                      "mr-2 size-3.25 shrink-0 text-ink-3 transition-opacity motion-reduce:transition-none",
-                      collapsed && "opacity-0",
-                    )}
-                  />
-                </SidebarRow>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                side="top"
-                align="start"
-                sideOffset={8}
-                highlight={false}
-                className="max-w-65"
-                aria-label={t("Account menu")}
-              >
-                <div className="flex min-w-0 items-center gap-2.5 px-2 pb-2.5 pt-2">
-                  <AccountAvatar seed={accountSeed} src={user?.avatarUrl} className="size-8" />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-(length:--font-size-ui) font-semibold">
-                      {user?.name || t("Creator")}
-                    </div>
-                    <div className="truncate text-xs text-ink-3">{user?.email}</div>
-                  </div>
-                </div>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  onSelect={() => onNavigate("settings", { search: "section=account" })}
-                >
-                  <Settings className="size-3.75" />
-                  {t("Account settings")}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel>{t("Theme")}</DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  variant="segment"
-                  value={requestedTheme}
-                  onValueChange={(value) => {
-                    const theme = ACCOUNT_THEMES.find((option) => option.value === value);
-                    if (theme) setTheme(theme.value);
-                  }}
-                  aria-label={t("Theme")}
-                  className="mx-1.5 mb-1.5 flex"
-                >
-                  {ACCOUNT_THEMES.map(({ value, icon: Icon }) => (
-                    <DropdownMenuRadioItem key={value} value={value} variant="segment">
-                      <Icon className="size-3.25" aria-hidden="true" />
-                      {value === "light" ? t("Light") : value === "dark" ? t("Dark") : t("System")}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-                {functionalConsent !== true && (
-                  <p className="mx-2 mb-2 text-xs leading-relaxed text-ink-3">
-                    {t(
-                      "Theme changes apply immediately. Saving your preference across visits requires functional cookie consent.",
-                    )}
-                  </p>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={() => void handleSignOut()}>
-                  <LogOut className="size-3.75" />
-                  {t("Sign out")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <SidebarAccountMenu
+              collapsed={collapsed}
+              onOpenSettings={() => onNavigate("settings", { search: "section=account" })}
+            />
           </div>
           {collapsible && (
             <Button

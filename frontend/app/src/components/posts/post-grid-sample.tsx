@@ -1,15 +1,11 @@
 import { cn } from "@medias/ui/utils";
-import { PostCard, type PostCardProps } from "./post-card";
+import { PostCard } from "./post-card";
 import { SAMPLE_BRAND_PROFILES, SAMPLE_POST_ROWS } from "./post-sample";
 
 const SAMPLE_CARD_COUNT = 8;
+const ignore = () => undefined;
 
-export function PostGridSample({
-  gridColumnClass,
-  ...handlers
-}: Pick<PostCardProps, "onToggleSelection" | "onViewDetails" | "onEdit" | "onDelete"> & {
-  gridColumnClass: string;
-}) {
+export function PostGridSample({ gridColumnClass }: { gridColumnClass: string }) {
   const [profile] = SAMPLE_BRAND_PROFILES;
   return (
     <>
@@ -24,7 +20,10 @@ export function PostGridSample({
             selectionDisabled
             canMutate={false}
             canDelete={false}
-            {...handlers}
+            onToggleSelection={ignore}
+            onViewDetails={ignore}
+            onEdit={ignore}
+            onDelete={ignore}
           />
         ))}
       </div>

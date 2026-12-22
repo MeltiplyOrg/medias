@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ArrowLeftRight, ListChecks, LoaderCircle, X, type LucideIcon } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
+import { cn } from "@medias/ui/utils";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
 import { useI18n } from "@/lib/i18n";
 import { bulkSelectedMessage, PilotTrans } from "@/lib/lingui-pilot";
@@ -18,6 +19,60 @@ export interface BulkSelectionBarProps {
   onInvertSelection: () => void;
   onAction: () => void;
   busy?: boolean;
+}
+
+const DOCK_BUTTON =
+  "shrink-0 rounded-full text-island-ink opacity-85 hover:bg-island-ink/14 hover:text-island-ink hover:opacity-100";
+
+function SelectionButton({
+  icon: Icon,
+  label,
+  busy,
+  onClick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  busy: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      className={cn(DOCK_BUTTON, "gap-1.5")}
+      aria-label={label}
+      disabled={busy}
+      onClick={onClick}
+    >
+      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+      <span className="hidden sm:inline">{label}</span>
+    </Button>
+  );
+}
+
+function DeselectButton({ busy, onClick }: { busy: boolean; onClick: () => void }) {
+  const { t } = useI18n();
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className={cn(DOCK_BUTTON, "size-7")}
+            aria-label={t("Deselect")}
+            disabled={busy}
+            onClick={onClick}
+          >
+            <X className="size-3.5" aria-hidden="true" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent>{t("Deselect")}</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
 }
 
 export function BulkSelectionBar({
@@ -55,30 +110,18 @@ export function BulkSelectionBar({
           />
         </span>
         <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-island-ink/20" />
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="shrink-0 gap-1.5 rounded-full text-island-ink opacity-85 hover:bg-island-ink/14 hover:text-island-ink hover:opacity-100"
-          aria-label={t("Select all")}
-          disabled={busy}
+        <SelectionButton
+          icon={ListChecks}
+          label={t("Select all")}
+          busy={busy}
           onClick={onSelectAll}
-        >
-          <ListChecks className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="hidden sm:inline">{t("Select all")}</span>
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          className="shrink-0 gap-1.5 rounded-full text-island-ink opacity-85 hover:bg-island-ink/14 hover:text-island-ink hover:opacity-100"
-          aria-label={t("Invert selection")}
-          disabled={busy}
+        />
+        <SelectionButton
+          icon={ArrowLeftRight}
+          label={t("Invert selection")}
+          busy={busy}
           onClick={onInvertSelection}
-        >
-          <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="hidden sm:inline">{t("Invert selection")}</span>
-        </Button>
+        />
         <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-island-ink/20" />
         <Button
           type="button"
@@ -96,24 +139,7 @@ export function BulkSelectionBar({
           <span className="truncate">{busy ? busyLabel : actionLabel}</span>
         </Button>
         <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-island-ink/20" />
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-7 shrink-0 rounded-full text-island-ink opacity-85 hover:bg-island-ink/14 hover:text-island-ink hover:opacity-100"
-                aria-label={t("Deselect")}
-                disabled={busy}
-                onClick={onClear}
-              >
-                <X className="size-3.5" aria-hidden="true" />
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{t("Deselect")}</TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
+        <DeselectButton busy={busy} onClick={onClear} />
       </div>
     </div>
   );

@@ -23,7 +23,6 @@ import type { Language } from "@/lib/i18n";
 import { formatAnalyticsDecimal, formatAnalyticsInteger } from "./analytics-helpers";
 import { analyticsFormatLabel, analyticsMetricLabel } from "./analytics-toolbar";
 import type {
-  AnalyticsBestTime,
   AnalyticsDashboard,
   AnalyticsDaySeries,
   AnalyticsMetric,
@@ -101,10 +100,6 @@ function cachedDateFormat(
     cache.set(language, formatter);
   }
   return formatter;
-}
-
-export function formatAverage(value: number, language: Language): string {
-  return formatAnalyticsDecimal(value, language);
 }
 
 function bucketStart(date: string, grouping: Grouping): string {
@@ -361,9 +356,6 @@ function groupSeries(
 }
 
 const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6] as const;
-const HEAT_METRICS = ["avg_engagement", "avg_likes", "avg_views"] as const;
-
-type HeatMetric = (typeof HEAT_METRICS)[number];
 
 export function useWeekdayLabels(language: Language) {
   return useMemo(() => {
@@ -380,24 +372,6 @@ export function useWeekdayLabels(language: Language) {
       return { short: shortFmt.format(refDate), narrow: narrowFmt.format(refDate) };
     });
   }, [language]);
-}
-
-export function bestSlot(
-  rows: readonly AnalyticsBestTime[],
-  metric: HeatMetric,
-): { max: number; best: AnalyticsBestTime | undefined } {
-  let max = 0;
-  let best: AnalyticsBestTime | undefined;
-  let bestScore = -Infinity;
-  for (const row of rows) {
-    const value = row[metric];
-    if (value > max) max = value;
-    if (row.posts >= 2 && value > bestScore) {
-      bestScore = value;
-      best = row;
-    }
-  }
-  return { max, best };
 }
 
 export function buildFollowerSeries(dashboard: AnalyticsDashboard, language: Language) {
@@ -547,7 +521,7 @@ export function ContentFormatBreakdown({ dashboard }: { dashboard: AnalyticsDash
                 )}
               </div>
               <p className="font-mono text-2xl font-semibold leading-none tabular-nums text-ink">
-                {formatAverage(row.avg_engagement, language)}
+                {formatAnalyticsDecimal(row.avg_engagement, language)}
               </p>
               <TickBar value={row.avg_engagement / max} />
               <p className="text-(length:--font-size-micro) text-ink-3">
@@ -557,7 +531,7 @@ export function ContentFormatBreakdown({ dashboard }: { dashboard: AnalyticsDash
                 <div className="flex gap-1">
                   <dt className="text-ink-3">{t("Avg views")}</dt>
                   <dd className="font-mono tabular-nums text-ink">
-                    {formatAverage(row.avg_views, language)}
+                    {formatAnalyticsDecimal(row.avg_views, language)}
                   </dd>
                 </div>
                 <div className="flex gap-1">

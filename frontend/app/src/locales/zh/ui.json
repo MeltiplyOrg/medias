@@ -1513,5 +1513,20 @@
   "{from}–{to} of {total}": "第 {from}–{to} 条，共 {total} 条",
   "Previous posts": "上一批帖子",
   "Next posts": "下一批帖子",
-  "Posts for {date}": "{date} 的帖子"
+  "Posts for {date}": "{date} 的帖子",
+  "Preview": "预览",
+  "Post preview": "帖子预览",
+  "Your channel": "你的频道",
+  "Select a channel to see its layout.": "选择一个频道以查看其布局。",
+  "Your caption appears here.": "你的文案会显示在这里。",
+  "Just now": "刚刚",
+  "Video title": "视频标题",
+  "Select all": "全选",
+  "Invert selection": "反选",
+  "Display": "显示",
+  "Post options": "帖子选项",
+  "No channels": "无频道",
+  "Filter & Sort": "筛选和排序",
+  "Sort": "排序",
+  "Group": "分组"
 }

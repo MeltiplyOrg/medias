@@ -37,9 +37,89 @@ export interface TickColumn {
   total: number;
 }
 
+interface StrandStyle extends React.CSSProperties {
+  "--grow": number;
+}
+
+interface FillStyle extends React.CSSProperties {
+  "--fill": string;
+  "--delay": string;
+}
+
 function share(value: number, peak: number): string {
   const ticks = value > 0 ? Math.max(1, Math.round((value / peak) * TICKS)) : 0;
   return `${(ticks / TICKS) * 100}%`;
+}
+
+function Captions({
+  columns,
+  texts,
+  tone,
+  active,
+  onActiveChange,
+}: {
+  columns: readonly TickColumn[];
+  texts: readonly string[];
+  tone: string;
+  active: number | null;
+  onActiveChange: (index: number | null) => void;
+}) {
+  return (
+    <div aria-hidden="true" className="flex h-4">
+      {columns.map((column, index) => (
+        <span
+          key={column.key}
+          onPointerEnter={() => onActiveChange(index)}
+          className={cn(
+            "flex min-w-0 flex-1 justify-center whitespace-nowrap text-(length:--font-size-micro) tabular-nums transition-opacity duration-500 starting:opacity-0 motion-reduce:transition-none",
+            tone,
+            active !== null && active !== index && "opacity-40",
+          )}
+        >
+          {texts[index]}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+function Strand({
+  column,
+  peak,
+  delay,
+  dimmed,
+  onEnter,
+}: {
+  column: TickColumn;
+  peak: number;
+  delay: number;
+  dimmed: boolean;
+  onEnter: () => void;
+}) {
+  const fill = cn(
+    "absolute bottom-0 left-0 -right-px h-(--fill) delay-(--delay) transition-[height] duration-700 starting:h-0 motion-reduce:transition-none",
+    SPRING,
+  );
+  const grow: StrandStyle = { "--grow": 1 / column.strands.length };
+  const total: FillStyle = { "--fill": share(column.total, peak), "--delay": `${delay}ms` };
+  const value: FillStyle = { "--fill": share(column.value, peak), "--delay": `${delay}ms` };
+  return (
+    <span
+      onPointerEnter={onEnter}
+      className={cn(
+        "relative min-w-0 grow-(--grow) basis-0 transition-[flex-grow,opacity] duration-700 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none",
+        dimmed && "opacity-40",
+      )}
+      style={grow}
+    >
+      <span className="absolute inset-y-0 -right-px left-0 bg-[color-mix(in_srgb,var(--line)_55%,var(--card))]" />
+      <span
+        className={cn(fill, "bg-[color-mix(in_srgb,var(--accent)_30%,var(--card))]")}
+        style={total}
+      />
+      <span className={cn(fill, "bg-accent")} style={value} />
+    </span>
+  );
 }
 
 export function TickColumns({
@@ -68,24 +148,6 @@ export function TickColumns({
     const from = active ?? (move > 0 ? -1 : 0);
     onActiveChange((from + move + columns.length) % columns.length);
   };
-  const captions = (text: (column: TickColumn, index: number) => string, tone: string) => (
-    <div aria-hidden="true" className="flex h-4">
-      {columns.map((column, index) => (
-        <span
-          key={column.key}
-          onPointerEnter={() => onActiveChange(index)}
-          className={cn(
-            "flex min-w-0 flex-1 justify-center whitespace-nowrap text-(length:--font-size-micro) tabular-nums transition-opacity duration-500 starting:opacity-0 motion-reduce:transition-none",
-            tone,
-            active !== null && active !== index && "opacity-40",
-          )}
-        >
-          {text(column, index)}
-        </span>
-      ))}
-    </div>
-  );
-
   return (
     <div
       tabIndex={0}
@@ -99,45 +161,35 @@ export function TickColumns({
         className,
       )}
     >
-      {columns.length <= LABELLED_COLUMNS &&
-        captions((column) => column.text, "font-mono text-ink-2")}
+      {columns.length <= LABELLED_COLUMNS && (
+        <Captions
+          columns={columns}
+          texts={columns.map((column) => column.text)}
+          tone="font-mono text-ink-2"
+          active={active}
+          onActiveChange={onActiveChange}
+        />
+      )}
       <div aria-hidden="true" className="relative flex min-h-0 flex-1 overflow-hidden">
-        {strands.map((strand, position) => {
-          const { column, group } = strand;
-          const fill = cn(
-            "absolute bottom-0 left-0 -right-px h-(--fill) delay-(--delay) transition-[height] duration-700 starting:h-0 motion-reduce:transition-none",
-            SPRING,
-          );
-          const delay = `${Math.round((position / strands.length) * 220)}ms`;
-          return (
-            <span
-              key={strand.id}
-              onPointerEnter={() => onActiveChange(group)}
-              className={cn(
-                "relative min-w-0 grow-(--grow) basis-0 transition-[flex-grow,opacity] duration-700 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none",
-                active !== null && active !== group && "opacity-40",
-              )}
-              style={{ "--grow": 1 / column.strands.length } as React.CSSProperties}
-            >
-              <span className="absolute inset-y-0 -right-px left-0 bg-[color-mix(in_srgb,var(--line)_55%,var(--card))]" />
-              <span
-                className={cn(fill, "bg-[color-mix(in_srgb,var(--accent)_30%,var(--card))]")}
-                style={
-                  { "--fill": share(column.total, peak), "--delay": delay } as React.CSSProperties
-                }
-              />
-              <span
-                className={cn(fill, "bg-accent")}
-                style={
-                  { "--fill": share(column.value, peak), "--delay": delay } as React.CSSProperties
-                }
-              />
-            </span>
-          );
-        })}
+        {strands.map((strand, position) => (
+          <Strand
+            key={strand.id}
+            column={strand.column}
+            peak={peak}
+            delay={Math.round((position / strands.length) * 220)}
+            dimmed={active !== null && active !== strand.group}
+            onEnter={() => onActiveChange(strand.group)}
+          />
+        ))}
         <span className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(to_bottom,var(--card)_0_2px,transparent_2px_5%)]" />
       </div>
-      {captions((column, index) => (index % step === 0 ? column.label : ""), "text-ink-3")}
+      <Captions
+        columns={columns}
+        texts={columns.map((column, index) => (index % step === 0 ? column.label : ""))}
+        tone="text-ink-3"
+        active={active}
+        onActiveChange={onActiveChange}
+      />
     </div>
   );
 }

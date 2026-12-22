@@ -52,7 +52,7 @@ frontend/app/**/*.pem
 frontend/app/**/.env*
 !frontend/app/**/.env.example
 frontend/app/**/*.tsbuildinfo
-artifacts/*.cdx.json
+artifacts/
 
 # Database
 *.db

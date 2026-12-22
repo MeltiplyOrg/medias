@@ -1,11 +1,7 @@
-import { statSync } from "node:fs";
-import { brotliDecompressSync } from "node:zlib";
 import type { Plugin, PluginOption } from "vite";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { previewContractPlugin } from "./preview-contract";
 import viteConfig from "./vite.config";
-import { devCompressionPlugin } from "./dev-compression";
 
 type Middleware = (
   request: { headers: Record<string, string | undefined>; url?: string },
@@ -215,10 +211,8 @@ describe("shared workspace watching", () => {
     const plugin = flattenPlugins(config.plugins).find(
       (candidate) => candidate.name === "medias-root-env-reload",
     );
-    const configureServer =
-      typeof plugin?.configureServer === "function"
-        ? plugin.configureServer
-        : plugin?.configureServer?.handler;
+    const hook = plugin?.configureServer;
+    const configureServer = hook && "handler" in hook ? hook.handler : hook;
     const watched: string[] = [];
     await configureServer?.call(
       {} as never,
@@ -228,72 +222,4 @@ describe("shared workspace watching", () => {
     );
     expect(watched.some((path) => /\/frontend\/shared\/$/.test(path))).toBe(true);
   });
-});
-
-describe("dev server compression", () => {
-  function serve(url: string, body: string) {
-    let handler: ((request: unknown, response: unknown, next: () => void) => void) | undefined;
-    const configureServer = devCompressionPlugin().configureServer as (server: unknown) => void;
-    configureServer({ middlewares: { use: (use: typeof handler) => (handler = use) } });
-    const headers = new Map<string, unknown>([["content-type", "text/javascript"]]);
-    let sent: Buffer | string = "";
-    const response = {
-      headersSent: false,
-      getHeader: (name: string) => headers.get(name.toLowerCase()),
-      setHeader: (name: string, value: unknown) => headers.set(name.toLowerCase(), value),
-      appendHeader: (name: string, value: unknown) => headers.set(name.toLowerCase(), value),
-      end: (chunk: Buffer | string) => (sent = chunk),
-    };
-    handler?.({ url, headers: { "accept-encoding": "gzip, br" } }, response, () => {});
-    response.end(body);
-    return { encoding: headers.get("content-encoding"), text: () => brotliDecompressSync(sent) };
-  }
-  const code = "export const value = 1;\n".repeat(100);
-  const map = "//# sourceMappingURL=data:application/json;base64,e30=";
-
-  it("compresses modules and drops the inline map of prebundled dependencies", () => {
-    const served = serve("/node_modules/.vite/deps/effect.js?v=1", `${code}${map}`);
-    expect(served.encoding).toBe("br");
-    expect(String(served.text())).toBe(code);
-  });
-
-  it("keeps the source map of application modules", () => {
-    const served = serve("/src/main.tsx", `${code}${map}`);
-    expect(String(served.text())).toBe(`${code}${map}`);
-  });
-});
-
-describe("UI preview dev server", () => {
-  it("serves the mock service worker script instead of the app shell", () => {
-    const routes = new Map<string, (request: unknown, response: unknown) => void>();
-    const headers = new Map<string, string>();
-    let body = "";
-    const hook = previewContractPlugin().configureServer;
-    (hook as (server: unknown) => void)({
-      middlewares: {
-        use: (path: string, handler: (request: unknown, response: unknown) => void) =>
-          routes.set(path, handler),
-      },
-    });
-    routes.get("/mockServiceWorker.js")?.(
-      {},
-      {
-        setHeader: (name: string, value: string) => headers.set(name, value),
-        end: (chunk: Buffer) => (body = chunk.toString()),
-      },
-    );
-    expect(headers.get("Content-Type")).toBe("text/javascript");
-    expect(body).toContain("Mock Service Worker");
-  });
-
-  it("watches only files, which the dev server can resolve as module dependencies", async () => {
-    const watched: string[] = [];
-    const load = previewContractPlugin().load as (this: unknown, id: string) => Promise<string>;
-    await load.call(
-      { environment: { mode: "dev" }, addWatchFile: (path: string) => watched.push(path) },
-      "\0virtual:preview-contract",
-    );
-    expect(watched.length).toBeGreaterThan(0);
-    expect(watched.filter((path) => statSync(path).isDirectory())).toEqual([]);
-  }, 60_000);
 });

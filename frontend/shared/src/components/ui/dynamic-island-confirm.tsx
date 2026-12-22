@@ -1,0 +1,152 @@
+import { useCallback, useRef, type ReactNode } from "react";
+import {
+  AlertDialog,
+  AlertDialogBackdrop,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogTitle,
+} from "@ui-sdk/react/alert-dialog";
+import { Trash2, type LucideIcon } from "lucide-react";
+import { Button } from "./button";
+import { useDialogOpenerFocus } from "./dialog-opener-focus";
+import { renderOpenDiv } from "../primitives/state-render";
+
+export interface DynamicIslandConfirmProps {
+  open: boolean;
+  title: ReactNode;
+  description: ReactNode;
+  cancelLabel: ReactNode;
+  confirmLabel: ReactNode;
+  icon?: LucideIcon;
+  extraAction?: { label: ReactNode; onSelect: () => void };
+  busy?: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}
+
+function ConfirmActions({
+  cancelLabel,
+  confirmLabel,
+  extraAction,
+  busy,
+  onConfirm,
+}: Pick<DynamicIslandConfirmProps, "cancelLabel" | "confirmLabel" | "extraAction" | "onConfirm"> & {
+  busy: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      <AlertDialogClose
+        data-alert-dialog-cancel=""
+        disabled={busy}
+        render={
+          <Button
+            variant="ghost"
+            size="default"
+            className="flex-1 rounded-full bg-island-ink/14 text-island-ink hover:bg-island-ink/22 hover:text-island-ink focus-visible:ring-offset-island"
+          />
+        }
+      >
+        {cancelLabel}
+      </AlertDialogClose>
+      {extraAction && (
+        <Button
+          variant="ghost"
+          size="default"
+          disabled={busy}
+          className="flex-1 rounded-full bg-island-ink text-island hover:bg-island-ink hover:text-island focus-visible:ring-offset-island"
+          onClick={extraAction.onSelect}
+        >
+          {extraAction.label}
+        </Button>
+      )}
+      <Button
+        variant="destructive"
+        size="default"
+        disabled={busy}
+        className="flex-1 rounded-full focus-visible:ring-offset-island"
+        onClick={onConfirm}
+      >
+        {confirmLabel}
+      </Button>
+    </div>
+  );
+}
+
+export function DynamicIslandConfirm({
+  open,
+  title,
+  description,
+  cancelLabel,
+  confirmLabel,
+  icon: Icon = Trash2,
+  extraAction,
+  busy = false,
+  onCancel,
+  onConfirm,
+}: DynamicIslandConfirmProps) {
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const findCancel = useCallback(
+    () => contentRef.current?.querySelector<HTMLElement>("[data-alert-dialog-cancel]") ?? null,
+    [],
+  );
+  const { captureOpener, initialFocus, finalFocus } = useDialogOpenerFocus({
+    defaultInitialFocus: findCancel,
+    contentRef,
+  });
+  const attach = useCallback(
+    (node: HTMLDivElement | null) => {
+      captureOpener(node);
+      contentRef.current = node;
+    },
+    [captureOpener],
+  );
+  const cancel = () => {
+    if (!busy) onCancel();
+  };
+
+  return (
+    <AlertDialog
+      open={open}
+      onOpenChange={(next) => !next && cancel()}
+      container={typeof document === "undefined" ? undefined : document.body}
+    >
+      <AlertDialogBackdrop
+        render={renderOpenDiv}
+        className="fixed inset-0 z-30 m-0 size-full"
+        onPointerUp={(event) => event.button === 0 && cancel()}
+      />
+      <AlertDialogContent
+        inline
+        ref={attach}
+        initialFocus={initialFocus}
+        finalFocus={finalFocus}
+        render={renderOpenDiv}
+        data-lenis-prevent=""
+        className="flex w-96 max-w-full flex-col gap-4 p-5 outline-none"
+      >
+        <div className="flex flex-col items-center gap-2 text-center">
+          <span
+            aria-hidden="true"
+            className="flex size-12 shrink-0 items-center justify-center rounded-full bg-destructive text-destructive-foreground transition duration-300 ease-out starting:scale-50 starting:opacity-0 motion-reduce:transition-none"
+          >
+            <Icon className="size-6" />
+          </span>
+          <AlertDialogTitle className="text-base font-semibold text-island-ink">
+            {title}
+          </AlertDialogTitle>
+          <AlertDialogDescription className="text-sm leading-snug text-island-ink/65">
+            {description}
+          </AlertDialogDescription>
+        </div>
+        <ConfirmActions
+          cancelLabel={cancelLabel}
+          confirmLabel={confirmLabel}
+          extraAction={extraAction}
+          busy={busy}
+          onConfirm={onConfirm}
+        />
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}

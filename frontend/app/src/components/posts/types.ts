@@ -51,20 +51,22 @@ export type PostViewMode = "table" | "calendar" | "grid";
 
 export type PostStatusFilter = "all" | "scheduled" | "published" | "draft" | "failed";
 
-export type PostSortColumn =
-  | "post"
-  | "status"
-  | "channels"
-  | "date"
-  | "profile"
-  | "likes"
-  | "comments"
-  | "shares"
-  | "saves"
-  | "clicks"
-  | "views"
-  | "impressions"
-  | "reach";
+export const POST_SORT_COLUMNS = [
+  "post",
+  "status",
+  "channels",
+  "date",
+  "profile",
+  "likes",
+  "comments",
+  "shares",
+  "saves",
+  "clicks",
+  "views",
+  "impressions",
+  "reach",
+] as const;
+export type PostSortColumn = (typeof POST_SORT_COLUMNS)[number];
 
 export type PostSortKey = `${PostSortColumn}-${"asc" | "desc"}`;
 

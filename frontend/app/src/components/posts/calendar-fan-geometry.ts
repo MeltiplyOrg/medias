@@ -1,13 +1,13 @@
 export const FAN_PAGE_SIZE = 6;
 
-const SLOT_ANGLES: Readonly<Record<number, readonly number[]>> = {
-  1: [-90],
-  2: [180, 0],
-  3: [-90, 30, 150],
-  4: [-135, -45, 45, 135],
-  5: [-90, -18, 54, 126, 198],
-  6: [-120, -60, 0, 60, 120, 180],
-};
+const SLOT_ANGLES = new Map([
+  [1, [-90]],
+  [2, [180, 0]],
+  [3, [-90, 30, 150]],
+  [4, [-135, -45, 45, 135]],
+  [5, [-90, -18, 54, 126, 198]],
+  [6, [-120, -60, 0, 60, 120, 180]],
+]);
 
 export interface FanLayout {
   compact: boolean;
@@ -25,7 +25,7 @@ export function fanLayout(width: number, height: number): FanLayout {
 }
 
 export function fanSlots(total: number, { radiusX, radiusY }: FanLayout) {
-  const angles = SLOT_ANGLES[Math.min(total, FAN_PAGE_SIZE)] ?? [];
+  const angles = SLOT_ANGLES.get(Math.min(total, FAN_PAGE_SIZE)) ?? [];
   return angles.map((angle) => {
     const radians = (angle * Math.PI) / 180;
     const x = Math.round(Math.cos(radians) * radiusX);

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { Card } from "@medias/ui/card";
@@ -9,8 +9,13 @@ import { TickBar, TickGauge } from "@medias/ui/tick-gauge";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { useI18n } from "@/lib/i18n";
 import { platformDisplayName } from "@/lib/platforms";
-import { formatAnalyticsCompact, formatAnalyticsInteger } from "./analytics-helpers";
-import { bestSlot, formatAverage, useWeekdayLabels } from "./analytics-insights";
+import {
+  bestSlot,
+  formatAnalyticsCompact,
+  formatAnalyticsDecimal,
+  formatAnalyticsInteger,
+} from "./analytics-helpers";
+import { useWeekdayLabels } from "./analytics-insights";
 import { analyticsFormatLabel, analyticsMetricLabel } from "./analytics-toolbar";
 import type { AnalyticsDashboard, AnalyticsMetric, AnalyticsPostRow } from "@/types";
 
@@ -88,7 +93,9 @@ export function BestTimes({ dashboard }: { dashboard: AnalyticsDashboard }) {
               {shown ? slotName(shown.day_of_week, shown.hour) : t("Not enough data")}
             </span>
             <span className="text-xs text-ink-3">
-              {shownRow ? formatAverage(shownRow[metric], language) : t("No measured posts")}
+              {shownRow
+                ? formatAnalyticsDecimal(shownRow[metric], language)
+                : t("No measured posts")}
             </span>
           </p>
           <SlotGrid
@@ -133,10 +140,10 @@ export function EngagementGauge({ dashboard }: { dashboard: AnalyticsDashboard }
     views > 0
       ? rated.reduce((sum, row) => sum + (row.engagement_rate ?? 0) * row.views, 0) / views
       : null;
-  const percent = new Intl.NumberFormat(language, {
-    style: "percent",
-    maximumFractionDigits: 1,
-  });
+  const percent = useMemo(
+    () => new Intl.NumberFormat(language, { style: "percent", maximumFractionDigits: 1 }),
+    [language],
+  );
   const ceiling = Math.max(0.1, Math.ceil((rate ?? 0) * 20) / 20);
   const parts = (["likes", "comments", "shares"] as const).map((metric) => ({
     metric,

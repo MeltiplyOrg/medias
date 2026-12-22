@@ -173,6 +173,39 @@ ruleTester.run("boundaries/no-provider-color-leak", providerRule, {
   ],
 });
 
+ruleTester.run(
+  "boundaries/no-tinted-card-button",
+  boundariesPlugin.rules["no-tinted-card-button"],
+  {
+    valid: [
+      {
+        filename: featureFile,
+        code: `const a = <Button variant="bare" className="rounded-card bg-surface" />;`,
+      },
+      {
+        filename: featureFile,
+        code: `const a = <Button variant="ghost" className="size-7 hover:bg-inset" />;`,
+      },
+      {
+        filename: featureFile,
+        code: `const a = <Button variant="outline" className="rounded-card" />;`,
+      },
+    ],
+    invalid: [
+      {
+        filename: featureFile,
+        code: `const a = <Button variant="ghost" className="after:absolute after:inset-0" />;`,
+        errors: [{ messageId: "restricted" }],
+      },
+      {
+        filename: featureFile,
+        code: `const a = <Button variant="ghost" className={cn("p-0", wide ? "bg-surface" : "h-5")} />;`,
+        errors: [{ messageId: "restricted" }],
+      },
+    ],
+  },
+);
+
 describe("shared UI import contract", () => {
   const repoRoot = resolve(appRoot, "../..");
   const vpBin = join(repoRoot, "node_modules", "vite-plus", "bin", "vp");

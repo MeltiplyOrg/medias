@@ -2,6 +2,7 @@ import { isPlatform } from "@medias/domain";
 import type { Language } from "@/lib/i18n";
 import { isAnalyticsRangePreset } from "@/lib/analytics-range";
 import type {
+  AnalyticsBestTime,
   AnalyticsFormat,
   AnalyticsMetric,
   AnalyticsPostRow,
@@ -26,7 +27,7 @@ export function isAnalyticsFormat(value: string): value is AnalyticsFormat {
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 const DEFAULT_ANALYTICS_METRIC: AnalyticsMetric = "views";
-export const DEFAULT_ANALYTICS_RANGE: AnalyticsRangePreset = "30d";
+const DEFAULT_ANALYTICS_RANGE: AnalyticsRangePreset = "30d";
 const ANALYTICS_LIMIT_STEP = 10;
 export const ANALYTICS_INITIAL_LIMIT = 10;
 export const ANALYTICS_MAX_LIMIT = 50;
@@ -373,4 +374,22 @@ export function formatAnalyticsRelativeTime(
     }
   }
   return formatter.format(deltaSeconds, "second");
+}
+
+export function bestSlot(
+  rows: readonly AnalyticsBestTime[],
+  metric: "avg_engagement" | "avg_likes" | "avg_views",
+) {
+  let max = 0;
+  let best: AnalyticsBestTime | undefined;
+  let bestScore = -Infinity;
+  for (const row of rows) {
+    const value = row[metric];
+    if (value > max) max = value;
+    if (row.posts >= 2 && value > bestScore) {
+      bestScore = value;
+      best = row;
+    }
+  }
+  return { max, best };
 }

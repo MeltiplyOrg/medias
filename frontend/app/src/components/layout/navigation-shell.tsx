@@ -43,15 +43,15 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
   const mainRef = useRef<HTMLElement | null>(null);
   const previousViewRef = useRef(currentView);
   const searchOpenerRef = useRef<HTMLElement | null>(null);
-  const setSearchFromTrigger = (open: boolean) => {
-    if (open) {
-      const active = document.activeElement;
-      searchOpenerRef.current =
-        active instanceof HTMLElement && active !== document.body ? active : mainRef.current;
-    }
-    setSearchOpen(open);
+  const openSearch = (trigger: Element | null) => {
+    searchOpenerRef.current =
+      trigger instanceof HTMLElement && trigger !== document.body ? trigger : mainRef.current;
+    setSearchOpen(true);
   };
-  useHotkey(hotkeys.commandMenu, () => setSearchFromTrigger(!searchOpen));
+  useHotkey(hotkeys.commandMenu, () => {
+    if (searchOpen) setSearchOpen(false);
+    else openSearch(document.activeElement);
+  });
   const handleNavClick = (view: WorkspaceView, options?: { search?: string }) => {
     onNavigate(view, options);
     setMobileMenuOpen(false);
@@ -89,11 +89,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
         {t("Skip to content")}
       </a>
       <div inert={mobileMenuOpen} className="hidden h-full shrink-0 lg:flex">
-        <SidebarNav
-          currentView={currentView}
-          onNavigate={handleNavClick}
-          onSearch={() => setSearchFromTrigger(true)}
-        />
+        <SidebarNav currentView={currentView} onNavigate={handleNavClick} onSearch={openSearch} />
       </div>
       <div inert={mobileMenuOpen} className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:h-topbar sm:px-6">
@@ -143,7 +139,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
             variant="outline"
             size="sm"
             className="shrink-0 border-transparent bg-inset font-normal text-ink-3 shadow-none pointer-coarse:min-w-11 lg:hidden"
-            onClick={() => setSearchFromTrigger(true)}
+            onClick={(event) => openSearch(event.currentTarget)}
             aria-label={t("Search and jump to")}
           >
             <Search className="size-3.5" />

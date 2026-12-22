@@ -20,12 +20,8 @@ import {
   settingsDraftKey,
 } from "@/lib/settings-drafts";
 
-import {
-  AppAuthProvider,
-  RequireAuth,
-  handoffWorkspaceSelection,
-  useMediasAuth,
-} from "./auth-provider";
+import { AppAuthProvider, handoffWorkspaceSelection, useMediasAuth } from "./auth-provider";
+import { RequireAuth } from "./require-auth";
 
 vi.mock("@/components/layout/runtime-status", () => ({ RuntimeStatus: () => null }));
 

@@ -4,7 +4,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
@@ -163,7 +163,9 @@ async function renderApplicationRoute(pathname: string) {
 }
 
 async function chooseWorkspaceProfile(name: string) {
-  fireEvent.click(await screen.findByRole("button", { name: "Search and jump to" }));
+  fireEvent.click(
+    within(await screen.findByRole("banner")).getByRole("button", { name: "Search and jump to" }),
+  );
   const input = await screen.findByRole("combobox", { name: "Search pages and Brand Profiles" });
   fireEvent.change(input, { target: { value: name } });
   fireEvent.click(await screen.findByRole("option", { name }));
@@ -494,9 +496,9 @@ describe("application routes", () => {
 
     await renderApplicationRoute(`/queues?queue_id=${linked.id}&date=2028-02-29&period=month`);
 
+    await waitFor(() => expect(network.detailRequests).toContain(linked.id));
     const button = await screen.findByRole("button", { name: "Launch" });
     await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
-    expect(network.detailRequests).toContain(linked.id);
     expect(network.listedProfiles).toContain(queueBetaProfileId);
     expect(screen.queryByText(/linked Queue is no longer available/)).not.toBeInTheDocument();
   });

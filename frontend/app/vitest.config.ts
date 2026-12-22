@@ -7,6 +7,8 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
+      // jsdom has no layout for skullet to measure, and its selector engine makes the attempt slow.
+      "skullet/react": fileURLToPath(new URL("./src/test/skullet-react.ts", import.meta.url)),
     },
   },
   test: {

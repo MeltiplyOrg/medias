@@ -8,7 +8,7 @@ import {
 } from "@medias/ui/dropdown-menu";
 import { useI18n } from "@/lib/i18n";
 
-export const HELP_LINKS = {
+const HELP_LINKS = {
   docs: "https://meltiply.com/medias/docs",
   issue: "https://github.com/MeltiplyOrg/medias/issues/new",
   email: "mailto:support@medias.meltiply.com",
@@ -30,15 +30,23 @@ export function HelpMenu() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" sideOffset={8} aria-label={t("Help and resources")}>
-        <DropdownMenuItem render={<a href={HELP_LINKS.docs} target="_blank" rel="noreferrer" />}>
+        <DropdownMenuItem
+          render={(props) => (
+            <a {...props} href={HELP_LINKS.docs} target="_blank" rel="noreferrer" />
+          )}
+        >
           <BookOpen className="size-3.75" aria-hidden="true" />
           {t("Docs & SDK")}
         </DropdownMenuItem>
-        <DropdownMenuItem render={<a href={HELP_LINKS.issue} target="_blank" rel="noreferrer" />}>
+        <DropdownMenuItem
+          render={(props) => (
+            <a {...props} href={HELP_LINKS.issue} target="_blank" rel="noreferrer" />
+          )}
+        >
           <MessageSquarePlus className="size-3.75" aria-hidden="true" />
           {t("Report an issue or suggest a feature")}
         </DropdownMenuItem>
-        <DropdownMenuItem render={<a href={HELP_LINKS.email} />}>
+        <DropdownMenuItem render={(props) => <a {...props} href={HELP_LINKS.email} />}>
           <Mail className="size-3.75" aria-hidden="true" />
           {t("Email support")}
         </DropdownMenuItem>

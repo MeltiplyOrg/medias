@@ -15,8 +15,6 @@ import { frontendTelemetryEvent } from "@/lib/frontend-telemetry";
 import { isPseudoLocalized, setPseudoLocalization } from "@/lib/pseudo-locale";
 
 import { DevBox, DevBoxClientBridge } from "./dev-box";
-
-vi.mock("agentation", () => ({ Agentation: () => <div data-testid="feedback-tool" /> }));
 import {
   devBoxStorageKey,
   readDevBoxState,
@@ -124,7 +122,9 @@ describe("DevBox shell", () => {
   it("keeps the feedback tool when DevBox itself is hidden", async () => {
     seedDockState({ hidden: true, feedbackTool: true });
     renderDevBox();
-    expect(await screen.findByTestId("feedback-tool")).toBeInTheDocument();
+    await waitFor(() =>
+      expect(document.querySelector("[data-feedback-toolbar]")).toBeInTheDocument(),
+    );
     expect(screen.queryByRole("region", { name: "Medias DevBox" })).toBeNull();
   });
 

@@ -1513,5 +1513,20 @@
   "{from}–{to} of {total}": "{from}–{to} trên {total}",
   "Previous posts": "Bài trước",
   "Next posts": "Bài tiếp theo",
-  "Posts for {date}": "Bài ngày {date}"
+  "Posts for {date}": "Bài ngày {date}",
+  "Preview": "Xem trước",
+  "Post preview": "Xem trước bài viết",
+  "Your channel": "Kênh của bạn",
+  "Select a channel to see its layout.": "Chọn một kênh để xem bố cục của kênh đó.",
+  "Your caption appears here.": "Chú thích của bạn hiển thị ở đây.",
+  "Just now": "Vừa xong",
+  "Video title": "Tiêu đề video",
+  "Select all": "Chọn tất cả",
+  "Invert selection": "Đảo ngược lựa chọn",
+  "Display": "Hiển thị",
+  "Post options": "Tùy chọn bài viết",
+  "No channels": "Không có kênh",
+  "Filter & Sort": "Lọc và sắp xếp",
+  "Sort": "Sắp xếp",
+  "Group": "Nhóm"
 }

@@ -12,7 +12,8 @@ import { applyAuthJwt, captureAuthJwt, clearAuthJwt } from "@/lib/auth-token";
 import { renderTestRoutes } from "@/test/router";
 
 import { AccountSecurity } from "./account-security";
-import { AppAuthProvider, RequireAuth } from "./auth-provider";
+import { AppAuthProvider } from "./auth-provider";
+import { RequireAuth } from "./require-auth";
 
 function SecurityRoute(): React.ReactElement {
   return (

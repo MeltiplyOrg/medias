@@ -182,6 +182,7 @@ describe("PostTableView analytics", () => {
     );
     expect(await screen.findByText("1.234")).toBeInTheDocument();
     expect(screen.getByText("23. Okt.")).toBeInTheDocument();
-    expect(screen.getByText("12:00")).toBeInTheDocument();
+    const localTime = new Intl.DateTimeFormat("de", { hour: "2-digit", minute: "2-digit" });
+    expect(screen.getByText(localTime.format(new Date(row.date)))).toBeInTheDocument();
   });
 });

@@ -17,12 +17,12 @@ export const queueSlots = queueDays.flatMap((day) => queueTimes.map((time) => ({
 
 export const queuedTitle = "The city in detail";
 
-export const startingQueue: Readonly<Record<number, string>> = {
-  0: "City notes",
-  2: "A quiet corner",
-};
+export const startingQueue = new Map([
+  [0, "City notes"],
+  [2, "A quiet corner"],
+]);
 
-export function nextOpenSlot(filled: Readonly<Record<number, string>>): number | null {
-  const open = queueSlots.findIndex((_, index) => !(index in filled));
+export function nextOpenSlot(filled: ReadonlyMap<number, string>): number | null {
+  const open = queueSlots.findIndex((_, index) => !filled.has(index));
   return open === -1 ? null : open;
 }

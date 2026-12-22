@@ -194,13 +194,16 @@ describe("Avatar", () => {
         label="Alpha"
       />,
     );
-    expect(screen.getByRole("img", { name: "Alpha" })).toHaveAttribute(
-      "src",
-      "https://example.com/avatar.png",
-    );
-    const images = container.querySelectorAll("img");
-    expect(images).toHaveLength(2);
-    expect(images[1]?.getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
+    const [supplied, generated] = container.querySelectorAll("img");
+    if (!supplied || !generated) throw new Error("expected a supplied and a generated image");
+    expect(supplied).toHaveAttribute("src", "https://example.com/avatar.png");
+    expect(generated.getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
+    expect(screen.getByRole("img", { name: "Alpha" })).toBe(generated);
+    await expectAxeClean(container);
+
+    fireEvent.load(supplied);
+    await waitFor(() => expect(screen.getByRole("img", { name: "Alpha" })).toBe(supplied));
+    expect(container.querySelectorAll("img")).toHaveLength(1);
     await expectAxeClean(container);
   });
 });

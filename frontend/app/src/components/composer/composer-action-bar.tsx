@@ -1,9 +1,8 @@
-import { useContext } from "react";
+import { useContext, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
-import { domAnimation, LazyMotion, m } from "motion/react";
 import { Button } from "@medias/ui/button";
-import { useReducedMotionPreference } from "@medias/ui/use-reduced-motion";
+import { morphHeightEffect } from "@medias/ui/effects";
 import { useI18n } from "@/lib/i18n";
 import { ComposerHeaderContext } from "./composer-header-context";
 import { publishModeAction, type PublishMode } from "./composer-content";
@@ -19,6 +18,42 @@ function submitLabel(
   if (profileCount <= 1) return publishModeAction(mode, postId, t);
   if (mode === "draft") return t("Save Drafts");
   return mode === "schedule" ? t("Schedule Posts") : t("Publish Posts");
+}
+
+function SavedStatus({
+  savedAt,
+  isDirty,
+  functionalConsent,
+}: {
+  savedAt: string | null;
+  isDirty: boolean;
+  functionalConsent: boolean;
+}) {
+  const { t, language } = useI18n();
+  let message = "";
+  if (savedAt && !isDirty) {
+    message = t("Saved to your workspace at {time}", {
+      time: new Date(savedAt).toLocaleTimeString(language),
+    });
+  } else if (isDirty) {
+    message = functionalConsent
+      ? t("Unsaved changes are kept in this browser until you save.")
+      : t("Unsaved changes are not kept in this browser; interrupted uploads must be restarted.");
+  }
+  const box = useRef<HTMLDivElement>(null);
+  const height = useRef<number>(undefined);
+  useLayoutEffect(() => {
+    if (!box.current) return;
+    morphHeightEffect(box.current, height.current);
+    height.current = box.current.offsetHeight;
+  }, [message]);
+  return (
+    <div ref={box} className="overflow-hidden">
+      <p className="text-(length:--font-size-micro) leading-snug text-ink-3" role="status">
+        {message}
+      </p>
+    </div>
+  );
 }
 
 export function ComposerActionBar({
@@ -44,35 +79,11 @@ export function ComposerActionBar({
   providerError: string | undefined;
   onSubmit: () => void;
 }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const header = useContext(ComposerHeaderContext);
-  const reducedMotion = useReducedMotionPreference();
   const PublishModeIcon = PUBLISH_MODE_ICONS[publishMode];
-  let message = "";
-  if (savedAt && !isDirty) {
-    message = t("Saved to your workspace at {time}", {
-      time: new Date(savedAt).toLocaleTimeString(language),
-    });
-  } else if (isDirty) {
-    message = functionalConsent
-      ? t("Unsaved changes are kept in this browser until you save.")
-      : t("Unsaved changes are not kept in this browser; interrupted uploads must be restarted.");
-  }
   const status = (
-    <LazyMotion features={domAnimation}>
-      <m.div
-        initial={false}
-        animate={{ height: message ? "auto" : 0 }}
-        transition={
-          reducedMotion ? { duration: 0 } : { type: "spring", duration: 0.4, bounce: 0.2 }
-        }
-        className="overflow-hidden"
-      >
-        <p className="text-(length:--font-size-micro) leading-snug text-ink-3" role="status">
-          {message}
-        </p>
-      </m.div>
-    </LazyMotion>
+    <SavedStatus savedAt={savedAt} isDirty={isDirty} functionalConsent={functionalConsent} />
   );
   const submit = (
     <Button

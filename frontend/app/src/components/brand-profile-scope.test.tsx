@@ -355,11 +355,7 @@ function openProfileEditorFromDirectory(name: string) {
 }
 
 function openChannelFilters() {
-  fireEvent.click(screen.getByText("Filter").closest("summary")!);
-  for (const label of ["Platform", "Brand Profile"]) {
-    const add = screen.queryByRole("button", { name: `Add ${label} filter` });
-    if (add) fireEvent.click(add);
-  }
+  fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
 }
 
 function renderPosts(initialViewMode: "table" | "grid" | "calendar" = "table") {
@@ -370,6 +366,11 @@ function renderPosts(initialViewMode: "table" | "grid" | "calendar" = "table") {
       <PostsView initialViewMode={initialViewMode} />
     </TestMemoryRouter>,
   );
+}
+
+function openPostOptions() {
+  fireEvent.pointerDown(screen.getByRole("button", { name: "Post options" }));
+  return screen.getAllByRole("menuitem").map((item) => item.textContent);
 }
 
 function seedPublishedPost() {
@@ -952,7 +953,7 @@ describe("Channels table contract", () => {
     expect(screen.getByLabelText("Search accounts")).toBeVisible();
     const platformControl = screen.getByRole("button", { name: "All platforms" });
     const profileControl = screen.getByRole("combobox", { name: "All Brand Profiles" });
-    const statusControl = screen.getByRole("radiogroup", { name: "Connection status" });
+    const statusControl = screen.getByRole("combobox", { name: "Connection status" });
     expect(platformControl).toBeVisible();
     expect(profileControl).toBeVisible();
     expect(statusControl).toBeVisible();
@@ -999,7 +1000,8 @@ describe("Channels table contract", () => {
       "All Brand Profiles",
     );
     expect(screen.getByRole("combobox", { name: "All Brand Profiles" })).toBe(profileControl);
-    fireEvent.click(within(statusControl).getByRole("radio", { name: /^expired$/i }));
+    fireEvent.click(statusControl);
+    fireEvent.click(screen.getByRole("option", { name: /^expired$/i }));
     expect(screen.getByText("Alpha YouTube")).toBeVisible();
     expect(screen.queryByText("Alpha TikTok")).not.toBeInTheDocument();
     expect(screen.queryByText("Beta Instagram")).not.toBeInTheDocument();
@@ -1148,13 +1150,10 @@ describe("Posts surfaces", () => {
     );
 
     fireEvent.click(screen.getAllByRole("checkbox", { name: "Select post" })[0]);
-    expect(screen.getByRole("checkbox", { name: "Select all visible posts" })).not.toBeChecked();
-    expect(
-      screen.getByRole("checkbox", { name: "Select all visible posts" }),
-    ).not.toBePartiallyChecked();
     await settleSelection("1 selected");
-    fireEvent.click(screen.getByRole("checkbox", { name: "Select all visible posts" }));
     const pill = await screen.findByRole("region", { name: "Selection actions" });
+    fireEvent.click(within(pill).getByRole("button", { name: "Select all" }));
+    await settleSelection("2 selected");
     fireEvent.click(within(pill).getByRole("button", { name: "Delete" }));
     expect(queryMutations.deletePostsBatch.mutateAsync).not.toHaveBeenCalled();
     await act(async () => {
@@ -1184,10 +1183,8 @@ describe("Posts surfaces", () => {
     renderPosts("grid");
 
     expect(screen.getByText("Launch note")).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Edit post" })).not.toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Delete post" })).not.toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Select post" })).toBeDisabled();
-    expect(screen.getByRole("checkbox", { name: "Select all visible posts" })).toBeDisabled();
+    expect(openPostOptions()).toEqual(["View details"]);
+    expect(screen.getByRole("checkbox", { name: "Select post", hidden: true })).toBeDisabled();
     expect(screen.queryByRole("region", { name: "Selection actions" })).not.toBeInTheDocument();
   });
 
@@ -1196,9 +1193,8 @@ describe("Posts surfaces", () => {
     seedPublishedPost();
     renderPosts("grid");
 
-    expect(screen.getByRole("button", { name: "Edit post" })).toBeVisible();
-    expect(screen.queryByRole("button", { name: "Delete post" })).not.toBeInTheDocument();
-    expect(screen.getByRole("checkbox", { name: "Select post" })).toBeDisabled();
+    expect(openPostOptions()).toEqual(["View details", "Edit post"]);
+    expect(screen.getByRole("checkbox", { name: "Select post", hidden: true })).toBeDisabled();
 
     cleanup();
     queryResults.posts.data = {
@@ -1208,8 +1204,8 @@ describe("Posts surfaces", () => {
       offset: 0,
     };
     renderPosts("grid");
-    expect(screen.getByRole("button", { name: "Delete post" })).toBeVisible();
-    expect(screen.getByRole("checkbox", { name: "Select post" })).toBeEnabled();
+    expect(openPostOptions()).toEqual(["View details", "Edit post", "Delete post"]);
+    expect(screen.getByRole("checkbox", { name: "Select post", hidden: true })).toBeEnabled();
   });
 
   it("hides published-Post deletion behind a calendar card for an Editor", () => {
@@ -1322,9 +1318,7 @@ describe("Posts surfaces", () => {
     expect(within(published).getByTitle("Shares: 3")).toHaveTextContent("3");
     for (const caption of ["Unmeasured card", "Draft card"]) {
       const card = cards.find((item) => within(item).queryByText(caption))!;
-      for (const label of ["Views", "Likes", "Comments", "Shares"]) {
-        expect(within(card).getByTitle(`${label}: Not measured`)).toHaveTextContent("—");
-      }
+      expect(within(card).queryByLabelText("Analytics")).not.toBeInTheDocument();
     }
   });
 

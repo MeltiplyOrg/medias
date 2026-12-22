@@ -32,7 +32,6 @@ import {
   formatAnalyticsInteger,
 } from "@/components/analytics/analytics-helpers";
 import { postAnalyticsLabelMap } from "./post-view-options";
-import type { PostActionsProps } from "./post-actions";
 import { StatusBadge } from "./status-badge";
 import {
   normalizePostStatus,
@@ -48,6 +47,14 @@ const CARD_METRICS = [
   { key: "comments", icon: MessageCircle },
   { key: "shares", icon: Share2 },
 ] as const;
+
+interface PostActionsProps {
+  postId: string;
+  canMutate: boolean;
+  canDelete: boolean;
+  onEdit: (postId: string) => void;
+  onDelete: (postId: string) => void;
+}
 
 export interface PostCardProps extends PostActionsProps {
   post: PostRow;

@@ -101,6 +101,44 @@ function ProviderChannels({
   );
 }
 
+function ProviderTabsList({
+  groups,
+  needsAttention,
+}: {
+  groups: ReturnType<typeof draftsByProvider>;
+  needsAttention: (draft: ChannelDraft) => boolean;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="sticky top-0 z-20 shrink-0 bg-canvas py-3 sm:pt-4 @4xl:static">
+      <TabsList
+        aria-label={t("Channels")}
+        className={BAR_CLASS}
+        indicatorClassName={BAR_INDICATOR_CLASS}
+      >
+        <TabsTrigger value={SHARED_TAB} className={PROVIDER_TAB_CLASS}>
+          <Layers className="size-3.5" aria-hidden="true" />
+          {t("All channels")}
+        </TabsTrigger>
+        {groups.map(([provider, drafts]) => (
+          <TabsTrigger key={provider} value={provider} className={PROVIDER_TAB_CLASS}>
+            <PlatformIcon provider={provider} className="size-3.5" />
+            {platformDisplayName(provider)}
+            {drafts.length > 1 ? (
+              <span className="rounded-chip bg-hover-2 px-1.5 text-(length:--font-size-micro) text-ink-3">
+                {drafts.length}
+              </span>
+            ) : (
+              <span className="sr-only">{platformAccountName(drafts[0].channel)}</span>
+            )}
+            {drafts.some(needsAttention) && <AttentionDot />}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </div>
+  );
+}
+
 export function ChannelTabs({
   state,
   channels,
@@ -135,34 +173,7 @@ export function ChannelTabs({
       }}
       className="flex min-w-0 flex-col @4xl:min-h-0 @4xl:flex-1"
     >
-      {groups.length > 0 && (
-        <div className="sticky top-0 z-20 shrink-0 bg-canvas py-3 sm:pt-4 @4xl:static">
-          <TabsList
-            aria-label={t("Channels")}
-            className={BAR_CLASS}
-            indicatorClassName={BAR_INDICATOR_CLASS}
-          >
-            <TabsTrigger value={SHARED_TAB} className={PROVIDER_TAB_CLASS}>
-              <Layers className="size-3.5" aria-hidden="true" />
-              {t("All channels")}
-            </TabsTrigger>
-            {groups.map(([provider, drafts]) => (
-              <TabsTrigger key={provider} value={provider} className={PROVIDER_TAB_CLASS}>
-                <PlatformIcon provider={provider} className="size-3.5" />
-                {platformDisplayName(provider)}
-                {drafts.length > 1 ? (
-                  <span className="rounded-chip bg-hover-2 px-1.5 text-(length:--font-size-micro) text-ink-3">
-                    {drafts.length}
-                  </span>
-                ) : (
-                  <span className="sr-only">{platformAccountName(drafts[0].channel)}</span>
-                )}
-                {drafts.some(needsAttention) && <AttentionDot />}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </div>
-      )}
+      {groups.length > 0 && <ProviderTabsList groups={groups} needsAttention={needsAttention} />}
       <div
         role="region"
         aria-label={t("Post content")}

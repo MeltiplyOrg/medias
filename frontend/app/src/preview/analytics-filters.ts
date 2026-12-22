@@ -1,3 +1,5 @@
+import { Schema } from "effect";
+import { previewObjectSchema } from "./contract-types";
 import type {
   AnalyticsDashboard,
   AnalyticsFormat,
@@ -22,6 +24,41 @@ export interface PreviewAnalytics {
     }[];
   }[];
   accounts: readonly { id: string; platform: Platform; brand_profile_id?: string | null }[];
+}
+
+function holds<Shape>(...keys: (keyof Shape & string)[]) {
+  return Schema.declare<Shape>(
+    (value): value is Shape =>
+      Schema.is(previewObjectSchema)(value) && keys.every((key) => key in value),
+  );
+}
+
+const analyticsFixtures = Schema.Struct({
+  dashboard: holds<AnalyticsDashboard>("range", "series", "followers", "platforms", "cohort"),
+  posts: Schema.Struct({
+    posts: Schema.Array(holds<AnalyticsPostRow>("post_id", "published_at")),
+  }),
+  library: Schema.Struct({ posts: Schema.Array(holds<PreviewAnalytics["library"][number]>("id")) }),
+  accounts: Schema.Struct({
+    accounts: Schema.Array(holds<PreviewAnalytics["accounts"][number]>("id", "platform")),
+  }),
+});
+
+export function previewAnalytics(
+  read: (operationId: string) => Schema.MutableJson | undefined,
+): PreviewAnalytics {
+  const fixtures = Schema.decodeUnknownSync(analyticsFixtures)({
+    dashboard: read("getAnalyticsDashboard"),
+    posts: read("getAnalyticsPosts"),
+    library: read("listPosts"),
+    accounts: read("listPlatformAccounts"),
+  });
+  return {
+    dashboard: fixtures.dashboard,
+    posts: fixtures.posts.posts,
+    library: fixtures.library.posts,
+    accounts: fixtures.accounts.accounts,
+  };
 }
 
 const SUMMED = ["posts", "views", "likes", "comments", "shares", "impressions", "reach"] as const;
@@ -216,6 +253,69 @@ function bestTimes(posts: readonly AnalyticsPostRow[]): AnalyticsDashboard["best
   });
 }
 
+function platformTotals(
+  rows: AnalyticsDashboard["platforms"],
+  series: AnalyticsDashboard["series"],
+  followers: AnalyticsDashboard["followers"],
+): AnalyticsDashboard["platforms"] {
+  return rows.flatMap((row) => {
+    const days = series.filter((day) => day.platform === row.platform);
+    if (days.length === 0) return [];
+    const totals = { ...row };
+    for (const key of SUMMED) totals[key] = days.reduce((sum, day) => sum + day[key], 0);
+    const measured = followers.filter(
+      (account) => account.platform === row.platform && account.points.length > 0,
+    );
+    totals.followers = measured.length
+      ? measured.reduce((sum, account) => sum + (account.points.at(-1)?.followers ?? 0), 0)
+      : null;
+    totals.follower_gain = measured.length
+      ? measured.reduce(
+          (sum, account) =>
+            sum + (account.points.at(-1)?.followers ?? 0) - (account.points[0]?.followers ?? 0),
+          0,
+        )
+      : null;
+    totals.engagement_rate =
+      totals.views > 0 ? (totals.likes + totals.comments + totals.shares) / totals.views : null;
+    return [totals];
+  });
+}
+
+function cohortOf(
+  cohort: AnalyticsDashboard["cohort"],
+  range: { start: string; end: string },
+  platforms: AnalyticsDashboard["platforms"],
+): AnalyticsDashboard["cohort"] {
+  const total = (key: (typeof SUMMED)[number]) => platforms.reduce((sum, row) => sum + row[key], 0);
+  return {
+    ...cohort,
+    range,
+    by_platform: platforms.map((row) => ({
+      platform: row.platform,
+      post_count: row.posts,
+      views: row.views,
+      likes: row.likes,
+      comments: row.comments,
+      shares: row.shares,
+      impressions: row.impressions,
+      reach: row.reach,
+      watch_time_sec: 0,
+      last_synced_at: row.last_synced_at,
+    })),
+    totals: {
+      ...cohort.totals,
+      post_count: total("posts"),
+      views: total("views"),
+      likes: total("likes"),
+      comments: total("comments"),
+      shares: total("shares"),
+      impressions: total("impressions"),
+      reach: total("reach"),
+    },
+  };
+}
+
 export function filterDashboard(
   data: PreviewAnalytics,
   query: URLSearchParams,
@@ -241,41 +341,7 @@ export function filterDashboard(
       ...row,
       points: row.points.filter((point) => point.captured_at >= start && point.captured_at <= end),
     }));
-  const platforms = dashboard.platforms.flatMap((row) => {
-    const rows = series.filter((day) => day.platform === row.platform);
-    if (rows.length === 0) return [];
-    const totals = { ...row };
-    for (const key of SUMMED) totals[key] = rows.reduce((sum, day) => sum + day[key], 0);
-    const measured = followers.filter(
-      (account) => account.platform === row.platform && account.points.length > 0,
-    );
-    totals.followers = measured.length
-      ? measured.reduce((sum, account) => sum + (account.points.at(-1)?.followers ?? 0), 0)
-      : null;
-    totals.follower_gain = measured.length
-      ? measured.reduce(
-          (sum, account) =>
-            sum + (account.points.at(-1)?.followers ?? 0) - (account.points[0]?.followers ?? 0),
-          0,
-        )
-      : null;
-    totals.engagement_rate =
-      totals.views > 0 ? (totals.likes + totals.comments + totals.shares) / totals.views : null;
-    return [totals];
-  });
-  const byPlatform = platforms.map((row) => ({
-    platform: row.platform,
-    post_count: row.posts,
-    views: row.views,
-    likes: row.likes,
-    comments: row.comments,
-    shares: row.shares,
-    impressions: row.impressions,
-    reach: row.reach,
-    watch_time_sec: 0,
-    last_synced_at: row.last_synced_at,
-  }));
-  const total = (key: (typeof SUMMED)[number]) => platforms.reduce((sum, row) => sum + row[key], 0);
+  const platforms = platformTotals(dashboard.platforms, series, followers);
   return {
     ...dashboard,
     range: { start, end },
@@ -290,21 +356,7 @@ export function filterDashboard(
       narrowed || format
         ? accumulationRows(dashboard.accumulation, posts, all)
         : dashboard.accumulation,
-    cohort: {
-      ...dashboard.cohort,
-      range: { start, end },
-      by_platform: byPlatform,
-      totals: {
-        ...dashboard.cohort.totals,
-        post_count: total("posts"),
-        views: total("views"),
-        likes: total("likes"),
-        comments: total("comments"),
-        shares: total("shares"),
-        impressions: total("impressions"),
-        reach: total("reach"),
-      },
-    },
+    cohort: cohortOf(dashboard.cohort, { start, end }, platforms),
   };
 }
 

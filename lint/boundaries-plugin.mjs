@@ -36,6 +36,17 @@ const RAW_INTERACTIVE_HOSTS = Object.freeze({
   animated: true,
 });
 
+const cardSurfaceUtilityPattern =
+  /(?:^|\s)(?:after:inset-0|rounded-card|rounded-screen|bg-surface|bg-inset)(?=\s|$)/;
+
+const quotedText = /"[^"]*"|'[^']*'|`[^`]*`/g;
+
+function attributeNamed(element, name) {
+  return element.attributes.find(
+    (attribute) => attribute.type === "JSXAttribute" && attribute.name.name === name,
+  );
+}
+
 function restrictedStringRule(pattern, message, { exemptFile, templates = false } = {}) {
   return {
     meta: { type: "problem", messages: { restricted: message } },
@@ -174,6 +185,29 @@ const boundariesPlugin = {
             if (tag !== null && RAW_INTERACTIVE_TAGS[tag] === true) {
               context.report({ node, messageId: "restricted" });
             }
+          },
+        };
+      },
+    },
+    "no-tinted-card-button": {
+      meta: {
+        type: "problem",
+        messages: {
+          restricted:
+            'A Button that paints a card surface uses variant="bare", so pressing it never changes the card\'s colour.',
+        },
+      },
+      create(context) {
+        if ((context.filename ?? "").includes(".test.")) return {};
+        return {
+          JSXOpeningElement(node) {
+            if (node.name.type !== "JSXIdentifier" || node.name.name !== "Button") return;
+            if (attributeNamed(node, "variant")?.value?.value !== "ghost") return;
+            const className = attributeNamed(node, "className")?.value;
+            if (!className) return;
+            const literals = context.sourceCode.getText(className).match(quotedText) ?? [];
+            if (literals.some((literal) => cardSurfaceUtilityPattern.test(literal.slice(1, -1))))
+              context.report({ node, messageId: "restricted" });
           },
         };
       },

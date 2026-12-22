@@ -269,13 +269,13 @@ export function CalendarTimeGrid({
                       <Tooltip key={post.id}>
                         <TooltipTrigger asChild>
                           <Button
-                            variant="ghost"
+                            variant="bare"
                             data-slot-state={slot ? "filled" : undefined}
                             data-tone={tone}
                             onClick={() => onViewDetails(post.id)}
                             aria-label={`${slot ? `${t("Filled slot")} · ` : ""}${caption} · ${time} · ${tStatus(status)}`}
                             className={cn(
-                              "absolute top-(--event-top) left-(--event-left) z-10 h-12 w-(--event-width) min-w-0 flex-col items-start justify-start gap-0.5 overflow-hidden rounded-control border px-1.5 py-1 text-left text-xs hover:border-line-strong hover:bg-hover focus-visible:z-30",
+                              "absolute top-(--event-top) left-(--event-left) z-10 h-12 w-(--event-width) min-w-0 flex-col items-start justify-start gap-0.5 overflow-hidden rounded-control border px-1.5 py-1 text-left text-xs text-ink-2 hover:border-line-strong hover:bg-hover focus-visible:z-30",
                               CANVAS_CHIP_TONE_CLASS,
                             )}
                             style={{

@@ -11,28 +11,26 @@ const LazyAgentation = lazy(async () => {
 
 const hostAttribute = "data-agentation-dev";
 
+async function shareFeedback(markdown: string) {
+  try {
+    await copyText(markdown);
+    toast("Feedback copied to clipboard", {
+      description: "Paste it into an issue or message to share it.",
+      variant: "success",
+    });
+  } catch (error) {
+    console.error("Failed to copy feedback to clipboard:", error);
+    toast("Could not copy feedback", {
+      description: "Clipboard access failed — select the text and copy it manually.",
+      variant: "error",
+    });
+  }
+}
+
 function AgentationDev() {
   return (
     <Suspense fallback={null}>
-      <LazyAgentation
-        copyToClipboard={false}
-        onCopy={(markdown) => {
-          void copyText(markdown)
-            .then(() =>
-              toast("Feedback copied to clipboard", {
-                description: "Paste it into an issue or message to share it.",
-                variant: "success",
-              }),
-            )
-            .catch((error: unknown) => {
-              console.error("Failed to copy feedback to clipboard:", error);
-              toast("Could not copy feedback", {
-                description: "Clipboard access failed — select the text and copy it manually.",
-                variant: "error",
-              });
-            });
-        }}
-      />
+      <LazyAgentation copyToClipboard={false} onCopy={(markdown) => void shareFeedback(markdown)} />
     </Suspense>
   );
 }

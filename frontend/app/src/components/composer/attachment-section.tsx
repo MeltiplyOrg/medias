@@ -66,11 +66,39 @@ function EmptyAttachmentState(): React.ReactElement {
   );
 }
 
+function AttachmentDropZone({
+  onFiles,
+  children,
+}: {
+  onFiles: (files: File[]) => void;
+  children: React.ReactNode;
+}) {
+  const [isDragActive, setDragActive] = useState(false);
+  return (
+    <div
+      onDragOver={(event: React.DragEvent<HTMLDivElement>) => {
+        event.preventDefault();
+        setDragActive(true);
+      }}
+      onDragLeave={() => setDragActive(false)}
+      onDrop={(event: React.DragEvent<HTMLDivElement>) => {
+        event.preventDefault();
+        setDragActive(false);
+        onFiles(Array.from(event.dataTransfer.files));
+      }}
+      className={`rounded-control border border-dashed p-3 transition-colors ${
+        isDragActive ? "border-foreground bg-inset" : "border-line"
+      }`}
+    >
+      {children}
+    </div>
+  );
+}
+
 export function AttachmentSection(props: AttachmentSectionProps) {
   const { attachments, hasOwner } = props;
   const { t } = useI18n();
   const { isSignedIn } = useSessionScope();
-  const [isDragActive, setDragActive] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const replaceTargetRef = useRef<string | null>(null);
   const count = attachments.attachments.length;
@@ -120,22 +148,11 @@ export function AttachmentSection(props: AttachmentSectionProps) {
         </div>
       }
     >
-      <div
-        onDragOver={(event: React.DragEvent<HTMLDivElement>) => {
-          event.preventDefault();
-          setDragActive(true);
-        }}
-        onDragLeave={() => setDragActive(false)}
-        onDrop={(event: React.DragEvent<HTMLDivElement>) => {
-          event.preventDefault();
-          setDragActive(false);
-          const files = Array.from(event.dataTransfer.files);
+      <AttachmentDropZone
+        onFiles={(files) => {
           if (files.length > 0 && rejectMedia()) return;
           attachments.dropFiles(files);
         }}
-        className={`rounded-control border border-dashed p-3 transition-colors ${
-          isDragActive ? "border-foreground bg-inset" : "border-line"
-        }`}
       >
         {count > 0 && <AttachmentGrid {...props} onPick={pick} />}
         {count === 0 && <EmptyAttachmentState />}
@@ -144,7 +161,7 @@ export function AttachmentSection(props: AttachmentSectionProps) {
             {t("Removing an attachment queues unused media for deletion when this draft is saved.")}
           </p>
         )}
-      </div>
+      </AttachmentDropZone>
     </ComposerSection>
   );
 }

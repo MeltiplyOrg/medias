@@ -9,8 +9,6 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { PROFILE_SCOPED_VIEWS, resolveWorkspaceView, workspaceNavItem } from "@/lib/navigation";
 
-const ignore = () => {};
-
 function SampleNavRow({ label }: { label: string }) {
   return (
     <div className="flex h-control items-center pl-1.5 text-(length:--font-size-ui)">
@@ -92,13 +90,7 @@ export function WorkspaceShellSample() {
                 <span className="h-control-sm w-16 bg-muted pointer-coarse:h-11" />
               </div>
               <div className={cn(GRID_VIEWPORT_CLASS, "overflow-hidden")}>
-                <PostGridSample
-                  gridColumnClass={DEFAULT_GRID_COLUMN_CLASS}
-                  onToggleSelection={ignore}
-                  onViewDetails={ignore}
-                  onEdit={ignore}
-                  onDelete={ignore}
-                />
+                <PostGridSample gridColumnClass={DEFAULT_GRID_COLUMN_CLASS} />
               </div>
             </>
           )}

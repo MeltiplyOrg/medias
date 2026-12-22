@@ -1,7 +1,7 @@
 import { lazy } from "react";
 
 import { AuthBoundary } from "@/components/auth/auth-boundary";
-import { RequireAuth } from "@/components/auth/auth-provider";
+import { RequireAuth } from "@/components/auth/require-auth";
 
 const DashboardLayout = lazy(() => import("@/app/(dashboard)/layout"));
 

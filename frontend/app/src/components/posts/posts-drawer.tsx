@@ -24,6 +24,48 @@ export interface PostsDrawerProps {
   composer?: PostDrawerSurface | null;
 }
 
+type DrawerSection = "detail" | "composer" | null;
+
+function DrawerSections({
+  composer,
+  detail,
+  shown,
+  composing,
+  reportDirty,
+  headerSlots,
+}: PostsDrawerProps & {
+  shown: DrawerSection;
+  composing: boolean;
+  reportDirty: (dirty: boolean) => void;
+  headerSlots: { status: HTMLElement | null; action: HTMLElement | null };
+}) {
+  return (
+    <>
+      {composer && (composer.open || shown === "composer") && (
+        <div
+          key={composer.contentKey}
+          data-side-dialog-section=""
+          className={shown === "composer" ? "contents" : "hidden"}
+          inert={shown !== "composer"}
+        >
+          <DrawerSectionActiveContext.Provider value={composing}>
+            <DraftDirtyContext.Provider value={reportDirty}>
+              <ComposerHeaderContext.Provider value={headerSlots}>
+                {composer.body}
+              </ComposerHeaderContext.Provider>
+            </DraftDirtyContext.Provider>
+          </DrawerSectionActiveContext.Provider>
+        </div>
+      )}
+      {shown === "detail" && detail && (
+        <div key={detail.contentKey} data-side-dialog-section="" className="contents">
+          {detail.body}
+        </div>
+      )}
+    </>
+  );
+}
+
 export function PostsDrawer({ detail, composer }: PostsDrawerProps): React.ReactElement | null {
   const { t } = useI18n();
   const requested = detail?.open ? "detail" : composer?.open ? "composer" : null;
@@ -66,27 +108,14 @@ export function PostsDrawer({ detail, composer }: PostsDrawerProps): React.React
           : "bg-canvas px-3 pt-3 sm:px-4 sm:pt-4"
       }
     >
-      {composer && (composer.open || shown === "composer") && (
-        <div
-          key={composer.contentKey}
-          data-side-dialog-section=""
-          className={shown === "composer" ? "contents" : "hidden"}
-          inert={shown !== "composer"}
-        >
-          <DrawerSectionActiveContext.Provider value={requested === "composer"}>
-            <DraftDirtyContext.Provider value={reportDirty}>
-              <ComposerHeaderContext.Provider value={headerSlots}>
-                {composer.body}
-              </ComposerHeaderContext.Provider>
-            </DraftDirtyContext.Provider>
-          </DrawerSectionActiveContext.Provider>
-        </div>
-      )}
-      {shown === "detail" && detail && (
-        <div key={detail.contentKey} data-side-dialog-section="" className="contents">
-          {detail.body}
-        </div>
-      )}
+      <DrawerSections
+        composer={composer}
+        detail={detail}
+        shown={shown}
+        composing={requested === "composer"}
+        reportDirty={reportDirty}
+        headerSlots={headerSlots}
+      />
       <IslandConfirm
         open={confirmingDiscard}
         title={t("Discard this post?")}

@@ -12,24 +12,25 @@ import { landingMedia } from "../frontend/public/src/lib/landing-media.ts";
 const publicSite = new URL("../frontend/public/", import.meta.url);
 const stylesheet = readFileSync(new URL("src/styles/landing.css", publicSite), "utf8");
 
-test("public homepage uses only the Devin palette", () => {
-  const palette = [
-    "#f7f6f5",
-    "#141414",
-    "#efefef",
-    "#e7e7e7",
-    "#1f1f1f",
-    "#7d7d7d",
-    "#ffffff",
-    "#2200ff",
-  ];
-  assert.deepEqual(new Set(stylesheet.match(/#[\da-f]{6}\b/gi)), new Set(palette));
+const palette = {
+  devin: ["#f7f6f5", "#141414", "#efefef", "#e7e7e7", "#1f1f1f", "#7d7d7d", "#ffffff", "#4b5bd6"],
+  headlinePills: ["#dcf2e3", "#16a34a", "#dbe7fd", "#2563eb", "#eab308"],
+  platformTiles: ["#0866ff"],
+  assistantAvatars: ["#fbeae3", "#d97757", "#f3f4f6", "#17181c"],
+};
+
+test("public homepage adds no colour outside its named palette groups", () => {
+  const used = new Set(stylesheet.toLowerCase().match(/#[\da-f]{6}\b/g));
+  assert.deepEqual(used, new Set(Object.values(palette).flat()));
 });
 
-test("homepage channel logos keep their original luminance differences", () => {
-  const logoRule = stylesheet.match(/\.landing-platforms img\s*\{([^}]+)\}/)?.[1] ?? "";
-  assert.match(logoRule, /filter:\s*grayscale\(1\);/);
-  assert.doesNotMatch(logoRule, /brightness\(0\)|invert\(/);
+test("homepage channel logos keep their brand colours", () => {
+  const logoRules = [...stylesheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) =>
+    /\.hero-platform\b[^,{]*\bimg\b|\.hero-platform--[a-z]+ img\b/.test(selector),
+  );
+  assert.ok(logoRules.length > 0);
+  for (const [, selector, body] of logoRules)
+    assert.doesNotMatch(body, /(?<![-\w])filter\s*:/, selector.trim());
 });
 
 test("all homepage photo references resolve to documented local WebP assets", () => {
@@ -64,11 +65,11 @@ test("showcase caption limits match the provider limits the product enforces", (
 });
 
 test("showcase queue fills the earliest open slot until the week is full", () => {
-  const filled = { ...startingQueue };
+  const filled = new Map(startingQueue);
   const order = [];
   for (let slot = nextOpenSlot(filled); slot !== null; slot = nextOpenSlot(filled)) {
     order.push(`${queueSlots[slot].day} ${queueSlots[slot].time}`);
-    filled[slot] = "queued";
+    filled.set(slot, "queued");
   }
   assert.deepEqual(order, ["Mon 17:00", "Wed 17:00", "Fri 09:00", "Fri 17:00"]);
 });

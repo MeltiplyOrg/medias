@@ -103,6 +103,111 @@ export function SidebarBrandFolders({
   );
 }
 
+function FolderRow({
+  name,
+  collapsed,
+  selected,
+  open,
+  onOpenChange,
+  onSelect,
+}: {
+  name: string;
+  collapsed: boolean;
+  selected: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onSelect: () => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="relative">
+      <SidebarRow
+        collapsed={collapsed}
+        tip={name}
+        aria-pressed={selected}
+        onClick={() => {
+          if (collapsed) onSelect();
+          else if (selected) onOpenChange(!open);
+          else {
+            onSelect();
+            onOpenChange(true);
+          }
+        }}
+        className={cn(selected && "font-medium text-ink")}
+      >
+        <SidebarIcon>
+          <AvatarGenerated
+            seed={name}
+            aria-hidden="true"
+            className={cn("size-5", selected && "ring-2 ring-accent")}
+          />
+        </SidebarIcon>
+        <SidebarLabel collapsed={collapsed} className="pr-8">
+          {name}
+        </SidebarLabel>
+      </SidebarRow>
+      <CollapsibleTrigger>
+        <Button
+          variant="ghost"
+          size="icon"
+          inert={collapsed}
+          aria-label={t("Show channels of {name}", { name })}
+          className={cn(
+            "absolute top-1/2 right-1.5 z-20 size-6 -translate-y-1/2 text-ink-3 transition-opacity motion-reduce:transition-none",
+            collapsed && "opacity-0",
+          )}
+        >
+          <ChevronDown
+            aria-hidden="true"
+            className={cn(
+              "size-3 transition-transform duration-300 ease-(--ease-spring) motion-reduce:transition-none",
+              !open && "-rotate-90",
+            )}
+          />
+        </Button>
+      </CollapsibleTrigger>
+    </div>
+  );
+}
+
+function ChannelRow({
+  account,
+  collapsed,
+  onOpen,
+}: {
+  account: ReturnType<typeof useWorkspace>["integrations"][number];
+  collapsed: boolean;
+  onOpen: () => void;
+}) {
+  const { tStatus } = useI18n();
+  const name = platformAccountName(account);
+  const label = `${name} · ${platformDisplayName(account.platform)}`;
+  const unavailable = platformAccountUnavailableReason(account) !== null;
+  return (
+    <SidebarRow
+      collapsed={collapsed}
+      tip={label}
+      aria-label={unavailable ? `${label}, ${tStatus(account.connection_status)}` : label}
+      onClick={onOpen}
+      className={CHILD_ROW}
+    >
+      <SidebarIcon>
+        <PlatformIcon provider={account.platform} className="size-4" />
+      </SidebarIcon>
+      <SidebarLabel collapsed={collapsed}>{name}</SidebarLabel>
+      {unavailable && (
+        <TriangleAlert
+          aria-hidden="true"
+          className={cn(
+            "mr-2.5 size-3.5 shrink-0 text-orange transition-opacity motion-reduce:transition-none",
+            collapsed && "opacity-0",
+          )}
+        />
+      )}
+    </SidebarRow>
+  );
+}
+
 function BrandFolder({
   profile,
   collapsed,
@@ -123,89 +228,29 @@ function BrandFolder({
   onAddChannel: () => void;
 }) {
   const { integrations, isAdmin } = useWorkspace();
-  const { t, tStatus } = useI18n();
+  const { t } = useI18n();
   const channels = integrations.filter((account) => account.brand_profile_id === profile.id);
 
   return (
     <Collapsible open={open && !collapsed} onOpenChange={onOpenChange}>
-      <div className="relative">
-        <SidebarRow
-          collapsed={collapsed}
-          tip={profile.name}
-          aria-pressed={selected}
-          onClick={() => {
-            if (collapsed) onSelect();
-            else if (selected) onOpenChange(!open);
-            else {
-              onSelect();
-              onOpenChange(true);
-            }
-          }}
-          className={cn(selected && "font-medium text-ink")}
-        >
-          <SidebarIcon>
-            <AvatarGenerated
-              seed={profile.name}
-              aria-hidden="true"
-              className={cn("size-5", selected && "ring-2 ring-accent")}
-            />
-          </SidebarIcon>
-          <SidebarLabel collapsed={collapsed} className="pr-8">
-            {profile.name}
-          </SidebarLabel>
-        </SidebarRow>
-        <CollapsibleTrigger>
-          <Button
-            variant="ghost"
-            size="icon"
-            inert={collapsed}
-            aria-label={t("Show channels of {name}", { name: profile.name })}
-            className={cn(
-              "absolute top-1/2 right-1.5 z-20 size-6 -translate-y-1/2 text-ink-3 transition-opacity motion-reduce:transition-none",
-              collapsed && "opacity-0",
-            )}
-          >
-            <ChevronDown
-              aria-hidden="true"
-              className={cn(
-                "size-3 transition-transform duration-300 ease-(--ease-spring) motion-reduce:transition-none",
-                !open && "-rotate-90",
-              )}
-            />
-          </Button>
-        </CollapsibleTrigger>
-      </div>
+      <FolderRow
+        name={profile.name}
+        collapsed={collapsed}
+        selected={selected}
+        open={open}
+        onOpenChange={onOpenChange}
+        onSelect={onSelect}
+      />
       <CollapsibleContent>
         <div className="flex flex-col gap-0.5 pt-0.5">
-          {channels.map((account) => {
-            const name = platformAccountName(account);
-            const label = `${name} · ${platformDisplayName(account.platform)}`;
-            const unavailable = platformAccountUnavailableReason(account) !== null;
-            return (
-              <SidebarRow
-                key={account.id}
-                collapsed={collapsed}
-                tip={label}
-                aria-label={unavailable ? `${label}, ${tStatus(account.connection_status)}` : label}
-                onClick={onOpenChannel}
-                className={CHILD_ROW}
-              >
-                <SidebarIcon>
-                  <PlatformIcon provider={account.platform} className="size-4" />
-                </SidebarIcon>
-                <SidebarLabel collapsed={collapsed}>{name}</SidebarLabel>
-                {unavailable && (
-                  <TriangleAlert
-                    aria-hidden="true"
-                    className={cn(
-                      "mr-2.5 size-3.5 shrink-0 text-orange transition-opacity motion-reduce:transition-none",
-                      collapsed && "opacity-0",
-                    )}
-                  />
-                )}
-              </SidebarRow>
-            );
-          })}
+          {channels.map((account) => (
+            <ChannelRow
+              key={account.id}
+              account={account}
+              collapsed={collapsed}
+              onOpen={onOpenChannel}
+            />
+          ))}
           {channels.length === 0 && isAdmin && (
             <SidebarRow
               collapsed={collapsed}

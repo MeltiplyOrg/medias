@@ -495,7 +495,9 @@ describe("workspace navigation selection", () => {
     mocks.workspace.brandProfiles = [{ id: "profile-long", name: profileName }];
     await renderWorkspace();
 
-    fireEvent.click(screen.getByRole("button", { name: "Search and jump to" }));
+    fireEvent.click(
+      within(screen.getByRole("banner")).getByRole("button", { name: "Search and jump to" }),
+    );
     const input = await screen.findByRole("combobox", { name: "Search pages and Brand Profiles" });
     fireEvent.change(input, { target: { value: profileName } });
 

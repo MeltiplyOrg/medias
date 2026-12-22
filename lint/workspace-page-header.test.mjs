@@ -39,9 +39,9 @@ test("workspace pages leave the page title to the top bar", () => {
     })
     .filter((file) => !outsideWorkspaceShell.has(relative(source, file)))
     .flatMap((file) =>
-      [...readFileSync(file, "utf8").matchAll(/<h1\b[^>]*>/g)]
-        .filter(([tag]) => !/className="sr-only"/.test(tag))
-        .map(() => relative(source, file)),
+      [...readFileSync(file, "utf8").matchAll(/<h1\b[^>]*>/g)].flatMap(([tag]) =>
+        /className="sr-only"/.test(tag) ? [] : [relative(source, file)],
+      ),
     );
   assert.deepEqual(visible, []);
 });

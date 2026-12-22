@@ -234,16 +234,22 @@ function YouTube({ author, picture, title, caption, attachments }: PostMockupPro
   );
 }
 
-const LAYOUTS: Record<string, (props: PostMockupProps) => React.ReactElement> = {
-  instagram: Instagram,
-  facebook: Facebook,
-  threads: Threads,
-  tiktok: TikTok,
-  youtube: YouTube,
-};
+function Layout(props: PostMockupProps) {
+  switch (props.platform) {
+    case "instagram":
+      return <Instagram {...props} />;
+    case "threads":
+      return <Threads {...props} />;
+    case "tiktok":
+      return <TikTok {...props} />;
+    case "youtube":
+      return <YouTube {...props} />;
+    default:
+      return <Facebook {...props} />;
+  }
+}
 
 export function PostMockup(props: PostMockupProps) {
-  const Layout = LAYOUTS[props.platform] ?? Facebook;
   return (
     <div className="relative max-h-[calc(100dvh-10rem)] overflow-y-auto rounded-screen bg-surface text-ink">
       <Layout {...props} />

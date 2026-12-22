@@ -22,3 +22,7 @@ export function monthDayEntries(
     ),
   ].sort((a, b) => Date.parse(a.instant) - Date.parse(b.instant));
 }
+
+export function byTime(rows: PostRow[]): PostRow[] {
+  return [...rows].sort((a, b) => a.date.localeCompare(b.date));
+}

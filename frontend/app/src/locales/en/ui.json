@@ -1513,5 +1513,20 @@
   "{from}–{to} of {total}": "{from}–{to} of {total}",
   "Previous posts": "Previous posts",
   "Next posts": "Next posts",
-  "Posts for {date}": "Posts for {date}"
+  "Posts for {date}": "Posts for {date}",
+  "Preview": "Preview",
+  "Post preview": "Post preview",
+  "Your channel": "Your channel",
+  "Select a channel to see its layout.": "Select a channel to see its layout.",
+  "Your caption appears here.": "Your caption appears here.",
+  "Just now": "Just now",
+  "Video title": "Video title",
+  "Select all": "Select all",
+  "Invert selection": "Invert selection",
+  "Display": "Display",
+  "Post options": "Post options",
+  "No channels": "No channels",
+  "Filter & Sort": "Filter & Sort",
+  "Sort": "Sort",
+  "Group": "Group"
 }

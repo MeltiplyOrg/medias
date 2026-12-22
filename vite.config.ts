@@ -454,6 +454,7 @@ export default defineConfig({
           "boundaries/no-provider-color-leak": "error",
           "boundaries/no-raw-palette-utility": "error",
           "boundaries/no-hand-built-skeleton": "error",
+          "boundaries/no-tinted-card-button": "error",
           "boundaries/no-canonical-ui-clones": "error",
           "medias/no-motion-mode-branch": "error",
         },

@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { Navigate } from "@tanstack/react-router";
 import { QueryClientContext } from "@tanstack/react-query";
 
 import { authClient, type AuthUser } from "@/lib/auth-client";
@@ -23,7 +22,6 @@ import {
 import { authSessionRefreshedEvent } from "@/lib/runtime-events";
 import { exitImpersonation } from "@/lib/impersonation";
 import { readFunctionalStorage, writeFunctionalStorage } from "@medias/ui/cookie-consent";
-import { WorkspaceLoadingSkeleton } from "@/components/layout/workspace-loading-skeleton";
 import { clearSettingsDrafts } from "@/lib/settings-drafts";
 
 export interface MediasAuthContextValue {
@@ -300,12 +298,4 @@ export function useMediasAuth(): MediasAuthContextValue {
     throw new Error("Medias authentication provider is unavailable.");
   }
   return context;
-}
-
-export function RequireAuth({ children }: { children: React.ReactNode }): React.ReactElement {
-  const { isLoaded, isSignedIn } = useMediasAuth();
-  if (!isLoaded) {
-    return <WorkspaceLoadingSkeleton />;
-  }
-  return isSignedIn ? <>{children}</> : <Navigate to="/sign-in" replace />;
 }

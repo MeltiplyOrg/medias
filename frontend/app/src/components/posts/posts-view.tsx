@@ -1,5 +1,5 @@
 import { reportFrontendError } from "@/lib/frontend-telemetry";
-import { useState, useCallback, useMemo, useContext, useEffect } from "react";
+import { useState, useCallback, useMemo, useContext, useEffect, useEffectEvent } from "react";
 import { useWorkspace } from "@/context/workspace.context";
 import { Button } from "@medias/ui/button";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
@@ -553,13 +553,10 @@ export function PostsView({
   }, [composerOpen]);
 
   const composeRequests = useContext(ComposeRequestContext);
-  useEffect(
-    () =>
-      composeRequests.subscribe(() => {
-        if (canWriteContent) handleCreatePost();
-      }),
-    [canWriteContent, composeRequests, handleCreatePost],
-  );
+  const composeFromIsland = useEffectEvent(() => {
+    if (canWriteContent) handleCreatePost();
+  });
+  useEffect(() => composeRequests.subscribe(() => composeFromIsland()), [composeRequests]);
 
   const handleComposerOpenChange = useCallback((open: boolean) => {
     if (open) return;

@@ -115,6 +115,29 @@ function Published({ row }: { row: AnalyticsPostRow }) {
   );
 }
 
+function MetricPairs({
+  row,
+  metrics,
+  cell,
+  term,
+}: {
+  row: AnalyticsPostRow;
+  metrics: readonly AnalyticsMetric[];
+  cell: string;
+  term: string;
+}) {
+  return metrics.map((key) => (
+    <div key={key} className={cell}>
+      <dt className={term}>
+        <MetricName metric={key} />
+      </dt>
+      <dd className="text-sm text-ink">
+        <MetricValue row={row} metric={key} />
+      </dd>
+    </div>
+  ));
+}
+
 function PodiumCard({
   row,
   rank,
@@ -158,16 +181,12 @@ function PodiumCard({
         </p>
         <TickBar value={measured && peak > 0 ? row[metric] / peak : 0} />
         <dl className="grid grid-cols-3 gap-2">
-          {ANALYTICS_METRICS.filter((key) => key !== metric).map((key) => (
-            <div key={key} className="rounded-control bg-hover px-2 py-1.5">
-              <dt className="truncate text-(length:--font-size-micro) text-ink-3">
-                <MetricName metric={key} />
-              </dt>
-              <dd className="text-sm text-ink">
-                <MetricValue row={row} metric={key} />
-              </dd>
-            </div>
-          ))}
+          <MetricPairs
+            row={row}
+            metrics={ANALYTICS_METRICS.filter((key) => key !== metric)}
+            cell="rounded-control bg-hover px-2 py-1.5"
+            term="truncate text-(length:--font-size-micro) text-ink-3"
+          />
         </dl>
         <PlatformSummary row={row} />
       </Card>
@@ -281,16 +300,12 @@ export function TopPostsTable({
                       <Published row={row} />
                     </div>
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-1">
-                      {ANALYTICS_METRICS.map((key) => (
-                        <div key={key} className="flex items-baseline justify-between gap-2">
-                          <dt className="text-xs text-ink-3">
-                            <MetricName metric={key} />
-                          </dt>
-                          <dd className="text-sm text-ink">
-                            <MetricValue row={row} metric={key} />
-                          </dd>
-                        </div>
-                      ))}
+                      <MetricPairs
+                        row={row}
+                        metrics={ANALYTICS_METRICS}
+                        cell="flex items-baseline justify-between gap-2"
+                        term="text-xs text-ink-3"
+                      />
                     </dl>
                   </li>
                 ))}

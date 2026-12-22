@@ -566,13 +566,12 @@ describe("Channels selection", () => {
     queryResults.platforms.data = [connectedAccount];
     renderChannels();
 
-    const statusGroup = screen.getByRole("radiogroup", { name: "Connection status" });
-    const filterSummary = screen.getByText("Filter").closest("summary");
-    expect(filterSummary).not.toBeNull();
-    expect(filterSummary).not.toHaveTextContent("1");
+    const filter = screen.getByRole("button", { name: "Filter" });
+    fireEvent.click(filter);
+    fireEvent.click(screen.getByRole("combobox", { name: "Connection status" }));
+    fireEvent.click(screen.getByRole("option", { name: "connected" }));
 
-    fireEvent.click(within(statusGroup).getByRole("radio", { name: "connected" }));
-    await waitFor(() => expect(filterSummary).toHaveTextContent("1"));
+    await waitFor(() => expect(filter).toHaveTextContent("1"));
   });
 
   it("clears the selection from the pill's Deselect action", async () => {
