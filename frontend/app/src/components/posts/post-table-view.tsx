@@ -27,8 +27,8 @@ import {
   normalizePostStatus,
   parsePostSort,
   resolveRowAnalytics,
-  resolveRowCaption,
   resolveRowProviders,
+  rowTitle,
 } from "./posts-helpers";
 import { groupPostRows, type PostGroupBy } from "./post-groups";
 import { postAnalyticsColumns, type PostAnalyticsColumn } from "./post-view-options";
@@ -162,7 +162,7 @@ const PostTableRow = React.memo(function PostTableRow({
             onViewDetails(post.id);
           }}
         >
-          {resolveRowCaption(post) || t("Untitled post")}
+          {rowTitle(post, t)}
         </Button>
         {attachments > 0 && (
           <span className="inline-flex shrink-0 items-center gap-1 text-(length:--font-size-micro) text-ink-3">

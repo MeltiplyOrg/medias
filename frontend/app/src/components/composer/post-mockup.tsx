@@ -29,6 +29,33 @@ export interface PostMockupProps {
   attachments: readonly AttachmentEntry[];
 }
 
+function CarouselArrow({
+  icon: Icon,
+  label,
+  className,
+  onClick,
+}: {
+  icon: LucideIcon;
+  label: string;
+  className: string;
+  onClick: () => void;
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon"
+      className={cn(
+        "absolute top-1/2 size-6 -translate-y-1/2 rounded-full bg-island/60 text-island-ink hover:bg-island/80 hover:text-island-ink",
+        className,
+      )}
+      aria-label={label}
+      onClick={onClick}
+    >
+      <Icon className="size-3.5" aria-hidden="true" />
+    </Button>
+  );
+}
+
 function Media({
   attachments,
   className,
@@ -69,30 +96,24 @@ function Media({
           <span className="absolute right-2 top-2 rounded-full bg-island/70 px-2 text-(length:--font-size-micro) font-semibold tabular-nums text-island-ink">
             {index + 1}/{attachments.length}
           </span>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute left-1.5 top-1/2 size-6 -translate-y-1/2 rounded-full bg-island/60 text-island-ink hover:bg-island/80 hover:text-island-ink"
-            aria-label={t("Previous")}
+          <CarouselArrow
+            icon={ChevronLeft}
+            label={t("Previous")}
+            className="left-1.5"
             onClick={() => {
               setDirection(-1);
               setPosition((index - 1 + attachments.length) % attachments.length);
             }}
-          >
-            <ChevronLeft className="size-3.5" aria-hidden="true" />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="absolute right-1.5 top-1/2 size-6 -translate-y-1/2 rounded-full bg-island/60 text-island-ink hover:bg-island/80 hover:text-island-ink"
-            aria-label={t("Next")}
+          />
+          <CarouselArrow
+            icon={ChevronRight}
+            label={t("Next")}
+            className="right-1.5"
             onClick={() => {
               setDirection(1);
               setPosition((index + 1) % attachments.length);
             }}
-          >
-            <ChevronRight className="size-3.5" aria-hidden="true" />
-          </Button>
+          />
         </>
       )}
     </div>

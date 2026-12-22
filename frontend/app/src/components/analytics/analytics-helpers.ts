@@ -10,6 +10,7 @@ import type {
   AnalyticsSummary,
   Platform,
 } from "@/types";
+import type { TranslateMessage } from "@/lib/translation-context";
 
 export const ANALYTICS_METRICS: readonly AnalyticsMetric[] = [
   "views",
@@ -180,6 +181,13 @@ export function resolveAnalyticsEmptyState(summary: AnalyticsSummary): Analytics
   }
   if (rows.length > 0 && rows.every((row) => row.last_synced_at === null)) return "awaiting-sync";
   return null;
+}
+
+export function analyticsPostTitle(
+  row: Pick<AnalyticsPostRow, "title" | "excerpt">,
+  t: TranslateMessage,
+): string {
+  return row.title.trim() || row.excerpt.trim() || t("Untitled post");
 }
 
 export function analyticsEmptyStateCopy(

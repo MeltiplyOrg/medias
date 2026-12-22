@@ -212,6 +212,27 @@ const boundariesPlugin = {
         };
       },
     },
+    "island-tone-variant": {
+      meta: {
+        type: "problem",
+        messages: {
+          restricted:
+            'A Button on the dark island uses variant="island", "island-tint" or "island-solid" instead of repainting its own hover colour.',
+        },
+      },
+      create(context) {
+        if ((context.filename ?? "").includes(".test.")) return {};
+        return {
+          JSXOpeningElement(node) {
+            if (node.name.type !== "JSXIdentifier" || node.name.name !== "Button") return;
+            const className = attributeNamed(node, "className")?.value;
+            if (!className) return;
+            if (context.sourceCode.getText(className).includes("hover:bg-island-ink"))
+              context.report({ node, messageId: "restricted" });
+          },
+        };
+      },
+    },
     "no-canonical-ui-clones": {
       meta: {
         type: "problem",

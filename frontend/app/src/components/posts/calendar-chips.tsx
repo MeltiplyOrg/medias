@@ -2,7 +2,7 @@ import { Button } from "@medias/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
-import { normalizePostStatus, resolveRowCaption } from "./posts-helpers";
+import { normalizePostStatus, rowTitle } from "./posts-helpers";
 import { StatusBadge } from "./status-badge";
 import { publicationStatusPresentation, PUBLICATION_ICON_TONE } from "./status-presentation";
 import type { CalendarPeriod } from "./calendar-dates";
@@ -50,7 +50,7 @@ export function CalendarPostChip({
   onViewDetails: (postId: string) => void;
 }) {
   const { t, tStatus } = useI18n();
-  const caption = resolveRowCaption(row) || t("Untitled post");
+  const caption = rowTitle(row, t);
   const status = normalizePostStatus(row);
   const { tone, Icon } = publicationStatusPresentation(status);
   const month = mode === "month";

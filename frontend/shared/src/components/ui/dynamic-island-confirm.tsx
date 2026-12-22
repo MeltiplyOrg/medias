@@ -39,22 +39,16 @@ function ConfirmActions({
       <AlertDialogClose
         data-alert-dialog-cancel=""
         disabled={busy}
-        render={
-          <Button
-            variant="ghost"
-            size="default"
-            className="flex-1 rounded-full bg-island-ink/14 text-island-ink hover:bg-island-ink/22 hover:text-island-ink focus-visible:ring-offset-island"
-          />
-        }
+        render={<Button variant="island-tint" size="default" className="flex-1" />}
       >
         {cancelLabel}
       </AlertDialogClose>
       {extraAction && (
         <Button
-          variant="ghost"
+          variant="island-solid"
           size="default"
           disabled={busy}
-          className="flex-1 rounded-full bg-island-ink text-island hover:bg-island-ink hover:text-island focus-visible:ring-offset-island"
+          className="flex-1"
           onClick={extraAction.onSelect}
         >
           {extraAction.label}

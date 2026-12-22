@@ -17,10 +17,12 @@ import {
   formatAnalyticsInteger,
   formatAnalyticsRelativeTime,
   formatAnalyticsTimestamp,
+  analyticsPostTitle,
 } from "./analytics-helpers";
 import { analyticsMetricLabel } from "./analytics-toolbar";
 import { METRIC_ICONS } from "./metric-icons";
 import type { AnalyticsMetric, AnalyticsPostRow } from "@/types";
+import { FigureValue } from "./analytics-figures";
 
 interface TopPostsTableProps {
   posts: readonly AnalyticsPostRow[];
@@ -38,7 +40,7 @@ function PostIdentity({ row }: { row: AnalyticsPostRow }) {
   const excerpt = row.excerpt.trim();
   return (
     <div className="min-w-0">
-      <div className="truncate font-medium text-ink">{title || excerpt || t("Untitled post")}</div>
+      <div className="truncate font-medium text-ink">{analyticsPostTitle(row, t)}</div>
       {title && excerpt && <div className="mt-0.5 truncate text-xs text-ink-3">{excerpt}</div>}
     </div>
   );
@@ -168,13 +170,13 @@ function PodiumCard({
         </div>
         <PostIdentity row={row} />
         <p className="mt-auto flex items-baseline gap-2">
-          <span className="font-mono text-3xl font-semibold leading-none tabular-nums text-ink">
+          <FigureValue>
             {measured ? (
               <MorphingText value={row[metric]} locale={language} />
             ) : (
               <MetricValue row={row} metric={metric} />
             )}
-          </span>
+          </FigureValue>
           <span className="text-xs text-ink-3">
             <MetricName metric={metric} />
           </span>

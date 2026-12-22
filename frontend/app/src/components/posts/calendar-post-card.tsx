@@ -5,9 +5,9 @@ import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { useI18n } from "@/lib/i18n";
 import {
   normalizePostStatus,
-  resolveRowCaption,
   resolveRowPreviewAttachment,
   resolveRowProviders,
+  rowTitle,
 } from "./posts-helpers";
 import { publicationStatusPresentation, PUBLICATION_ICON_TONE } from "./status-presentation";
 import type { PostRow } from "./types";
@@ -79,7 +79,7 @@ export function CalendarCellCard({
             hasArt ? "line-clamp-1" : "line-clamp-3",
           )}
         >
-          {resolveRowCaption(row) || t("Untitled post")}
+          {rowTitle(row, t)}
         </span>
         <span className="flex min-w-0 items-center gap-1 text-(length:--font-size-micro) font-normal text-ink-3">
           <Icon className={cn("size-2.75 shrink-0", PUBLICATION_ICON_TONE[tone])} />
@@ -115,7 +115,7 @@ export function CalendarFanFace({ row, time }: { row: PostRow; time: string }) {
         <CardPlatforms row={row} />
       </span>
       <span className="line-clamp-2 min-h-8 whitespace-normal break-words text-xs font-semibold leading-tight text-ink">
-        {resolveRowCaption(row) || t("Untitled post")}
+        {rowTitle(row, t)}
       </span>
       <span className="flex min-w-0 items-center gap-1 text-(length:--font-size-micro) font-normal text-ink-3">
         <Icon className={cn("size-3 shrink-0", PUBLICATION_ICON_TONE[tone])} />

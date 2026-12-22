@@ -45,8 +45,8 @@ export function WorkspaceIsland({
         <DynamicIslandMagnet>
           <ShaderOutline>
             <Button
-              variant="ghost"
-              className="h-7 rounded-full bg-island-ink px-3 text-xs font-semibold text-island pointer-coarse:min-h-9 hover:bg-island-ink hover:text-island active:bg-island-ink"
+              variant="island-solid"
+              className="h-7 px-3 text-xs font-semibold pointer-coarse:min-h-9"
               onClick={onCreatePost}
             >
               <span data-magnet-label="" className="inline-flex items-center gap-1.5">

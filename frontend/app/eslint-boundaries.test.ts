@@ -206,6 +206,20 @@ ruleTester.run(
   },
 );
 
+ruleTester.run("boundaries/island-tone-variant", boundariesPlugin.rules["island-tone-variant"], {
+  valid: [
+    { filename: featureFile, code: `const a = <Button variant="island" className="size-7" />;` },
+    { filename: featureFile, code: `const a = <span className="bg-island-ink/20" />;` },
+  ],
+  invalid: [
+    {
+      filename: featureFile,
+      code: `const a = <Button variant="ghost" className="text-island-ink hover:bg-island-ink/14" />;`,
+      errors: [{ messageId: "restricted" }],
+    },
+  ],
+});
+
 describe("shared UI import contract", () => {
   const repoRoot = resolve(appRoot, "../..");
   const vpBin = join(repoRoot, "node_modules", "vite-plus", "bin", "vp");

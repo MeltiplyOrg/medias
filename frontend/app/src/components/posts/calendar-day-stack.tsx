@@ -3,7 +3,7 @@ import { Button } from "@medias/ui/button";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 import { CalendarCellCard } from "./calendar-post-card";
-import { normalizePostStatus, resolveRowCaption } from "./posts-helpers";
+import { normalizePostStatus, rowTitle } from "./posts-helpers";
 import { publicationStatusPresentation } from "./status-presentation";
 import type { PostRow } from "./types";
 
@@ -51,7 +51,7 @@ export function CalendarDayStack({
         aria-label={
           hidden > 0
             ? t("Show all {count} posts on {date}", { count: rows.length, date: dateLabel })
-            : resolveRowCaption(top) || t("Untitled post")
+            : rowTitle(top, t)
         }
         className={cn(
           "absolute inset-x-0 bottom-0 block h-auto overflow-hidden rounded-card border border-line bg-surface p-0 shadow-card transition duration-300 ease-(--ease-spring) hover:border-line-strong group-hover/stack:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none",

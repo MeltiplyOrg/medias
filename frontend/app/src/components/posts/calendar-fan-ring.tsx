@@ -8,7 +8,7 @@ import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 import { fanLayout, fanSlots, FAN_PAGE_SIZE } from "./calendar-fan-geometry";
 import { CalendarFanFace } from "./calendar-post-card";
-import { resolveRowCaption } from "./posts-helpers";
+import { rowTitle } from "./posts-helpers";
 import type { PostRow } from "./types";
 
 const FAN_SPRING = { type: "spring", stiffness: 220, damping: 18 } as const;
@@ -89,7 +89,7 @@ function FanCard({
       >
         <Button
           variant="bare"
-          aria-label={`${time} · ${resolveRowCaption(row) || t("Untitled post")}`}
+          aria-label={`${time} · ${rowTitle(row, t)}`}
           className={cn(
             "block overflow-hidden rounded-screen border border-line bg-surface p-0 shadow-overlay hover:border-line-strong",
             compact ? "h-36 w-28" : "h-49 w-37.5",

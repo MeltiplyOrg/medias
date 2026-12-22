@@ -35,9 +35,9 @@ import { postAnalyticsLabelMap } from "./post-view-options";
 import { StatusBadge } from "./status-badge";
 import {
   normalizePostStatus,
-  resolveRowCaption,
   resolveRowPreviewAttachment,
   resolveRowProviders,
+  rowTitle,
 } from "./posts-helpers";
 import type { PostRow } from "./types";
 
@@ -181,7 +181,7 @@ export const PostCard = React.memo(function PostCard({
         }}
       >
         <span className={cn("w-full", preview ? "line-clamp-2" : "line-clamp-6")}>
-          {resolveRowCaption(post) || t("Untitled post")}
+          {rowTitle(post, t)}
         </span>
       </Button>
       {preview && (

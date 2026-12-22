@@ -1,9 +1,9 @@
-import { ChevronDown, Layers, Plus, Settings2, TriangleAlert } from "lucide-react";
-import { AvatarGenerated } from "@medias/ui/avatar";
+import { ChevronDown, Plus, Settings2, TriangleAlert } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@medias/ui/collapsible";
 import { cn } from "@medias/ui/utils";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
+import { ProfileFace } from "@/components/workspace/profile-face";
 import { useWorkspace } from "@/context/workspace.context";
 import { useI18n } from "@/lib/i18n";
 import { platformAccountName, platformAccountUnavailableReason } from "@/lib/platform-accounts";
@@ -60,14 +60,10 @@ export function SidebarBrandFolders({
           className={cn(selectedId === null && "font-medium text-ink")}
         >
           <SidebarIcon>
-            <span
-              className={cn(
-                "flex size-5 items-center justify-center rounded-full bg-surface",
-                selectedId === null && "ring-2 ring-accent",
-              )}
-            >
-              <Layers className="size-3" aria-hidden="true" />
-            </span>
+            <ProfileFace
+              name={null}
+              className={cn("size-5 bg-surface", selectedId === null && "ring-2 ring-accent")}
+            />
           </SidebarIcon>
           <SidebarLabel collapsed={collapsed}>{t("All Brand Profiles")}</SidebarLabel>
         </SidebarRow>
@@ -136,11 +132,7 @@ function FolderRow({
         className={cn(selected && "font-medium text-ink")}
       >
         <SidebarIcon>
-          <AvatarGenerated
-            seed={name}
-            aria-hidden="true"
-            className={cn("size-5", selected && "ring-2 ring-accent")}
-          />
+          <ProfileFace name={name} className={cn("size-5", selected && "ring-2 ring-accent")} />
         </SidebarIcon>
         <SidebarLabel collapsed={collapsed} className="pr-8">
           {name}

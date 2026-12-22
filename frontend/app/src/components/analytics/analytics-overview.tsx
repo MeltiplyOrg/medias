@@ -14,7 +14,9 @@ import {
   formatAnalyticsCompact,
   formatAnalyticsDecimal,
   formatAnalyticsInteger,
+  analyticsPostTitle,
 } from "./analytics-helpers";
+import { BarRow, Figure, FigureValue } from "./analytics-figures";
 import { useWeekdayLabels } from "./analytics-insights";
 import { analyticsFormatLabel, analyticsMetricLabel } from "./analytics-toolbar";
 import type { AnalyticsDashboard, AnalyticsMetric, AnalyticsPostRow } from "@/types";
@@ -88,16 +90,13 @@ export function BestTimes({ dashboard }: { dashboard: AnalyticsDashboard }) {
         <Empty message={t("No published posts in this range.")} />
       ) : (
         <>
-          <p className="flex flex-wrap items-baseline gap-x-2" aria-live="polite">
-            <span className="font-mono text-3xl font-semibold leading-none tabular-nums text-ink">
-              {shown ? slotName(shown.day_of_week, shown.hour) : t("Not enough data")}
-            </span>
-            <span className="text-xs text-ink-3">
-              {shownRow
-                ? formatAnalyticsDecimal(shownRow[metric], language)
-                : t("No measured posts")}
-            </span>
-          </p>
+          <Figure
+            aria-live="polite"
+            value={shown ? slotName(shown.day_of_week, shown.hour) : t("Not enough data")}
+            caption={
+              shownRow ? formatAnalyticsDecimal(shownRow[metric], language) : t("No measured posts")
+            }
+          />
           <SlotGrid
             rowLabels={weekdays.map((day) => day.short)}
             columnLabels={HOURS}
@@ -162,9 +161,9 @@ export function EngagementGauge({ dashboard }: { dashboard: AnalyticsDashboard }
             minLabel={percent.format(0)}
             maxLabel={percent.format(ceiling)}
           >
-            <span className="font-mono text-3xl font-semibold leading-none tabular-nums text-ink">
+            <FigureValue>
               <MorphingText value={percent.format(rate)} locale={language} />
-            </span>
+            </FigureValue>
           </TickGauge>
           <dl className="grid grid-cols-3 gap-2 text-center">
             {parts.map((part) => (
@@ -195,17 +194,20 @@ export function PlatformShare({ dashboard }: { dashboard: AnalyticsDashboard }) 
       ) : (
         <ul className="flex flex-1 flex-col justify-between gap-2">
           {rows.map((row) => (
-            <li key={row.platform} className="flex items-center gap-2.5">
-              <PlatformIcon provider={row.platform} className="size-4 shrink-0" />
-              <span className="sr-only">{platformDisplayName(row.platform)}</span>
+            <BarRow
+              as="li"
+              key={row.platform}
+              leading={
+                <>
+                  <PlatformIcon provider={row.platform} className="size-4 shrink-0" />
+                  <span className="sr-only">{platformDisplayName(row.platform)}</span>
+                </>
+              }
+              value={formatAnalyticsCompact(row.views, language)}
+              valueTitle={formatAnalyticsInteger(row.views, language)}
+            >
               <TickBar value={row.views / max} />
-              <span
-                className="w-14 shrink-0 text-right font-mono text-xs tabular-nums text-ink"
-                title={formatAnalyticsInteger(row.views, language)}
-              >
-                {formatAnalyticsCompact(row.views, language)}
-              </span>
-            </li>
+            </BarRow>
           ))}
         </ul>
       )}
@@ -226,15 +228,18 @@ export function FormatShare({ dashboard }: { dashboard: AnalyticsDashboard }) {
       ) : (
         <ul className="flex flex-1 flex-col justify-between gap-2">
           {rows.map((row) => (
-            <li key={row.format} className="flex items-center gap-2.5">
-              <span className="w-16 shrink-0 truncate text-xs text-ink-2">
-                {analyticsFormatLabel(row.format, t)}
-              </span>
+            <BarRow
+              as="li"
+              key={row.format}
+              leading={
+                <span className="w-16 shrink-0 truncate text-xs text-ink-2">
+                  {analyticsFormatLabel(row.format, t)}
+                </span>
+              }
+              value={formatAnalyticsCompact(Math.round(row.avg_engagement), language)}
+            >
               <TickBar value={row.avg_engagement / max} />
-              <span className="w-14 shrink-0 text-right font-mono text-xs tabular-nums text-ink">
-                {formatAnalyticsCompact(Math.round(row.avg_engagement), language)}
-              </span>
-            </li>
+            </BarRow>
           ))}
         </ul>
       )}
@@ -274,7 +279,7 @@ export function TopPostsList({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-medium text-ink">
-                  {row.title.trim() || row.excerpt.trim() || t("Untitled post")}
+                  {analyticsPostTitle(row, t)}
                 </span>
                 <span className="mt-0.5 flex gap-1">
                   {row.platforms.map((platform) => (

@@ -6,7 +6,17 @@ import { cn } from "@medias/ui/utils";
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   asChild?: boolean;
   loading?: boolean;
-  variant?: "default" | "destructive" | "outline" | "secondary" | "ghost" | "link" | "bare";
+  variant?:
+    | "default"
+    | "destructive"
+    | "outline"
+    | "secondary"
+    | "ghost"
+    | "link"
+    | "bare"
+    | "island"
+    | "island-tint"
+    | "island-solid";
   size?: "default" | "sm" | "lg" | "icon";
 }
 
@@ -20,6 +30,12 @@ const variantStyles: Record<NonNullable<ButtonProps["variant"]>, string> = {
   ghost: "text-ink-2 hover:bg-hover hover:text-ink active:bg-hover-2",
   link: "text-accent-ink underline-offset-4 hover:underline",
   bare: "text-ink",
+  island:
+    "rounded-full text-island-ink hover:bg-island-ink/14 hover:text-island-ink focus-visible:ring-offset-island active:bg-island-ink/22",
+  "island-tint":
+    "rounded-full bg-island-ink/14 text-island-ink hover:bg-island-ink/22 hover:text-island-ink focus-visible:ring-offset-island active:bg-island-ink/22",
+  "island-solid":
+    "rounded-full bg-island-ink text-island hover:bg-island-ink hover:text-island focus-visible:ring-offset-island active:bg-island-ink",
 };
 
 const sizeStyles: Record<NonNullable<ButtonProps["size"]>, string> = {

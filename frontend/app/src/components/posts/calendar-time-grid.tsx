@@ -5,7 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
 import { cn } from "@medias/ui/utils";
 import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
 import { useI18n } from "@/lib/i18n";
-import { normalizePostStatus, resolveRowCaption, toLocalDateKey } from "./posts-helpers";
+import { normalizePostStatus, toLocalDateKey, rowTitle } from "./posts-helpers";
 import { publicationStatusPresentation, PUBLICATION_ICON_TONE } from "./status-presentation";
 import type { CalendarDayCell, PostRow } from "./types";
 import { calendarDateKey } from "./calendar-dates";
@@ -261,7 +261,7 @@ export function CalendarTimeGrid({
                       );
                     }
                     if (!post) return null;
-                    const caption = resolveRowCaption(post) || t("Untitled post");
+                    const caption = rowTitle(post, t);
                     const status = normalizePostStatus(post);
                     const { tone, Icon } = publicationStatusPresentation(status);
                     const time = eventTime.format(new Date(post.date));

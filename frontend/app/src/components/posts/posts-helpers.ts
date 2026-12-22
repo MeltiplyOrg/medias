@@ -17,6 +17,7 @@ import {
   type PostSortColumn,
   type PostSortKey,
 } from "./types";
+import type { TranslateMessage } from "@/lib/translation-context";
 
 export function normalizePostStatus(row: PostRow): PublicationStatus {
   return resolvePublicationStatus(row.status || row.channels?.[0]?.status);
@@ -198,6 +199,10 @@ export function resolveRowCaption(row: PostRow): string {
     if (channel.calendarEvent?.post_title) return channel.calendarEvent.post_title;
   }
   return "";
+}
+
+export function rowTitle(row: PostRow, t: TranslateMessage): string {
+  return resolveRowCaption(row) || t("Untitled post");
 }
 
 export function resolveRowProviders(row: PostRow): string[] {

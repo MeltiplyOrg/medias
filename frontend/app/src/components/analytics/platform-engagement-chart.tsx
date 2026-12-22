@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { TickBar } from "@medias/ui/tick-gauge";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
@@ -8,6 +7,7 @@ import { useI18n } from "@/lib/i18n";
 import { analyticsMetricLabel } from "./analytics-toolbar";
 import { formatAnalyticsInteger } from "./analytics-helpers";
 import type { PlatformMetrics } from "@/types";
+import { BarRow, ToggleChip } from "./analytics-figures";
 
 const ENGAGEMENT_METRICS = ["likes", "comments", "shares"] as const;
 
@@ -78,13 +78,9 @@ export function PlatformEngagementChart({
       <div className="flex flex-wrap gap-1">
         {ENGAGEMENT_METRICS.map((metric) => {
           return (
-            <Button
+            <ToggleChip
               key={metric}
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="h-7 gap-1.5 rounded-full bg-hover px-2.5 text-xs text-ink-2 aria-pressed:bg-accent-tint"
-              aria-pressed={focused === metric}
+              pressed={focused === metric}
               onClick={() => setFocused(focused === metric ? null : metric)}
             >
               <span aria-hidden="true" className={`size-2 rounded-xs ${SWATCHES[metric]}`} />
@@ -95,7 +91,7 @@ export function PlatformEngagementChart({
                   language,
                 )}
               </span>
-            </Button>
+            </ToggleChip>
           );
         })}
       </div>
@@ -105,11 +101,16 @@ export function PlatformEngagementChart({
         className="flex flex-1 flex-col justify-around gap-2"
       >
         {data.map((row) => (
-          <div key={row.platform} className="flex items-center gap-2.5">
-            <span className="flex w-24 shrink-0 items-center gap-2 text-xs text-ink-2">
-              <PlatformIcon provider={row.platform} className="size-4 shrink-0" />
-              <span className="truncate">{row.label}</span>
-            </span>
+          <BarRow
+            key={row.platform}
+            leading={
+              <span className="flex w-24 shrink-0 items-center gap-2 text-xs text-ink-2">
+                <PlatformIcon provider={row.platform} className="size-4 shrink-0" />
+                <span className="truncate">{row.label}</span>
+              </span>
+            }
+            value={<MorphingText value={amount(row)} locale={language} />}
+          >
             <TickBar
               ticks={32}
               className="h-4"
@@ -118,10 +119,7 @@ export function PlatformEngagementChart({
                 shade: SHADES[metric],
               }))}
             />
-            <span className="w-14 shrink-0 text-right font-mono text-xs tabular-nums text-ink">
-              <MorphingText value={amount(row)} locale={language} />
-            </span>
-          </div>
+          </BarRow>
         ))}
       </div>
       <div className="sr-only">

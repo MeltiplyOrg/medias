@@ -22,12 +22,10 @@
 
  */
 import { cn } from "@medias/ui/utils";
+import { ScrubGroup } from "../primitives/scrub-group";
 
 const TICKS = 20;
 const LABELLED_COLUMNS = 8;
-const SPRING =
-  "ease-[linear(0,0.035_2.1%,0.141,0.281_6.7%,0.723_12.9%,0.938_16.7%,1.017,1.077,1.121,1.149_24.3%,1.159,1.163_27%,1.154,1.129_32.8%,1.051_39.6%,1.017_43.1%,0.991,0.977_51%,0.974_53.8%,0.975_57.1%,0.997_69.8%,1.003_76.9%,1)]";
-
 export interface TickColumn {
   key: string;
   label: string;
@@ -97,8 +95,7 @@ function Strand({
   onEnter: () => void;
 }) {
   const fill = cn(
-    "absolute bottom-0 left-0 -right-px h-(--fill) delay-(--delay) transition-[height] duration-700 starting:h-0 motion-reduce:transition-none",
-    SPRING,
+    "absolute bottom-0 left-0 -right-px h-(--fill) delay-(--delay) transition-[height] duration-700 ease-(--ease-spring) starting:h-0 motion-reduce:transition-none",
   );
   const grow: StrandStyle = { "--grow": 1 / column.strands.length };
   const total: FillStyle = { "--fill": share(column.total, peak), "--delay": `${delay}ms` };
@@ -107,7 +104,7 @@ function Strand({
     <span
       onPointerEnter={onEnter}
       className={cn(
-        "relative min-w-0 grow-(--grow) basis-0 transition-[flex-grow,opacity] duration-700 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none",
+        "relative min-w-0 grow-(--grow) basis-0 transition-[flex-grow,opacity] duration-700 ease-(--ease-spring) motion-reduce:transition-none",
         dimmed && "opacity-40",
       )}
       style={grow}
@@ -140,26 +137,19 @@ export function TickColumns({
   const strands = columns.flatMap((column, group) =>
     column.strands.map((id) => ({ id, group, column })),
   );
-  const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === "Escape") return onActiveChange(null);
-    const move = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (!move) return;
-    event.preventDefault();
+  const stepTo = (key: string) => {
+    const move = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
+    if (!move) return false;
     const from = active ?? (move > 0 ? -1 : 0);
     onActiveChange((from + move + columns.length) % columns.length);
+    return true;
   };
   return (
-    <div
-      tabIndex={0}
-      role="group"
-      aria-label={label}
-      onKeyDown={onKeyDown}
-      onBlur={() => onActiveChange(null)}
-      onPointerLeave={() => onActiveChange(null)}
-      className={cn(
-        "flex min-w-0 flex-col gap-1.5 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        className,
-      )}
+    <ScrubGroup
+      label={label}
+      onArrow={stepTo}
+      onReset={() => onActiveChange(null)}
+      className={cn("gap-1.5", className)}
     >
       {columns.length <= LABELLED_COLUMNS && (
         <Captions
@@ -190,6 +180,6 @@ export function TickColumns({
         active={active}
         onActiveChange={onActiveChange}
       />
-    </div>
+    </ScrubGroup>
   );
 }

@@ -24,6 +24,7 @@
 import { domAnimation, LazyMotion, m } from "motion/react";
 import { useReducedMotionPreference } from "../primitives/use-reduced-motion";
 import { cn } from "@medias/ui/utils";
+import { ScrubGroup } from "../primitives/scrub-group";
 
 const LEVELS = ["h-1/5", "h-2/5", "h-3/5", "h-4/5", "h-full"] as const;
 const DOTS = 5;
@@ -195,31 +196,24 @@ export function SlotGrid({
   const totals = columnLabels.map((_, column) =>
     rowLabels.reduce((sum, __, row) => sum + (intensity({ row, column }) ?? 0), 0),
   );
-  const onKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === "Escape") return onActiveChange(null);
-    const step = ARROW_STEPS.get(event.key);
-    if (!step) return;
-    event.preventDefault();
+  const stepTo = (key: string) => {
+    const step = ARROW_STEPS.get(key);
+    if (!step) return false;
     const from = active ?? highlight ?? { row: 0, column: 0 };
     onActiveChange({
       row: (from.row + step.row + rows) % rows,
       column: (from.column + step.column + columnLabels.length) % columnLabels.length,
     });
+    return true;
   };
 
   return (
     <LazyMotion features={domAnimation}>
-      <div
-        tabIndex={0}
-        role="group"
-        aria-label={label}
-        onKeyDown={onKeyDown}
-        onBlur={() => onActiveChange(null)}
-        onPointerLeave={() => onActiveChange(null)}
-        className={cn(
-          "flex min-w-0 flex-col gap-1 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          className,
-        )}
+      <ScrubGroup
+        label={label}
+        onArrow={stepTo}
+        onReset={() => onActiveChange(null)}
+        className={cn("gap-1", className)}
       >
         <SlotTotals totals={totals} activeColumn={active?.column} />
         {rowLabels.map((rowLabel, row) => (
@@ -236,7 +230,7 @@ export function SlotGrid({
           />
         ))}
         <SlotAxis labels={columnLabels} every={axisEvery} />
-      </div>
+      </ScrubGroup>
     </LazyMotion>
   );
 }

@@ -42,8 +42,8 @@ export function IslandPreview(props: IslandPreviewProps) {
     return createPortal(
       <div className="p-1">
         <Button
-          variant="ghost"
-          className="h-8 w-26 rounded-full text-xs font-semibold text-island-ink hover:bg-island-ink/14 hover:text-island-ink"
+          variant="island"
+          className="h-8 w-26 text-xs font-semibold"
           onClick={() => setExpanded(true)}
         >
           <Eye className="size-3.5" aria-hidden="true" />
@@ -86,9 +86,9 @@ function PreviewPanel({
         <ProviderSwitcher drafts={drafts} draft={draft} onShow={show} />
         {onClose && (
           <Button
-            variant="ghost"
+            variant="island"
             size="icon"
-            className="size-7 shrink-0 rounded-full text-island-ink hover:bg-island-ink/14 hover:text-island-ink"
+            className="size-7 shrink-0"
             aria-label={t("Close")}
             onClick={onClose}
           >
@@ -133,12 +133,9 @@ function ProviderSwitcher({ drafts, draft, onShow }: SwitcherProps) {
         return (
           <Button
             key={provider}
-            variant="ghost"
+            variant={current ? "island-solid" : "island"}
             size="icon"
-            className={cn(
-              "size-7 shrink-0 rounded-full text-island-ink hover:bg-island-ink/14 hover:text-island-ink",
-              current && "bg-island-ink hover:bg-island-ink",
-            )}
+            className="size-7 shrink-0"
             aria-label={label}
             aria-pressed={current}
             title={label}
@@ -169,12 +166,9 @@ function SiblingSwitcher({ drafts, draft, onShow }: SwitcherProps) {
       {siblings.map((candidate) => (
         <Button
           key={candidate.channel.id}
-          variant="ghost"
+          variant={candidate === draft ? "island-tint" : "island"}
           size="sm"
-          className={cn(
-            "h-6 shrink-0 rounded-full px-2.5 text-xs text-island-ink/70 hover:bg-island-ink/14 hover:text-island-ink",
-            candidate === draft && "bg-island-ink/14 text-island-ink",
-          )}
+          className={cn("h-6 shrink-0 px-2.5 text-xs", candidate !== draft && "text-island-ink/70")}
           aria-pressed={candidate === draft}
           onClick={() => onShow(candidate)}
         >

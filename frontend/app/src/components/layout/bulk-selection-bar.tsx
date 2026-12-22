@@ -21,8 +21,7 @@ export interface BulkSelectionBarProps {
   busy?: boolean;
 }
 
-const DOCK_BUTTON =
-  "shrink-0 rounded-full text-island-ink opacity-85 hover:bg-island-ink/14 hover:text-island-ink hover:opacity-100";
+const DOCK_BUTTON = "shrink-0 opacity-85 hover:opacity-100";
 
 function SelectionButton({
   icon: Icon,
@@ -38,7 +37,7 @@ function SelectionButton({
   return (
     <Button
       type="button"
-      variant="ghost"
+      variant="island"
       size="sm"
       className={cn(DOCK_BUTTON, "gap-1.5")}
       aria-label={label}
@@ -59,7 +58,7 @@ function DeselectButton({ busy, onClick }: { busy: boolean; onClick: () => void 
         <TooltipTrigger asChild>
           <Button
             type="button"
-            variant="ghost"
+            variant="island"
             size="icon"
             className={cn(DOCK_BUTTON, "size-7")}
             aria-label={t("Deselect")}
@@ -125,9 +124,9 @@ export function BulkSelectionBar({
         <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-island-ink/20" />
         <Button
           type="button"
-          variant="ghost"
+          variant="island"
           size="sm"
-          className="min-w-0 gap-1.5 rounded-full text-island-ink opacity-85 hover:bg-island-ink/14 hover:text-island-ink hover:opacity-100"
+          className={cn(DOCK_BUTTON, "min-w-0 shrink gap-1.5")}
           disabled={busy}
           onClick={onAction}
         >

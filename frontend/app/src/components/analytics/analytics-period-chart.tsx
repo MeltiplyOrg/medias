@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { TickColumns } from "@medias/ui/tick-columns";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
@@ -7,6 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { platformDisplayName } from "@/lib/platforms";
 import { formatAnalyticsCompact, formatAnalyticsInteger } from "./analytics-helpers";
 import type { Platform } from "@/types";
+import { Figure, ToggleChip } from "./analytics-figures";
 
 export interface PeriodBucket {
   key: string;
@@ -49,30 +49,27 @@ export function PeriodChart({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <p className="flex flex-wrap items-baseline gap-x-2">
-        <span className="font-mono text-3xl font-semibold leading-none tabular-nums text-ink">
+      <Figure
+        value={
           <MorphingText
             value={`${bucket || picked ? prefix(value) : ""}${formatAnalyticsInteger(value, language)}`}
             locale={language}
           />
-        </span>
-        <span className="text-xs text-ink-3">{caption}</span>
-      </p>
+        }
+        caption={caption}
+      />
       <div className="flex flex-wrap gap-1">
         {platforms.map((platform) => (
-          <Button
+          <ToggleChip
             key={platform}
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-7 gap-1.5 rounded-full bg-hover px-2.5 font-mono text-xs tabular-nums text-ink-2 aria-pressed:bg-accent-tint aria-pressed:text-accent-ink"
+            className="font-mono tabular-nums"
             aria-label={platformDisplayName(platform)}
-            aria-pressed={picked === platform}
+            pressed={picked === platform}
             onClick={() => setFocused(picked === platform ? null : platform)}
           >
             <PlatformIcon provider={platform} className="size-3.5" />
             {compact(sumFor(platform))}
-          </Button>
+          </ToggleChip>
         ))}
       </div>
       <TickColumns
