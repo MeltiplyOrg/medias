@@ -54,12 +54,12 @@ export function BulkSelectionBar({
             components={{ count: <MorphingText value={count} locale={language} /> }}
           />
         </span>
-        <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-ink-inverse/20" />
+        <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-island-ink/20" />
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="shrink-0 gap-1.5 rounded-full text-ink-inverse opacity-85 hover:bg-ink-inverse/14 hover:text-ink-inverse hover:opacity-100"
+          className="shrink-0 gap-1.5 rounded-full text-island-ink opacity-85 hover:bg-island-ink/14 hover:text-island-ink hover:opacity-100"
           aria-label={t("Select all")}
           disabled={busy}
           onClick={onSelectAll}
@@ -71,7 +71,7 @@ export function BulkSelectionBar({
           type="button"
           variant="ghost"
           size="sm"
-          className="shrink-0 gap-1.5 rounded-full text-ink-inverse opacity-85 hover:bg-ink-inverse/14 hover:text-ink-inverse hover:opacity-100"
+          className="shrink-0 gap-1.5 rounded-full text-island-ink opacity-85 hover:bg-island-ink/14 hover:text-island-ink hover:opacity-100"
           aria-label={t("Invert selection")}
           disabled={busy}
           onClick={onInvertSelection}
@@ -79,12 +79,12 @@ export function BulkSelectionBar({
           <ArrowLeftRight className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="hidden sm:inline">{t("Invert selection")}</span>
         </Button>
-        <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-ink-inverse/20" />
+        <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-island-ink/20" />
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="min-w-0 gap-1.5 rounded-full text-ink-inverse opacity-85 hover:bg-ink-inverse/14 hover:text-ink-inverse hover:opacity-100"
+          className="min-w-0 gap-1.5 rounded-full text-island-ink opacity-85 hover:bg-island-ink/14 hover:text-island-ink hover:opacity-100"
           disabled={busy}
           onClick={onAction}
         >
@@ -95,7 +95,7 @@ export function BulkSelectionBar({
           )}
           <span className="truncate">{busy ? busyLabel : actionLabel}</span>
         </Button>
-        <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-ink-inverse/20" />
+        <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-island-ink/20" />
         <TooltipProvider>
           <Tooltip>
             <TooltipTrigger asChild>
@@ -103,7 +103,7 @@ export function BulkSelectionBar({
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="size-7 shrink-0 rounded-full text-ink-inverse opacity-85 hover:bg-ink-inverse/14 hover:text-ink-inverse hover:opacity-100"
+                className="size-7 shrink-0 rounded-full text-island-ink opacity-85 hover:bg-island-ink/14 hover:text-island-ink hover:opacity-100"
                 aria-label={t("Deselect")}
                 disabled={busy}
                 onClick={onClear}

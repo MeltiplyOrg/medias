@@ -87,6 +87,8 @@
   --color-tooltip-border: var(--tooltip-border);
   --color-overlay: var(--overlay);
   --color-ink-inverse: var(--ink-inverse);
+  --color-island: var(--island);
+  --color-island-ink: var(--island-ink);
 
   --radius-chip: var(--radius-chip);
   --radius-control: var(--radius-control);

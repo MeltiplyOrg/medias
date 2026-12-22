@@ -92,6 +92,8 @@
   --red-tint-solid: color-mix(in srgb, var(--red) 10%, var(--surface));
   --overlay: #141414;
   --ink-inverse: #ffffff;
+  --island: #141414;
+  --island-ink: #ffffff;
 
   --platform-facebook: #1877f2;
   --platform-instagram: #e4405f;
@@ -175,6 +177,7 @@
   --red-tint-solid: color-mix(in srgb, var(--red) 10%, var(--surface));
   --overlay: #000000;
   --ink-inverse: var(--canvas);
+  --island: #000000;
   --platform-tiktok: #ffffff;
   --platform-threads: #ffffff;
   --tooltip-bg: var(--ink);

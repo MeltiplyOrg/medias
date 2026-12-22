@@ -164,9 +164,6 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
         <WorkspaceIsland
           claimed={islandClaims > 0}
           slotRef={setIslandSlot}
-          currentView={currentView}
-          onNavigate={handleNavClick}
-          onSearch={() => setSearchFromTrigger(true)}
           onCreatePost={createPost}
         />
       </div>
