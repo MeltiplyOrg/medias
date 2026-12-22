@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, useEffectEvent } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { fromDate, parseDate, toCalendarDate } from "@internationalized/date";
 import { canonicalizeTimeZone } from "@medias/domain";
@@ -466,18 +466,27 @@ export default function QueuesPage() {
       viewTransition: changes.viewTransition,
     });
   }
+  const linkedProfileId = urlBrandProfileId ?? resolvedBrandProfileId;
+  const adoptLinkedProfile = useEffectEvent((profileId: string) => {
+    if (profileId !== selectedBrandProfileId) setSelectedBrandProfileId(profileId);
+  });
+  useEffect(() => {
+    if (linkedProfileId) adoptLinkedProfile(linkedProfileId);
+  }, [linkedProfileId]);
   const handledBrandProfileSelectionVersion = useRef(brandProfileSelectionVersion);
   useEffect(() => {
     if (handledBrandProfileSelectionVersion.current === brandProfileSelectionVersion) return;
-    if (selectedBrandProfileId === null) {
-      handledBrandProfileSelectionVersion.current = brandProfileSelectionVersion;
+    if (
+      selectedBrandProfileId !== null &&
+      !brandProfiles.some((profile) => profile.id === selectedBrandProfileId)
+    )
       return;
-    }
-    if (!brandProfiles.some((profile) => profile.id === selectedBrandProfileId)) return;
     handledBrandProfileSelectionVersion.current = brandProfileSelectionVersion;
+    if (searchParams.get("brand_profile_id") === selectedBrandProfileId) return;
     const params = new URLSearchParams(searchParams);
     params.delete("queue_id");
-    params.set("brand_profile_id", selectedBrandProfileId);
+    if (selectedBrandProfileId === null) params.delete("brand_profile_id");
+    else params.set("brand_profile_id", selectedBrandProfileId);
     const query = params.toString();
     void navigate({ href: `/queues${query ? `?${query}` : ""}`, replace: true });
   }, [brandProfileSelectionVersion, brandProfiles, navigate, searchParams, selectedBrandProfileId]);
@@ -544,48 +553,10 @@ export default function QueuesPage() {
     <WorkspaceSurface
       title={t("Queues")}
       actions={
-        canManageConfiguration && (
-          <TopBarButton
-            icon={Plus}
-            label={t("Create Queue")}
-            disabled={!activeProfileId}
-            onClick={() => {
-              if (!activeProfileId) return;
-              setEditor({
-                queue: null,
-                key: crypto.randomUUID(),
-                brandProfileId: activeProfileId,
-              });
-              setEditorOpen(true);
-            }}
-          />
-        )
-      }
-    >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-16 lg:overflow-hidden">
-        <div className="flex shrink-0 flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-          <Select
-            value={activeProfileId ?? ""}
-            onValueChange={(value) => {
-              setSelectedBrandProfileId(value);
-            }}
-          >
-            <SelectTrigger
-              className="min-w-0 flex-1 sm:max-w-xs"
-              aria-label={t("Queue Brand Profile")}
-            >
-              <SelectValue placeholder={t("Brand Profiles")} />
-            </SelectTrigger>
-            <SelectContent>
-              {brandProfiles.map((profile) => (
-                <SelectItem key={profile.id} value={profile.id}>
-                  {profile.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <>
           <Button
             variant="ghost"
+            size="sm"
             aria-label={t("Refresh")}
             disabled={!activeProfileId || plans.isFetching}
             onClick={() => {
@@ -593,9 +564,27 @@ export default function QueuesPage() {
             }}
           >
             <RotateCw className="size-4" />
-            <span className="hidden sm:inline">{t("Refresh")}</span>
           </Button>
-        </div>
+          {canManageConfiguration && (
+            <TopBarButton
+              icon={Plus}
+              label={t("Create Queue")}
+              disabled={!activeProfileId}
+              onClick={() => {
+                if (!activeProfileId) return;
+                setEditor({
+                  queue: null,
+                  key: crypto.randomUUID(),
+                  brandProfileId: activeProfileId,
+                });
+                setEditorOpen(true);
+              }}
+            />
+          )}
+        </>
+      }
+    >
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-16 lg:overflow-hidden">
         <div className="flex min-h-0 flex-1 flex-col">
           {!activeProfileId ? (
             <div className="p-4 sm:p-6">

@@ -17,7 +17,10 @@ import { TopBarActionsContext } from "./top-bar-actions-context";
 import { ComposeRequestContext, createComposeRequests } from "./compose-request-context";
 import { WorkspaceIsland } from "./workspace-island";
 import { IslandContext } from "./island-context";
+import { BrandProfileCrumb } from "./brand-profile-crumb";
 import { useIslandHost } from "./use-island-host";
+
+const PROFILE_SCOPED_VIEWS = new Set<WorkspaceView>(["posts", "analytics", "channels", "queues"]);
 
 interface NavigationShellProps {
   currentView: WorkspaceView;
@@ -26,7 +29,7 @@ interface NavigationShellProps {
 }
 
 export function NavigationShell({ currentView, onNavigate, children }: NavigationShellProps) {
-  const { selectedBrandProfile, isLoading: workspaceLoading } = useWorkspace();
+  const { workspaceName, isLoading: workspaceLoading } = useWorkspace();
   const { t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -110,14 +113,17 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
                     sample={<span>{t("Workspace")}</span>}
                   />
                 ) : (
-                  <RecoverableText
-                    text={selectedBrandProfile?.name ?? t("Workspace")}
-                    className="max-w-full"
-                  />
+                  <RecoverableText text={workspaceName ?? t("Workspace")} className="max-w-full" />
                 )}
               </div>
               <ChevronRight className="hidden size-4 shrink-0 text-ink-3 sm:block" />
-              <span className="truncate font-semibold">{pageTitle}</span>
+              {PROFILE_SCOPED_VIEWS.has(currentView) && !workspaceLoading && (
+                <>
+                  <BrandProfileCrumb />
+                  <ChevronRight className="size-4 shrink-0 text-ink-3" />
+                </>
+              )}
+              <span className="shrink-0 truncate font-semibold">{pageTitle}</span>
             </nav>
           </div>
           <Button
