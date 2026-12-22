@@ -676,9 +676,15 @@ export function postsInfiniteQueryOptions(
 export function usePosts(scope: SessionScope, params?: Omit<PostQueryParams, "limit" | "offset">) {
   const scopedParams = withBrandProfile(scope, params);
   const collectionKey = [...queryKeys.posts(scopedParams), "pages", POSTS_PAGE_SIZE] as const;
+  const queryClient = useQueryClient();
   const query = useInfiniteQuery({
     ...postsInfiniteQueryOptions(scope, params),
     select: selectPostPages,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery &&
+      Object.is(queryClient.getQueryCache().get(previousQuery.queryHash), previousQuery)
+        ? previous
+        : undefined,
   });
   const progressError = usePostProgress(scope, query.data ?? [], collectionKey);
   return { ...query, error: query.error ?? progressError };

@@ -157,4 +157,36 @@ describe("Post pagination and browser cache", () => {
       ),
     );
   });
+
+  it("keeps the previous Posts while a new filter loads, but never across a cache reset", async () => {
+    let release = () => {};
+    mockedListPosts.mockImplementation((_workspace, params) => {
+      const page = { posts: posts(0, 2), offset: 0, limit: 60, has_more: false };
+      if (params?.brand_profile_id === undefined) return Effect.succeed(page);
+      return Effect.promise(
+        () =>
+          new Promise<PostListResponse>((resolve) => {
+            release = () => resolve({ ...page, posts: posts(10, 1) });
+          }),
+      );
+    });
+    const view = renderHook(
+      ({ profile }: { profile?: string }) =>
+        usePosts(scope, profile ? { brand_profile_id: profile } : undefined),
+      { wrapper: Wrapper, initialProps: {} },
+    );
+    await waitFor(() => expect(view.result.current.data).toHaveLength(2));
+
+    view.rerender({ profile: "profile-b" });
+    expect(view.result.current.isPlaceholderData).toBe(true);
+    expect(view.result.current.data).toHaveLength(2);
+    act(() => release());
+    await waitFor(() => expect(view.result.current.data).toHaveLength(1));
+    expect(view.result.current.isPlaceholderData).toBe(false);
+
+    client.clear();
+    view.rerender({ profile: "profile-c" });
+    expect(view.result.current.data).toBeUndefined();
+    expect(view.result.current.isPending).toBe(true);
+  });
 });

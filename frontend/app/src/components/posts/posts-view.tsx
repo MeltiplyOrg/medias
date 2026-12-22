@@ -932,7 +932,13 @@ export function PostsView({
         unresolvedProfileIds={postProfileIds}
       />
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{viewModeContent}</div>
+      <div
+        aria-busy={postsQuery.isPlaceholderData}
+        inert={postsQuery.isPlaceholderData}
+        className="flex min-h-0 flex-1 flex-col overflow-hidden transition-opacity aria-busy:opacity-60"
+      >
+        {viewModeContent}
+      </div>
 
       <PostsDrawer detail={detailSurface} composer={composerSurface} />
 
