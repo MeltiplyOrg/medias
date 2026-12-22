@@ -11,6 +11,7 @@ import opencodeIcon from "../assets/brand/opencode.svg?url";
 import BitBackdrop from "../components/bit-backdrop.astro";
 import GithubIcon from "../components/github-icon.astro";
 import LandingPhoto from "../components/landing-photo.astro";
+import { FeatureShowcase } from "../components/feature-showcase";
 import { HeroAvatars } from "../components/hero-avatars";
 import astroIcon from "../assets/tech/astro-banner.svg?url";
 import cloudflareBannerIcon from "../assets/tech/cloudflare-banner.svg?url";
@@ -51,6 +52,14 @@ const brandIcons = [
 const title = "Medias — Media workspace for teams and agents";
 const description =
   "Plan, schedule, and publish across your social channels. Medias brings your media, calendar, and brand profiles together in one workspace.";
+const channelIcons = Object.fromEntries(
+  platformIconSpecs.map((platform) => [platform.slug, { label: platform.label, src: withBase(platform.lightSrc) }]),
+);
+const guides = {
+  compose: `${docs}publishing#composing-a-post`,
+  queues: `${docs}publishing#weekly-queues`,
+  keys: `${docs}settings#api-keys`,
+};
 const platformsPerRow = 15;
 const platformRows = Array.from({ length: Math.ceil(platformIconSpecs.length / platformsPerRow) }, (_, row) =>
   platformIconSpecs.slice(row * platformsPerRow, (row + 1) * platformsPerRow),
@@ -167,48 +176,9 @@ const workflow = [
 
         <section class="landing-features" id="features" aria-labelledby="features-heading">
           <div class="section-copy">
-            <h2 id="features-heading">Less time managing. <span>More time making.</span></h2>
-            <div class="section-actions">
-              <a class="landing-link landing-primary" href="#workflow">See the workflow <ArrowRight size={14} /></a>
-              <a class="landing-link" href={docs}>Read the docs</a>
-            </div>
+            <h2 id="features-heading">Write it once. <span>Hand off the rest.</span></h2>
           </div>
-          <div class="feature-grid">
-            <article class="feature-card">
-              <div class="feature-copy">
-                <p class="landing-index">01</p>
-                <h3>See the whole plan.</h3>
-                <p>See what’s scheduled across your channels and where there’s room for something new.</p>
-              </div>
-              <div class="calendar-panel">
-                <div><strong>May 18–20</strong><span>Week view</span></div>
-                <div class="calendar-days">
-                  <div><span>MON 18</span><LandingPhoto photo="parisRain" /><strong>City notes</strong><small>09:00 · Instagram</small></div>
-                  <div><span>TUE 19</span><LandingPhoto photo="oliveTree" /><strong>A quiet corner</strong><small>12:30 · Facebook</small></div>
-                  <div><span>WED 20</span><LandingPhoto photo="versailles" /><strong>Out of town</strong><small>10:00 · Threads</small></div>
-                </div>
-              </div>
-            </article>
-            <article class="feature-card">
-              <div class="feature-copy">
-                <p class="landing-index">02</p>
-                <h3>Make each post fit.</h3>
-                <p>Keep each brand’s media separate. Reuse an image across channels and give each post its own caption.</p>
-              </div>
-              <div class="asset-panel">
-                <LandingPhoto photo="oliveTree" />
-                <div>
-                  <p>Studio North <span>Media library</span></p>
-                  <div class="asset-contact-sheet">
-                    <LandingPhoto photo="trianon" />
-                    <LandingPhoto photo="flatiron" />
-                    <LandingPhoto photo="cityRail" />
-                    <LandingPhoto photo="sunRays" />
-                  </div>
-                </div>
-              </div>
-            </article>
-          </div>
+          <FeatureShowcase client:visible channelIcons={channelIcons} guides={guides} />
         </section>
 
         <section class="landing-workflow" id="workflow" aria-labelledby="workflow-heading">

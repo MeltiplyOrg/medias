@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import {
+  nextOpenSlot,
+  queueSlots,
+  showcaseChannels,
+  startingQueue,
+} from "../frontend/public/src/lib/feature-showcase.ts";
 import { landingMedia } from "../frontend/public/src/lib/landing-media.ts";
 
 const publicSite = new URL("../frontend/public/", import.meta.url);
@@ -26,20 +32,6 @@ test("homepage channel logos keep their original luminance differences", () => {
   assert.doesNotMatch(logoRule, /brightness\(0\)|invert\(/);
 });
 
-test("homepage thumbnails can shrink inside the bounded workspace previews", () => {
-  for (const selector of [
-    ".calendar-panel",
-    ".calendar-days",
-    ".calendar-days > div",
-    ".asset-panel",
-    ".asset-panel > div",
-    ".asset-contact-sheet",
-  ]) {
-    const rule = stylesheet.split(`\n\n${selector} {`)[1]?.split("}")[0] ?? "";
-    assert.match(rule, /grid-template-rows:[^;]*minmax\(0, 1fr\)/, selector);
-  }
-});
-
 test("all homepage photo references resolve to documented local WebP assets", () => {
   const credits = readFileSync(new URL("public/images/landing/CREDITS.md", publicSite), "utf8");
   for (const { file } of Object.values(landingMedia)) {
@@ -47,4 +39,43 @@ test("all homepage photo references resolve to documented local WebP assets", ()
     assert.equal(image.toString("ascii", 8, 12), "WEBP");
     assert.ok(credits.includes(file), `${file} is missing a source credit`);
   }
+});
+
+test("homepage header stays on one row at every width", () => {
+  const headerRules = [...stylesheet.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) =>
+    /\.header-(row|nav|actions)\b/.test(selector),
+  );
+  assert.ok(headerRules.length > 0);
+  for (const [, selector, body] of headerRules) {
+    assert.doesNotMatch(body, /flex-wrap:\s*wrap|(?<![-\w])width:\s*100%/, selector.trim());
+  }
+});
+
+test("showcase caption limits match the provider limits the product enforces", () => {
+  const providers = readFileSync(
+    new URL("../packages/providers/src/limits.ts", import.meta.url),
+    "utf8",
+  );
+  for (const { slug, limit } of showcaseChannels) {
+    const block = providers.split(`\n  ${slug}: {`)[1]?.split("\n  },")[0] ?? "";
+    const declared = block.match(/maxCaptionCodePoints: ([\d_]+|null)/)?.[1]?.replaceAll("_", "");
+    assert.equal(String(limit), declared, slug);
+  }
+});
+
+test("showcase queue fills the earliest open slot until the week is full", () => {
+  const filled = { ...startingQueue };
+  const order = [];
+  for (let slot = nextOpenSlot(filled); slot !== null; slot = nextOpenSlot(filled)) {
+    order.push(`${queueSlots[slot].day} ${queueSlots[slot].time}`);
+    filled[slot] = "queued";
+  }
+  assert.deepEqual(order, ["Mon 17:00", "Wed 17:00", "Fri 09:00", "Fri 17:00"]);
+});
+
+test("Tailwind on the public site scans the shared components it renders", () => {
+  const theme = readFileSync(new URL("src/styles/public-theme.css", publicSite), "utf8");
+  assert.match(theme, /^@source "\.\.\/\.\.\/\.\.\/shared";$/m);
+  for (const name of ["primary", "primary-foreground", "ring"])
+    assert.ok(theme.includes(`--color-${name}: var(--${name});`), name);
 });

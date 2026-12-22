@@ -3,6 +3,8 @@
 @import "@medias/ui/motion.css";
 @import "@medias/ui/public.css";
 
+@source "../../../shared";
+
 @custom-variant dark (&:is(.dark, .dark *, [data-palette="dark"], [data-palette="dark"] *));
 
 @theme inline {
@@ -31,6 +33,9 @@
   --color-accent-ink: var(--accent-ink);
   --color-accent-tint: var(--accent-tint);
   --color-on-accent: var(--on-accent);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-ring: var(--ring);
   --color-green: var(--green);
   --color-green-tint: var(--green-tint);
   --color-orange: var(--orange);
