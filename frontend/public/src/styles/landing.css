@@ -317,6 +317,7 @@
 
 .hero-copy {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   max-width: 760px;
   margin-inline: auto;
@@ -395,7 +396,68 @@
   background: var(--color-agent-dot);
 }
 
-.hero-copy > p:not(.landing-label),
+.hero-platforms {
+  display: grid;
+  justify-self: stretch;
+  contain: inline-size;
+  gap: clamp(2px, 0.8vw, 6px);
+  margin-bottom: 24px;
+}
+
+.hero-platforms ul {
+  display: flex;
+  justify-content: center;
+  gap: clamp(2px, 0.8vw, 6px);
+  list-style: none;
+}
+
+.hero-platform {
+  display: grid;
+  place-items: center;
+  flex: 0 1 24px;
+  min-width: 0;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--landing-rule);
+  border-radius: 27%;
+  background: var(--color-white);
+}
+
+.landing .hero-platform img {
+  padding: 18%;
+  object-fit: contain;
+}
+
+.hero-platform--inverse {
+  border-color: transparent;
+  background: black;
+}
+
+.hero-platform--youtube {
+  border-color: transparent;
+  background: red;
+}
+
+.hero-platform--facebook {
+  border-color: transparent;
+  background: #0866ff;
+}
+
+.hero-platform--instagram {
+  border: 0;
+  background: transparent;
+}
+
+.landing .hero-platform--facebook img,
+.landing .hero-platform--instagram img {
+  padding: 0;
+}
+
+.landing .hero-platform--youtube img {
+  padding: 0;
+  object-fit: cover;
+}
+
 .close-copy > p:not(.landing-label) {
   max-width: 46ch;
   margin-bottom: 18px;
@@ -1453,7 +1515,6 @@
     margin-bottom: 0;
   }
 
-  .hero-copy > p:not(.landing-label),
   .close-copy > p:not(.landing-label) {
     font-size: 16px;
   }

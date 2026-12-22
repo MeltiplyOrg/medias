@@ -1,6 +1,7 @@
 ---
 import { ArrowRight, ArrowUpRight, CalendarDays, Check, Layers3, Star } from "lucide-react";
 import BrandMark from "@medias/ui/public/brand-mark";
+import { platformIconSpecs } from "@medias/ui/platform-icons";
 import { CookieNotice } from "@medias/ui/cookie-notice";
 import favicon from "@medias/ui/favicon.svg?url";
 import claudeIcon from "../assets/brand/claude.svg?url";
@@ -50,6 +51,10 @@ const brandIcons = [
 const title = "Medias — Media workspace for teams and agents";
 const description =
   "Plan, schedule, and publish across your social channels. Medias brings your media, calendar, and brand profiles together in one workspace.";
+const platformsPerRow = 15;
+const platformRows = Array.from({ length: Math.ceil(platformIconSpecs.length / platformsPerRow) }, (_, row) =>
+  platformIconSpecs.slice(row * platformsPerRow, (row + 1) * platformsPerRow),
+);
 const workflow = [
   { title: "Connect your channels.", body: "Create a brand profile and connect the social accounts you publish to.", photo: "trianon", icon: Layers3, detail: "Brand profile / Studio North" },
   { title: "Build your plan.", body: "Add your media, tailor the post for each channel, and pick a time.", photo: "sunRays", icon: CalendarDays, detail: "Scheduled / May 18, 09:00" },
@@ -108,8 +113,18 @@ const workflow = [
               <div class="hero-social">
                 <HeroAvatars client:load brandIcons={brandIcons} />
               </div>
-              <h1 id="landing-title">Media workspace for <span class="ship-pill"><span class="ship-dot" aria-hidden="true"></span>teams</span> and <span class="ship-pill ship-pill--agents"><span class="ship-dot" aria-hidden="true"></span>agents</span> to Ship together.</h1>
-              <p>Your team and your agents plan, schedule, and publish side by side.</p>
+              <h1 id="landing-title">Where <span class="ship-pill"><span class="ship-dot" aria-hidden="true"></span>teams</span> and <span class="ship-pill ship-pill--agents"><span class="ship-dot" aria-hidden="true"></span>agents</span> Ship together.</h1>
+              <div class="hero-platforms" role="group" aria-label="Supported platforms">
+                {platformRows.map((row) => (
+                  <ul>
+                    {row.map((platform) => (
+                      <li class={`hero-platform hero-platform--${platform.slug}${platform.darkSrc ? " hero-platform--inverse" : ""}`}>
+                        <img src={withBase(platform.darkSrc ?? platform.lightSrc)} width="24" height="24" alt={platform.label} title={platform.label} draggable="false" />
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+              </div>
               <div class="landing-actions">
                 <a class="landing-link landing-primary" href={signIn}>Get started <ArrowUpRight size={15} /></a>
                 <a class="landing-link" href="https://github.com/MeltiplyOrg/medias" target="_blank" rel="noreferrer">Star on GitHub <Star size={16} className="hero-star" /></a>
