@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { http, HttpResponse } from "msw/http";
 import contract from "virtual:preview-contract";
+import { filterDashboard, filterPosts, type PreviewAnalytics } from "./analytics-filters";
 import type { OnboardingProgress } from "@/types";
 import {
   previewObjectSchema,
@@ -103,6 +104,29 @@ export function createPreviewHandlers(options: PreviewOptions = {}) {
         body: fixtures[fixture] ?? fixtures.invalid_request_error ?? null,
       }
     );
+  }
+
+  const seeded = <Body>(operationId: string): Body =>
+    JSON.parse(
+      JSON.stringify(
+        operations.find((operation) => operation.operationId === operationId)?.success.body,
+      ),
+    );
+  function analyticsResponse(operationId: string, request: Request): PreviewResponse | undefined {
+    if (operationId !== "getAnalyticsDashboard" && operationId !== "getAnalyticsPosts")
+      return undefined;
+    const data: PreviewAnalytics = {
+      dashboard: seeded<PreviewAnalytics["dashboard"]>("getAnalyticsDashboard"),
+      posts: seeded<{ posts: PreviewAnalytics["posts"] }>("getAnalyticsPosts").posts,
+      library: seeded<{ posts: PreviewAnalytics["library"] }>("listPosts").posts,
+      accounts: seeded<{ accounts: PreviewAnalytics["accounts"] }>("listPlatformAccounts").accounts,
+    };
+    const query = new URL(request.url).searchParams;
+    const body =
+      operationId === "getAnalyticsDashboard"
+        ? filterDashboard(data, query)
+        : filterPosts(data, query);
+    return { status: 200, body: JSON.parse(JSON.stringify(body)) };
   }
 
   const generated = [...operations]
@@ -228,6 +252,7 @@ export function createPreviewHandlers(options: PreviewOptions = {}) {
             );
           }
           const result =
+            analyticsResponse(operation.operationId, request) ??
             uploads.handle(operation, request, params, input) ??
             storedResponse(operation, request, params, input) ??
             operation.success;

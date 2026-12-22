@@ -201,7 +201,7 @@ export function AnalyticsView(): React.ReactElement {
   };
 
   const loading = referencesPending || dashboardQuery.isPending || postsQuery.isPending;
-  const filters = loading ? null : (
+  const filters = referencesPending ? null : (
     <AnalyticsFilters
       accounts={accountsQuery.data ?? []}
       brandProfiles={brandProfiles}
@@ -256,7 +256,7 @@ export function AnalyticsView(): React.ReactElement {
       }}
     />
   );
-  const tabbed = !loading && !error && analyticsPlatforms?.length !== 0 && !emptyCopy && summary;
+  const viewable = !error && analyticsPlatforms?.length !== 0 && !emptyCopy;
 
   return (
     <WorkspaceSurface title={t("Analytics")}>
@@ -268,108 +268,114 @@ export function AnalyticsView(): React.ReactElement {
             )}
           </Alert>
         )}
-        {filters && !tabbed && <div className="flex justify-end">{filters}</div>}
-        {loading ? (
-          <AnalyticsLoadingSkeleton />
-        ) : error ? (
-          <Alert variant="destructive" className="flex-col gap-2">
-            <div>
-              <p className="font-medium">{t("Analytics could not be loaded")}</p>
-              <p className="mt-0.5 text-xs">
-                {errorMessage(error, t("We could not load analytics."))}
-              </p>
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="self-start"
-              onClick={retry}
-            >
-              {t("Retry")}
-            </Button>
-          </Alert>
-        ) : analyticsPlatforms?.length === 0 ? (
-          <AnalyticsEmpty
-            title={t("No analytics-capable providers are configured.")}
-            description={t(
-              "Ask the deployment administrator to configure a provider whose analytics support is available, then try again.",
-            )}
-          />
-        ) : emptyCopy ? (
-          <AnalyticsEmpty
-            title={emptyCopy.title}
-            description={emptyCopy.description}
-            showChannelsLink={emptyCopy.showChannelsLink}
-          />
-        ) : summary ? (
-          <>
-            {channelDisconnected && (
-              <Alert variant="info">
-                {t(
-                  "No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.",
-                )}
-              </Alert>
-            )}
-            {summary.partial && (
-              <Alert variant="warning">
-                {t("Partial data: no analytics are available for {platforms}.", {
-                  platforms: unsupportedNames,
-                })}
-              </Alert>
-            )}
-            {stale && lastSyncedAt && (
-              <Alert variant="warning">
-                {t("Analytics may be behind: the last sync was {time}.", {
-                  time: formatAnalyticsTimestamp(lastSyncedAt, language),
-                })}
-              </Alert>
-            )}
-            <Tabs value={view} onValueChange={setView} className="flex min-w-0 flex-col gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
+        <Tabs value={view} onValueChange={setView} className="flex min-w-0 flex-col gap-3">
+          {filters && (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              {viewable && (
                 <TabsList aria-label={t("Analytics views")}>
                   <TabsTrigger value="overview">{t("Overview")}</TabsTrigger>
                   <TabsTrigger value="breakdown">{t("Breakdown")}</TabsTrigger>
                   <TabsTrigger value="posts">{t("Posts")}</TabsTrigger>
                 </TabsList>
-                <div className="ml-auto flex min-w-0 items-center gap-1 text-xs text-ink-3">
-                  <p className="min-w-0 text-right">
-                    {t("Published {range} · measured as of {end}", {
-                      end: formatAnalyticsTimestamp(summary.range.end, language),
-                      range: rangeLabel,
-                    })}
-                  </p>
-                  <TooltipProvider>
-                    <Tooltip>
-                      <TooltipTrigger asChild>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="size-6"
-                          aria-label={t("About these numbers")}
-                        >
-                          {stale ? (
-                            <TriangleAlert className="size-3.5 text-orange" />
-                          ) : (
-                            <Info className="size-3.5" />
-                          )}
-                        </Button>
-                      </TooltipTrigger>
-                      <TooltipContent>
-                        <p>
-                          {t(
-                            "Metrics are cumulative snapshots for posts published in this range, not activity during it.",
-                          )}
-                        </p>
-                        {lastSyncLabel !== null && <p className="mt-1">{lastSyncLabel}</p>}
-                      </TooltipContent>
-                    </Tooltip>
-                  </TooltipProvider>
-                  {filters}
-                </div>
+              )}
+              <div className="ml-auto flex min-w-0 items-center gap-1 text-xs text-ink-3">
+                {viewable && summary && (
+                  <>
+                    <p className="min-w-0 text-right">
+                      {t("Published {range} · measured as of {end}", {
+                        end: formatAnalyticsTimestamp(summary.range.end, language),
+                        range: rangeLabel,
+                      })}
+                    </p>
+                    <TooltipProvider>
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-6"
+                            aria-label={t("About these numbers")}
+                          >
+                            {stale ? (
+                              <TriangleAlert className="size-3.5 text-orange" />
+                            ) : (
+                              <Info className="size-3.5" />
+                            )}
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>
+                          <p>
+                            {t(
+                              "Metrics are cumulative snapshots for posts published in this range, not activity during it.",
+                            )}
+                          </p>
+                          {lastSyncLabel !== null && <p className="mt-1">{lastSyncLabel}</p>}
+                        </TooltipContent>
+                      </Tooltip>
+                    </TooltipProvider>
+                  </>
+                )}
+                {filters}
               </div>
-
+            </div>
+          )}
+          {loading ? (
+            <AnalyticsLoadingSkeleton />
+          ) : error ? (
+            <Alert variant="destructive" className="flex-col gap-2">
+              <div>
+                <p className="font-medium">{t("Analytics could not be loaded")}</p>
+                <p className="mt-0.5 text-xs">
+                  {errorMessage(error, t("We could not load analytics."))}
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="self-start"
+                onClick={retry}
+              >
+                {t("Retry")}
+              </Button>
+            </Alert>
+          ) : analyticsPlatforms?.length === 0 ? (
+            <AnalyticsEmpty
+              title={t("No analytics-capable providers are configured.")}
+              description={t(
+                "Ask the deployment administrator to configure a provider whose analytics support is available, then try again.",
+              )}
+            />
+          ) : emptyCopy ? (
+            <AnalyticsEmpty
+              title={emptyCopy.title}
+              description={emptyCopy.description}
+              showChannelsLink={emptyCopy.showChannelsLink}
+            />
+          ) : summary ? (
+            <>
+              {channelDisconnected && (
+                <Alert variant="info">
+                  {t(
+                    "No analytics-capable Channel is currently connected. Stored metrics remain visible, but they are no longer syncing.",
+                  )}
+                </Alert>
+              )}
+              {summary.partial && (
+                <Alert variant="warning">
+                  {t("Partial data: no analytics are available for {platforms}.", {
+                    platforms: unsupportedNames,
+                  })}
+                </Alert>
+              )}
+              {stale && lastSyncedAt && (
+                <Alert variant="warning">
+                  {t("Analytics may be behind: the last sync was {time}.", {
+                    time: formatAnalyticsTimestamp(lastSyncedAt, language),
+                  })}
+                </Alert>
+              )}
               <TabsContent value="overview" className="mt-0 flex min-w-0 flex-col gap-3">
                 <MetricCards
                   totals={summary.totals}
@@ -451,9 +457,9 @@ export function AnalyticsView(): React.ReactElement {
                   onLoadMore={() => setLimit(nextAnalyticsLimit(limit))}
                 />
               </TabsContent>
-            </Tabs>
-          </>
-        ) : null}
+            </>
+          ) : null}
+        </Tabs>
       </AnalyticsBody>
     </WorkspaceSurface>
   );

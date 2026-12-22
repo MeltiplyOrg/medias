@@ -12,7 +12,6 @@ export function AnalyticsLoadingSkeleton() {
       label={t("Loading analytics…")}
       sample={
         <>
-          <p className="text-xs tabular-nums text-ink-3">{t("Not synced yet")}</p>
           <MetricCards
             totals={{
               views: 2048,
