@@ -18,7 +18,7 @@ import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
 import { StatusBadge } from "./status-badge";
 import { useI18n } from "@/lib/i18n";
 import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
-import { abbreviateRecordId, postDateFormatters } from "@/lib/format";
+import { postDateFormatters } from "@/lib/format";
 import { cn } from "@medias/ui/utils";
 import { formatAnalyticsInteger } from "@/components/analytics/analytics-helpers";
 import {
@@ -146,12 +146,6 @@ const PostTableRow = React.memo(function PostTableRow({
         />
       </PostRowCell>
       <PostRowCell className="min-w-0 gap-2 px-2">
-        <span
-          title={post.id}
-          className="shrink-0 font-mono text-(length:--font-size-micro) text-ink-3"
-        >
-          {abbreviateRecordId(post.id)}
-        </span>
         <Button
           data-post-details
           variant="bare"

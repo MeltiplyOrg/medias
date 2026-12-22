@@ -1,26 +1,9 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import {
-  abbreviateRecordId,
-  formatUsername,
-  postDateFormatters,
-  workspaceRoleLabel,
-} from "./format";
+import { formatUsername, postDateFormatters, workspaceRoleLabel } from "./format";
 
 beforeAll(() => {
   for (const timeZone of ["America/New_York", "Asia/Tokyo"]) postDateFormatters("en", timeZone);
-});
-
-describe("abbreviateRecordId", () => {
-  it.each([
-    ["a UUID", "3f7c1a92-5b4e-4d21-9a77-0c8f2e1b6d40", "1b6d40"],
-    ["an ID that differs only at its end", "48000000-0000-4000-8000-000000000002", "000002"],
-    ["six characters", "abc123", "abc123"],
-    ["seven characters", "abc1234", "bc1234"],
-    ["an empty ID", "", ""],
-  ])("%s", (_example, id, short) => {
-    expect(abbreviateRecordId(id)).toEqual(short);
-  });
 });
 
 describe("formatUsername", () => {

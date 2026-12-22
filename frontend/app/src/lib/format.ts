@@ -1,10 +1,6 @@
 import type { Language } from "@/lib/i18n";
 import type { WorkspaceRole } from "@/types";
 
-export function abbreviateRecordId(id: string): string {
-  return id.length <= 6 ? id : id.slice(-6);
-}
-
 export function formatUsername(raw: string | null | undefined): string | null {
   const trimmed = raw?.trim();
   if (!trimmed) return null;
