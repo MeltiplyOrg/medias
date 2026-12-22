@@ -1490,5 +1490,9 @@
   "A Queue with this name already exists in this Brand Profile.": "Já existe uma fila com este nome neste perfil de marca.",
   "Nothing scheduled": "Nada agendado",
   "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.": "Nenhuma publicação corresponde a esta visualização do calendário. As publicações aparecem aqui somente depois de agendadas ou publicadas; os rascunhos não agendados permanecem em Tabela e Grade.",
-  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Nenhuma publicação está agendada para este dia. Rascunhos não agendados não aparecem no Calendário."
+  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Nenhuma publicação está agendada para este dia. Rascunhos não agendados não aparecem no Calendário.",
+  "Discard": "Descartar",
+  "Discard this post?": "Descartar esta publicação?",
+  "What you wrote will be lost.": "O que você escreveu será perdido.",
+  "Anything already published stays live on its platform.": "O que já foi publicado continua no ar na plataforma."
 }

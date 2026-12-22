@@ -1490,5 +1490,9 @@
   "A Queue with this name already exists in this Brand Profile.": "Une file portant ce nom existe déjà dans ce profil de marque.",
   "Nothing scheduled": "Rien de planifié",
   "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.": "Aucune publication ne correspond à cette vue du calendrier. Les publications n’apparaissent ici qu’après avoir été planifiées ou publiées ; les brouillons non planifiés restent dans Tableau et Grille.",
-  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Aucune publication n’est planifiée pour ce jour. Les brouillons non planifiés n’apparaissent pas dans Calendrier."
+  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Aucune publication n’est planifiée pour ce jour. Les brouillons non planifiés n’apparaissent pas dans Calendrier.",
+  "Discard": "Abandonner",
+  "Discard this post?": "Abandonner cette publication ?",
+  "What you wrote will be lost.": "Votre texte sera perdu.",
+  "Anything already published stays live on its platform.": "Ce qui est déjà publié reste en ligne sur sa plateforme."
 }

@@ -5,7 +5,7 @@ import { Button } from "@medias/ui/button";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
 import { ComposeRequestContext } from "@/components/layout/compose-request-context";
 import { BulkSelectionBar } from "@/components/layout/bulk-selection-bar";
-import { AlertCircle, Plus, Trash2 } from "lucide-react";
+import { AlertCircle, Plus, Trash2, Ban } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
 
 import { useSessionScope } from "@/hooks/use-session-scope";
@@ -28,16 +28,7 @@ import { useSearchParams } from "@/lib/navigation";
 import { toast } from "@medias/ui/toast";
 import { Alert } from "@medias/ui/alert";
 import { useLatchedValue } from "@medias/ui/use-latched-value";
-import {
-  CenterAlertDialog,
-  CenterAlertDialogContent,
-  CenterAlertDialogHeader,
-  CenterAlertDialogTitle,
-  CenterAlertDialogDescription,
-  CenterAlertDialogFooter,
-  CenterAlertDialogAction,
-  CenterAlertDialogCancel,
-} from "@medias/ui/center-alert-dialog";
+import { IslandConfirm } from "@/components/layout/island-confirm";
 import type { PlatformAccount, Post, PostQueryParams } from "@/types";
 
 import { PostTableView } from "./post-table-view";
@@ -954,35 +945,31 @@ export function PostsView({
         }
       />
 
-      <CenterAlertDialog
+      <IslandConfirm
         open={Boolean(pendingAction)}
-        onOpenChange={(open) => !open && setPendingAction(null)}
-      >
-        <CenterAlertDialogContent>
-          <CenterAlertDialogHeader>
-            <CenterAlertDialogTitle>
-              {shownPendingAction?.kind === "delete-post"
-                ? t("Delete this post?")
-                : t("Cancel pending channels?")}
-            </CenterAlertDialogTitle>
-            <CenterAlertDialogDescription>
-              {shownPendingAction?.kind === "delete-post"
-                ? t(
-                    "Deleting this post removes its draft and stops its pending channels. Anything already published stays live on its platform — deleting a post here never removes a copy from a platform.",
-                  )
-                : t(
-                    "Pending distributions for this post will be cancelled. Already-published channels are unaffected.",
-                  )}
-            </CenterAlertDialogDescription>
-          </CenterAlertDialogHeader>
-          <CenterAlertDialogFooter>
-            <CenterAlertDialogCancel>{t("Keep post")}</CenterAlertDialogCancel>
-            <CenterAlertDialogAction onClick={confirmPendingAction}>
-              {shownPendingAction?.kind === "delete-post" ? t("Delete post") : t("Cancel channels")}
-            </CenterAlertDialogAction>
-          </CenterAlertDialogFooter>
-        </CenterAlertDialogContent>
-      </CenterAlertDialog>
+        icon={shownPendingAction?.kind === "delete-post" ? Trash2 : Ban}
+        title={
+          shownPendingAction?.kind === "delete-post"
+            ? t("Delete this post?")
+            : t("Cancel pending channels?")
+        }
+        description={
+          shownPendingAction?.kind === "delete-post"
+            ? t("Anything already published stays live on its platform.")
+            : t(
+                "Pending distributions for this post will be cancelled. Already-published channels are unaffected.",
+              )
+        }
+        cancelLabel={t("Keep post")}
+        confirmLabel={
+          shownPendingAction?.kind === "delete-post" ? t("Delete post") : t("Cancel channels")
+        }
+        onCancel={() => setPendingAction(null)}
+        onConfirm={() => {
+          confirmPendingAction();
+          setPendingAction(null);
+        }}
+      />
 
       {canWriteContent && selectedIds.size > 0 && (
         <BulkSelectionBar
@@ -998,36 +985,18 @@ export function PostsView({
         />
       )}
 
-      <CenterAlertDialog
+      <IslandConfirm
         open={bulkDeleteTargets !== null}
-        onOpenChange={(open) => !open && !bulkDeleteBusy && setBulkDeleteTargets(null)}
-      >
-        <CenterAlertDialogContent>
-          <CenterAlertDialogHeader>
-            <CenterAlertDialogTitle>
-              {pt("posts.bulkDelete.confirm", postsBulkDeleteConfirmMessage, {
-                count: shownBulkDeleteTargets?.length ?? 0,
-              })}
-            </CenterAlertDialogTitle>
-            <CenterAlertDialogDescription>
-              {t(
-                "Deleting the selected posts removes their drafts and stops their pending channels. Anything already published stays live on its platform — deleting a post here never removes a copy from a platform.",
-              )}
-            </CenterAlertDialogDescription>
-          </CenterAlertDialogHeader>
-          <CenterAlertDialogFooter>
-            <CenterAlertDialogCancel disabled={bulkDeleteBusy}>
-              {t("Keep posts")}
-            </CenterAlertDialogCancel>
-            <CenterAlertDialogAction
-              disabled={bulkDeleteBusy}
-              onClick={() => void handleConfirmBulkDelete()}
-            >
-              {bulkDeleteBusy ? t("Deleting…") : t("Delete")}
-            </CenterAlertDialogAction>
-          </CenterAlertDialogFooter>
-        </CenterAlertDialogContent>
-      </CenterAlertDialog>
+        title={pt("posts.bulkDelete.confirm", postsBulkDeleteConfirmMessage, {
+          count: shownBulkDeleteTargets?.length ?? 0,
+        })}
+        description={t("Anything already published stays live on its platform.")}
+        cancelLabel={t("Keep posts")}
+        confirmLabel={bulkDeleteBusy ? t("Deleting…") : t("Delete")}
+        busy={bulkDeleteBusy}
+        onCancel={() => setBulkDeleteTargets(null)}
+        onConfirm={() => void handleConfirmBulkDelete()}
+      />
     </WorkspaceSurface>
   );
 }

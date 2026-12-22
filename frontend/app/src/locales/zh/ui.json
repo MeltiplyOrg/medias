@@ -1490,5 +1490,9 @@
   "A Queue with this name already exists in this Brand Profile.": "此品牌资料中已存在同名队列。",
   "Nothing scheduled": "暂无安排",
   "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.": "没有符合此日历视图的帖子。帖子只有在安排或发布后才会显示在这里；未安排的草稿仍保留在表格和网格中。",
-  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "当天没有安排发布的帖子。未安排的草稿不会显示在日历中。"
+  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "当天没有安排发布的帖子。未安排的草稿不会显示在日历中。",
+  "Discard": "放弃",
+  "Discard this post?": "放弃此帖子？",
+  "What you wrote will be lost.": "您撰写的内容将丢失。",
+  "Anything already published stays live on its platform.": "已发布的内容仍会保留在相应平台上。"
 }

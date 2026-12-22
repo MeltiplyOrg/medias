@@ -2,18 +2,9 @@ import type React from "react";
 import { useCallback, useRef, useState } from "react";
 import { DraftDirtyContext } from "@/components/composer/draft-dirty-context";
 import { DrawerSectionActiveContext } from "@/components/layout/island-context";
+import { IslandConfirm } from "@/components/layout/island-confirm";
 import { useI18n } from "@/lib/i18n";
-import { Button } from "@medias/ui/button";
 import { SideDialog } from "@medias/ui/side-dialog";
-import {
-  CenterAlertDialog,
-  CenterAlertDialogCancel,
-  CenterAlertDialogContent,
-  CenterAlertDialogDescription,
-  CenterAlertDialogFooter,
-  CenterAlertDialogHeader,
-  CenterAlertDialogTitle,
-} from "@medias/ui/center-alert-dialog";
 import { useLatchedValue } from "@medias/ui/use-latched-value";
 
 export interface PostDrawerSurface {
@@ -92,29 +83,18 @@ export function PostsDrawer({
           {detail.body}
         </div>
       )}
-      <CenterAlertDialog open={confirmingDiscard} onOpenChange={setConfirmingDiscard}>
-        <CenterAlertDialogContent>
-          <CenterAlertDialogHeader>
-            <CenterAlertDialogTitle>{t("Discard this post?")}</CenterAlertDialogTitle>
-            <CenterAlertDialogDescription>
-              {t("What you wrote will be lost.")}
-            </CenterAlertDialogDescription>
-          </CenterAlertDialogHeader>
-          <CenterAlertDialogFooter>
-            <CenterAlertDialogCancel>{t("Keep editing")}</CenterAlertDialogCancel>
-            <Button
-              type="button"
-              variant="destructive"
-              onClick={() => {
-                setConfirmingDiscard(false);
-                surface.onClose();
-              }}
-            >
-              {t("Discard")}
-            </Button>
-          </CenterAlertDialogFooter>
-        </CenterAlertDialogContent>
-      </CenterAlertDialog>
+      <IslandConfirm
+        open={confirmingDiscard}
+        title={t("Discard this post?")}
+        description={t("What you wrote will be lost.")}
+        cancelLabel={t("Keep editing")}
+        confirmLabel={t("Discard")}
+        onCancel={() => setConfirmingDiscard(false)}
+        onConfirm={() => {
+          setConfirmingDiscard(false);
+          surface.onClose();
+        }}
+      />
     </SideDialog>
   );
 }

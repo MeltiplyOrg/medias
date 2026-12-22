@@ -1,14 +1,5 @@
-import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
-import {
-  CenterAlertDialog,
-  CenterAlertDialogCancel,
-  CenterAlertDialogContent,
-  CenterAlertDialogDescription,
-  CenterAlertDialogFooter,
-  CenterAlertDialogHeader,
-  CenterAlertDialogTitle,
-} from "@medias/ui/center-alert-dialog";
+import { IslandConfirm } from "@/components/layout/island-confirm";
 import { useI18n } from "@/lib/i18n";
 import type { LeaveGuard } from "./use-leave-guard";
 
@@ -16,35 +7,27 @@ export function LeaveDialog({ guard }: { guard: LeaveGuard }) {
   const { t, language } = useI18n();
   const { isSaving } = guard;
   return (
-    <CenterAlertDialog
+    <IslandConfirm
       open={guard.isOpen}
-      onOpenChange={(open) => {
-        if (!open) guard.cancel();
+      title={t("Save this Post before leaving?")}
+      description={t(
+        "This composition has unsaved changes. Save it as a draft before leaving, discard it, or keep editing.",
+      )}
+      cancelLabel={t("Keep editing")}
+      confirmLabel={t("Discard and continue")}
+      extraAction={{
+        label: (
+          <MorphingText
+            value={isSaving ? t("Saving…") : t("Save draft and continue")}
+            locale={language}
+            morphDigits={false}
+          />
+        ),
+        onSelect: () => void guard.saveAndProceed(),
       }}
-    >
-      <CenterAlertDialogContent>
-        <CenterAlertDialogHeader>
-          <CenterAlertDialogTitle>{t("Save this Post before leaving?")}</CenterAlertDialogTitle>
-          <CenterAlertDialogDescription>
-            {t(
-              "This composition has unsaved changes. Save it as a draft before leaving, discard it, or keep editing.",
-            )}
-          </CenterAlertDialogDescription>
-        </CenterAlertDialogHeader>
-        <CenterAlertDialogFooter>
-          <CenterAlertDialogCancel disabled={isSaving}>{t("Keep editing")}</CenterAlertDialogCancel>
-          <Button type="button" variant="destructive" disabled={isSaving} onClick={guard.proceed}>
-            {t("Discard and continue")}
-          </Button>
-          <Button type="button" disabled={isSaving} onClick={() => void guard.saveAndProceed()}>
-            <MorphingText
-              value={isSaving ? t("Saving…") : t("Save draft and continue")}
-              locale={language}
-              morphDigits={false}
-            />
-          </Button>
-        </CenterAlertDialogFooter>
-      </CenterAlertDialogContent>
-    </CenterAlertDialog>
+      busy={isSaving}
+      onCancel={guard.cancel}
+      onConfirm={guard.proceed}
+    />
   );
 }

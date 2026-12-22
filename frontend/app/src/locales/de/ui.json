@@ -1490,5 +1490,9 @@
   "A Queue with this name already exists in this Brand Profile.": "In diesem Markenprofil existiert bereits eine Warteschlange mit diesem Namen.",
   "Nothing scheduled": "Nichts geplant",
   "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.": "Keine Beiträge entsprechen dieser Kalenderansicht. Beiträge erscheinen hier erst, nachdem sie geplant oder veröffentlicht wurden; nicht geplante Entwürfe bleiben in Tabelle und Raster.",
-  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Für diesen Tag ist keine Veröffentlichung geplant. Nicht geplante Entwürfe erscheinen nicht im Kalender."
+  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Für diesen Tag ist keine Veröffentlichung geplant. Nicht geplante Entwürfe erscheinen nicht im Kalender.",
+  "Discard": "Verwerfen",
+  "Discard this post?": "Diesen Beitrag verwerfen?",
+  "What you wrote will be lost.": "Dein Text geht verloren.",
+  "Anything already published stays live on its platform.": "Bereits Veröffentlichtes bleibt auf der Plattform online."
 }

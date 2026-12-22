@@ -1490,5 +1490,9 @@
   "A Queue with this name already exists in this Brand Profile.": "In questo profilo di marca esiste già una coda con questo nome.",
   "Nothing scheduled": "Niente in programma",
   "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.": "Nessuna pubblicazione corrisponde a questa vista del calendario. Le pubblicazioni compaiono qui solo dopo essere state programmate o pubblicate; le bozze non programmate restano in Tabella e Griglia.",
-  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Nessuna pubblicazione è programmata per questo giorno. Le bozze non programmate non compaiono in Calendario."
+  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Nessuna pubblicazione è programmata per questo giorno. Le bozze non programmate non compaiono in Calendario.",
+  "Discard": "Elimina",
+  "Discard this post?": "Eliminare questo post?",
+  "What you wrote will be lost.": "Quello che hai scritto andrà perso.",
+  "Anything already published stays live on its platform.": "Quanto già pubblicato resta online sulla piattaforma."
 }

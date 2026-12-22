@@ -1,20 +1,12 @@
 import { useEffect, useRef, useState } from "react";
+import { Square } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { Input } from "@medias/ui/input";
 import { copyText } from "@medias/ui/copy-text";
 import { toast } from "@medias/ui/toast";
-import {
-  CenterAlertDialog,
-  CenterAlertDialogAction,
-  CenterAlertDialogCancel,
-  CenterAlertDialogContent,
-  CenterAlertDialogDescription,
-  CenterAlertDialogFooter,
-  CenterAlertDialogHeader,
-  CenterAlertDialogTitle,
-} from "@medias/ui/center-alert-dialog";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useBroadcastControls } from "@/lib/queries";
+import { IslandConfirm } from "@/components/layout/island-confirm";
 import type { BroadcastInfo } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 
@@ -149,35 +141,19 @@ export function BroadcastControls({ distributionId }: { distributionId: string }
           {error}
         </p>
       )}
-      <CenterAlertDialog
+      <IslandConfirm
         open={confirmEnd}
-        onOpenChange={(open) => !controls.end.isPending && setConfirmEnd(open)}
-      >
-        <CenterAlertDialogContent>
-          <CenterAlertDialogHeader>
-            <CenterAlertDialogTitle>{t("End this broadcast?")}</CenterAlertDialogTitle>
-            <CenterAlertDialogDescription>
-              {t(
-                "This stops the current live broadcast. Your encoder cannot restart the ended broadcast with the same credentials.",
-              )}
-            </CenterAlertDialogDescription>
-          </CenterAlertDialogHeader>
-          <CenterAlertDialogFooter>
-            <CenterAlertDialogCancel disabled={controls.end.isPending}>
-              {t("Keep streaming")}
-            </CenterAlertDialogCancel>
-            <CenterAlertDialogAction
-              disabled={controls.end.isPending}
-              onClick={(event) => {
-                event.preventDefault();
-                void end();
-              }}
-            >
-              {controls.end.isPending ? t("Ending…") : t("End broadcast")}
-            </CenterAlertDialogAction>
-          </CenterAlertDialogFooter>
-        </CenterAlertDialogContent>
-      </CenterAlertDialog>
+        icon={Square}
+        title={t("End this broadcast?")}
+        description={t(
+          "This stops the current live broadcast. Your encoder cannot restart the ended broadcast with the same credentials.",
+        )}
+        cancelLabel={t("Keep streaming")}
+        confirmLabel={controls.end.isPending ? t("Ending…") : t("End broadcast")}
+        busy={controls.end.isPending}
+        onCancel={() => setConfirmEnd(false)}
+        onConfirm={() => void end()}
+      />
     </section>
   );
 }

@@ -1490,5 +1490,9 @@
   "A Queue with this name already exists in this Brand Profile.": "Đã có hàng đợi trùng tên trong hồ sơ thương hiệu này.",
   "Nothing scheduled": "Chưa có lịch",
   "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.": "Không có bài viết nào phù hợp với chế độ xem lịch này. Bài viết chỉ xuất hiện ở đây sau khi được lên lịch hoặc xuất bản; các bản nháp chưa lên lịch vẫn nằm trong Bảng và Lưới.",
-  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Không có bài viết nào được lên lịch xuất bản vào ngày này. Bản nháp chưa lên lịch không xuất hiện trong Lịch."
+  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Không có bài viết nào được lên lịch xuất bản vào ngày này. Bản nháp chưa lên lịch không xuất hiện trong Lịch.",
+  "Discard": "Bỏ",
+  "Discard this post?": "Bỏ bài đăng này?",
+  "What you wrote will be lost.": "Nội dung bạn đã viết sẽ bị mất.",
+  "Anything already published stays live on its platform.": "Nội dung đã xuất bản vẫn hiển thị trên nền tảng."
 }

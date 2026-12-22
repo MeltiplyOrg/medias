@@ -1490,5 +1490,9 @@
   "A Queue with this name already exists in this Brand Profile.": "A Queue with this name already exists in this Brand Profile.",
   "Nothing scheduled": "Nothing scheduled",
   "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.": "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.",
-  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar."
+  "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.": "Nothing is scheduled to publish on this day. Unscheduled drafts do not appear in Calendar.",
+  "Discard": "Discard",
+  "Discard this post?": "Discard this post?",
+  "What you wrote will be lost.": "What you wrote will be lost.",
+  "Anything already published stays live on its platform.": "Anything already published stays live on its platform."
 }
