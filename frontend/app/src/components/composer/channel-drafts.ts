@@ -156,6 +156,19 @@ export function postTargets(
   });
 }
 
+export function draftsByProvider(
+  drafts: readonly ChannelDraft[],
+): [provider: string, drafts: ChannelDraft[]][] {
+  const groups = new Map<string, ChannelDraft[]>();
+  for (const draft of drafts) {
+    const provider = draft.channel.platform.toLowerCase();
+    const group = groups.get(provider);
+    if (group) group.push(draft);
+    else groups.set(provider, [draft]);
+  }
+  return [...groups];
+}
+
 export function providerErrors(
   drafts: readonly ChannelDraft[],
   requirements: TikTokRequirements,

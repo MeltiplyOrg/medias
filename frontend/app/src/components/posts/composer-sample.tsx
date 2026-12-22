@@ -10,7 +10,7 @@ const SAMPLE_DESTINATIONS = ["first", "second", "third"] as const;
 export function ComposerSample() {
   const { t } = useI18n();
   return (
-    <div className="@container flex h-full min-h-0 min-w-0 flex-col gap-3">
+    <div className="@container flex h-full min-h-0 min-w-0 flex-col gap-3 pt-3 sm:pt-4">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 overflow-hidden @4xl:flex-row @4xl:items-stretch">
         <div className="flex min-w-0 shrink-0 flex-col gap-3 @4xl:flex-1 @4xl:shrink">
           <ComposerSection icon={Layers} title={t("Shared Content")}>

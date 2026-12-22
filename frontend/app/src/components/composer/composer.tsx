@@ -1,7 +1,6 @@
 import { useContext, useEffect, useState } from "react";
 import { DestinationSelector } from "@/components/workspace/destination-selector";
 import { useSessionScope } from "@/hooks/use-session-scope";
-import { useI18n } from "@/lib/i18n";
 import type { WorkspaceView } from "@/lib/navigation";
 import { ChannelTabs, SHARED_TAB } from "./channel-tabs";
 import { ComposerActionBar } from "./composer-action-bar";
@@ -25,7 +24,7 @@ type ComposerModel = ReturnType<typeof useComposer>;
 function DestinationColumn({ model, guard }: { model: ComposerModel; guard: LeaveGuard }) {
   const { identity, status, targets, schedule } = model.state;
   return (
-    <div className="relative flex min-w-0 flex-col gap-3 @4xl:-my-1 @4xl:min-h-0 @4xl:w-85 @4xl:shrink-0 @4xl:overflow-y-auto @4xl:py-1">
+    <div className="relative flex min-w-0 flex-col gap-3 @4xl:min-h-0 @4xl:w-85 @4xl:shrink-0 @4xl:overflow-y-auto @4xl:pt-4">
       <DestinationSelector
         brandProfiles={targets.brandProfiles}
         accounts={targets.accounts}
@@ -73,7 +72,6 @@ function composerAvailability({ state, recovery }: ComposerModel, isSignedIn: bo
 }
 
 export function Composer({ initialPostId, initialDate, onPostSuccess, onNavigate }: ComposerProps) {
-  const { t } = useI18n();
   const { isSignedIn } = useSessionScope();
   const model = useComposer({ initialPostId, initialDate, onPostSuccess });
   const { state, channels, recovery, submit } = model;
@@ -108,12 +106,7 @@ export function Composer({ initialPostId, initialDate, onPostSuccess, onNavigate
       <ComposerFeedback {...state} profileMismatch={profileMismatch} />
 
       <div className="flex min-w-0 grow flex-col gap-3 @4xl:min-h-0 @4xl:flex-1 @4xl:flex-row @4xl:items-stretch">
-        <div
-          role="region"
-          aria-label={t("Post content")}
-          tabIndex={0}
-          className="hide-scrollbar relative flex min-w-0 flex-1 flex-col @4xl:-my-1 @4xl:min-h-0 @4xl:overflow-y-auto @4xl:overscroll-contain @4xl:py-1"
-        >
+        <div className="flex min-w-0 flex-1 flex-col @4xl:min-h-0">
           <ChannelTabs
             state={state}
             channels={channels}

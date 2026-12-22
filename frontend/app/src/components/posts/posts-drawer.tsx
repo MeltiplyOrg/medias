@@ -62,7 +62,7 @@ export function PostsDrawer({ detail, composer }: PostsDrawerProps): React.React
       className={surface.wide ? "sm:max-w-260" : undefined}
       bodyClassName={
         surface.wide
-          ? "flex flex-col bg-canvas px-3 pt-3 pb-20 sm:px-4 sm:pt-4 sm:pb-20 xl:pb-4"
+          ? "flex flex-col bg-canvas px-3 pt-0 pb-20 sm:px-4 sm:pt-0 sm:pb-20 xl:pb-4"
           : "bg-canvas px-3 pt-3 sm:px-4 sm:pt-4"
       }
     >

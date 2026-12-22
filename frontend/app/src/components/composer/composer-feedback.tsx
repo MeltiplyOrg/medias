@@ -160,7 +160,7 @@ export function ComposerFeedback(state: ComposerState & { profileMismatch: boole
   const { ownerProfileId, profileNames, postQuery } = identity;
   const { errorMessage, validationErrors, profileProgress } = outcome;
   return (
-    <div className="flex flex-col gap-3 empty:hidden">
+    <div className="flex flex-col gap-3 pt-3 empty:hidden sm:pt-4">
       {ownerProfileId === null && (
         <Alert variant="info" className="items-center @4xl:hidden">
           <AlertCircle className="size-4 shrink-0" />

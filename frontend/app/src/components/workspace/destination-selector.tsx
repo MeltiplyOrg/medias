@@ -9,6 +9,7 @@ import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";
 
 import { Button } from "@medias/ui/button";
 import { ChannelAvatar } from "@/components/channels/channel-avatar";
+import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { formatUsername } from "@/lib/format";
 import { platformAccountName, platformAccountUnavailableReason } from "@/lib/platform-accounts";
 import { MorphingText } from "@medias/ui/morphing-text";
@@ -137,13 +138,18 @@ export function DestinationSelector({
             </Button>
           </div>
         ) : (
-          <div className="flex flex-col gap-0.5">
+          <div className="flex flex-col gap-3">
             {[...groupedChannels].map(([provider, channels]) => (
               <section
                 key={provider}
                 aria-label={platformDisplayName(provider)}
                 className="flex flex-col gap-0.5"
               >
+                <h4 className="flex items-center gap-2 border-b border-line-soft pb-1.5 text-xs font-semibold text-ink-2">
+                  <PlatformIcon provider={provider} className="size-3.5" />
+                  {platformDisplayName(provider)}
+                  <span className="ml-auto font-normal text-ink-3">{channels.length}</span>
+                </h4>
                 {channels.map((channel: PlatformAccount) => {
                   const connectionUnavailableReason = platformAccountUnavailableReason(channel);
                   const unavailableReason =

@@ -1295,6 +1295,29 @@ describe("Composer revision conflicts", () => {
 });
 
 describe("Composer channel captions", () => {
+  it("groups channels of one provider behind a single provider tab", async () => {
+    const second: PlatformAccount = {
+      ...instagramAccount,
+      id: "00000000-0000-4000-8000-000000000f02",
+      platform_user_id: "beta-instagram",
+      display_name: "Beta Instagram",
+    };
+    renderComposer({
+      brandProfiles: [composerProfiles[1]],
+      accounts: [instagramAccount, second],
+      capabilities: [platformCapability("instagram", 12)],
+    });
+
+    await openChannelTab("Instagram");
+    expect(screen.getAllByRole("tab", { name: /^Instagram/ })).toHaveLength(1);
+    expect(screen.getByRole("textbox", { name: "Custom Text for Alpha Instagram" })).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "Custom Text for Beta Instagram" })).toBeNull();
+
+    await openChannelTab("Beta Instagram");
+    expect(screen.getByRole("textbox", { name: "Custom Text for Beta Instagram" })).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "Custom Text for Alpha Instagram" })).toBeNull();
+  });
+
   it("keeps blank channel edits independent and restores live inheritance on reset", async () => {
     renderComposer({
       brandProfiles: [composerProfiles[1]],
