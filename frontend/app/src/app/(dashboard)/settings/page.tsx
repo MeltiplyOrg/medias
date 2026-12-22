@@ -1,7 +1,7 @@
 import { errorMessage, isWorkspaceRole } from "@medias/domain";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Navigate } from "@tanstack/react-router";
-import { Crown, MoreHorizontal, UserPlus, Users } from "lucide-react";
+import { Crown, MoreHorizontal, UserPlus } from "lucide-react";
 
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
@@ -290,292 +290,289 @@ export default function SettingsPage(): React.ReactElement {
 
       <Tabs defaultValue="members" className="flex min-h-0 flex-1 flex-col gap-4">
         <TabsList id="settings-tabs" className="self-start justify-start">
-          <TabsTrigger value="members">
-            <Users className="mr-2 size-4" aria-hidden="true" />
-            {t("Members")}
-          </TabsTrigger>
+          <TabsTrigger value="members">{t("Members")}</TabsTrigger>
           <TabsTrigger value="workspace">{t("Workspace")}</TabsTrigger>
           <TabsTrigger value="audit">{t("Audit")}</TabsTrigger>
           {isInstallationOwner && <TabsTrigger value="runtime">{t("Runtime")}</TabsTrigger>}
         </TabsList>
 
-        <TabsContent value="members" className="mt-0 flex min-h-0 flex-1 flex-col gap-4">
-          <section aria-labelledby="members-heading" className="flex min-h-0 flex-1 flex-col gap-2">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="min-w-0">
-                <h2 id="members-heading" className="text-sm font-semibold text-ink">
-                  {t("Members")}
-                </h2>
-                <p className="text-xs text-ink-3">
-                  {t("Roles decide who can publish, configure channels, and administer access.")}
-                </p>
+        <TabsContent value="members" className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 pr-1">
+          <div className="max-w-2xl space-y-4">
+            <SectionCard
+              title={t("Members")}
+              description={t(
+                "Roles decide who can publish, configure channels, and administer access.",
+              )}
+              actions={
+                <Button
+                  type="button"
+                  size="sm"
+                  disabled={
+                    !canManageSettings ||
+                    (installation.data?.seats_used ?? 0) >= (installation.data?.seat_limit ?? 10)
+                  }
+                  onClick={() => {
+                    setInviteRole(roles[0] ?? "editor");
+                    setInviteOpen(true);
+                  }}
+                >
+                  <UserPlus className="size-4" aria-hidden="true" />
+                  {t("Invite")}
+                </Button>
+              }
+            >
+              <div className="-mx-5 -mb-4 overflow-x-auto rounded-b-card border-t border-line-soft">
+                <TooltipProvider>
+                  <Table
+                    variant="spreadsheet"
+                    className="min-w-130"
+                    aria-label={t("Workspace members")}
+                  >
+                    <colgroup>
+                      <col />
+                      <col className="w-33" />
+                      <col className="w-40" />
+                      <col className="w-12" />
+                    </colgroup>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>{t("Member")}</TableHead>
+                        <TableHead>{t("Role")}</TableHead>
+                        <TableHead>{t("Status")}</TableHead>
+                        <TableHead>
+                          <span className="sr-only">{t("Actions")}</span>
+                        </TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {membersQuery.isPending ? (
+                        <></>
+                      ) : members.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={4} className="h-10 text-sm text-ink-2">
+                            {t("No members yet.")}
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        members.map((member) => (
+                          <MemberRow
+                            key={member.user_id}
+                            actorUserId={user?.id ?? ""}
+                            assignableRoles={roles}
+                            canSuspend={isInstallationOwner}
+                            isInstallationOwner={isInstallationOwner}
+                            member={member}
+                            onDelete={() => {
+                              setDeleteConfirmation("");
+                              setDeleteTarget(member);
+                            }}
+                            onReactivate={() =>
+                              reactivateMember.mutate(
+                                { memberId: member.user_id, workspaceId },
+                                {
+                                  onError: failureToast(t("The member could not be reactivated")),
+                                  onSuccess: () =>
+                                    toast(t("Member reactivated"), {
+                                      description: t("The member can sign in again."),
+                                      variant: "success",
+                                    }),
+                                },
+                              )
+                            }
+                            onRemove={() => setRemoveTarget(member)}
+                            onRoleChange={(role) =>
+                              updateRole.mutate(
+                                { memberId: member.user_id, role, workspaceId },
+                                {
+                                  onError: failureToast(t("The role could not be changed")),
+                                  onSuccess: () =>
+                                    toast(t("Role updated"), {
+                                      description: t(
+                                        "The change applies on the member’s next request.",
+                                      ),
+                                      variant: "success",
+                                    }),
+                                },
+                              )
+                            }
+                            onSuspend={() =>
+                              suspendMember.mutate(
+                                { memberId: member.user_id, reason: undefined, workspaceId },
+                                {
+                                  onError: failureToast(t("The member could not be suspended")),
+                                  onSuccess: () =>
+                                    toast(t("Member suspended"), {
+                                      description: t(
+                                        "Their sessions were revoked and the Seat was freed.",
+                                      ),
+                                      variant: "success",
+                                    }),
+                                },
+                              )
+                            }
+                          />
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                  {membersQuery.isPending && (
+                    <MeasuredSkeleton
+                      label={t("Loading members…")}
+                      sample={
+                        <Table variant="spreadsheet" className="min-w-130" aria-hidden="true">
+                          <colgroup>
+                            <col />
+                            <col className="w-33" />
+                            <col className="w-40" />
+                            <col className="w-12" />
+                          </colgroup>
+                          <TableBody>
+                            {[0, 1, 2].map((key) => (
+                              <TableRow key={key}>
+                                <TableCell>
+                                  <div className="flex items-center gap-3">
+                                    <span className="size-8 rounded-full bg-muted" />
+                                    <div className="space-y-1.5">
+                                      <span className="block h-3.5 w-32 rounded-chip bg-muted" />
+                                      <span className="block h-3 w-44 rounded-chip bg-muted" />
+                                    </div>
+                                  </div>
+                                </TableCell>
+                                <TableCell>
+                                  <span className="block h-7 w-24 rounded-chip bg-muted" />
+                                </TableCell>
+                                <TableCell>
+                                  <span className="block h-5 w-16 rounded-chip bg-muted" />
+                                </TableCell>
+                                <TableCell>
+                                  <span className="ml-auto block size-7 rounded-control bg-muted" />
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      }
+                    />
+                  )}
+                </TooltipProvider>
               </div>
-              <Button
-                type="button"
-                size="sm"
-                disabled={
-                  !canManageSettings ||
-                  (installation.data?.seats_used ?? 0) >= (installation.data?.seat_limit ?? 10)
-                }
-                onClick={() => {
-                  setInviteRole(roles[0] ?? "editor");
-                  setInviteOpen(true);
-                }}
-              >
-                <UserPlus className="size-4" aria-hidden="true" />
-                {t("Invite")}
-              </Button>
-            </div>
-            <div className="min-h-0 flex-1 overflow-auto rounded-card border border-line bg-surface">
-              <TooltipProvider>
+            </SectionCard>
+
+            <SectionCard
+              title={t("Pending invitations")}
+              description={t(
+                "Pending invitations reserve a Seat until they are accepted or revoked.",
+              )}
+            >
+              <div className="-mx-5 -mb-4 overflow-x-auto rounded-b-card border-t border-line-soft">
                 <Table
                   variant="spreadsheet"
-                  className="min-w-170"
-                  aria-label={t("Workspace members")}
+                  className="min-w-160"
+                  aria-label={t("Pending invitations")}
                 >
                   <colgroup>
                     <col />
                     <col className="w-33" />
-                    <col className="w-40" />
-                    <col className="w-12" />
+                    <col className="w-32" />
+                    <col className="w-48" />
                   </colgroup>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>{t("Member")}</TableHead>
+                      <TableHead>{t("Email")}</TableHead>
                       <TableHead>{t("Role")}</TableHead>
-                      <TableHead>{t("Status")}</TableHead>
-                      <TableHead>
-                        <span className="sr-only">{t("Actions")}</span>
-                      </TableHead>
+                      <TableHead>{t("Expires")}</TableHead>
+                      <TableHead>{t("Actions")}</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {membersQuery.isPending ? (
-                      <></>
-                    ) : members.length === 0 ? (
+                    {invitations.length === 0 ? (
                       <TableRow>
                         <TableCell colSpan={4} className="h-10 text-sm text-ink-2">
-                          {t("No members yet.")}
+                          {t("No pending invitations.")}
                         </TableCell>
                       </TableRow>
                     ) : (
-                      members.map((member) => (
-                        <MemberRow
-                          key={member.user_id}
-                          actorUserId={user?.id ?? ""}
-                          assignableRoles={roles}
-                          canSuspend={isInstallationOwner}
-                          isInstallationOwner={isInstallationOwner}
-                          member={member}
-                          onDelete={() => {
-                            setDeleteConfirmation("");
-                            setDeleteTarget(member);
-                          }}
-                          onReactivate={() =>
-                            reactivateMember.mutate(
-                              { memberId: member.user_id, workspaceId },
-                              {
-                                onError: failureToast(t("The member could not be reactivated")),
-                                onSuccess: () =>
-                                  toast(t("Member reactivated"), {
-                                    description: t("The member can sign in again."),
-                                    variant: "success",
-                                  }),
-                              },
-                            )
-                          }
-                          onRemove={() => setRemoveTarget(member)}
-                          onRoleChange={(role) =>
-                            updateRole.mutate(
-                              { memberId: member.user_id, role, workspaceId },
-                              {
-                                onError: failureToast(t("The role could not be changed")),
-                                onSuccess: () =>
-                                  toast(t("Role updated"), {
-                                    description: t(
-                                      "The change applies on the member’s next request.",
-                                    ),
-                                    variant: "success",
-                                  }),
-                              },
-                            )
-                          }
-                          onSuspend={() =>
-                            suspendMember.mutate(
-                              { memberId: member.user_id, reason: undefined, workspaceId },
-                              {
-                                onError: failureToast(t("The member could not be suspended")),
-                                onSuccess: () =>
-                                  toast(t("Member suspended"), {
-                                    description: t(
-                                      "Their sessions were revoked and the Seat was freed.",
-                                    ),
-                                    variant: "success",
-                                  }),
-                              },
-                            )
-                          }
-                        />
+                      invitations.map((invitation) => (
+                        <TableRow key={invitation.id}>
+                          <TableCell>
+                            <span
+                              title={invitation.email}
+                              className="block max-w-56 truncate text-sm font-medium text-ink"
+                            >
+                              {invitation.email}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <StatusPill tone="neutral">
+                              {workspaceRoleLabel(t, invitation.role)}
+                            </StatusPill>
+                          </TableCell>
+                          <TableCell>
+                            <time
+                              dateTime={invitation.expires_at}
+                              className="whitespace-nowrap text-xs text-ink-3"
+                            >
+                              {new Date(invitation.expires_at).toLocaleDateString(language)}
+                            </time>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={resend.isPending}
+                                onClick={() =>
+                                  resend.mutate(
+                                    { invitationId: invitation.id, workspaceId },
+                                    {
+                                      onError: failureToast(
+                                        t("The invitation could not be resent"),
+                                      ),
+                                      onSuccess: () =>
+                                        toast(t("Invitation resent"), {
+                                          description: t("The previous link no longer works."),
+                                          variant: "success",
+                                        }),
+                                    },
+                                  )
+                                }
+                              >
+                                {t("Resend")}
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={revoke.isPending}
+                                onClick={() =>
+                                  revoke.mutate(
+                                    { invitationId: invitation.id, workspaceId },
+                                    {
+                                      onError: failureToast(
+                                        t("The invitation could not be revoked"),
+                                      ),
+                                      onSuccess: () =>
+                                        toast(t("Invitation revoked"), {
+                                          description: t("The reserved Seat is free again."),
+                                          variant: "success",
+                                        }),
+                                    },
+                                  )
+                                }
+                              >
+                                {t("Revoke")}
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
                       ))
                     )}
                   </TableBody>
                 </Table>
-                {membersQuery.isPending && (
-                  <MeasuredSkeleton
-                    label={t("Loading members…")}
-                    sample={
-                      <Table variant="spreadsheet" className="min-w-170" aria-hidden="true">
-                        <colgroup>
-                          <col />
-                          <col className="w-33" />
-                          <col className="w-40" />
-                          <col className="w-12" />
-                        </colgroup>
-                        <TableBody>
-                          {[0, 1, 2].map((key) => (
-                            <TableRow key={key}>
-                              <TableCell>
-                                <div className="flex items-center gap-3">
-                                  <span className="size-8 rounded-full bg-muted" />
-                                  <div className="space-y-1.5">
-                                    <span className="block h-3.5 w-32 rounded-chip bg-muted" />
-                                    <span className="block h-3 w-44 rounded-chip bg-muted" />
-                                  </div>
-                                </div>
-                              </TableCell>
-                              <TableCell>
-                                <span className="block h-7 w-24 rounded-chip bg-muted" />
-                              </TableCell>
-                              <TableCell>
-                                <span className="block h-5 w-16 rounded-chip bg-muted" />
-                              </TableCell>
-                              <TableCell>
-                                <span className="ml-auto block size-7 rounded-control bg-muted" />
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                      </Table>
-                    }
-                  />
-                )}
-              </TooltipProvider>
-            </div>
-          </section>
-
-          <section
-            aria-labelledby="invitations-heading"
-            className="flex min-h-0 max-h-72 shrink-0 flex-col gap-2"
-          >
-            <div>
-              <h2 id="invitations-heading" className="text-sm font-semibold text-ink">
-                {t("Pending invitations")}
-              </h2>
-              <p className="text-xs text-ink-3">
-                {t("Pending invitations reserve a Seat until they are accepted or revoked.")}
-              </p>
-            </div>
-            <div className="min-h-0 flex-1 overflow-auto rounded-card border border-line bg-surface">
-              <Table
-                variant="spreadsheet"
-                className="min-w-140"
-                aria-label={t("Pending invitations")}
-              >
-                <colgroup>
-                  <col />
-                  <col className="w-33" />
-                  <col className="w-32" />
-                  <col className="w-48" />
-                </colgroup>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>{t("Email")}</TableHead>
-                    <TableHead>{t("Role")}</TableHead>
-                    <TableHead>{t("Expires")}</TableHead>
-                    <TableHead>{t("Actions")}</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {invitations.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={4} className="h-10 text-sm text-ink-2">
-                        {t("No pending invitations.")}
-                      </TableCell>
-                    </TableRow>
-                  ) : (
-                    invitations.map((invitation) => (
-                      <TableRow key={invitation.id}>
-                        <TableCell>
-                          <span className="truncate text-sm font-medium text-ink">
-                            {invitation.email}
-                          </span>
-                        </TableCell>
-                        <TableCell>
-                          <StatusPill tone="neutral">
-                            {workspaceRoleLabel(t, invitation.role)}
-                          </StatusPill>
-                        </TableCell>
-                        <TableCell>
-                          <time
-                            dateTime={invitation.expires_at}
-                            className="whitespace-nowrap text-xs text-ink-3"
-                          >
-                            {new Date(invitation.expires_at).toLocaleDateString(language)}
-                          </time>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="sm"
-                              disabled={resend.isPending}
-                              onClick={() =>
-                                resend.mutate(
-                                  { invitationId: invitation.id, workspaceId },
-                                  {
-                                    onError: failureToast(t("The invitation could not be resent")),
-                                    onSuccess: () =>
-                                      toast(t("Invitation resent"), {
-                                        description: t("The previous link no longer works."),
-                                        variant: "success",
-                                      }),
-                                  },
-                                )
-                              }
-                            >
-                              {t("Resend")}
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="sm"
-                              disabled={revoke.isPending}
-                              onClick={() =>
-                                revoke.mutate(
-                                  { invitationId: invitation.id, workspaceId },
-                                  {
-                                    onError: failureToast(t("The invitation could not be revoked")),
-                                    onSuccess: () =>
-                                      toast(t("Invitation revoked"), {
-                                        description: t("The reserved Seat is free again."),
-                                        variant: "success",
-                                      }),
-                                  },
-                                )
-                              }
-                            >
-                              {t("Revoke")}
-                            </Button>
-                          </div>
-                        </TableCell>
-                      </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </div>
-          </section>
+              </div>
+            </SectionCard>
+          </div>
         </TabsContent>
 
         <TabsContent value="workspace" className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 pr-1">
@@ -678,7 +675,7 @@ export default function SettingsPage(): React.ReactElement {
           <RuntimeSettings enabled={isInstallationOwner} />
         </TabsContent>
 
-        <TabsContent value="audit" className="mt-0 flex min-h-0 flex-1 flex-col gap-3">
+        <TabsContent value="audit" className="mt-0 flex min-h-0 flex-1 flex-col gap-3 pb-16">
           <p className="text-sm text-ink-2">
             {t("Administrative actions are recorded with the actor, target, and request id.")}
           </p>
