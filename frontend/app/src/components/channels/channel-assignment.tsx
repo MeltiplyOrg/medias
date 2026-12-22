@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { AlertCircle, ArrowLeft, Check, Link2, Loader2 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { Alert } from "@medias/ui/alert";
+import { StandalonePage } from "@medias/ui/standalone-page";
 import { AvatarGenerated } from "@medias/ui/avatar";
 import { Badge } from "@medias/ui/badge";
 import { BrandMark } from "@medias/ui/brand-mark";
@@ -503,8 +504,8 @@ export function ChannelAssignment({
   onSuccess,
 }: ChannelAssignmentProps): React.ReactElement {
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-canvas px-4 py-8 sm:py-12">
+    <StandalonePage>
       <ChannelAssignmentContent selectionId={selectionId} onClose={onClose} onSuccess={onSuccess} />
-    </main>
+    </StandalonePage>
   );
 }

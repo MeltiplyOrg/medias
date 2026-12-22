@@ -21,7 +21,7 @@ import { Input } from "@medias/ui/input";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { InvitationSample } from "@/components/auth/invitation-sample";
 import { Alert } from "@medias/ui/alert";
-import { BrandMark } from "@medias/ui/brand-mark";
+import { StandalonePage, StandalonePanel } from "@medias/ui/standalone-page";
 
 export default function InvitationAcceptRoute(): React.ReactElement {
   return (
@@ -125,13 +125,26 @@ function InvitationAcceptance(): React.ReactElement {
     : "/sign-in";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 sm:px-8 sm:py-12">
-      <section className="w-full max-w-xl space-y-6 rounded-window border border-line bg-surface p-6 shadow-card sm:p-8">
-        <div className="flex items-center gap-3 text-lg font-semibold tracking-tight text-ink">
-          <BrandMark className="size-8" />
-          Medias
-        </div>
-
+    <StandalonePage>
+      <StandalonePanel
+        size="md"
+        eyebrow={
+          preview.data && (
+            <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-ink-3">
+              <ShieldCheck className="size-3.5" aria-hidden="true" />
+              {t("Workspace invitation")}
+            </span>
+          )
+        }
+        title={preview.data && t("Join {workspace}", { workspace: preview.data.workspace_name })}
+        description={
+          preview.data &&
+          t("You were invited as {role} for {email}.", {
+            email: preview.data.email,
+            role: workspaceRoleLabel(t, preview.data.role),
+          })
+        }
+      >
         {!token ? (
           <Alert variant="destructive">{t("This invitation link is missing its token.")}</Alert>
         ) : preview.isPending ? (
@@ -145,22 +158,6 @@ function InvitationAcceptance(): React.ReactElement {
           </Alert>
         ) : (
           <>
-            <div className="space-y-2">
-              <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-ink-3">
-                <ShieldCheck className="size-3.5" aria-hidden="true" />
-                {t("Workspace invitation")}
-              </span>
-              <h1 className="text-(length:--text-title) font-semibold leading-8 tracking-page-title text-ink">
-                {t("Join {workspace}", { workspace: preview.data.workspace_name })}
-              </h1>
-              <p className="text-sm leading-relaxed text-ink-2">
-                {t("You were invited as {role} for {email}.", {
-                  email: preview.data.email,
-                  role: workspaceRoleLabel(t, preview.data.role),
-                })}
-              </p>
-            </div>
-
             {accepted ? (
               <div className="space-y-4">
                 <p role="status" className="text-sm text-ink-2">
@@ -268,7 +265,7 @@ function InvitationAcceptance(): React.ReactElement {
             )}
           </>
         )}
-      </section>
-    </main>
+      </StandalonePanel>
+    </StandalonePage>
   );
 }

@@ -9,6 +9,7 @@ import { Input } from "@medias/ui/input";
 import { Field, FieldList, SectionCard, SettingList, SettingRow } from "@medias/ui/section-card";
 import { StatusPill } from "@medias/ui/status-pill";
 
+import { NotFoundPage } from "@/components/layout/not-found";
 import { useI18n } from "@/lib/i18n";
 import { getPublicEnv, isOperatorHostName } from "@/lib/env";
 import {
@@ -34,7 +35,7 @@ export function OperatorHostGate({
   hostname?: string;
 }) {
   const host = hostname ?? globalThis.location?.hostname ?? "";
-  if (!isOperatorHostName(host, getPublicEnv().OPERATOR_HOSTNAME)) return null;
+  if (!isOperatorHostName(host, getPublicEnv().OPERATOR_HOSTNAME)) return <NotFoundPage />;
   return <>{children}</>;
 }
 

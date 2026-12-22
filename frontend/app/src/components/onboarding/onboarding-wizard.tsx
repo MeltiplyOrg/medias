@@ -5,6 +5,7 @@ import { ArrowRight, Check, Share2, UserRoundPlus } from "lucide-react";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@medias/ui/select";
+import { StandalonePage, StandalonePanel } from "@medias/ui/standalone-page";
 import { StatusPill } from "@medias/ui/status-pill";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
@@ -285,38 +286,39 @@ export function OnboardingWizard({
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 sm:px-8 sm:py-12">
-      <section className="w-full max-w-2xl space-y-6 rounded-window border border-line bg-surface p-6 shadow-card sm:p-8">
-        <ol className="flex items-center gap-2 text-xs text-ink-3" aria-label={t("Setup progress")}>
-          <li className="flex items-center gap-1">
-            <Check className="size-3.5 text-green" aria-hidden="true" />
-            {t("Account")}
-          </li>
-          <li aria-hidden="true">/</li>
-          <li aria-current={step === "improvement" ? "step" : undefined}>
-            {t("Improvement choices")}
-          </li>
-          <li aria-hidden="true">/</li>
-          <li aria-current={step === "ready" ? "step" : undefined}>{t("Finish")}</li>
-        </ol>
-        <div className="space-y-2">
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            className="text-(length:--text-title) leading-8 font-semibold tracking-page-title text-ink"
+    <StandalonePage>
+      <StandalonePanel
+        key={step}
+        size="lg"
+        titleRef={headingRef}
+        eyebrow={
+          <ol
+            className="flex items-center gap-2 text-xs text-ink-3"
+            aria-label={t("Setup progress")}
           >
-            {step === "improvement" ? t("Help improve Medias") : t("You're ready")}
-          </h1>
-          <p className="text-sm leading-relaxed text-ink-2">
-            {step === "improvement"
-              ? t(
-                  "Both reports are off unless you turn one on. Nothing is sent until you save an enabled choice, and you can change it in Settings.",
-                )
-              : t(
-                  "Connect a Channel, invite a teammate, or enter the Workspace now. Neither setup step is required.",
-                )}
-          </p>
-        </div>
+            <li className="flex items-center gap-1">
+              <Check className="size-3.5 text-green" aria-hidden="true" />
+              {t("Account")}
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current={step === "improvement" ? "step" : undefined}>
+              {t("Improvement choices")}
+            </li>
+            <li aria-hidden="true">/</li>
+            <li aria-current={step === "ready" ? "step" : undefined}>{t("Finish")}</li>
+          </ol>
+        }
+        title={step === "improvement" ? t("Help improve Medias") : t("You're ready")}
+        description={
+          step === "improvement"
+            ? t(
+                "Both reports are off unless you turn one on. Nothing is sent until you save an enabled choice, and you can change it in Settings.",
+              )
+            : t(
+                "Connect a Channel, invite a teammate, or enter the Workspace now. Neither setup step is required.",
+              )
+        }
+      >
         {error && <Alert variant="destructive">{error}</Alert>}
         {step === "improvement" ? (
           <ImprovementScreen advancing={saveProgress.isPending} onContinue={() => void advance()} />
@@ -326,7 +328,7 @@ export function OnboardingWizard({
             pending={complete.isPending}
           />
         )}
-      </section>
-    </main>
+      </StandalonePanel>
+    </StandalonePage>
   );
 }

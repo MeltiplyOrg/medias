@@ -12,6 +12,7 @@
     "./collapsible": "./src/components/ui/collapsible.tsx",
     "./card": "./src/components/ui/card.tsx",
     "./section-card": "./src/components/ui/section-card.tsx",
+    "./standalone-page": "./src/components/ui/standalone-page.tsx",
     "./center-alert-dialog": "./src/components/ui/center-alert-dialog.tsx",
     "./center-dialog": "./src/components/ui/center-dialog.tsx",
     "./dynamic-island": "./src/components/ui/dynamic-island.tsx",

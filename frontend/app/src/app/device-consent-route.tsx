@@ -5,6 +5,7 @@ import { isWorkspaceRole } from "@medias/domain";
 import { CheckCircle2, Loader2, MonitorSmartphone, ShieldAlert, XCircle } from "lucide-react";
 import { Alert } from "@medias/ui/alert";
 import { BrandMark } from "@medias/ui/brand-mark";
+import { StandalonePage } from "@medias/ui/standalone-page";
 import { Button } from "@medias/ui/button";
 import { Input } from "@medias/ui/input";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
@@ -308,11 +309,11 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
           };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 sm:px-8 sm:py-12 lg:py-4">
+    <StandalonePage className="lg:py-4">
       <section
         aria-busy={busy}
         className={cn(
-          "w-full overflow-hidden rounded-window border border-line bg-surface shadow-card",
+          "w-full animate-in overflow-hidden rounded-window border border-line-soft bg-surface shadow-card duration-500 fade-in slide-in-from-bottom-2 motion-reduce:animate-none",
           review ? "max-w-4xl" : "max-w-xl",
         )}
       >
@@ -562,6 +563,6 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
           )}
         </div>
       </section>
-    </main>
+    </StandalonePage>
   );
 }

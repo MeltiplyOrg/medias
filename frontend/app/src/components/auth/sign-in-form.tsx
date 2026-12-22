@@ -5,7 +5,7 @@ import type { SignInSearch } from "@/lib/sign-in-search";
 import { useNavigate } from "@tanstack/react-router";
 import { QueryClientContext } from "@tanstack/react-query";
 import { ArrowRight, ShieldCheck } from "lucide-react";
-import { BrandMark } from "@medias/ui/brand-mark";
+import { StandalonePanel } from "@medias/ui/standalone-page";
 import { Button } from "@medias/ui/button";
 import { Input } from "@medias/ui/input";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
@@ -426,70 +426,42 @@ export function SignInForm(props: SignInFormProps): React.ReactElement {
   );
 
   return (
-    <section className="grid w-full max-w-3xl overflow-hidden rounded-window border border-line bg-surface shadow-card lg:grid-cols-[0.8fr_1fr]">
-      <aside className="flex flex-col justify-between gap-6 border-b border-line bg-canvas p-6 lg:gap-12 lg:border-r lg:border-b-0 lg:p-8">
-        <div className="flex items-center gap-3 text-lg font-semibold tracking-tight text-ink">
-          <BrandMark className="size-8" />
-          Medias
-        </div>
-        <div className="hidden max-w-sm space-y-5 lg:block">
-          <p className="text-(length:--text-title) font-semibold leading-8 tracking-page-title text-ink">
-            {t("One place to shape what’s next.")}
-          </p>
-          <p className="text-sm leading-relaxed text-ink-2">
-            {t("Compose your posts, connect your channels, and publish on your terms.")}
-          </p>
-        </div>
-        <div className="hidden items-start gap-3 border-t border-line pt-6 text-xs leading-relaxed text-ink-2 lg:flex">
-          <ShieldCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <p>
-            {isCloud
-              ? t("Your own workspace, ready after you verify your email.")
-              : t("Self-hosted. Your workspace for you and the people you invite.")}
-          </p>
-        </div>
-      </aside>
-      <div className="flex flex-col justify-center p-6 sm:p-8">
-        <div className="mb-6 space-y-2">
-          <h1
-            ref={headingRef}
-            tabIndex={-1}
-            className="text-(length:--text-title) leading-8 font-semibold tracking-page-title text-ink"
-          >
-            {heading}
-          </h1>
-          <p className="text-sm leading-relaxed text-ink-2">
-            {mode === "setup"
+    <div className="flex w-full max-w-md flex-col items-center gap-4">
+      <StandalonePanel
+        titleRef={headingRef}
+        title={heading}
+        description={
+          mode === "setup"
+            ? t(
+                "Create the first account for this installation. You’ll need the setup secret from your deployment configuration.",
+              )
+            : mode === "signup"
               ? t(
-                  "Create the first account for this installation. You’ll need the setup secret from your deployment configuration.",
+                  "Create your personal workspace. We’ll send a verification link to your email address.",
                 )
-              : mode === "signup"
+              : mode === "verify"
                 ? t(
-                    "Create your personal workspace. We’ll send a verification link to your email address.",
+                    "We sent a verification link to {email}. Open it to activate your account, then sign in.",
+                    { email: email.trim() },
                   )
-                : mode === "verify"
-                  ? t(
-                      "We sent a verification link to {email}. Open it to activate your account, then sign in.",
-                      { email: email.trim() },
-                    )
-                  : mode === "factor"
-                    ? t("Enter a code from your authenticator, or use a saved backup code.")
-                    : mode === "recovery"
-                      ? t("We’ll send a reset link to your email address.")
-                      : mode === "reset"
-                        ? t(
-                            "Use a unique password or a long passphrase. All previous sessions will be signed out.",
-                          )
-                        : t("Sign in to continue to your workspace.")}
-          </p>
-        </div>
+                : mode === "factor"
+                  ? t("Enter a code from your authenticator, or use a saved backup code.")
+                  : mode === "recovery"
+                    ? t("We’ll send a reset link to your email address.")
+                    : mode === "reset"
+                      ? t(
+                          "Use a unique password or a long passphrase. All previous sessions will be signed out.",
+                        )
+                      : t("Sign in to continue to your workspace.")
+        }
+      >
         {error && (
-          <Alert id="auth-error" variant="destructive" className="mb-5">
+          <Alert id="auth-error" variant="destructive">
             {t(error)}
           </Alert>
         )}
         {notice && (
-          <p role="status" className="mb-5 text-sm leading-relaxed text-ink-2">
+          <p role="status" className="text-sm leading-relaxed text-ink-2">
             {notice}
           </p>
         )}
@@ -727,7 +699,13 @@ export function SignInForm(props: SignInFormProps): React.ReactElement {
             {(mode === "recovery" || mode === "factor" || mode === "reset") && backToSignInButton}
           </form>
         )}
-      </div>
-    </section>
+      </StandalonePanel>
+      <p className="max-w-xs text-center text-xs leading-relaxed text-ink-3 text-balance">
+        <ShieldCheck className="mr-1.5 inline size-3.5 align-text-bottom" aria-hidden="true" />
+        {isCloud
+          ? t("Your own workspace, ready after you verify your email.")
+          : t("Self-hosted. Your workspace for you and the people you invite.")}
+      </p>
+    </div>
   );
 }

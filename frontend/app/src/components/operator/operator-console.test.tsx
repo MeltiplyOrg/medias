@@ -232,7 +232,7 @@ function wrap(element: React.ReactNode) {
 }
 
 describe("OperatorHostGate", () => {
-  it("renders nothing on a customer hostname", async () => {
+  it("answers a customer hostname like any unknown page", async () => {
     await renderTestRoutes(
       [
         {
@@ -247,6 +247,7 @@ describe("OperatorHostGate", () => {
       ["/operator"],
     );
     expect(screen.queryByText("operator secret")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
   });
 
   it("renders children on the operator hostname", async () => {

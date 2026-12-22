@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { Alert } from "@medias/ui/alert";
+import { StandalonePage, StandalonePanel } from "@medias/ui/standalone-page";
 
 import { authClient } from "@/lib/auth-client";
 import { useI18n } from "@/lib/i18n";
@@ -29,14 +31,18 @@ export default function ImpersonateRoute(): React.ReactElement {
   }, [mutate]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8">
-      {accept.isError ? (
-        <p role="alert">
-          {t("This link has expired or was already used. Start again from the operator console.")}
-        </p>
-      ) : (
-        <p role="status">{t("Opening the user's view…")}</p>
-      )}
-    </main>
+    <StandalonePage>
+      <StandalonePanel>
+        {accept.isError ? (
+          <Alert variant="destructive">
+            {t("This link has expired or was already used. Start again from the operator console.")}
+          </Alert>
+        ) : (
+          <p role="status" className="text-sm text-ink-2">
+            {t("Opening the user's view…")}
+          </p>
+        )}
+      </StandalonePanel>
+    </StandalonePage>
   );
 }

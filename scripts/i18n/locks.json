@@ -685,10 +685,6 @@
       "sourceHash": "559bac93ae9545df",
       "translationHash": "9f5c3d2bd443155d"
     },
-    "de::ui::One place to shape what’s next.": {
-      "sourceHash": "0240ac6abbbbe0ee",
-      "translationHash": "ae11a4b3da4a5116"
-    },
     "de::ui::Compose your posts, connect your channels, and publish on your terms.": {
       "sourceHash": "73cc0d5ef117447d",
       "translationHash": "0973acb6bcaeeae9"
@@ -3052,10 +3048,6 @@
     "es::ui::One more security check.": {
       "sourceHash": "559bac93ae9545df",
       "translationHash": "003edff380d94e63"
-    },
-    "es::ui::One place to shape what’s next.": {
-      "sourceHash": "0240ac6abbbbe0ee",
-      "translationHash": "d8d3d2c6269e8465"
     },
     "es::ui::Compose your posts, connect your channels, and publish on your terms.": {
       "sourceHash": "73cc0d5ef117447d",
@@ -5421,10 +5413,6 @@
       "sourceHash": "559bac93ae9545df",
       "translationHash": "5e67ee816e6bc84e"
     },
-    "fr::ui::One place to shape what’s next.": {
-      "sourceHash": "0240ac6abbbbe0ee",
-      "translationHash": "b7e2b7bc334cef06"
-    },
     "fr::ui::Compose your posts, connect your channels, and publish on your terms.": {
       "sourceHash": "73cc0d5ef117447d",
       "translationHash": "3aa5cb64833cd69b"
@@ -7788,10 +7776,6 @@
     "it::ui::One more security check.": {
       "sourceHash": "559bac93ae9545df",
       "translationHash": "a233046450e33ebc"
-    },
-    "it::ui::One place to shape what’s next.": {
-      "sourceHash": "0240ac6abbbbe0ee",
-      "translationHash": "f656853e33a9bdb6"
     },
     "it::ui::Compose your posts, connect your channels, and publish on your terms.": {
       "sourceHash": "73cc0d5ef117447d",
@@ -10157,10 +10141,6 @@
       "sourceHash": "559bac93ae9545df",
       "translationHash": "129dffa521c71b5e"
     },
-    "pt-BR::ui::One place to shape what’s next.": {
-      "sourceHash": "0240ac6abbbbe0ee",
-      "translationHash": "909367573383e584"
-    },
     "pt-BR::ui::Compose your posts, connect your channels, and publish on your terms.": {
       "sourceHash": "73cc0d5ef117447d",
       "translationHash": "3b3785ad96798c4d"
@@ -12525,10 +12505,6 @@
       "sourceHash": "559bac93ae9545df",
       "translationHash": "770564c355d5a8e6"
     },
-    "vi::ui::One place to shape what’s next.": {
-      "sourceHash": "0240ac6abbbbe0ee",
-      "translationHash": "07e52637374a9f13"
-    },
     "vi::ui::Compose your posts, connect your channels, and publish on your terms.": {
       "sourceHash": "73cc0d5ef117447d",
       "translationHash": "48ca3f9aa2e90295"
@@ -14892,10 +14868,6 @@
     "zh::ui::One more security check.": {
       "sourceHash": "559bac93ae9545df",
       "translationHash": "1193a661ff07f86e"
-    },
-    "zh::ui::One place to shape what’s next.": {
-      "sourceHash": "0240ac6abbbbe0ee",
-      "translationHash": "7e41b7c476b7aec4"
     },
     "zh::ui::Compose your posts, connect your channels, and publish on your terms.": {
       "sourceHash": "73cc0d5ef117447d",

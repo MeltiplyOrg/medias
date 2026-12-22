@@ -130,6 +130,14 @@
     outline-offset: 2px;
   }
 
+  label {
+    display: block;
+  }
+
+  :is(h1, h2, h3, main)[tabindex="-1"]:focus-visible {
+    outline: none;
+  }
+
   body {
     background-color: var(--page);
     color: var(--ink);
