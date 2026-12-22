@@ -86,13 +86,18 @@ export function TopToolbarFilters({
   const { t } = useI18n();
   const triggerLabel = label ?? t("Filter");
   return (
-    <div className={cn("flex items-center gap-1", className)}>
+    <div
+      className={cn("flex items-center rounded-control", activeCount > 0 && "bg-hover", className)}
+    >
       <Popover>
         <PopoverTrigger asChild>
           <Button
             variant="ghost"
             size="sm"
-            className="gap-1.5 text-xs font-normal text-ink-2 data-popup-open:bg-hover pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+            className={cn(
+              "gap-1.5 text-xs font-normal text-ink-2 data-popup-open:bg-hover pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+              activeCount > 0 && "pr-1",
+            )}
           >
             <ListFilter className="size-3.5" aria-hidden="true" />
             {triggerLabel}
@@ -225,11 +230,11 @@ export function TopToolbarReset({
       aria-label={t("Reset filters")}
       title={t("Reset filters")}
       className={cn(
-        "size-(--control-height-sm) shrink-0 rounded-full bg-red/10 text-red hover:bg-red/20 hover:text-red pointer-coarse:size-11",
+        "size-(--control-height-sm) shrink-0 text-red hover:bg-red/10 hover:text-red pointer-coarse:size-11",
         className,
       )}
     >
-      <RotateCcw className="size-3" aria-hidden="true" />
+      <X className="size-3.5" aria-hidden="true" />
     </Button>
   ) : null;
 }
