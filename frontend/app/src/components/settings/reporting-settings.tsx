@@ -2,6 +2,7 @@ import { errorMessage } from "@medias/domain";
 import { useState } from "react";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
+import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { SectionCard } from "@medias/ui/section-card";
 import { toast } from "@medias/ui/toast";
@@ -48,6 +49,21 @@ export function ReportingSettings(): React.ReactElement {
       setError(errorMessage(cause, t("Your choices could not be saved. Try again.")));
     }
   };
+
+  if (policy.isPending)
+    return (
+      <MeasuredSkeleton
+        label={t("Loading…")}
+        sample={
+          <div className="h-128 rounded-card border border-line-soft bg-surface p-5">
+            <span className="block h-4 w-48 rounded-chip bg-muted" />
+            <span className="mt-3 block h-3 w-72 max-w-full rounded-chip bg-muted" />
+            <span className="mt-8 block h-16 rounded-control bg-muted" />
+            <span className="mt-6 block h-24 rounded-control bg-muted" />
+          </div>
+        }
+      />
+    );
 
   return (
     <SectionCard
