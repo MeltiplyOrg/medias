@@ -11,6 +11,7 @@ import {
   Share2,
   Trash2,
 } from "lucide-react";
+import { AvatarGenerated } from "@medias/ui/avatar";
 import { Button } from "@medias/ui/button";
 import {
   DropdownMenu,
@@ -51,7 +52,6 @@ const CARD_METRICS = [
 export interface PostCardProps extends PostActionsProps {
   post: PostRow;
   profileName: string;
-  profileColorClass?: string;
   selected: boolean;
   selecting?: boolean;
   selectionDisabled?: boolean;
@@ -110,7 +110,6 @@ export const PostCard = React.memo(function PostCard({
   post,
   postId,
   profileName,
-  profileColorClass = "bg-accent",
   selected,
   selecting = false,
   selectionDisabled,
@@ -136,15 +135,7 @@ export const PostCard = React.memo(function PostCard({
       data-selected={selected || undefined}
     >
       <div className="flex min-w-0 items-center gap-2 py-2 pl-3 pr-2">
-        <span
-          aria-hidden="true"
-          className={cn(
-            "flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-ink-inverse",
-            profileColorClass,
-          )}
-        >
-          {profileName.trim().charAt(0).toUpperCase()}
-        </span>
+        <AvatarGenerated seed={profileName} className="size-8 shrink-0" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-(length:--font-size-ui) font-semibold leading-tight">
             {profileName}

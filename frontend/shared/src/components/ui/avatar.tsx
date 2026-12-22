@@ -115,6 +115,14 @@ const generatedAvatarStyles = {
   thumbs: thumbsStyle,
 } as const;
 
+const AVATAR_FILLS = ["bcd6f7", "f7c8bc", "f5e3a8", "e3e3e3"];
+
+function avatarFill(seed: string): string {
+  let hash = 0;
+  for (const character of seed) hash = (hash * 31 + (character.codePointAt(0) ?? 0)) >>> 0;
+  return AVATAR_FILLS[hash % AVATAR_FILLS.length] ?? "e3e3e3";
+}
+
 type AvatarGeneratedProps = Omit<AvatarProps, "children"> & {
   avatarStyle?: GeneratedAvatarStyle;
   backgroundColor?: string;
@@ -125,14 +133,14 @@ type AvatarGeneratedProps = Omit<AvatarProps, "children"> & {
 
 export const AvatarGenerated = React.forwardRef<HTMLSpanElement, AvatarGeneratedProps>(
   (
-    { avatarStyle = "initials", backgroundColor, className, imageSrc, label, seed, ...props },
+    { avatarStyle = "lorelei", backgroundColor, className, imageSrc, label, seed, ...props },
     ref,
   ) => {
     const src = React.useMemo(
       () =>
         `data:image/svg+xml;utf8,${encodeURIComponent(
           createAvatar(generatedAvatarStyles[avatarStyle], {
-            ...(backgroundColor ? { backgroundColor: [backgroundColor] } : {}),
+            backgroundColor: [backgroundColor ?? avatarFill(seed)],
             seed,
             size: 96,
           }).toString(),

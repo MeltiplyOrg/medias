@@ -4,7 +4,6 @@ import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { Empty, EmptyIcon, EmptyTitle, EmptyDescription } from "@medias/ui/empty";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
-import { brandProfileColorClass } from "@/types";
 import { PostCard } from "./post-card";
 import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
 import type { BrandProfile, PostRow, PostSelectionProps } from "./types";
@@ -120,7 +119,6 @@ export const PostGridCardView = React.memo(function PostGridCardView({
               post={post}
               postId={post.id}
               profileName={profile?.name ?? t("Unknown profile")}
-              profileColorClass={profile ? brandProfileColorClass(profile.color) : "bg-line"}
               selected={selectedIds.has(post.id)}
               selecting={selectedIds.size > 0}
               selectionDisabled={selectionDisabled || !(canSelect?.(post) ?? true)}
