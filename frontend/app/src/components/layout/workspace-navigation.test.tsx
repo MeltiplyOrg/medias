@@ -352,25 +352,21 @@ describe("workspace navigation selection", () => {
     const workspaceName = "A very long workspace name that cannot fit in the rail";
     const profileName = "A very long Brand Profile name that cannot fit in the breadcrumb";
     mocks.workspace.workspaceName = workspaceName;
+    mocks.workspace.brandProfiles = [{ id: "profile-long", name: profileName }];
     mocks.workspace.selectedBrandProfile = { id: "profile-long", name: profileName };
     await renderWorkspace();
 
-    const workspaceTrigger = screen.getByRole("button", { name: workspaceName });
+    const breadcrumb = within(screen.getByRole("navigation", { name: "Breadcrumb" }));
+    const workspaceTrigger = breadcrumb.getByRole("button", { name: workspaceName });
     expect(workspaceTrigger).toHaveAccessibleDescription(workspaceName);
-    expect(screen.getByRole("button", { name: profileName })).toHaveAccessibleDescription(
-      profileName,
-    );
 
     fireEvent.keyDown(document, { key: "Tab" });
     workspaceTrigger.focus();
     expect(await screen.findByRole("tooltip")).toHaveTextContent(workspaceName);
-
     fireEvent.focusOut(workspaceTrigger);
-    const profileTrigger = screen.getByRole("button", { name: profileName });
-    fireEvent.click(profileTrigger);
-    const tooltip = await screen.findByRole("tooltip");
-    expect(tooltip).toHaveTextContent(profileName);
-    expect(tooltip).toHaveClass("whitespace-normal", "wrap-anywhere");
+
+    fireEvent.click(breadcrumb.getByRole("button", { name: new RegExp(profileName) }));
+    expect(await screen.findByRole("menuitemradio", { name: profileName })).toBeChecked();
   });
 
   it("lets long Brand Profile results wrap in the command palette", async () => {

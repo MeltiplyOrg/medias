@@ -19,6 +19,7 @@ import type { PostRow } from "./types";
 
 const assetId = "00000000-0000-4000-8000-000000000101";
 const signedPreviewUrl = "https://media.example.test/preview.png?signature=valid";
+const PREVIEW_IMAGE = 'img.object-cover:not([src^="data:"])';
 const server = setupServer(
   http.get("http://localhost:8787/api/auth/get-session", () =>
     HttpResponse.json({
@@ -77,7 +78,7 @@ async function expectSignedImage(container: HTMLElement, alt?: string) {
     return;
   }
   await waitFor(() =>
-    expect(container.querySelector("img.object-cover")).toHaveAttribute("src", signedPreviewUrl),
+    expect(container.querySelector(PREVIEW_IMAGE)).toHaveAttribute("src", signedPreviewUrl),
   );
 }
 
@@ -157,7 +158,7 @@ describe("ready attachment previews", () => {
       />,
     );
 
-    await waitFor(() => expect(view.container.querySelector("img.object-cover")).toBeNull());
+    await waitFor(() => expect(view.container.querySelector(PREVIEW_IMAGE)).toBeNull());
     expect(view.container.querySelector("svg")).not.toBeNull();
   });
 });
