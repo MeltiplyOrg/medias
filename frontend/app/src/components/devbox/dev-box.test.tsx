@@ -39,7 +39,7 @@ function seedDockState(patch: Partial<DevBoxState> = {}) {
       tab: "skeletons",
       position: null,
       latency: 0,
-      agentation: false,
+      feedbackTool: false,
       ...patch,
     }),
   );
@@ -325,7 +325,7 @@ describe("DevBox shell", () => {
         tab: "helpers",
         position: null,
         latency: 0,
-        agentation: false,
+        feedbackTool: false,
       }),
     );
     const get = vi.spyOn(Storage.prototype, "getItem");
@@ -338,7 +338,7 @@ describe("DevBox shell", () => {
       tab: "helpers",
       position: null,
       latency: 0,
-      agentation: false,
+      feedbackTool: false,
     });
 
     expect(get).not.toHaveBeenCalled();

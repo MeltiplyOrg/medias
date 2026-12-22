@@ -64,6 +64,10 @@ export function isDevMode(source?: DevModeSource): boolean {
   return environment.DEV === true || environment.MODE === "ui-preview";
 }
 
+export function isDevServer(source?: DevModeSource): boolean {
+  return (source ?? import.meta.env).DEV === true;
+}
+
 export function isUiPreview(): boolean {
   return import.meta.env.MODE === "ui-preview";
 }

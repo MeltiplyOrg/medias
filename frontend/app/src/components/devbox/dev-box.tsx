@@ -42,6 +42,7 @@ import {
   setThrottleLatency,
   uninstallNetworkThrottle,
 } from "./network-throttle";
+import { isDevServer } from "@/lib/env";
 import { clearHelpersDom, HelpersTab } from "./helpers-tab";
 import { clearLayoutOverlays } from "./layout-overlays";
 import { clearViewportFrame } from "./viewport-frame";
@@ -391,8 +392,8 @@ export function DevBox({
                   latency={state.latency}
                   onLatencyChange={(latency) => update({ latency })}
                   queryClient={queryClient}
-                  agentation={state.agentation}
-                  onAgentationChange={(agentation) => update({ agentation })}
+                  agentation={state.feedbackTool}
+                  onAgentationChange={(feedbackTool) => update({ feedbackTool })}
                 />
               </TabsContent>
               <TabsContent
@@ -426,7 +427,7 @@ export function DevBox({
         )}
       </div>
 
-      {state.agentation && functionalConsent && (
+      {state.feedbackTool && (functionalConsent || isDevServer()) && (
         <Suspense
           fallback={
             <div className="fixed bottom-4 right-4">

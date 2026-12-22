@@ -66,7 +66,7 @@ export interface DevBoxState {
   tab: DevBoxTab;
   position: DevBoxPosition | null;
   latency: DevBoxLatency;
-  agentation: boolean;
+  feedbackTool: boolean;
 }
 
 export const devBoxStorageKey = "medias.devbox";
@@ -77,7 +77,7 @@ const defaultDevBoxState: DevBoxState = {
   tab: "skeletons",
   position: null,
   latency: 0,
-  agentation: false,
+  feedbackTool: true,
 };
 
 export function readDevBoxState(): DevBoxState {
@@ -93,7 +93,7 @@ export function readDevBoxState(): DevBoxState {
       tab: isDevBoxTab(parsed.tab) ? parsed.tab : defaultDevBoxState.tab,
       position,
       latency: isDevBoxLatency(parsed.latency) ? parsed.latency : defaultDevBoxState.latency,
-      agentation: parsed.agentation === true,
+      feedbackTool: parsed.feedbackTool !== false,
     };
   } catch {
     return defaultDevBoxState;
