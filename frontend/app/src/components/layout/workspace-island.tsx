@@ -44,8 +44,10 @@ export function WorkspaceIsland({
               className="h-7 rounded-full bg-island-ink px-3 text-xs font-semibold text-island pointer-coarse:min-h-9 hover:bg-island-ink hover:text-island active:bg-island-ink"
               onClick={onCreatePost}
             >
-              <Plus className="size-3.5" aria-hidden="true" />
-              {t("Create post")}
+              <span data-magnet-label="" className="inline-flex items-center gap-1.5">
+                <Plus className="size-3.5" aria-hidden="true" />
+                {t("Create post")}
+              </span>
             </Button>
           </ShaderOutline>
         </DynamicIslandMagnet>

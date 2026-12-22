@@ -18,7 +18,10 @@ const ENTER_SPRING = { type: "spring", stiffness: 360, damping: 28 } as const;
 const INSTANT = { duration: 0 } as const;
 const FADE = { duration: 0.18, ease: "easeOut" } as const;
 
+const LEAN_SPRING = { type: "spring", stiffness: 300, damping: 16 } as const;
 const PULL_RANGE = 280;
+const LEAN_X = 6;
+const LEAN_Y = 3;
 const PULL_X = 64;
 const PULL_Y = 44;
 const GROWTH = 0.2;
@@ -32,8 +35,6 @@ const SLIDE_VARIANTS = {
   center: { x: "0%", opacity: 1 },
   exit: (direction: number) => ({ x: `${direction * -100}%`, opacity: 0 }),
 };
-const BOTTOM_GAP = 16;
-const TOP_GAP = 64;
 const SIDE_GAP = 8;
 const TALL = 80;
 
@@ -88,21 +89,18 @@ export function DynamicIsland({
       <m.div
         ref={layerRef}
         className={cn(
-          "pointer-events-none fixed inset-x-0 top-auto bottom-4 flex flex-col overflow-visible border-0 bg-transparent p-0 z-(--z-selection-bar) mx-auto mb-(--safe-area-bottom) w-max",
+          "pointer-events-none fixed inset-x-0 top-16 bottom-4 flex h-auto flex-col justify-end overflow-visible border-0 bg-transparent p-0 z-(--z-selection-bar) mx-auto mb-(--safe-area-bottom) w-max",
           className,
         )}
         inert={inert}
         initial={false}
-        animate={{
-          x,
-          y: pinned ? 0 : shift.y,
-          height: pinned ? window.innerHeight - TOP_GAP - BOTTOM_GAP : "auto",
-        }}
+        animate={{ x, y: pinned ? 0 : shift.y }}
         transition={reducedMotion ? INSTANT : SHIFT_SPRING}
       >
         <m.div
+          data-island=""
           className={cn(
-            "pointer-events-auto flex justify-center bg-island text-island-ink shadow-raised",
+            "pointer-events-auto flex shrink-0 self-center justify-center bg-island text-island-ink shadow-raised",
             contained && "overflow-hidden",
           )}
           initial={reducedMotion ? false : { opacity: 0, y: 16, scale: 0.85 }}
@@ -128,6 +126,13 @@ export function DynamicIsland({
             {children}
           </div>
         </m.div>
+        <m.div
+          aria-hidden="true"
+          className="basis-0"
+          initial={false}
+          animate={{ flexGrow: pinned ? 1 : 0 }}
+          transition={reducedMotion ? INSTANT : SHIFT_SPRING}
+        />
       </m.div>
     </LazyMotion>
   );
@@ -142,7 +147,9 @@ export function DynamicIslandMagnet({ children }: { children: ReactNode }) {
     const anchor = anchorRef.current;
     const body = bodyRef.current;
     if (!anchor || !body || reducedMotion) return;
+    const label = body.querySelector<HTMLElement>("[data-magnet-label]");
     let pull = { x: 0, y: 0 };
+    let lean = { x: 0, y: 0 };
     let closeness = 0;
     let pressed = false;
     const settle = () => {
@@ -153,10 +160,12 @@ export function DynamicIslandMagnet({ children }: { children: ReactNode }) {
         { ...pull, scaleX: pressed ? grown * 0.98 : grown, scaleY: pressed ? grown * 0.9 : grown },
         MAGNET_SPRING,
       );
+      if (label) animate(label, lean, LEAN_SPRING);
     };
     const release = () => {
       if (!closeness && !pressed) return;
       pull = { x: 0, y: 0 };
+      lean = { x: 0, y: 0 };
       closeness = 0;
       pressed = false;
       settle();
@@ -178,6 +187,7 @@ export function DynamicIslandMagnet({ children }: { children: ReactNode }) {
       closeness = 1 - gap / PULL_RANGE;
       const strength = Math.sqrt(closeness);
       pull = { x: clamp(x * 0.5, PULL_X) * strength, y: clamp(y * 0.6, PULL_Y) * strength };
+      lean = { x: clamp(x * 0.15, LEAN_X) * strength, y: clamp(y * 0.2, LEAN_Y) * strength };
       settle();
     };
     const press = () => {
