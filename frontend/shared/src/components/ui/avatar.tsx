@@ -77,6 +77,19 @@ function avatarFill(seed: string): string {
   return AVATAR_FILLS[hash % AVATAR_FILLS.length] ?? "e3e3e3";
 }
 
+const drawnAvatars = new Map<string, string>();
+
+function drawnAvatar(seed: string, fill: string): string {
+  const key = `${fill}:${seed}`;
+  const drawn = drawnAvatars.get(key);
+  if (drawn) return drawn;
+  const src = `data:image/svg+xml;utf8,${encodeURIComponent(
+    createAvatar(loreleiStyle, { backgroundColor: [fill], seed, size: 96 }).toString(),
+  )}`;
+  drawnAvatars.set(key, src);
+  return src;
+}
+
 type AvatarGeneratedProps = Omit<AvatarProps, "children"> & {
   backgroundColor?: string;
   imageSrc?: string | null;
@@ -86,17 +99,7 @@ type AvatarGeneratedProps = Omit<AvatarProps, "children"> & {
 
 export const AvatarGenerated = React.forwardRef<HTMLSpanElement, AvatarGeneratedProps>(
   ({ backgroundColor, className, imageSrc, label, seed, ...props }, ref) => {
-    const src = React.useMemo(
-      () =>
-        `data:image/svg+xml;utf8,${encodeURIComponent(
-          createAvatar(loreleiStyle, {
-            backgroundColor: [backgroundColor ?? avatarFill(seed)],
-            seed,
-            size: 96,
-          }).toString(),
-        )}`,
-      [backgroundColor, seed],
-    );
+    const src = drawnAvatar(seed, backgroundColor ?? avatarFill(seed));
     const generated = (
       <img
         src={src}

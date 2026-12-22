@@ -31,7 +31,19 @@ export interface PostGridCardViewProps extends PostSelectionProps {
   onViewDetails: (postId: string) => void;
 }
 
-const FIRST_SCREEN_CARDS = 12;
+const CARD_BATCH = 12;
+
+function useCardBatches(total: number): number {
+  const [mounted, setMounted] = useState(CARD_BATCH);
+  useEffect(() => {
+    if (mounted >= total) return undefined;
+    const frame = requestAnimationFrame(() =>
+      startTransition(() => setMounted((count) => count + CARD_BATCH)),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [mounted, total]);
+  return mounted;
+}
 
 export const PostGridCardView = React.memo(function PostGridCardView({
   posts,
@@ -62,15 +74,17 @@ export const PostGridCardView = React.memo(function PostGridCardView({
     },
     [scrollRef],
   );
+  const shownPageRef = useRef(page);
   useLayoutEffect(() => {
+    if (shownPageRef.current === page) return;
+    shownPageRef.current = page;
     if (viewportRef.current) viewportRef.current.scrollTop = 0;
   }, [page]);
   const profiles = useMemo(
     () => new Map(brandProfiles.map((profile) => [profile.id, profile])),
     [brandProfiles],
   );
-  const [mountedAll, setMountedAll] = useState(false);
-  useEffect(() => startTransition(() => setMountedAll(true)), []);
+  const mounted = useCardBatches(posts.length);
   const anchorRef = useRef<string | null>(null);
   const toggleSelection = useCallback(
     (postId: string, extendRange?: boolean) => {
@@ -106,7 +120,7 @@ export const PostGridCardView = React.memo(function PostGridCardView({
   return (
     <div ref={attachViewport} className={GRID_VIEWPORT_CLASS}>
       <div className={cn("grid gap-3", gridColumnClass)}>
-        {(mountedAll ? posts : posts.slice(0, FIRST_SCREEN_CARDS)).map((post) => {
+        {posts.slice(0, mounted).map((post) => {
           const profile = profiles.get(post.brandProfileId);
           return (
             <PostCard
