@@ -378,7 +378,7 @@ export default function WorkspaceSettings() {
           {section === "privacy" && <PrivacySettings />}
           {section === "data" && <DataSettingsSection />}
           {section === "publishing" && <PublishingPreferencesSection />}
-          {section === "billing" && <BillingSettingsSection embedded />}
+          {section === "billing" && <BillingSettingsSection />}
           {section === "administration" && <SettingsPage />}
         </div>
       </div>

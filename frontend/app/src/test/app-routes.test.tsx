@@ -291,6 +291,11 @@ describe("application routes", () => {
     });
   });
 
+  it("opens the checkout return address as the Billing section of Settings", async () => {
+    const location = await loadLocation("/settings/billing?checkout_id=checkout-1");
+    expect(location.router.state.location.href).toBe("/settings?section=billing");
+  });
+
   it("redirects an unauthenticated workspace load to sign-in with its destination", async () => {
     let sessionReads = 0;
     authServer.use(

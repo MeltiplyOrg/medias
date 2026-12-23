@@ -1,5 +1,3 @@
-import { Link } from "@tanstack/react-router";
-
 import { errorMessage } from "@medias/domain";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
@@ -111,7 +109,6 @@ function useBillingRows(data: WorkspaceEntitlements) {
 function BillingSectionView({
   busy,
   data,
-  embedded,
   error,
   isAdmin,
   onCheckout,
@@ -119,7 +116,6 @@ function BillingSectionView({
 }: {
   busy: boolean;
   data: WorkspaceEntitlements;
-  embedded: boolean;
   error: string | null;
   isAdmin: boolean;
   onCheckout: (planTier: BillingPlanTier) => void;
@@ -128,37 +124,34 @@ function BillingSectionView({
   const { t } = useI18n();
   const rows = useBillingRows(data);
   return (
-    <>
-      {embedded ? null : <h1 className="sr-only">{t("Billing")}</h1>}
-      <SectionCard
-        aria-label={t("Billing")}
-        title={t("Plan")}
-        description={isAdmin ? undefined : t("Only workspace admins can change the plan.")}
-        footer={
-          isAdmin ? (
-            <BillingActions busy={busy} data={data} onCheckout={onCheckout} onPortal={onPortal} />
-          ) : undefined
-        }
-      >
-        {error ? <Alert variant="destructive">{error}</Alert> : null}
-        <FieldList>
-          {rows.map((row) => (
-            <Field key={row.label} label={row.label}>
-              {row.value}
-            </Field>
-          ))}
-        </FieldList>
-        {data.billing.cancel_at_period_end ? (
-          <p className="text-sm text-ink-2">
-            {t("This subscription is set to cancel at the end of the current period.")}
-          </p>
-        ) : null}
-      </SectionCard>
-    </>
+    <SectionCard
+      aria-label={t("Billing")}
+      title={t("Plan")}
+      description={isAdmin ? undefined : t("Only workspace admins can change the plan.")}
+      footer={
+        isAdmin ? (
+          <BillingActions busy={busy} data={data} onCheckout={onCheckout} onPortal={onPortal} />
+        ) : undefined
+      }
+    >
+      {error ? <Alert variant="destructive">{error}</Alert> : null}
+      <FieldList>
+        {rows.map((row) => (
+          <Field key={row.label} label={row.label}>
+            {row.value}
+          </Field>
+        ))}
+      </FieldList>
+      {data.billing.cancel_at_period_end ? (
+        <p className="text-sm text-ink-2">
+          {t("This subscription is set to cancel at the end of the current period.")}
+        </p>
+      ) : null}
+    </SectionCard>
   );
 }
 
-export function BillingSettingsSection({ embedded = false }: { embedded?: boolean }) {
+export function BillingSettingsSection() {
   const { t } = useI18n();
   const { isAdmin, sessionScope, workspaces } = useWorkspace();
   const scope = sessionScope.workspaceId
@@ -181,21 +174,11 @@ export function BillingSettingsSection({ embedded = false }: { embedded?: boolea
   const data = query.data;
   if (!data || !data.billing.configured) {
     return (
-      <>
-        {embedded ? null : <h1 className="sr-only">{t("Billing")}</h1>}
-        <SectionCard
-          aria-label={t("Billing")}
-          title={t("Plan")}
-          description={t("Billing is not configured for this installation.")}
-          footer={
-            embedded ? undefined : (
-              <Button asChild variant="outline">
-                <Link to="/settings">{t("Back to Settings")}</Link>
-              </Button>
-            )
-          }
-        />
-      </>
+      <SectionCard
+        aria-label={t("Billing")}
+        title={t("Plan")}
+        description={t("Billing is not configured for this installation.")}
+      />
     );
   }
 
@@ -204,7 +187,6 @@ export function BillingSettingsSection({ embedded = false }: { embedded?: boolea
     <BillingSectionView
       busy={checkout.isPending || portal.isPending}
       data={data}
-      embedded={embedded}
       error={mutationError ? errorMessage(mutationError, t("Billing could not be loaded.")) : null}
       isAdmin={isAdmin}
       onCheckout={(planTier) =>

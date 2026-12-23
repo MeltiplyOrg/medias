@@ -170,7 +170,7 @@ function renderBilling() {
       <AppAuthProvider>
         <WorkspaceProvider>
           <I18nProvider>
-            <TestMemoryRouter initialEntries={["/settings/billing"]}>
+            <TestMemoryRouter initialEntries={["/settings?section=billing"]}>
               <BillingSettingsSection />
             </TestMemoryRouter>
           </I18nProvider>
@@ -197,14 +197,10 @@ describe("BillingSettingsSection", () => {
 
     await waitFor(() => expect(state.entitlementsRequests).toBeGreaterThan(0));
     await waitFor(() => expect(screen.queryByText("Loading…")).toBeNull());
-    expect(screen.getByRole("heading", { name: "Billing" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Plan" })).toBeInTheDocument();
     expect(
       screen.getByText("Billing is not configured for this installation."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Back to Settings" })).toHaveAttribute(
-      "href",
-      "/settings",
-    );
     expect(screen.queryByRole("button", { name: "Upgrade to Pro" })).toBeNull();
   });
 

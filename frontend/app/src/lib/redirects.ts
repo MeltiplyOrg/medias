@@ -10,6 +10,10 @@ export function redirectToPosts(): never {
   throw redirect({ to: "/posts", replace: true });
 }
 
+export function redirectToBillingSettings(): never {
+  throw redirect({ href: "/settings?section=billing", replace: true });
+}
+
 export function redirectToSignIn(redirectTo: string): never {
   throw redirect({ to: "/sign-in", replace: true, search: { redirect: redirectTo } });
 }
