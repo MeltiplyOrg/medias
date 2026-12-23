@@ -13,7 +13,14 @@ import { cn } from "@medias/ui/utils";
 
 const WIDTH_SPRING = { type: "spring", stiffness: 380, damping: 32 } as const;
 const HEIGHT_SPRING = { type: "spring", stiffness: 300, damping: 28 } as const;
-const MAGNET_SPRING = { type: "spring", stiffness: 420, damping: 17 } as const;
+const MAGNET_SPRING = {
+  type: "spring",
+  stiffness: 420,
+  damping: 17,
+  restDelta: 0.5,
+  restSpeed: 10,
+} as const;
+const MAGNET_SCALE_SPRING = { ...MAGNET_SPRING, restDelta: 0.003, restSpeed: 0.06 } as const;
 const REVEAL_SPRING = { type: "spring", stiffness: 420, damping: 32 } as const;
 const ENTER_SPRING = { type: "spring", stiffness: 360, damping: 28 } as const;
 const INSTANT = { duration: 0 } as const;
@@ -191,7 +198,7 @@ export function DynamicIslandMagnet({ children }: { children: ReactNode }) {
       animate(
         body,
         { ...pull, scaleX: pressed ? grown * 0.98 : grown, scaleY: pressed ? grown * 0.9 : grown },
-        MAGNET_SPRING,
+        { ...MAGNET_SPRING, scaleX: MAGNET_SCALE_SPRING, scaleY: MAGNET_SCALE_SPRING },
       );
       if (label) animate(label, lean, LEAN_SPRING);
     };
