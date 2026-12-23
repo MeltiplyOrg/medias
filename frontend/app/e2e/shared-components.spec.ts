@@ -25,10 +25,9 @@ async function expectKeyboardFocus(page: Page, radio: Locator): Promise<void> {
   expect(await focusedElementIsFocusVisible(page)).toBe(true);
 }
 
-interface HighlightSample {
-  checked: string | null;
-  scaleX: number;
-  translateX: number;
+interface HighlightBox {
+  left: number;
+  width: number;
 }
 
 async function sampleHighlightTravel(
@@ -38,7 +37,7 @@ async function sampleHighlightTravel(
 ): Promise<{
   changed: boolean;
   travelledFrames: number;
-  finalSample: HighlightSample;
+  offsetFromSelection: HighlightBox;
 }> {
   const label = await group.getAttribute("aria-label");
   if (!label) throw new Error("segmented group has no accessible label");
@@ -49,24 +48,28 @@ async function sampleHighlightTravel(
     ).find((element) => element.getAttribute("aria-label") === groupLabel);
     const highlight = groupElement?.querySelector<HTMLElement>(':scope > [aria-hidden="true"]');
     if (!groupElement || !highlight) throw new Error("segmented highlight is missing");
-    const initial =
-      groupElement
-        .querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
-        ?.textContent?.trim() ?? null;
-    const state = { done: false, initial, samples: new Array<HighlightSample>() };
-    const { samples } = state;
+    const selected = () =>
+      groupElement.querySelector<HTMLElement>('[role="radio"][aria-checked="true"]');
+    const measure = () => {
+      const { left, width } = highlight.getBoundingClientRect();
+      return { left: left - groupElement.getBoundingClientRect().left, width };
+    };
+    const offsetFromSelection = () => {
+      const item = selected()?.getBoundingClientRect();
+      const { left, width } = highlight.getBoundingClientRect();
+      return { left: left - (item?.left ?? 0), width: width - (item?.width ?? 0) };
+    };
+    const initial = selected()?.textContent?.trim() ?? null;
+    const state = {
+      done: false,
+      initial,
+      from: measure(),
+      offsetFromSelection,
+      samples: new Array<HighlightBox & { checked: string | null }>(),
+    };
     const started = performance.now();
     const frame = (now: number) => {
-      const transform = getComputedStyle(highlight).transform;
-      const matrix = new DOMMatrixReadOnly(transform === "none" ? undefined : transform);
-      samples.push({
-        checked:
-          groupElement
-            .querySelector<HTMLElement>('[role="radio"][aria-checked="true"]')
-            ?.textContent?.trim() ?? null,
-        scaleX: matrix.a,
-        translateX: matrix.e,
-      });
+      state.samples.push({ checked: selected()?.textContent?.trim() ?? null, ...measure() });
       if (now - started < 500) {
         requestAnimationFrame(frame);
       } else {
@@ -81,18 +84,15 @@ async function sampleHighlightTravel(
   await expect.poll(() => sampler.evaluate((state) => state.done)).toBe(true);
 
   return sampler.evaluate((state) => {
-    const changedAt = state.samples.findIndex((sample) => sample.checked !== state.initial);
-    const afterChange = changedAt === -1 ? [] : state.samples.slice(changedAt);
+    const to = state.samples.at(-1) ?? state.from;
+    const isAt = (sample: HighlightBox, box: HighlightBox) =>
+      Math.abs(sample.left - box.left) <= 0.5 && Math.abs(sample.width - box.width) <= 0.5;
     return {
-      changed: changedAt !== -1,
-      travelledFrames: afterChange.filter(
-        (sample) => Math.abs(sample.scaleX - 1) > 0.01 || Math.abs(sample.translateX) > 0.5,
+      changed: state.samples.some((sample) => sample.checked !== state.initial),
+      travelledFrames: state.samples.filter(
+        (sample) => !isAt(sample, state.from) && !isAt(sample, to),
       ).length,
-      finalSample: state.samples.at(-1) ?? {
-        checked: state.initial,
-        scaleX: 1,
-        translateX: 0,
-      },
+      offsetFromSelection: state.offsetFromSelection(),
     };
   });
 }
@@ -197,8 +197,8 @@ test("keeps segmented selection keyboard-complete across Posts and Calendar", as
   const liveReduced = await sampleHighlightTravel(page, reducedPeriod, reducedWeek);
   expect(liveReduced.changed).toBe(true);
   expect(liveReduced.travelledFrames).toBe(0);
-  expect(liveReduced.finalSample.scaleX).toBeCloseTo(1, 2);
-  expect(liveReduced.finalSample.translateX).toBeCloseTo(0, 1);
+  expect(liveReduced.offsetFromSelection.left).toBeCloseTo(0, 0);
+  expect(liveReduced.offsetFromSelection.width).toBeCloseTo(0, 0);
   await expect(reducedWeek).toBeChecked();
 });
 
@@ -219,8 +219,8 @@ test.describe("reduced motion segmented travel", () => {
     const travel = await sampleHighlightTravel(page, period, weekRadio);
     expect(travel.changed).toBe(true);
     expect(travel.travelledFrames).toBe(0);
-    expect(travel.finalSample.scaleX).toBeCloseTo(1, 2);
-    expect(travel.finalSample.translateX).toBeCloseTo(0, 1);
+    expect(travel.offsetFromSelection.left).toBeCloseTo(0, 0);
+    expect(travel.offsetFromSelection.width).toBeCloseTo(0, 0);
     await expect(weekRadio).toBeChecked();
     await selectPostView(page, "Grid");
     await expect(

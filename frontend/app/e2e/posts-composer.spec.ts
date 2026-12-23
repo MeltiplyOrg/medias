@@ -979,7 +979,7 @@ test("identifies media-required channels before submitting text-only posts", asy
   await expect(async () => {
     await page.getByRole("button", { name: /publish now/i }).click();
     await expect(violation).toBeVisible({ timeout: 2_000 });
-    await expect(violation).toContainText(/requires at least 1 attachment/i);
+    await expect(violation).toContainText(/attachment minimum per post is 1/i);
   }).toPass({ timeout: 30_000 });
   await expect(page.getByText(/Please fix the following before submitting/i)).toBeVisible();
 
