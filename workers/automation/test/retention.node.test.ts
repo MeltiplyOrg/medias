@@ -37,6 +37,23 @@ describe("runRetention", () => {
     expect(store.invokedSteps).toEqual([]);
   });
 
+  it.each([0, -1, 1.5])(
+    "rejects out-of-range maxBatches %s before querying",
+    async (maxBatches) => {
+      const store = new FakeRetentionStore();
+
+      await expect(
+        Effect.runPromise(
+          runRetention(env, {
+            maxBatches,
+            repository: createFakeRetentionRepository(store),
+          }),
+        ),
+      ).rejects.toThrow("retention max batches");
+      expect(store.invokedSteps).toEqual([]);
+    },
+  );
+
   it("counts a failing cleanup step while sweeping the remaining tables", async () => {
     const store = new FakeRetentionStore();
     store.failures.set("idempotency_keys", new DatabaseError({ message: "database unavailable" }));
@@ -111,6 +128,26 @@ describe("runRetention", () => {
     expect(store.invokedSteps).toContain("activity_logs");
     expect(store.invokedSteps).toContain("activity_log_rollups_hourly");
     expect(result).toEqual({ deleted: 10, errors: 0 });
+  });
+
+  it("drains activity logs and rollups across batches up to maxBatches", async () => {
+    const store = new FakeRetentionStore();
+    store.counts.set("activity_logs", 10);
+    store.counts.set("activity_log_rollups_hourly", 10);
+
+    const result = await Effect.runPromise(
+      runRetention(env, {
+        batchSize: 10,
+        maxBatches: 3,
+        repository: createFakeRetentionRepository(store),
+      }),
+    );
+
+    expect(result).toEqual({ deleted: 60, errors: 0 });
+    expect(store.invokedSteps.filter((step) => step === "activity_logs")).toHaveLength(3);
+    expect(
+      store.invokedSteps.filter((step) => step === "activity_log_rollups_hourly"),
+    ).toHaveLength(3);
   });
 });
 

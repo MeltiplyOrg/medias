@@ -1,9 +1,10 @@
 import { integrationDatabaseUrl } from "../../../scripts/lib/integration-database";
 import { Effect, Exit } from "effect";
-import { afterAll, beforeEach, describe, expect, it } from "vite-plus/test";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import {
   createActivityLogWriter,
   sanitizeActivityLogInput,
+  type ActivityLogDetailValue,
   type ActivityLogInput,
   type ActivityLogTransactionRunner,
 } from "@medias/observability";
@@ -11,7 +12,11 @@ import { createHyperdrivePool, withAuthenticatedTransactionEffect } from "@media
 
 import { withSystemTransactionEffect } from "../src/database";
 import type { AutomationEnv } from "../src/env";
-import { createPostgresRetentionRepository } from "../src/repositories/retention-repository";
+import {
+  createPostgresRetentionRepository,
+  type RetentionRepository,
+} from "../src/repositories/retention-repository";
+import { runRetention } from "../src/retention";
 import { runSystemTransaction } from "./system-transaction";
 
 const connectionString = process.env.MEDIAS_DATABASE_TEST_URL;
@@ -98,6 +103,10 @@ async function rlsAttempt(
 beforeEach(async () => {
   await sql("DELETE FROM activity_logs WHERE org_id = ANY($1::uuid[])", [testOrgIds]);
   await sql("DELETE FROM activity_log_rollups_hourly WHERE org_id = ANY($1::uuid[])", [testOrgIds]);
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 afterAll(async () => {
@@ -396,6 +405,255 @@ describe("activity logs with PostgreSQL", () => {
     expect(row?.details_text).toContain("details truncated");
     expect(row?.details_text).not.toContain("raw-detail-secret");
     expect(row?.details_text).not.toContain("raw-signature");
+  });
+
+  it("nulls missing optional foreign keys and saves the whole batch", async () => {
+    const errors = vi.spyOn(console, "error");
+    const writer = createWriter("automation");
+    const missing = "90000000-0000-4000-8000-000000000999";
+
+    await writer.writeBatch([
+      { ...baseEntry, traceId: "trace-fk-brand", brandProfileId: missing },
+      { ...baseEntry, traceId: "trace-fk-account", platformAccountId: missing },
+      { ...baseEntry, traceId: "trace-fk-key", apiKeyId: missing },
+      { ...baseEntry, traceId: "trace-fk-actor", actorUserId: missing },
+      {
+        ...baseEntry,
+        traceId: "trace-fk-valid",
+        brandProfileId: alphaBrandProfileId,
+        platformAccountId: alphaPlatformAccountId,
+      },
+    ]);
+
+    expect(errors).not.toHaveBeenCalled();
+    const rows = await sql<{
+      trace_id: string;
+      brand_profile_id: string | null;
+      platform_account_id: string | null;
+      api_key_id: string | null;
+      actor_user_id: string | null;
+    }>(
+      `SELECT trace_id, brand_profile_id, platform_account_id, api_key_id, actor_user_id
+       FROM activity_logs
+       WHERE org_id = $1 AND trace_id IN (
+         'trace-fk-brand', 'trace-fk-account', 'trace-fk-key', 'trace-fk-actor', 'trace-fk-valid'
+       )
+       ORDER BY trace_id`,
+      [alphaOrgId],
+    );
+    expect(rows.rows).toEqual([
+      {
+        trace_id: "trace-fk-account",
+        brand_profile_id: null,
+        platform_account_id: null,
+        api_key_id: null,
+        actor_user_id: null,
+      },
+      {
+        trace_id: "trace-fk-actor",
+        brand_profile_id: null,
+        platform_account_id: null,
+        api_key_id: null,
+        actor_user_id: null,
+      },
+      {
+        trace_id: "trace-fk-brand",
+        brand_profile_id: null,
+        platform_account_id: null,
+        api_key_id: null,
+        actor_user_id: null,
+      },
+      {
+        trace_id: "trace-fk-key",
+        brand_profile_id: null,
+        platform_account_id: null,
+        api_key_id: null,
+        actor_user_id: null,
+      },
+      {
+        trace_id: "trace-fk-valid",
+        brand_profile_id: alphaBrandProfileId,
+        platform_account_id: alphaPlatformAccountId,
+        api_key_id: null,
+        actor_user_id: null,
+      },
+    ]);
+  });
+
+  it("nulls a missing optional foreign key at index 0 of a 150-entry batch", async () => {
+    const errors = vi.spyOn(console, "error");
+    const writer = createWriter("automation");
+    const missing = "90000000-0000-4000-8000-000000000997";
+    const entries: ActivityLogInput[] = Array.from({ length: 150 }, (_, index) => ({
+      ...baseEntry,
+      occurredAt: "2026-05-03T10:15:00.000Z",
+      traceId: `trace-fk-batch-${String(index).padStart(4, "0")}`,
+      brandProfileId: index === 0 ? missing : undefined,
+    }));
+
+    await writer.writeBatch(entries);
+
+    expect(errors).not.toHaveBeenCalled();
+    const count = await sql<{ count: number }>(
+      `SELECT count(*)::int AS count
+       FROM activity_logs
+       WHERE org_id = $1 AND trace_id LIKE 'trace-fk-batch-%'`,
+      [alphaOrgId],
+    );
+    expect(count.rows[0]?.count).toBe(150);
+    const first = await sql<{ brand_profile_id: string | null }>(
+      `SELECT brand_profile_id
+       FROM activity_logs
+       WHERE org_id = $1 AND trace_id = 'trace-fk-batch-0000'`,
+      [alphaOrgId],
+    );
+    expect(first.rows).toEqual([{ brand_profile_id: null }]);
+  });
+
+  it("falls back to per-row writes when a missing org id poisons a chunk", async () => {
+    const errors = vi.spyOn(console, "error");
+    const writer = createWriter("api");
+    const missingOrgId = "90000000-0000-4000-8000-000000000998";
+    const entries: ActivityLogInput[] = Array.from({ length: 150 }, (_, index) => ({
+      ...baseEntry,
+      orgId: index === 0 ? missingOrgId : alphaOrgId,
+      occurredAt: "2026-05-01T10:15:00.000Z",
+      traceId: `trace-fallback-${String(index).padStart(4, "0")}`,
+    }));
+
+    await writer.writeBatch(entries);
+
+    const count = await sql<{ count: number }>(
+      `SELECT count(*)::int AS count
+       FROM activity_logs
+       WHERE org_id = $1 AND trace_id LIKE 'trace-fallback-%'`,
+      [alphaOrgId],
+    );
+    expect(count.rows[0]?.count).toBe(149);
+    const poison = await sql("SELECT 1 FROM activity_logs WHERE trace_id = 'trace-fallback-0000'");
+    expect(poison.rows).toHaveLength(0);
+    expect(errors).toHaveBeenCalledTimes(1);
+    expect(String(errors.mock.calls[0]?.[0])).toContain("activity_log_write_failed");
+  });
+
+  it("persists valid siblings when one entry is invalid", async () => {
+    const errors = vi.spyOn(console, "error");
+    const writer = createWriter("api");
+
+    await writer.writeBatch([
+      { ...baseEntry, traceId: "trace-invalid-one" },
+      { ...baseEntry, traceId: "trace-invalid-bad", category: "not-a-category" as never },
+      { ...baseEntry, traceId: "trace-invalid-two" },
+    ]);
+
+    const rows = await sql<{ trace_id: string }>(
+      `SELECT trace_id FROM activity_logs
+       WHERE org_id = $1 AND trace_id LIKE 'trace-invalid-%'
+       ORDER BY trace_id`,
+      [alphaOrgId],
+    );
+    expect(rows.rows).toEqual([
+      { trace_id: "trace-invalid-one" },
+      { trace_id: "trace-invalid-two" },
+    ]);
+    expect(errors).toHaveBeenCalledTimes(1);
+  });
+
+  it("persists redacted control-character keys, sparse arrays, and lone surrogates into JSONB", async () => {
+    const writer = createWriter("api");
+    const lone = "\u{1F600}".slice(0, 1);
+    const longKey = `${"k".repeat(126)}\u{1F600}tail`;
+    const list: ActivityLogDetailValue[] = [undefined as never, "ok"];
+    const sparse: ActivityLogDetailValue[] = [];
+    sparse.length = 2;
+
+    await writer.writeBatch([
+      {
+        ...baseEntry,
+        traceId: "trace-jsonb-edge",
+        occurredAt: "2026-05-02T10:15:00.000Z",
+        summary: `summary ${lone}`,
+        details: {
+          "pass\u0001word": "hunter2-secret",
+          password: "other-secret",
+          "to\u0000ken": "tok-secret",
+          list,
+          sparse,
+          [longKey]: `value ${lone} suffix`,
+        },
+      },
+    ]);
+
+    const result = await sql<{ details_text: string; details_bytes: number }>(
+      `SELECT details::text AS details_text, octet_length(details::text)::int AS details_bytes
+       FROM activity_logs WHERE trace_id = $1`,
+      ["trace-jsonb-edge"],
+    );
+    const row = result.rows[0];
+    expect(row).toBeDefined();
+    expect(row?.details_bytes).toBeLessThanOrEqual(2048);
+    const detailsText = row?.details_text ?? "";
+    const parsed: unknown = JSON.parse(detailsText);
+    expect(parsed).toEqual({
+      password: "[REDACTED]",
+      token: "[REDACTED]",
+      list: [null, "ok"],
+      sparse: [null, null],
+      [`${"k".repeat(126)}…`]: "value \uFFFD suffix",
+    });
+    expect(detailsText).not.toContain("hunter2-secret");
+    expect(detailsText).not.toContain("other-secret");
+    expect(detailsText).not.toContain("tok-secret");
+  });
+
+  it("drains more than one retention batch per run for logs and rollups", async () => {
+    const writer = createWriter("automation");
+    const now = Date.now();
+    const entries: ActivityLogInput[] = Array.from({ length: 15 }, (_, index) => ({
+      ...baseEntry,
+      traceId: `trace-retention-drain-${String(index).padStart(2, "0")}`,
+      occurredAt: new Date(now - 40 * 24 * 60 * 60 * 1_000 + index * 3_600_000).toISOString(),
+      platform: "youtube",
+      status: "succeeded",
+    }));
+    await writer.writeBatch(entries);
+    const envWithRetention: AutomationEnv = { ...env, ACTIVITY_LOG_RETENTION_DAYS: "30" };
+    const real = createPostgresRetentionRepository(envWithRetention);
+    const noop = () => Effect.succeed(0);
+    const repository: RetentionRepository = {
+      ...real,
+      deleteExpiredIdempotencyKeys: noop,
+      deleteProcessedWebhookEvents: noop,
+      deleteTerminalOutboxEvents: noop,
+      deleteCompletedAsyncJobEvents: noop,
+      deleteOldUsageCorrections: noop,
+      deleteOldAnalyticsSnapshots: noop,
+      deleteStaleUsageBuckets: noop,
+      findDueBrandProfiles: () => Effect.succeed([]),
+      claimBrandProfileObjects: () => Effect.succeed([]),
+      settleDeletedObjects: () => Effect.succeed(undefined),
+      deletePurgedBrandProfiles: () => Effect.succeed(0),
+    };
+
+    const result = await Effect.runPromise(
+      runRetention(envWithRetention, { batchSize: 10, repository }),
+    );
+
+    expect(result).toEqual({ deleted: 30, errors: 0 });
+    const logs = await sql<{ count: number }>(
+      `SELECT count(*)::int AS count
+       FROM activity_logs
+       WHERE org_id = $1 AND trace_id LIKE 'trace-retention-drain-%'`,
+      [alphaOrgId],
+    );
+    expect(logs.rows[0]?.count).toBe(0);
+    const rollups = await sql<{ count: number }>(
+      `SELECT count(*)::int AS count
+       FROM activity_log_rollups_hourly
+       WHERE org_id = $1 AND bucket_hour < now() - interval '30 days'`,
+      [alphaOrgId],
+    );
+    expect(rollups.rows[0]?.count).toBe(0);
   });
 
   it("prunes expired activity logs and rollups in bounded batches", async () => {
