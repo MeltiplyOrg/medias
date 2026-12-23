@@ -266,6 +266,27 @@ describe("contract-driven UI preview HTTP boundary", () => {
     });
   });
 
+  it("keeps a revoked API key listed as revoked, as the API does", async () => {
+    const issued: { key: { id: string } } = await fetch(`${origin}/api/v1/api-keys`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Preview revoke",
+        permissions: ["content:read"],
+        current_password: "example-only",
+        expires_at: "2030-01-01T00:00:00Z",
+      }),
+    }).then((response) => response.json());
+    const revoked = await fetch(`${origin}/api/v1/api-keys/${issued.key.id}`, { method: "DELETE" });
+    expect(revoked.ok).toBe(true);
+    const listed: { items: { id: string; state: string; revoked_at: string | null }[] } =
+      await fetch(`${origin}/api/v1/api-keys`).then((response) => response.json());
+
+    const kept = listed.items.find((item) => item.id === issued.key.id);
+    expect(kept?.state).toBe("revoked");
+    expect(kept?.revoked_at).not.toBeNull();
+  });
+
   it("removes a deleted sample without losing separately created or unrelated Posts", async () => {
     const before = await readAllPosts();
     const created: { id: string } = await fetch(`${origin}/api/v1/posts`, {

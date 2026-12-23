@@ -9,6 +9,19 @@ const pathParameterPattern = /^\/\{([^}]+)\}$/;
 type Collection = { path: string; field: string; envelope: PreviewObject; items: PreviewObject[] };
 type Parameters = Readonly<Record<string, string | readonly string[] | undefined>>;
 
+function removeItem(collections: Collection[], collection: Collection, item: PreviewObject) {
+  if ("revoked_at" in item) {
+    item.revoked_at = new Date().toISOString();
+    item.state = "revoked";
+    return;
+  }
+  collection.items.splice(collection.items.indexOf(item), 1);
+  if (typeof item.id !== "string") return;
+  for (const related of collections)
+    for (let index = related.items.length - 1; index >= 0; index--)
+      if (related.items[index]?.post_id === item.id) related.items.splice(index, 1);
+}
+
 function listResponse(
   collection: Collection,
   operation: PreviewOperation,
@@ -123,11 +136,7 @@ export function createPreviewState(
       return item ? { status: operation.success.status, body: item } : { status: 404 };
     if (operation.method === "delete" && parameter) {
       if (!item) return { status: 404 };
-      collection.items.splice(collection.items.indexOf(item), 1);
-      if (typeof item.id === "string")
-        for (const related of collections)
-          for (let index = related.items.length - 1; index >= 0; index--)
-            if (related.items[index]?.post_id === item.id) related.items.splice(index, 1);
+      removeItem(collections, collection, item);
       return {
         status: operation.success.status,
         ...(operation.success.body === undefined ? {} : { body: item }),
