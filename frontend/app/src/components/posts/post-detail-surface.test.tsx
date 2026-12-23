@@ -14,6 +14,7 @@ import { WorkspaceProvider } from "@/context/workspace.context";
 import { authSessionQueryKey } from "@/lib/auth-session";
 import { I18nProvider, useI18n, type Language } from "@/lib/i18n";
 import { contractSuccessBody } from "@/test/contract-fixtures";
+import { TestMemoryRouter } from "@/test/router";
 import type { Distribution, Post } from "@/types";
 import { usePostDetailSurface } from "./post-detail-surface";
 import { toPostRow } from "./post-row";
@@ -130,7 +131,9 @@ function renderDetail(row: ReturnType<typeof failedRow>, language: Language = "e
       <I18nProvider>
         <AppAuthProvider>
           <WorkspaceProvider>
-            <Detail row={row} language={language} />
+            <TestMemoryRouter>
+              <Detail row={row} language={language} />
+            </TestMemoryRouter>
             <Toaster />
           </WorkspaceProvider>
         </AppAuthProvider>
@@ -244,5 +247,33 @@ describe("Post detail publication failures", () => {
     expect(
       screen.queryByText("We could not complete that request. Try again in a moment."),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("rescheduling a queued Post", () => {
+  it("keeps the unavailable action focusable and says why", async () => {
+    const row = scheduledRow();
+    renderDetail({
+      ...row,
+      post: row.post && {
+        ...row.post,
+        queue_membership: {
+          assigned_at: "2026-07-20T10:00:00Z",
+          queue_id: "queue-1",
+          queue_name: "Morning momentum",
+        },
+      },
+    });
+
+    const reschedule = await screen.findByRole("button", { name: "Reschedule" });
+    expect(reschedule).toHaveAttribute("aria-disabled", "true");
+    expect(reschedule).toBeEnabled();
+    fireEvent.focus(reschedule);
+    expect(
+      await screen.findByText("Remove this Post from its Queue before rescheduling."),
+    ).toBeInTheDocument();
+    fireEvent.click(reschedule);
+    expect(screen.queryByLabelText(/New time|Publish date and time/i)).not.toBeInTheDocument();
+    expect(reschedule).toHaveAttribute("aria-disabled", "true");
   });
 });

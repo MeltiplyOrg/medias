@@ -13,6 +13,7 @@ import {
   CircleDot,
   Ban,
 } from "lucide-react";
+import { RescheduleButton } from "./reschedule-button";
 import { Button } from "@medias/ui/button";
 import { Card } from "@medias/ui/card";
 import { MorphingText } from "@medias/ui/morphing-text";
@@ -289,22 +290,13 @@ function ChannelOutcomeRow({
           )}
           {cancellable && (
             <>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={queueOwned}
-                title={
-                  queueOwned ? t("Remove this Post from its Queue before rescheduling.") : undefined
-                }
-                onClick={() => {
+              <RescheduleButton
+                queueOwned={queueOwned}
+                onToggle={() => {
                   setRescheduleValue(toLocalInputValue(distribution.scheduled_at, timeZone));
                   setRescheduleOpen((open) => !open);
                 }}
-                className="gap-1"
-              >
-                <CalendarDays className="size-3" />
-                {t("Reschedule")}
-              </Button>
+              />
               <Button
                 variant="outline"
                 size="sm"
