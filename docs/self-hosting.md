@@ -105,6 +105,9 @@ different Provider accounts only; one account remains ordered. Use the hosted
 capacity acceptance measurement and verify the account's actual Provider rate
 budget before enabling it. This bounded mode is not a cross-invocation lock.
 
+Daily retention removes Activity Logs and their hourly rollups older than
+`ACTIVITY_LOG_RETENTION_DAYS` days (clamped to 7 to 90, default 90).
+
 Automation scheduled recovery performs Due publishing, Outbox relay and
 Distribution reconciliation before account analytics. Application success logs
 and traces are sampled at 10%, but platform logs/invocation logs remain unsampled
