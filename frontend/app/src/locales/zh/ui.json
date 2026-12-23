@@ -192,6 +192,8 @@
   "{filled} filled · {empty} unfilled": "{filled} 已占用 · {empty} 空闲",
   "Queues": "队列",
   "Remove from Queue": "移出队列",
+  "Removed from Queue": "已移出队列",
+  "Queue deleted": "队列已删除",
   "Remove from Queue?": "移出队列？",
   "Remove slot {number}": "移除时段 {number}",
   "Remove this Post from its Queue before rescheduling.": "重新排期前，请先将此帖子移出队列。",

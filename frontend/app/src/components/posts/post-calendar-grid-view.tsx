@@ -222,7 +222,7 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
           onPrevious={() => (mode === "month" ? onPrevMonth() : onWeekNavigate(-1))}
           onNext={() => (mode === "month" ? onNextMonth() : onWeekNavigate(1))}
         />
-        {!isLoading && posts.length === 0 && (
+        {!timeline && !isLoading && posts.length === 0 && (
           <p className="border-b border-line px-4 py-2 text-xs text-ink-3 sm:px-6">
             {t("Unscheduled drafts remain in Table and Grid.")}
           </p>

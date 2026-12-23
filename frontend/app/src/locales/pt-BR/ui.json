@@ -192,6 +192,8 @@
   "{filled} filled · {empty} unfilled": "{filled} ocupados · {empty} livres",
   "Queues": "Filas",
   "Remove from Queue": "Remover da fila",
+  "Removed from Queue": "Removido da fila",
+  "Queue deleted": "Fila excluída",
   "Remove from Queue?": "Remover da fila?",
   "Remove slot {number}": "Remover horário {number}",
   "Remove this Post from its Queue before rescheduling.": "Remova esta publicação da fila antes de reagendá-la.",

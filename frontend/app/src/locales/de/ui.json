@@ -192,6 +192,8 @@
   "{filled} filled · {empty} unfilled": "{filled} belegt · {empty} frei",
   "Queues": "Warteschlangen",
   "Remove from Queue": "Aus Warteschlange entfernen",
+  "Removed from Queue": "Aus Warteschlange entfernt",
+  "Queue deleted": "Warteschlange gelöscht",
   "Remove from Queue?": "Aus Warteschlange entfernen?",
   "Remove slot {number}": "Zeitfenster {number} entfernen",
   "Remove this Post from its Queue before rescheduling.": "Entfernen Sie diesen Beitrag vor der Neuplanung aus seiner Warteschlange.",

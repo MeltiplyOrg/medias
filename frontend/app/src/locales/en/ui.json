@@ -192,6 +192,8 @@
   "{filled} filled · {empty} unfilled": "{filled} filled · {empty} unfilled",
   "Queues": "Queues",
   "Remove from Queue": "Remove from Queue",
+  "Removed from Queue": "Removed from Queue",
+  "Queue deleted": "Queue deleted",
   "Remove from Queue?": "Remove from Queue?",
   "Remove slot {number}": "Remove slot {number}",
   "Remove this Post from its Queue before rescheduling.": "Remove this Post from its Queue before rescheduling.",

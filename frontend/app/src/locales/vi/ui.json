@@ -192,6 +192,8 @@
   "{filled} filled · {empty} unfilled": "{filled} đã lấp · {empty} chưa lấp",
   "Queues": "Hàng đợi",
   "Remove from Queue": "Xóa khỏi hàng đợi",
+  "Removed from Queue": "Đã xóa khỏi hàng đợi",
+  "Queue deleted": "Đã xóa hàng đợi",
   "Remove from Queue?": "Xóa khỏi hàng đợi?",
   "Remove slot {number}": "Xóa khung giờ {number}",
   "Remove this Post from its Queue before rescheduling.": "Xóa bài viết này khỏi hàng đợi trước khi lên lịch lại.",

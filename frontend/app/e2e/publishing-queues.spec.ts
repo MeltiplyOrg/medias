@@ -210,7 +210,7 @@ test("configures a Queue, preserves two Posts after reload, and delivers through
     .getByRole("button", { name: "Remove from Queue", exact: true })
     .click();
   const confirm = page.getByRole("alertdialog", { name: "Remove from Queue?", exact: true });
-  await confirm.getByRole("button", { name: "Confirm", exact: true }).click();
+  await confirm.getByRole("button", { name: "Remove", exact: true }).click();
   await expect(confirm).toBeHidden();
   const removed = await request.get(`${apiOrigin}/api/v1/posts/${queuedPosts[1].id}`, { headers });
   expect(await removed.json()).toMatchObject({

@@ -122,4 +122,18 @@ describe("preview publishing mutations", () => {
     expect(released.queue_membership).toBeNull();
     expect(released.distributions.every((item) => item.status === "cancelled")).toBe(true);
   });
+
+  it("refuses duplicate weekly slots like the API", async () => {
+    const slot = { weekday: 1, time: "09:00" };
+    const { items } = await read<{ items: { brand_profile_id: string }[] }>("/queues");
+    const response = await send("POST", "/queues", {
+      brand_profile_id: items[0]?.brand_profile_id,
+      name: "Twice",
+      timezone: "Europe/Berlin",
+      slots: [slot, slot],
+    });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ error: { message: "Slots must be unique." } });
+    expect((await read<{ items: unknown[] }>("/queues")).items).toHaveLength(items.length);
+  });
 });

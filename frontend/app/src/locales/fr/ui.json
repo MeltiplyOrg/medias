@@ -192,6 +192,8 @@
   "{filled} filled · {empty} unfilled": "{filled} occupés · {empty} libres",
   "Queues": "Files",
   "Remove from Queue": "Retirer de la file",
+  "Removed from Queue": "Retiré de la file",
+  "Queue deleted": "File supprimée",
   "Remove from Queue?": "Retirer de la file ?",
   "Remove slot {number}": "Retirer le créneau {number}",
   "Remove this Post from its Queue before rescheduling.": "Retirez cette publication de sa file avant de la reprogrammer.",

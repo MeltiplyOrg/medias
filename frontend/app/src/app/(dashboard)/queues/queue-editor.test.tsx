@@ -115,7 +115,7 @@ describe("QueueEditor server validation", () => {
       timezone: expect.any(String),
       slots: [
         { weekday: 1, time: "09:00" },
-        { weekday: 1, time: "09:00" },
+        { weekday: 2, time: "09:00" },
       ],
     });
     expect(await screen.findByRole("alert")).toHaveTextContent("Slots must be unique");
@@ -136,7 +136,7 @@ describe("QueueEditor server validation", () => {
       timezone: expect.any(String),
       slots: [
         { weekday: 1, time: "09:00" },
-        { weekday: 1, time: "09:01" },
+        { weekday: 2, time: "09:01" },
       ],
     });
     await waitFor(() => expect(onSaved).toHaveBeenCalledTimes(1));

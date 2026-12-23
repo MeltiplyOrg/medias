@@ -192,6 +192,8 @@
   "{filled} filled · {empty} unfilled": "{filled} ocupadas · {empty} libres",
   "Queues": "Colas",
   "Remove from Queue": "Quitar de la cola",
+  "Removed from Queue": "Quitado de la cola",
+  "Queue deleted": "Cola eliminada",
   "Remove from Queue?": "¿Quitar de la cola?",
   "Remove slot {number}": "Quitar horario {number}",
   "Remove this Post from its Queue before rescheduling.": "Quita esta publicación de su cola antes de reprogramarla.",

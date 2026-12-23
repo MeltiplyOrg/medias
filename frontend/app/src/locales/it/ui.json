@@ -192,6 +192,8 @@
   "{filled} filled · {empty} unfilled": "{filled} occupate · {empty} libere",
   "Queues": "Code",
   "Remove from Queue": "Rimuovi dalla coda",
+  "Removed from Queue": "Rimosso dalla coda",
+  "Queue deleted": "Coda eliminata",
   "Remove from Queue?": "Rimuovere dalla coda?",
   "Remove slot {number}": "Rimuovi fascia oraria {number}",
   "Remove this Post from its Queue before rescheduling.": "Rimuovi questa pubblicazione dalla coda prima di riprogrammarla.",

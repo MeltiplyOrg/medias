@@ -48,6 +48,7 @@ import {
 import { useI18n } from "@/lib/i18n";
 import { IslandAction, PageIsland } from "@/components/layout/page-island";
 import { ProfileFace } from "@/components/workspace/profile-face";
+import { nextFreeSlot } from "@/components/posts/queue-slots";
 import { queueValidationErrorMessage, userFacingErrorMessage } from "@/lib/frontend-errors";
 import { useSearchParams } from "@/lib/navigation";
 import { queueCalendarParams, type QueueCalendarPeriod } from "@/lib/queues-search";
@@ -283,7 +284,7 @@ export function QueueEditor({
                   onClick={() =>
                     setSlots((previous) => [
                       ...previous,
-                      { weekday: 1, time: "09:00", key: crypto.randomUUID() },
+                      { ...nextFreeSlot(previous), key: crypto.randomUUID() },
                     ])
                   }
                 >
@@ -555,7 +556,7 @@ export default function QueuesPage() {
           brandProfileId: confirmation.queue.brand_profile_id,
         });
         if (selected?.id === confirmation.queue.id) updateUrlCalendar({ queueId: null }, true);
-        toast(t("Delete Queue"), {
+        toast(t("Queue deleted"), {
           description: confirmation.queue.name,
           variant: "success",
         });
@@ -565,7 +566,7 @@ export default function QueuesPage() {
           postId: confirmation.post.id,
           brandProfileId: confirmation.queue.brand_profile_id,
         });
-        toast(t("Remove from Queue"), {
+        toast(t("Removed from Queue"), {
           description: confirmation.queue.name,
           variant: "success",
         });
@@ -783,7 +784,9 @@ export default function QueuesPage() {
               )
         }
         cancelLabel={t("Cancel")}
-        confirmLabel={busy ? t("Working…") : t("Confirm")}
+        confirmLabel={
+          busy ? t("Working…") : confirmation?.kind === "remove" ? t("Remove") : t("Delete")
+        }
         busy={busy}
         onCancel={() => setConfirmOpen(false)}
         onConfirm={() => void confirm()}

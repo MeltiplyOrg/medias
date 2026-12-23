@@ -112,6 +112,25 @@ function reschedule(
   return { status: 200, body: current };
 }
 
+function repeatsSlot({ slots }: PreviewObject): boolean {
+  if (!Array.isArray(slots)) return false;
+  const keys = slots.filter(isObject).map((slot) => `${slot.weekday}/${slot.time}`);
+  return new Set(keys).size !== keys.length;
+}
+
+const repeatedSlots: PreviewResponse = {
+  status: 422,
+  body: {
+    error: {
+      code: "validation_error",
+      details: [],
+      message: "Slots must be unique.",
+      request_id: "ui-preview",
+      retryable: false,
+    },
+  },
+};
+
 export function publishingMutation(
   collections: Collections,
   { operationId }: PreviewOperation,
@@ -119,6 +138,8 @@ export function publishingMutation(
   input: PreviewObject,
 ): PreviewResponse | undefined {
   if (operationId === "removePostFromQueue") return releaseFromQueue(collections, params, input);
+  if (["createQueue", "updateQueue"].includes(operationId) && repeatsSlot(input))
+    return repeatedSlots;
   if (
     !["cancelDistribution", "retryDistribution", "updateScheduledDistribution"].includes(
       operationId,
