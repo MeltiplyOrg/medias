@@ -221,3 +221,23 @@ export interface AnalyticsPostScopeParams extends AnalyticsScopeParams {
   metric: AnalyticsMetric;
   offset?: number;
 }
+
+export type ActivityLogEntry = components["schemas"]["ActivityLogEntry"];
+export type ActivityLogListResponse = components["schemas"]["ActivityLogListResponse"];
+export type ActivityLogHistogramResponse = components["schemas"]["ActivityLogHistogramResponse"];
+export type ActivityLogBucket = components["schemas"]["ActivityLogBucket"];
+export type ActivityLogTraceResponse = components["schemas"]["ActivityLogTraceResponse"];
+export type ActivityLogCategory = components["schemas"]["ActivityLogCategory"];
+export type ActivityLogStatus = components["schemas"]["ActivityLogStatus"];
+export type ActivityLogSource = components["schemas"]["ActivityLogSource"];
+export type ActivityLogPlatform = NonNullable<components["schemas"]["ActivityLogPlatform"]>;
+export type ActivityLogQueryParams = NonNullable<
+  operations["listActivityLogs"]["parameters"]["query"]
+>;
+export type ActivityLogHistogramQueryParams = NonNullable<
+  operations["getActivityLogHistogram"]["parameters"]["query"]
+>;
+export type ActivityLogExportQueryParams = NonNullable<
+  operations["exportActivityLogs"]["parameters"]["query"]
+>;
+export type ActivityLogExportFormat = "ndjson" | "csv" | "json";

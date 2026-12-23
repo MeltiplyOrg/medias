@@ -23,15 +23,16 @@ export function WorkspaceSearch({
   onNavigate: (view: WorkspaceView, options?: { search?: string }) => void;
   fallbackFocusRef?: RefObject<HTMLElement | null>;
 }) {
-  const { brandProfiles, setSelectedBrandProfileId } = useWorkspace();
+  const { brandProfiles, setSelectedBrandProfileId, canReadLogs } = useWorkspace();
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const returnFocus = useRef<HTMLElement | null>(null);
   const listboxId = useId();
   const normalized = query.trim().toLocaleLowerCase();
-  const destinations = WORKSPACE_NAV_ITEMS.filter((item) =>
-    t(item.label).toLocaleLowerCase().includes(normalized),
+  const destinations = WORKSPACE_NAV_ITEMS.filter(
+    (item) =>
+      (item.id !== "logs" || canReadLogs) && t(item.label).toLocaleLowerCase().includes(normalized),
   );
   const profiles = brandProfiles.filter((profile) =>
     profile.name.toLocaleLowerCase().includes(normalized),

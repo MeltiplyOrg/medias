@@ -112,7 +112,11 @@ export function SidebarNav({
   className,
   collapsible = true,
 }: SidebarNavProps) {
-  const { user, workspaceName, workspaces, selectedWorkspaceId, selectWorkspace } = useWorkspace();
+  const { user, workspaceName, workspaces, selectedWorkspaceId, selectWorkspace, canReadLogs } =
+    useWorkspace();
+  const primaryNavItems = canReadLogs
+    ? PRIMARY_NAV_ITEMS
+    : PRIMARY_NAV_ITEMS.filter((item) => item.id !== "logs");
   const { t } = useI18n();
   const { requestedTheme, setTheme } = useTheme();
   const functionalConsent = useFunctionalConsent();
@@ -233,7 +237,7 @@ export function SidebarNav({
             </SidebarNavRow>
           )}
           {!collapsed && <div className={HEADING_CLASS}>{t("Workspace")}</div>}
-          {PRIMARY_NAV_ITEMS.map((item) => {
+          {primaryNavItems.map((item) => {
             const Icon = item.icon;
             return (
               <div key={item.id} className="relative">

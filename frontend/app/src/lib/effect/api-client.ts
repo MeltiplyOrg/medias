@@ -1,6 +1,7 @@
 import { Context, Effect } from "effect";
 
 import * as api from "../api";
+import { getActivityLogHistogram, getActivityLogTrace, listActivityLogs } from "../logs-api";
 import type { ApiError } from "../api";
 
 export type ApiClientError = ApiError;
@@ -24,6 +25,7 @@ type WorkspaceScopedOperationName =
   | "deleteQueue"
   | "disconnectPlatform"
   | "endBroadcast"
+  | "exportActivityLogs"
   | "getAnalyticsDashboard"
   | "getAnalyticsPosts"
   | "getAsset"
@@ -102,11 +104,17 @@ type LiftDirectOperation<Fn> = Fn extends (
   ? (...args: Args) => ApiClientEffect<Result>
   : never;
 
+type LogQueryOperations = {
+  readonly getActivityLogHistogram: DropWorkspaceParam<typeof getActivityLogHistogram>;
+  readonly getActivityLogTrace: DropWorkspaceParam<typeof getActivityLogTrace>;
+  readonly listActivityLogs: DropWorkspaceParam<typeof listActivityLogs>;
+};
+
 export type ApiClientServiceShape = {
   readonly [K in WorkspaceScopedOperationName]: DropWorkspaceParam<(typeof api)[K]>;
-} & {
-  readonly [K in DirectOperationName]: LiftDirectOperation<(typeof api)[K]>;
-};
+} & LogQueryOperations & {
+    readonly [K in DirectOperationName]: LiftDirectOperation<(typeof api)[K]>;
+  };
 
 export class ApiClientService extends Context.Service<ApiClientService, ApiClientServiceShape>()(
   "ApiClientService",
@@ -115,7 +123,9 @@ export class ApiClientService extends Context.Service<ApiClientService, ApiClien
 type WorkspaceScopedOperations = Pick<ApiClientServiceShape, WorkspaceScopedOperationName>;
 type DirectOperations = Pick<ApiClientServiceShape, DirectOperationName>;
 
-function scopedOperations(workspaceId: string | null): WorkspaceScopedOperations {
+function scopedOperations(
+  workspaceId: string | null,
+): WorkspaceScopedOperations & LogQueryOperations {
   return {
     abortUploadSession: (...args) => api.abortUploadSession(workspaceId, ...args),
     cancelDistribution: (...args) => api.cancelDistribution(workspaceId, ...args),
@@ -133,6 +143,9 @@ function scopedOperations(workspaceId: string | null): WorkspaceScopedOperations
     deleteQueue: (...args) => api.deleteQueue(workspaceId, ...args),
     disconnectPlatform: (...args) => api.disconnectPlatform(workspaceId, ...args),
     endBroadcast: (...args) => api.endBroadcast(workspaceId, ...args),
+    exportActivityLogs: (...args) => api.exportActivityLogs(workspaceId, ...args),
+    getActivityLogHistogram: (...args) => getActivityLogHistogram(workspaceId, ...args),
+    getActivityLogTrace: (...args) => getActivityLogTrace(workspaceId, ...args),
     getAnalyticsDashboard: (...args) => api.getAnalyticsDashboard(workspaceId, ...args),
     getAnalyticsPosts: (...args) => api.getAnalyticsPosts(workspaceId, ...args),
     getAsset: (...args) => api.getAsset(workspaceId, ...args),
@@ -152,6 +165,7 @@ function scopedOperations(workspaceId: string | null): WorkspaceScopedOperations
     getPublishingPreferences: (...args) => api.getPublishingPreferences(workspaceId, ...args),
     getWorkspaceEntitlements: (...args) => api.getWorkspaceEntitlements(workspaceId, ...args),
     getUploadSession: (...args) => api.getUploadSession(workspaceId, ...args),
+    listActivityLogs: (...args) => listActivityLogs(workspaceId, ...args),
     listBrandProfiles: (...args) => api.listBrandProfiles(workspaceId, ...args),
     listPlatformCapabilities: (...args) => api.listPlatformCapabilities(workspaceId, ...args),
     listPlatforms: (...args) => api.listPlatforms(workspaceId, ...args),

@@ -33,6 +33,8 @@ export interface WorkspaceContextValue {
   canManageSettings: boolean;
   canWriteContent: boolean;
   canManageConfiguration: boolean;
+  canReadLogs: boolean;
+  canReadAudit: boolean;
   selectedChannelIds: string[];
   isLoading: boolean;
   error: string | null;
@@ -154,6 +156,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const canManageSettings = can(role, isInstallationOwner, "member:read");
   const canWriteContent = can(role, isInstallationOwner, "content:write");
   const canManageConfiguration = can(role, isInstallationOwner, "brand-profile:manage");
+  const canReadLogs = can(role, isInstallationOwner, "logs:read");
+  const canReadAudit = can(role, isInstallationOwner, "audit:read");
 
   const defaultSelectedChannelIds = useMemo(
     () => integrations.filter(channelIsSelectable).map((account) => account.id),
@@ -198,6 +202,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       canManageSettings,
       canWriteContent,
       canManageConfiguration,
+      canReadLogs,
+      canReadAudit,
       selectedChannelIds: effectiveSelectedChannelIds,
       isLoading,
       error,
@@ -225,6 +231,8 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       canManageSettings,
       canWriteContent,
       canManageConfiguration,
+      canReadLogs,
+      canReadAudit,
       effectiveSelectedChannelIds,
       isLoading,
       error,

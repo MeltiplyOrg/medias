@@ -39,6 +39,8 @@ const mocks = vi.hoisted(() => ({
     selectWorkspace: vi.fn(),
     setSelectedBrandProfileId: vi.fn(),
     logout: vi.fn(),
+    canReadLogs: true,
+    canReadAudit: true,
   },
 }));
 
@@ -109,7 +111,15 @@ function WorkspaceProbe(): React.ReactElement {
 }
 
 async function renderWorkspace(entry = "/posts") {
-  const workspacePaths = ["/posts", "/analytics", "/channels", "/queues", "/settings", "$"];
+  const workspacePaths = [
+    "/posts",
+    "/analytics",
+    "/logs",
+    "/channels",
+    "/queues",
+    "/settings",
+    "$",
+  ];
   return renderTestRoutes(
     workspacePaths.map((path) => ({ path, component: WorkspaceProbe })),
     [entry],
@@ -146,6 +156,8 @@ beforeEach(() => {
   mocks.workspace.workspaceName = null;
   mocks.workspace.selectedBrandProfile = null;
   mocks.workspace.brandProfiles = [];
+  mocks.workspace.canReadLogs = true;
+  mocks.workspace.canReadAudit = true;
   mocks.setTheme.mockReset();
 });
 
@@ -202,6 +214,7 @@ describe("workspace navigation selection", () => {
       name: "Workspace navigation",
     });
     expect(within(drawer).getByRole("link", { name: "Queues" })).toBeVisible();
+    expect(within(drawer).getByRole("link", { name: "Logs" })).toHaveAttribute("href", "/logs");
     expect(
       within(drawer).getByRole("link", { name: "Help and resources (opens in a new tab)" }),
     ).toBeVisible();
@@ -275,6 +288,7 @@ describe("workspace navigation selection", () => {
     const analytics = screen.getByRole("link", { name: "Analytics" });
 
     expect(analytics).toHaveAttribute("href", "/analytics");
+    expect(screen.getByRole("link", { name: "Logs" })).toHaveAttribute("href", "/logs");
     expect(screen.getByRole("link", { name: "Settings" })).toHaveAttribute("href", "/settings");
 
     fireEvent.click(analytics, { button: 1 });
@@ -285,6 +299,35 @@ describe("workspace navigation selection", () => {
     fireEvent.click(analytics);
     await waitFor(() => expect(location).toHaveTextContent("/analytics"));
     expect(screen.getByRole("link", { name: "Analytics" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("navigates to Logs, jumps there from search, and hides Logs without logs:read", async () => {
+    const { router } = await renderWorkspace();
+    fireEvent.click(screen.getByRole("link", { name: "Logs" }));
+    await waitFor(() => expect(screen.getByTestId("location")).toHaveTextContent("/logs"));
+    expect(screen.getByRole("link", { name: "Logs" })).toHaveAttribute("aria-current", "page");
+    await waitFor(() => expect(document.title).toBe("Logs — Medias"));
+    expect(screen.getByRole("main", { name: "Logs" })).toHaveFocus();
+    void router;
+
+    fireEvent.click(screen.getByRole("button", { name: "Search and jump to" }));
+    const input = await screen.findByRole("combobox", {
+      name: "Search pages and Brand Profiles",
+    });
+    fireEvent.change(input, { target: { value: "Logs" } });
+    fireEvent.click(screen.getByRole("option", { name: "Logs" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    cleanup();
+    mocks.workspace.canReadLogs = false;
+    await renderWorkspace();
+    expect(screen.queryByRole("link", { name: "Logs" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Search and jump to" }));
+    const hiddenInput = await screen.findByRole("combobox", {
+      name: "Search pages and Brand Profiles",
+    });
+    fireEvent.change(hiddenInput, { target: { value: "Logs" } });
+    expect(screen.queryByRole("option", { name: "Logs" })).not.toBeInTheDocument();
   });
 
   it("restores the document title through browser back and forward navigation", async () => {

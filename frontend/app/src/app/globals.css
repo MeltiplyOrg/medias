@@ -482,3 +482,19 @@ thead th {
 [data-brand-color-palette]:not([data-layout="honeycomb"]) > [data-hex-row] {
   display: contents;
 }
+
+@keyframes medias-live-beat {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}
+
+.live-tail-beat {
+  animation: medias-live-beat 1.8s ease-in-out infinite;
+}

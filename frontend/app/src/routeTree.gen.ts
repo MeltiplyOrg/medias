@@ -19,6 +19,7 @@ import { Route as SignInRouteImport } from "./routes/sign-in";
 import { Route as SignUpRouteImport } from "./routes/sign-up";
 import { Route as AuthenticatedAnalyticsRouteImport } from "./routes/_authenticated.analytics";
 import { Route as AuthenticatedChannelsRouteImport } from "./routes/_authenticated.channels";
+import { Route as AuthenticatedLogsRouteImport } from "./routes/_authenticated.logs";
 import { Route as AuthenticatedPostsRouteImport } from "./routes/_authenticated.posts";
 import { Route as AuthenticatedQueuesRouteImport } from "./routes/_authenticated.queues";
 import { Route as AuthenticatedSettingsRouteImport } from "./routes/_authenticated.settings";
@@ -79,6 +80,11 @@ const AuthenticatedAnalyticsRoute = AuthenticatedAnalyticsRouteImport.update({
 const AuthenticatedChannelsRoute = AuthenticatedChannelsRouteImport.update({
   id: "/channels",
   path: "/channels",
+  getParentRoute: () => AuthenticatedRoute,
+} as any);
+const AuthenticatedLogsRoute = AuthenticatedLogsRouteImport.update({
+  id: "/logs",
+  path: "/logs",
   getParentRoute: () => AuthenticatedRoute,
 } as any);
 const AuthenticatedPostsRoute = AuthenticatedPostsRouteImport.update({
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   "/sign-up": typeof SignUpRoute;
   "/analytics": typeof AuthenticatedAnalyticsRoute;
   "/channels": typeof AuthenticatedChannelsRoute;
+  "/logs": typeof AuthenticatedLogsRoute;
   "/posts": typeof AuthenticatedPostsRoute;
   "/queues": typeof AuthenticatedQueuesRoute;
   "/settings": typeof AuthenticatedSettingsRouteWithChildren;
@@ -176,6 +183,7 @@ export interface FileRoutesByTo {
   "/sign-up": typeof SignUpRoute;
   "/analytics": typeof AuthenticatedAnalyticsRoute;
   "/channels": typeof AuthenticatedChannelsRoute;
+  "/logs": typeof AuthenticatedLogsRoute;
   "/posts": typeof AuthenticatedPostsRoute;
   "/queues": typeof AuthenticatedQueuesRoute;
   "/settings": typeof AuthenticatedSettingsRouteWithChildren;
@@ -201,6 +209,7 @@ export interface FileRoutesById {
   "/sign-up": typeof SignUpRoute;
   "/_authenticated/analytics": typeof AuthenticatedAnalyticsRoute;
   "/_authenticated/channels": typeof AuthenticatedChannelsRoute;
+  "/_authenticated/logs": typeof AuthenticatedLogsRoute;
   "/_authenticated/posts": typeof AuthenticatedPostsRoute;
   "/_authenticated/queues": typeof AuthenticatedQueuesRoute;
   "/_authenticated/settings": typeof AuthenticatedSettingsRouteWithChildren;
@@ -226,6 +235,7 @@ export interface FileRouteTypes {
     | "/sign-up"
     | "/analytics"
     | "/channels"
+    | "/logs"
     | "/posts"
     | "/queues"
     | "/settings"
@@ -247,6 +257,7 @@ export interface FileRouteTypes {
     | "/sign-up"
     | "/analytics"
     | "/channels"
+    | "/logs"
     | "/posts"
     | "/queues"
     | "/settings"
@@ -271,6 +282,7 @@ export interface FileRouteTypes {
     | "/sign-up"
     | "/_authenticated/analytics"
     | "/_authenticated/channels"
+    | "/_authenticated/logs"
     | "/_authenticated/posts"
     | "/_authenticated/queues"
     | "/_authenticated/settings"
@@ -368,6 +380,13 @@ declare module "@tanstack/react-router" {
       path: "/channels";
       fullPath: "/channels";
       preLoaderRoute: typeof AuthenticatedChannelsRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
+    "/_authenticated/logs": {
+      id: "/_authenticated/logs";
+      path: "/logs";
+      fullPath: "/logs";
+      preLoaderRoute: typeof AuthenticatedLogsRouteImport;
       parentRoute: typeof AuthenticatedRoute;
     };
     "/_authenticated/posts": {
@@ -473,6 +492,7 @@ const AuthenticatedSettingsRouteWithChildren =
 interface AuthenticatedRouteChildren {
   AuthenticatedAnalyticsRoute: typeof AuthenticatedAnalyticsRoute;
   AuthenticatedChannelsRoute: typeof AuthenticatedChannelsRoute;
+  AuthenticatedLogsRoute: typeof AuthenticatedLogsRoute;
   AuthenticatedPostsRoute: typeof AuthenticatedPostsRoute;
   AuthenticatedQueuesRoute: typeof AuthenticatedQueuesRoute;
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRouteWithChildren;
@@ -482,6 +502,7 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAnalyticsRoute: AuthenticatedAnalyticsRoute,
   AuthenticatedChannelsRoute: AuthenticatedChannelsRoute,
+  AuthenticatedLogsRoute: AuthenticatedLogsRoute,
   AuthenticatedPostsRoute: AuthenticatedPostsRoute,
   AuthenticatedQueuesRoute: AuthenticatedQueuesRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRouteWithChildren,
