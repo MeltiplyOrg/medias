@@ -23,14 +23,6 @@ interface ItemBox {
   height: number;
 }
 
-interface Travel {
-  x: number;
-  y: number;
-  scaleX: number;
-}
-
-const SETTLED: Travel = { x: 0, y: 0, scaleX: 1 };
-
 const BOX_EPSILON = 0.01;
 
 function isSameBox(a: ItemBox, b: ItemBox): boolean {
@@ -188,67 +180,30 @@ export interface SlidingHighlightProps {
   className?: string;
 }
 
-interface HighlightMotion {
-  box: ItemBox;
-  travel: Travel;
+interface Placement {
+  box: ItemBox | null;
   travelling: boolean;
-  pending: ItemBox | null;
+  visible: boolean;
 }
 
-function resolveHighlightMotion(
-  axis: "x" | "y",
-  nextBox: ItemBox,
-  anchor: ItemBox | null,
-  moves: boolean,
-): HighlightMotion {
-  const travelling = moves && anchor !== null && anchor.width > BOX_EPSILON;
-  if (!travelling || !anchor) {
-    return {
-      box: nextBox,
-      travel: axis === "y" ? { x: 0, y: nextBox.top, scaleX: 1 } : SETTLED,
-      travelling: false,
-      pending: null,
-    };
-  }
-  if (axis === "y") {
-    return {
-      box: nextBox,
-      travel: { x: 0, y: nextBox.top, scaleX: 1 },
-      travelling: true,
-      pending: null,
-    };
-  }
-  return {
-    box: anchor,
-    travel: { x: nextBox.left - anchor.left, y: 0, scaleX: nextBox.width / anchor.width },
-    travelling: true,
-    pending: nextBox,
-  };
-}
+const UNPLACED: Placement = { box: null, travelling: false, visible: false };
 
 function useSlidingHighlightController({
   containerRef,
   itemSelector,
   activeSelector,
-  axis,
   deferUntilInteraction,
 }: Required<
   Pick<
     SlidingHighlightProps,
-    "containerRef" | "itemSelector" | "activeSelector" | "axis" | "deferUntilInteraction"
+    "containerRef" | "itemSelector" | "activeSelector" | "deferUntilInteraction"
   >
 >) {
   const mountedRef = useRef(true);
-  const [box, setBox] = useState<ItemBox | null>(null);
-  const [travel, setTravel] = useState<Travel>(SETTLED);
-  const [isTravelling, setIsTravelling] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
+  const [placement, setPlacement] = useState(UNPLACED);
   const highlightRef = useRef<HTMLDivElement | null>(null);
   const activeItemRef = useRef<HTMLElement | null>(null);
-  const anchorRef = useRef<ItemBox | null>(null);
   const targetRef = useRef<ItemBox | null>(null);
-  const pendingRef = useRef<ItemBox | null>(null);
-  const travelRef = useRef<Travel>(SETTLED);
   const hasInteractedRef = useRef(false);
   const resizeObserverRef = useRef<ResizeObserver | null>(null);
 
@@ -257,50 +212,26 @@ function useSlidingHighlightController({
     [containerRef],
   );
 
-  const commitGeometry = useCallback(
-    (nextBox: ItemBox | null, nextTravel: Travel, travelling: boolean) => {
-      anchorRef.current = nextBox;
-      travelRef.current = nextTravel;
-      setBox(nextBox);
-      setTravel(nextTravel);
-      setIsTravelling(travelling);
-    },
-    [],
-  );
-
   const commit = useCallback(
     (item: HTMLElement | null, moves: boolean) => {
       const container = resolveContainer();
       if (!container || !item || !container.contains(item)) {
         activeItemRef.current = null;
         targetRef.current = null;
-        pendingRef.current = null;
-        commitGeometry(null, SETTLED, false);
-        setIsVisible(false);
+        setPlacement((current) => ({ ...current, travelling: false, visible: false }));
         return;
       }
       const nextBox = measureRelativeBox(highlightRef.current?.parentElement ?? container, item);
-      if (!moves && targetRef.current && isSameBox(targetRef.current, nextBox)) return;
+      const previous = targetRef.current;
+      if (!moves && previous && isSameBox(previous, nextBox)) return;
       targetRef.current = nextBox;
       activeItemRef.current = item;
       resizeObserverRef.current?.observe(item);
-      setIsVisible(true);
-      const motion = resolveHighlightMotion(axis, nextBox, anchorRef.current, moves);
-      pendingRef.current = motion.pending;
-      commitGeometry(motion.box, motion.travel, motion.travelling);
+      const travelling = moves && previous !== null && previous.width > BOX_EPSILON;
+      setPlacement({ box: nextBox, travelling, visible: true });
     },
-    [axis, commitGeometry, resolveContainer],
+    [resolveContainer],
   );
-
-  const handleTravelComplete = useCallback(() => {
-    const pending = pendingRef.current;
-    const anchor = anchorRef.current;
-    if (axis !== "x" || !pending || !anchor) return;
-    if (Math.abs(travelRef.current.x - (pending.left - anchor.left)) > BOX_EPSILON) return;
-    if (Math.abs(travelRef.current.scaleX - pending.width / anchor.width) > BOX_EPSILON) return;
-    pendingRef.current = null;
-    commitGeometry(pending, SETTLED, false);
-  }, [axis, commitGeometry]);
 
   useMeasureEffect(() => {
     mountedRef.current = true;
@@ -319,7 +250,7 @@ function useSlidingHighlightController({
     });
   }, [activeSelector, commit, deferUntilInteraction, itemSelector, resolveContainer]);
 
-  return { highlightRef, box, travel, isTravelling, isVisible, handleTravelComplete };
+  return { highlightRef, ...placement };
 }
 
 export function SlidingHighlight({
@@ -331,15 +262,14 @@ export function SlidingHighlight({
   className,
 }: SlidingHighlightProps) {
   const prefersReducedMotion = useReducedMotionPreference();
-  const travelTransition = prefersReducedMotion ? NO_TRAVEL : TRAVEL_SPRING;
-  const { highlightRef, box, travel, isTravelling, isVisible, handleTravelComplete } =
-    useSlidingHighlightController({
-      containerRef,
-      itemSelector,
-      activeSelector,
-      axis,
-      deferUntilInteraction,
-    });
+  const { highlightRef, box, travelling, visible } = useSlidingHighlightController({
+    containerRef,
+    itemSelector,
+    activeSelector,
+    deferUntilInteraction,
+  });
+  const move = travelling && !prefersReducedMotion ? TRAVEL_SPRING : NO_TRAVEL;
+  const { top, left, width, height } = box ?? { top: 0, left: 0, width: 0, height: 0 };
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -348,33 +278,20 @@ export function SlidingHighlight({
         aria-hidden
         className={cn(
           "pointer-events-none absolute z-0 rounded-control border border-line-soft bg-hover shadow-xs",
-          axis === "x" && "origin-left",
           className,
         )}
-        style={
-          axis === "y"
-            ? {
-                top: 0,
-                left: box?.left ?? 0,
-                width: box?.width ?? 0,
-                height: box?.height ?? 0,
-              }
-            : { left: box?.left ?? 0, width: box?.width ?? 0 }
-        }
+        style={axis === "y" ? { top: 0, left, width, height } : { left: 0 }}
         initial={false}
         animate={{
-          x: travel.x,
-          y: travel.y,
-          scaleX: travel.scaleX,
-          opacity: isVisible && box ? 1 : 0,
+          ...(axis === "y" ? { y: top } : { x: left, width }),
+          opacity: visible && box ? 1 : 0,
         }}
         transition={{
-          x: isTravelling ? travelTransition : NO_TRAVEL,
-          y: isTravelling ? travelTransition : NO_TRAVEL,
-          scaleX: isTravelling ? travelTransition : NO_TRAVEL,
+          x: move,
+          y: move,
+          width: move,
           opacity: { duration: 0.14, ease: "easeOut" },
         }}
-        onAnimationComplete={handleTravelComplete}
       />
     </LazyMotion>
   );
