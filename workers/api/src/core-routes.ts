@@ -20,6 +20,7 @@ import { registerAssetRoutes } from "./routes/assets";
 import { registerBrandProfileRoutes } from "./routes/brand-profiles";
 import { registerDistributionRoutes } from "./routes/distributions";
 import { registerInboxAndPreferencesRoutes } from "./routes/inbox-and-preferences";
+import { registerLogsRoutes, type LogsApiService } from "./routes/logs";
 import { oauthStateRoutingKey, registerPlatformRoutes } from "./routes/platforms";
 import { registerPostRoutes } from "./routes/posts";
 import type {
@@ -39,6 +40,7 @@ export interface CoreRouteDependencies {
   assetService?: AssetApiService;
   brandProfileService?: BrandProfileApiService;
   coreService?: CoreApiService;
+  logsService?: LogsApiService;
   postService?: PostApiService;
   publishingPreferencesService?: PublishingPreferencesApiService;
   publishingQueueService?: PublishingQueueApiService;
@@ -175,6 +177,7 @@ export function registerCoreRoutes(
   registerPostRoutes(app, services);
   registerDistributionRoutes(app, services);
   registerAnalyticsRoutes(app, services);
+  registerLogsRoutes(app, dependencies.logsService);
   registerInboxAndPreferencesRoutes(app, services);
   registerWorkspaceLifecycleRoutes(app, dependencies.workspaceLifecycle);
   registerPublishingQueueRoutes(app, dependencies.publishingQueueService);

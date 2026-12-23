@@ -2828,6 +2828,141 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/logs": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional shared-Workspace selection for the authenticated caller. The
+                 *     server validates the caller's org_members membership before it becomes
+                 *     the actor and RLS claim. An installation has exactly one shared
+                 *     Workspace, so a mismatched UUID fails with 403 `workspace_forbidden`.
+                 *     When absent, the shared Workspace is selected automatically.
+                 */
+                "X-Workspace-ID"?: components["parameters"]["XWorkspaceId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List workspace activity logs with keyset pagination
+         * @description Returns enriched Activity Log entries for the active workspace in stable
+         *     keyset order without deep OFFSET scans. Requires `logs:read`. Audit rows are
+         *     included only when the caller also has `audit:read`; other callers never see
+         *     `category=audit` even when explicitly requested. `from` is inclusive, `to`
+         *     is exclusive, and the window cannot exceed 90 days.
+         */
+        get: operations["listActivityLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs/histogram": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional shared-Workspace selection for the authenticated caller. The
+                 *     server validates the caller's org_members membership before it becomes
+                 *     the actor and RLS claim. An installation has exactly one shared
+                 *     Workspace, so a mismatched UUID fails with 403 `workspace_forbidden`.
+                 *     When absent, the shared Workspace is selected automatically.
+                 */
+                "X-Workspace-ID"?: components["parameters"]["XWorkspaceId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Aggregate activity logs into an adaptive histogram
+         * @description Builds time-bucketed counts and duration summaries for the same filters
+         *     as the list endpoint. Long windows with rollup-compatible filters aggregate
+         *     from hourly rollups (`source=rollup`); short windows, zoomed sub-hour
+         *     buckets, or fine-grained filters read raw rows (`source=raw`). p95 duration
+         *     is computed on the raw path and null on the rollup path. Requires `logs:read`
+         *     and hides audit rows without `audit:read`.
+         */
+        get: operations["getActivityLogHistogram"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs/traces/{traceId}": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional shared-Workspace selection for the authenticated caller. The
+                 *     server validates the caller's org_members membership before it becomes
+                 *     the actor and RLS claim. An installation has exactly one shared
+                 *     Workspace, so a mismatched UUID fails with 403 `workspace_forbidden`.
+                 *     When absent, the shared Workspace is selected automatically.
+                 */
+                "X-Workspace-ID"?: components["parameters"]["XWorkspaceId"];
+            };
+            path: {
+                /** @description Distributed trace id to resolve within the active workspace. */
+                traceId: components["parameters"]["LogsTracePathId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Read the ordered distributed trace waterfall for a trace id
+         * @description Returns up to 200 visible spans for the trace in `occurred_at` order with
+         *     the same enrichment as the list endpoint. Returns 404 when no visible span
+         *     exists in the active workspace. Requires `logs:read`; audit spans are only
+         *     included with `audit:read`.
+         */
+        get: operations["getActivityLogTrace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/logs/export": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional shared-Workspace selection for the authenticated caller. The
+                 *     server validates the caller's org_members membership before it becomes
+                 *     the actor and RLS claim. An installation has exactly one shared
+                 *     Workspace, so a mismatched UUID fails with 403 `workspace_forbidden`.
+                 *     When absent, the shared Workspace is selected automatically.
+                 */
+                "X-Workspace-ID"?: components["parameters"]["XWorkspaceId"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream activity log entries as a bounded download
+         * @description Streams filtered entries in keyset chunks as an attachment in `ndjson`
+         *     (default), `csv`, or `json` format. Sets `Content-Disposition: attachment`,
+         *     `Cache-Control: private, no-store`, and protects CSV cells from spreadsheet
+         *     formula prefixes. Requires `logs:read`; export is blocked during operator
+         *     impersonation and hides audit rows without `audit:read`.
+         */
+        get: operations["exportActivityLogs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -5270,7 +5405,7 @@ export interface components {
             state: "active" | "expired" | "revoked";
         };
         /** @enum {string} */
-        ApiKeyPermission: "channel:read" | "content:read" | "brand-profile:read" | "content:write" | "audit:read" | "brand-profile:manage" | "channel:manage" | "content:delete-published" | "member:assign-editor" | "member:assign-viewer" | "member:invite" | "member:manage" | "member:read" | "preferences:manage" | "workspace:rename";
+        ApiKeyPermission: "channel:read" | "content:read" | "brand-profile:read" | "content:write" | "audit:read" | "brand-profile:manage" | "channel:manage" | "content:delete-published" | "member:assign-editor" | "member:assign-viewer" | "member:invite" | "member:manage" | "member:read" | "preferences:manage" | "workspace:rename" | "logs:read";
         IssueApiKeyRequest: {
             name: string;
             permissions: components["schemas"]["ApiKeyPermission"][];
@@ -5279,6 +5414,132 @@ export interface components {
             /** Format: password */
             current_password: string;
         };
+        ActivityLogListResponse: {
+            entries: components["schemas"]["ActivityLogEntry"][];
+            next_cursor: string | null;
+            has_more: boolean;
+            newest_cursor: string | null;
+            retention_days: number;
+        };
+        ActivityLogEntry: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            occurred_at: string;
+            trace_id: string;
+            request_id: string | null;
+            span_id: string | null;
+            parent_span_id: string | null;
+            category: components["schemas"]["ActivityLogCategory"];
+            action: string;
+            status: components["schemas"]["ActivityLogStatus"];
+            source: components["schemas"]["ActivityLogSource"];
+            service: components["schemas"]["ActivityLogService"];
+            http_method: components["schemas"]["ActivityLogHttpMethod"];
+            http_status: number | null;
+            route: string | null;
+            platform: components["schemas"]["ActivityLogPlatform"];
+            brand_profile: components["schemas"]["ActivityLogBrandProfile"];
+            channel: components["schemas"]["ActivityLogChannel"];
+            api_key: components["schemas"]["ActivityLogApiKey"];
+            actor: components["schemas"]["ActivityLogActor"];
+            /** Format: uuid */
+            post_id: string | null;
+            /** Format: uuid */
+            distribution_id: string | null;
+            /** Format: uuid */
+            asset_id: string | null;
+            duration_ms: number | null;
+            attempt: number;
+            error_code: string | null;
+            error_message: string | null;
+            retryable: boolean | null;
+            summary: string | null;
+            details: {
+                [key: string]: unknown;
+            };
+            trace_span_count: number;
+        };
+        /** @enum {string} */
+        ActivityLogCategory: "api_request" | "publishing" | "media" | "channel" | "inbox" | "analytics" | "queue" | "notification" | "audit";
+        /** @enum {string} */
+        ActivityLogStatus: "succeeded" | "failed" | "running" | "pending" | "skipped" | "retrying" | "cancelled";
+        /** @enum {string} */
+        ActivityLogSource: "web" | "api_key" | "automation" | "webhook" | "system";
+        /** @enum {string} */
+        ActivityLogService: "api" | "automation" | "workflow" | "provider" | "state";
+        /** @enum {string|null} */
+        ActivityLogHttpMethod: "GET" | "HEAD" | "POST" | "PUT" | "PATCH" | "DELETE" | "OPTIONS" | null;
+        /** @enum {string|null} */
+        ActivityLogPlatform: "tiktok" | "youtube" | "instagram" | "facebook" | "threads" | null;
+        ActivityLogBrandProfile: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            color: components["schemas"]["BrandProfileColor"];
+        } | null;
+        ActivityLogChannel: {
+            /** Format: uuid */
+            id: string;
+            display_name: string | null;
+            username: string | null;
+            platform: components["schemas"]["Platform"];
+        } | null;
+        ActivityLogApiKey: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        } | null;
+        ActivityLogActor: {
+            /** Format: uuid */
+            id: string;
+            /** Format: email */
+            email: string;
+            display_name: string | null;
+        } | null;
+        ActivityLogHistogramResponse: {
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            bucket_seconds: number;
+            /** @enum {string} */
+            source: "rollup" | "raw";
+            summary: components["schemas"]["ActivityLogSummary"];
+            buckets: components["schemas"]["ActivityLogBucket"][];
+        };
+        ActivityLogSummary: {
+            total_events: number;
+            error_count: number;
+            error_rate: number;
+            avg_duration_ms: number;
+            max_duration_ms: number;
+            p95_duration_ms: number | null;
+        };
+        ActivityLogBucket: {
+            /** Format: date-time */
+            start: string;
+            /** Format: date-time */
+            end: string;
+            total: number;
+            succeeded: number;
+            failed: number;
+            other: number;
+        };
+        ActivityLogTraceResponse: {
+            trace_id: string;
+            /** Format: date-time */
+            started_at: string;
+            /** Format: date-time */
+            finished_at: string;
+            total_duration_ms: number;
+            span_count: number;
+            status: components["schemas"]["ActivityLogTraceStatus"];
+            truncated: boolean;
+            spans: components["schemas"]["ActivityLogEntry"][];
+        };
+        /** @enum {string} */
+        ActivityLogTraceStatus: "succeeded" | "failed" | "running" | "retrying";
     };
     responses: {
         /** @description Malformed request. */
@@ -5470,6 +5731,92 @@ export interface components {
         /** @description Dead-letter queue that holds the selected job. */
         RuntimeQueueName: string;
         RuntimeJobId: string;
+        /** @description Start of the query window, inclusive. Defaults to `to` minus `days`. */
+        LogsFrom: string;
+        /** @description End of the query window, exclusive. Defaults to the current time. */
+        LogsTo: string;
+        /**
+         * @description Lookback window in days when `from` is omitted (1 to 90, default 7). The
+         *     window may never span more than 90 days.
+         */
+        LogsDays: number;
+        /** @description Comma-separated or repeated activity categories to include. */
+        LogsCategory: ("api_request" | "publishing" | "media" | "channel" | "inbox" | "analytics" | "queue" | "notification" | "audit")[];
+        /** @description Comma-separated or repeated activity categories to exclude. */
+        LogsExcludeCategory: ("api_request" | "publishing" | "media" | "channel" | "inbox" | "analytics" | "queue" | "notification" | "audit")[];
+        /** @description Comma-separated or repeated event statuses to include. */
+        LogsStatus: ("succeeded" | "failed" | "running" | "pending" | "skipped" | "retrying" | "cancelled")[];
+        /** @description Comma-separated or repeated event statuses to exclude. */
+        LogsExcludeStatus: ("succeeded" | "failed" | "running" | "pending" | "skipped" | "retrying" | "cancelled")[];
+        /** @description Comma-separated or repeated Platforms to include. */
+        LogsPlatform: ("tiktok" | "youtube" | "instagram" | "facebook" | "threads")[];
+        /** @description Comma-separated or repeated Platforms to exclude. */
+        LogsExcludePlatform: ("tiktok" | "youtube" | "instagram" | "facebook" | "threads")[];
+        /**
+         * @description Restricts results to one Brand Profile. `all` explicitly requests the
+         *     workspace-wide view even when `X-Brand-Profile-ID` is set. When omitted,
+         *     `X-Brand-Profile-ID` is honored if present; otherwise the workspace-wide
+         *     view is returned.
+         */
+        LogsBrandProfileId: string;
+        /** @description Restricts results to one Platform account (Channel). */
+        LogsPlatformAccountId: string;
+        /** @description Restricts results to one API key. */
+        LogsApiKeyId: string;
+        /** @description Comma-separated or repeated event sources to include. */
+        LogsSource: ("web" | "api_key" | "automation" | "webhook" | "system")[];
+        /** @description Comma-separated or repeated services to include. */
+        LogsService: ("api" | "automation" | "workflow" | "provider" | "state")[];
+        LogsHttpMethod: components["schemas"]["ActivityLogHttpMethod"];
+        /**
+         * @description Exact HTTP status code (for example `415`) or status class (`2xx`, `3xx`,
+         *     `4xx`, `5xx`).
+         */
+        LogsHttpStatus: string;
+        /** @description Route matched exactly or by prefix, for example `/api/v1/posts`. */
+        LogsRoute: string;
+        /** @description Action matched exactly or by prefix, for example `distribution.publish`. */
+        LogsAction: string;
+        /** @description Exact error code. */
+        LogsErrorCode: string;
+        /**
+         * @description When true, returns failed events (`status = failed`); when false, excludes
+         *     failed events.
+         */
+        LogsHasError: boolean;
+        /** @description Exact distributed trace id. */
+        LogsTraceId: string;
+        /** @description Exact request id. */
+        LogsRequestId: string;
+        /** @description Restricts results to one Post. */
+        LogsPostId: string;
+        /** @description Restricts results to one Distribution. */
+        LogsDistributionId: string;
+        /** @description Restricts results to one Asset. */
+        LogsAssetId: string;
+        /** @description Minimum event duration in milliseconds. */
+        LogsMinDurationMs: number;
+        /**
+         * @description Case-insensitive substring search across action, route, summary, error code,
+         *     error message, trace id, and request id.
+         */
+        LogsSearch: string;
+        /** @description Stable ordering for keyset pagination. */
+        LogsSort: "occurred_at_desc" | "occurred_at_asc" | "duration_desc";
+        /** @description Maximum entries per page (1 to 100, default 50). */
+        LogsListLimit: number;
+        /** @description Opaque keyset cursor from a previous response's `next_cursor`. Never an OFFSET. */
+        LogsCursor: string;
+        /** @description Opaque incremental cursor from `newest_cursor`. Returns only rows strictly newer. */
+        LogsAfter: string;
+        /** @description Target number of histogram buckets (12 to 96, default 48). */
+        LogsHistogramBuckets: number;
+        /** @description Export media format: `ndjson` (default), `csv`, or `json`. */
+        LogsExportFormat: "ndjson" | "csv" | "json";
+        /** @description Maximum entries to export (1 to 5000, default 1000). */
+        LogsExportLimit: number;
+        /** @description Distributed trace id to resolve within the active workspace. */
+        LogsTracePathId: string;
     };
     requestBodies: never;
     headers: {
@@ -9857,6 +10204,390 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    listActivityLogs: {
+        parameters: {
+            query?: {
+                /** @description Start of the query window, inclusive. Defaults to `to` minus `days`. */
+                from?: components["parameters"]["LogsFrom"];
+                /** @description End of the query window, exclusive. Defaults to the current time. */
+                to?: components["parameters"]["LogsTo"];
+                /**
+                 * @description Lookback window in days when `from` is omitted (1 to 90, default 7). The
+                 *     window may never span more than 90 days.
+                 */
+                days?: components["parameters"]["LogsDays"];
+                /** @description Comma-separated or repeated activity categories to include. */
+                category?: components["parameters"]["LogsCategory"];
+                /** @description Comma-separated or repeated activity categories to exclude. */
+                exclude_category?: components["parameters"]["LogsExcludeCategory"];
+                /** @description Comma-separated or repeated event statuses to include. */
+                status?: components["parameters"]["LogsStatus"];
+                /** @description Comma-separated or repeated event statuses to exclude. */
+                exclude_status?: components["parameters"]["LogsExcludeStatus"];
+                /** @description Comma-separated or repeated Platforms to include. */
+                platform?: components["parameters"]["LogsPlatform"];
+                /** @description Comma-separated or repeated Platforms to exclude. */
+                exclude_platform?: components["parameters"]["LogsExcludePlatform"];
+                /**
+                 * @description Restricts results to one Brand Profile. `all` explicitly requests the
+                 *     workspace-wide view even when `X-Brand-Profile-ID` is set. When omitted,
+                 *     `X-Brand-Profile-ID` is honored if present; otherwise the workspace-wide
+                 *     view is returned.
+                 */
+                brand_profile_id?: components["parameters"]["LogsBrandProfileId"];
+                /** @description Restricts results to one Platform account (Channel). */
+                platform_account_id?: components["parameters"]["LogsPlatformAccountId"];
+                /** @description Restricts results to one API key. */
+                api_key_id?: components["parameters"]["LogsApiKeyId"];
+                /** @description Comma-separated or repeated event sources to include. */
+                source?: components["parameters"]["LogsSource"];
+                /** @description Comma-separated or repeated services to include. */
+                service?: components["parameters"]["LogsService"];
+                http_method?: components["parameters"]["LogsHttpMethod"];
+                /**
+                 * @description Exact HTTP status code (for example `415`) or status class (`2xx`, `3xx`,
+                 *     `4xx`, `5xx`).
+                 */
+                http_status?: components["parameters"]["LogsHttpStatus"];
+                /** @description Route matched exactly or by prefix, for example `/api/v1/posts`. */
+                route?: components["parameters"]["LogsRoute"];
+                /** @description Action matched exactly or by prefix, for example `distribution.publish`. */
+                action?: components["parameters"]["LogsAction"];
+                /** @description Exact error code. */
+                error_code?: components["parameters"]["LogsErrorCode"];
+                /**
+                 * @description When true, returns failed events (`status = failed`); when false, excludes
+                 *     failed events.
+                 */
+                has_error?: components["parameters"]["LogsHasError"];
+                /** @description Exact distributed trace id. */
+                trace_id?: components["parameters"]["LogsTraceId"];
+                /** @description Exact request id. */
+                request_id?: components["parameters"]["LogsRequestId"];
+                /** @description Restricts results to one Post. */
+                post_id?: components["parameters"]["LogsPostId"];
+                /** @description Restricts results to one Distribution. */
+                distribution_id?: components["parameters"]["LogsDistributionId"];
+                /** @description Restricts results to one Asset. */
+                asset_id?: components["parameters"]["LogsAssetId"];
+                /** @description Minimum event duration in milliseconds. */
+                min_duration_ms?: components["parameters"]["LogsMinDurationMs"];
+                /**
+                 * @description Case-insensitive substring search across action, route, summary, error code,
+                 *     error message, trace id, and request id.
+                 */
+                q?: components["parameters"]["LogsSearch"];
+                /** @description Stable ordering for keyset pagination. */
+                sort?: components["parameters"]["LogsSort"];
+                /** @description Maximum entries per page (1 to 100, default 50). */
+                limit?: components["parameters"]["LogsListLimit"];
+                /** @description Opaque keyset cursor from a previous response's `next_cursor`. Never an OFFSET. */
+                cursor?: components["parameters"]["LogsCursor"];
+                /** @description Opaque incremental cursor from `newest_cursor`. Returns only rows strictly newer. */
+                after?: components["parameters"]["LogsAfter"];
+            };
+            header?: {
+                /**
+                 * @description Optional shared-Workspace selection for the authenticated caller. The
+                 *     server validates the caller's org_members membership before it becomes
+                 *     the actor and RLS claim. An installation has exactly one shared
+                 *     Workspace, so a mismatched UUID fails with 403 `workspace_forbidden`.
+                 *     When absent, the shared Workspace is selected automatically.
+                 */
+                "X-Workspace-ID"?: components["parameters"]["XWorkspaceId"];
+                /**
+                 * @description Brand Profile UUID used when `brand_profile_id` is omitted; `all` or an
+                 *     absent header requests the workspace-wide view.
+                 */
+                "X-Brand-Profile-ID"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Activity log entries with enrichment and keyset cursors. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityLogListResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getActivityLogHistogram: {
+        parameters: {
+            query?: {
+                /** @description Start of the query window, inclusive. Defaults to `to` minus `days`. */
+                from?: components["parameters"]["LogsFrom"];
+                /** @description End of the query window, exclusive. Defaults to the current time. */
+                to?: components["parameters"]["LogsTo"];
+                /**
+                 * @description Lookback window in days when `from` is omitted (1 to 90, default 7). The
+                 *     window may never span more than 90 days.
+                 */
+                days?: components["parameters"]["LogsDays"];
+                /** @description Comma-separated or repeated activity categories to include. */
+                category?: components["parameters"]["LogsCategory"];
+                /** @description Comma-separated or repeated activity categories to exclude. */
+                exclude_category?: components["parameters"]["LogsExcludeCategory"];
+                /** @description Comma-separated or repeated event statuses to include. */
+                status?: components["parameters"]["LogsStatus"];
+                /** @description Comma-separated or repeated event statuses to exclude. */
+                exclude_status?: components["parameters"]["LogsExcludeStatus"];
+                /** @description Comma-separated or repeated Platforms to include. */
+                platform?: components["parameters"]["LogsPlatform"];
+                /** @description Comma-separated or repeated Platforms to exclude. */
+                exclude_platform?: components["parameters"]["LogsExcludePlatform"];
+                /**
+                 * @description Restricts results to one Brand Profile. `all` explicitly requests the
+                 *     workspace-wide view even when `X-Brand-Profile-ID` is set. When omitted,
+                 *     `X-Brand-Profile-ID` is honored if present; otherwise the workspace-wide
+                 *     view is returned.
+                 */
+                brand_profile_id?: components["parameters"]["LogsBrandProfileId"];
+                /** @description Restricts results to one Platform account (Channel). */
+                platform_account_id?: components["parameters"]["LogsPlatformAccountId"];
+                /** @description Restricts results to one API key. */
+                api_key_id?: components["parameters"]["LogsApiKeyId"];
+                /** @description Comma-separated or repeated event sources to include. */
+                source?: components["parameters"]["LogsSource"];
+                /** @description Comma-separated or repeated services to include. */
+                service?: components["parameters"]["LogsService"];
+                http_method?: components["parameters"]["LogsHttpMethod"];
+                /**
+                 * @description Exact HTTP status code (for example `415`) or status class (`2xx`, `3xx`,
+                 *     `4xx`, `5xx`).
+                 */
+                http_status?: components["parameters"]["LogsHttpStatus"];
+                /** @description Route matched exactly or by prefix, for example `/api/v1/posts`. */
+                route?: components["parameters"]["LogsRoute"];
+                /** @description Action matched exactly or by prefix, for example `distribution.publish`. */
+                action?: components["parameters"]["LogsAction"];
+                /** @description Exact error code. */
+                error_code?: components["parameters"]["LogsErrorCode"];
+                /**
+                 * @description When true, returns failed events (`status = failed`); when false, excludes
+                 *     failed events.
+                 */
+                has_error?: components["parameters"]["LogsHasError"];
+                /** @description Exact distributed trace id. */
+                trace_id?: components["parameters"]["LogsTraceId"];
+                /** @description Exact request id. */
+                request_id?: components["parameters"]["LogsRequestId"];
+                /** @description Restricts results to one Post. */
+                post_id?: components["parameters"]["LogsPostId"];
+                /** @description Restricts results to one Distribution. */
+                distribution_id?: components["parameters"]["LogsDistributionId"];
+                /** @description Restricts results to one Asset. */
+                asset_id?: components["parameters"]["LogsAssetId"];
+                /** @description Minimum event duration in milliseconds. */
+                min_duration_ms?: components["parameters"]["LogsMinDurationMs"];
+                /**
+                 * @description Case-insensitive substring search across action, route, summary, error code,
+                 *     error message, trace id, and request id.
+                 */
+                q?: components["parameters"]["LogsSearch"];
+                /** @description Target number of histogram buckets (12 to 96, default 48). */
+                buckets?: components["parameters"]["LogsHistogramBuckets"];
+            };
+            header?: {
+                /**
+                 * @description Optional shared-Workspace selection for the authenticated caller. The
+                 *     server validates the caller's org_members membership before it becomes
+                 *     the actor and RLS claim. An installation has exactly one shared
+                 *     Workspace, so a mismatched UUID fails with 403 `workspace_forbidden`.
+                 *     When absent, the shared Workspace is selected automatically.
+                 */
+                "X-Workspace-ID"?: components["parameters"]["XWorkspaceId"];
+                /**
+                 * @description Brand Profile UUID used when `brand_profile_id` is omitted; `all` or an
+                 *     absent header requests the workspace-wide view.
+                 */
+                "X-Brand-Profile-ID"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Histogram buckets, summary metrics, and the chosen source. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityLogHistogramResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    getActivityLogTrace: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional shared-Workspace selection for the authenticated caller. The
+                 *     server validates the caller's org_members membership before it becomes
+                 *     the actor and RLS claim. An installation has exactly one shared
+                 *     Workspace, so a mismatched UUID fails with 403 `workspace_forbidden`.
+                 *     When absent, the shared Workspace is selected automatically.
+                 */
+                "X-Workspace-ID"?: components["parameters"]["XWorkspaceId"];
+            };
+            path: {
+                /** @description Distributed trace id to resolve within the active workspace. */
+                traceId: components["parameters"]["LogsTracePathId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Ordered trace spans and derived trace status and timing. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityLogTraceResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    exportActivityLogs: {
+        parameters: {
+            query?: {
+                /** @description Start of the query window, inclusive. Defaults to `to` minus `days`. */
+                from?: components["parameters"]["LogsFrom"];
+                /** @description End of the query window, exclusive. Defaults to the current time. */
+                to?: components["parameters"]["LogsTo"];
+                /**
+                 * @description Lookback window in days when `from` is omitted (1 to 90, default 7). The
+                 *     window may never span more than 90 days.
+                 */
+                days?: components["parameters"]["LogsDays"];
+                /** @description Comma-separated or repeated activity categories to include. */
+                category?: components["parameters"]["LogsCategory"];
+                /** @description Comma-separated or repeated activity categories to exclude. */
+                exclude_category?: components["parameters"]["LogsExcludeCategory"];
+                /** @description Comma-separated or repeated event statuses to include. */
+                status?: components["parameters"]["LogsStatus"];
+                /** @description Comma-separated or repeated event statuses to exclude. */
+                exclude_status?: components["parameters"]["LogsExcludeStatus"];
+                /** @description Comma-separated or repeated Platforms to include. */
+                platform?: components["parameters"]["LogsPlatform"];
+                /** @description Comma-separated or repeated Platforms to exclude. */
+                exclude_platform?: components["parameters"]["LogsExcludePlatform"];
+                /**
+                 * @description Restricts results to one Brand Profile. `all` explicitly requests the
+                 *     workspace-wide view even when `X-Brand-Profile-ID` is set. When omitted,
+                 *     `X-Brand-Profile-ID` is honored if present; otherwise the workspace-wide
+                 *     view is returned.
+                 */
+                brand_profile_id?: components["parameters"]["LogsBrandProfileId"];
+                /** @description Restricts results to one Platform account (Channel). */
+                platform_account_id?: components["parameters"]["LogsPlatformAccountId"];
+                /** @description Restricts results to one API key. */
+                api_key_id?: components["parameters"]["LogsApiKeyId"];
+                /** @description Comma-separated or repeated event sources to include. */
+                source?: components["parameters"]["LogsSource"];
+                /** @description Comma-separated or repeated services to include. */
+                service?: components["parameters"]["LogsService"];
+                http_method?: components["parameters"]["LogsHttpMethod"];
+                /**
+                 * @description Exact HTTP status code (for example `415`) or status class (`2xx`, `3xx`,
+                 *     `4xx`, `5xx`).
+                 */
+                http_status?: components["parameters"]["LogsHttpStatus"];
+                /** @description Route matched exactly or by prefix, for example `/api/v1/posts`. */
+                route?: components["parameters"]["LogsRoute"];
+                /** @description Action matched exactly or by prefix, for example `distribution.publish`. */
+                action?: components["parameters"]["LogsAction"];
+                /** @description Exact error code. */
+                error_code?: components["parameters"]["LogsErrorCode"];
+                /**
+                 * @description When true, returns failed events (`status = failed`); when false, excludes
+                 *     failed events.
+                 */
+                has_error?: components["parameters"]["LogsHasError"];
+                /** @description Exact distributed trace id. */
+                trace_id?: components["parameters"]["LogsTraceId"];
+                /** @description Exact request id. */
+                request_id?: components["parameters"]["LogsRequestId"];
+                /** @description Restricts results to one Post. */
+                post_id?: components["parameters"]["LogsPostId"];
+                /** @description Restricts results to one Distribution. */
+                distribution_id?: components["parameters"]["LogsDistributionId"];
+                /** @description Restricts results to one Asset. */
+                asset_id?: components["parameters"]["LogsAssetId"];
+                /** @description Minimum event duration in milliseconds. */
+                min_duration_ms?: components["parameters"]["LogsMinDurationMs"];
+                /**
+                 * @description Case-insensitive substring search across action, route, summary, error code,
+                 *     error message, trace id, and request id.
+                 */
+                q?: components["parameters"]["LogsSearch"];
+                /** @description Stable ordering for keyset pagination. */
+                sort?: components["parameters"]["LogsSort"];
+                /** @description Export media format: `ndjson` (default), `csv`, or `json`. */
+                format?: components["parameters"]["LogsExportFormat"];
+                /** @description Maximum entries to export (1 to 5000, default 1000). */
+                limit?: components["parameters"]["LogsExportLimit"];
+                /** @description Opaque keyset cursor from a previous response's `next_cursor`. Never an OFFSET. */
+                cursor?: components["parameters"]["LogsCursor"];
+                /** @description Opaque incremental cursor from `newest_cursor`. Returns only rows strictly newer. */
+                after?: components["parameters"]["LogsAfter"];
+            };
+            header?: {
+                /**
+                 * @description Optional shared-Workspace selection for the authenticated caller. The
+                 *     server validates the caller's org_members membership before it becomes
+                 *     the actor and RLS claim. An installation has exactly one shared
+                 *     Workspace, so a mismatched UUID fails with 403 `workspace_forbidden`.
+                 *     When absent, the shared Workspace is selected automatically.
+                 */
+                "X-Workspace-ID"?: components["parameters"]["XWorkspaceId"];
+                /**
+                 * @description Brand Profile UUID used when `brand_profile_id` is omitted; `all` or an
+                 *     absent header requests the workspace-wide view.
+                 */
+                "X-Brand-Profile-ID"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Streamed activity log export attachment in the requested format. */
+            200: {
+                headers: {
+                    "Cache-Control"?: "private, no-store";
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActivityLogEntry"][];
+                    "application/x-ndjson": components["schemas"]["ActivityLogEntry"];
+                    "text/csv": string;
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
         };
     };
 }
