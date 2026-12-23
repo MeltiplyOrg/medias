@@ -42,7 +42,7 @@ export function StandalonePanel({
     <section
       aria-labelledby={titled ? headingId : undefined}
       className={cn(
-        "w-full animate-in space-y-6 rounded-window border border-line-soft bg-surface p-6 shadow-card duration-500 fade-in slide-in-from-bottom-2 motion-reduce:animate-none sm:p-8",
+        "w-full animate-in space-y-6 rounded-window border border-line-soft bg-surface p-6 shadow-card animation-duration-500 fade-in slide-in-from-bottom-2 motion-reduce:animate-none sm:p-8",
         PANEL_WIDTHS[size],
         className,
       )}

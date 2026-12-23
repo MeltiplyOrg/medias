@@ -346,7 +346,7 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
         <div
           className={cn(
             review
-              ? "space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8 lg:gap-y-5 lg:space-y-0"
+              ? "animate-in space-y-6 animation-duration-500 fade-in motion-reduce:animate-none lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8 lg:gap-y-5 lg:space-y-0"
               : "space-y-6",
           )}
         >
