@@ -194,14 +194,16 @@ export const PostCard = React.memo(function PostCard({
               {profileName}
             </p>
             <PostCardMenu postId={postId} {...actions} />
-            <SelectionCheckbox
-              className="relative z-10 shrink-0 pointer-coarse:-mr-1"
-              inputClassName="size-4"
-              label={t("Select post")}
-              checked={selected}
-              disabled={selectionDisabled}
-              onChange={(event) => onToggleSelection(postId, isShiftEvent(event.nativeEvent))}
-            />
+            {actions.canMutate && (
+              <SelectionCheckbox
+                className="relative z-10 shrink-0 pointer-coarse:-mr-1"
+                inputClassName="size-4"
+                label={t("Select post")}
+                checked={selected}
+                disabled={selectionDisabled}
+                onChange={(event) => onToggleSelection(postId, isShiftEvent(event.nativeEvent))}
+              />
+            )}
           </div>
           <p className="flex min-w-0 items-center gap-1.5 text-(length:--font-size-micro) text-ink-3">
             <StatusBadge status={normalizePostStatus(post)} compact />

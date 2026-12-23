@@ -67,6 +67,7 @@ function tableProps(): PostTableViewProps {
     selectedIds: new Set(),
     onToggleSelection: vi.fn(),
     onSetSelection: vi.fn(),
+    canMutate: true,
   };
 }
 
@@ -113,6 +114,23 @@ describe("PostTableView loading", () => {
     for (const extra of Array.from(container.querySelectorAll("[data-post-row]")).slice(2))
       extra.remove();
     expect(container.querySelectorAll("[data-post-row]")).toHaveLength(2);
+    const result = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+    expect(result.violations).toEqual([]);
+  });
+
+  it("leaves no selection control or unnamed column heading for a read-only member", async () => {
+    const { container } = render(
+      <I18nProvider>
+        <PostTableView
+          {...tableProps()}
+          groupBy="none"
+          isLoading={false}
+          posts={[row]}
+          canMutate={false}
+        />
+      </I18nProvider>,
+    );
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     const result = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(result.violations).toEqual([]);
   });
@@ -178,6 +196,7 @@ describe("PostTableView analytics", () => {
             selectedIds={new Set()}
             onToggleSelection={vi.fn()}
             onSetSelection={vi.fn()}
+            canMutate
           />
         </InGerman>
       </I18nProvider>,

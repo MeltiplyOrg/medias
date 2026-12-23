@@ -751,7 +751,8 @@ export function ChannelsView() {
                   allVisibleSelected={allVisibleSelected}
                   onToggleVisibleSelection={handleToggleVisibleSelection}
                   onToggleSelection={handleToggleSelection}
-                  selectionDisabled={bulkRunning || !isAdmin}
+                  selectable={isAdmin}
+                  selectionDisabled={bulkRunning}
                   onReconnect={
                     isAdmin ? (account) => void handleConnect(account.platform) : undefined
                   }

@@ -31,6 +31,7 @@ export interface ChannelTableViewProps {
   allVisibleSelected: boolean;
   onToggleVisibleSelection: () => void;
   onToggleSelection: (id: string) => void;
+  selectable: boolean;
   selectionDisabled?: boolean;
   onReconnect?: (account: PlatformAccount) => void;
   onDisconnect?: (account: PlatformAccount) => void;
@@ -42,6 +43,7 @@ export function ChannelTableView({
   allVisibleSelected,
   onToggleVisibleSelection,
   onToggleSelection,
+  selectable,
   selectionDisabled = false,
   onReconnect,
   onDisconnect,
@@ -61,14 +63,18 @@ export function ChannelTableView({
           </colgroup>
           <TableHeader>
             <TableRow>
-              <TableHead className="pointer-coarse:h-11">
-                <SelectionCheckbox
-                  checked={allVisibleSelected}
-                  disabled={selectionDisabled || channels.length === 0}
-                  label={t("Select all visible channels")}
-                  onChange={onToggleVisibleSelection}
-                />
-              </TableHead>
+              {selectable ? (
+                <TableHead className="pointer-coarse:h-11">
+                  <SelectionCheckbox
+                    checked={allVisibleSelected}
+                    disabled={selectionDisabled || channels.length === 0}
+                    label={t("Select all visible channels")}
+                    onChange={onToggleVisibleSelection}
+                  />
+                </TableHead>
+              ) : (
+                <TableCell />
+              )}
               <TableHead>{t("Channel")}</TableHead>
               <TableHead className="hidden md:table-cell">{t("Platform")}</TableHead>
               <TableHead className="hidden md:table-cell">{t("Brand Profile")}</TableHead>
@@ -92,12 +98,14 @@ export function ChannelTableView({
                   data-selected={selected || undefined}
                 >
                   <TableCell>
-                    <SelectionCheckbox
-                      checked={selected}
-                      disabled={selectionDisabled}
-                      label={t("Select channel")}
-                      onChange={() => onToggleSelection(account.id)}
-                    />
+                    {selectable && (
+                      <SelectionCheckbox
+                        checked={selected}
+                        disabled={selectionDisabled}
+                        label={t("Select channel")}
+                        onChange={() => onToggleSelection(account.id)}
+                      />
+                    )}
                   </TableCell>
                   <TableCell>
                     <div className="flex min-w-0 items-center gap-2.5">

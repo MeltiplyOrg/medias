@@ -55,6 +55,7 @@ export interface PostTableViewProps extends PostSelectionProps {
   hiddenColumns: ReadonlySet<string>;
   onSortChange: (key: PostSortKey) => void;
   onViewDetails: (postId: string) => void;
+  canMutate: boolean;
 }
 
 function PostRowCell({
@@ -97,6 +98,7 @@ const PostTableRow = React.memo(function PostTableRow({
   timeZone,
   onToggleSelection,
   onViewDetails,
+  canMutate,
 }: {
   post: PostRow;
   selected: boolean;
@@ -112,6 +114,7 @@ const PostTableRow = React.memo(function PostTableRow({
   timeZone: string;
   onToggleSelection: (postId: string) => void;
   onViewDetails: (postId: string) => void;
+  canMutate: boolean;
 }) {
   const { t, language } = useI18n();
   const providers = resolveRowProviders(post);
@@ -138,12 +141,14 @@ const PostTableRow = React.memo(function PostTableRow({
         className="pl-4 pr-2 sm:pl-6"
         onClick={(event) => event.stopPropagation()}
       >
-        <SelectionCheckbox
-          checked={selected}
-          disabled={selectionDisabled}
-          label={t("Select post")}
-          onChange={() => onToggleSelection(post.id)}
-        />
+        {canMutate && (
+          <SelectionCheckbox
+            checked={selected}
+            disabled={selectionDisabled}
+            label={t("Select post")}
+            onChange={() => onToggleSelection(post.id)}
+          />
+        )}
       </PostRowCell>
       <PostRowCell className="min-w-0 gap-2 px-2">
         <Button
@@ -226,6 +231,7 @@ export const PostTableView = React.memo(function PostTableView({
   onSetSelection,
   selectionDisabled,
   canSelect,
+  canMutate,
 }: PostTableViewProps) {
   const { t, tStatus, language } = useI18n();
   const timeZone = usePublishingTimeZone();
@@ -367,6 +373,7 @@ export const PostTableView = React.memo(function PostTableView({
               return (
                 <PostTableRow
                   key={post.id}
+                  canMutate={canMutate}
                   post={post}
                   selected={selectedIds.has(post.id)}
                   collapsed={Boolean(isCollapsed)}
@@ -411,14 +418,18 @@ export const PostTableView = React.memo(function PostTableView({
         {colgroup}
         <TableHeader>
           <TableRow>
-            <TableHead className="pointer-coarse:h-11">
-              <SelectionCheckbox
-                checked={allSelected}
-                disabled={selectionDisabled || selectableIds.length === 0}
-                label={t("Select all visible posts")}
-                onChange={() => onSetSelection(selectableIds, !allSelected)}
-              />
-            </TableHead>
+            {canMutate ? (
+              <TableHead className="pointer-coarse:h-11">
+                <SelectionCheckbox
+                  checked={allSelected}
+                  disabled={selectionDisabled || selectableIds.length === 0}
+                  label={t("Select all visible posts")}
+                  onChange={() => onSetSelection(selectableIds, !allSelected)}
+                />
+              </TableHead>
+            ) : (
+              <TableCell />
+            )}
             <SortableTableHead {...sortProps("post", t("Post"))}>{t("Post")}</SortableTableHead>
             {showStatus && (
               <SortableTableHead {...sortProps("status", t("Status"))}>

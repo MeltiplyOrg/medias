@@ -883,6 +883,7 @@ export function PostsView({
       />
     ) : (
       <PostTableView
+        canMutate={canWriteContent}
         posts={processedPosts}
         isLoading={isLoading}
         footer={pagination}

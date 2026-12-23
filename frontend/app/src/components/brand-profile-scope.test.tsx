@@ -553,7 +553,7 @@ describe("Channels table contract", () => {
     renderChannels();
 
     const row = within(screen.getByTestId(`channel-row-${expiredAccount.id}`));
-    expect(row.getByRole("checkbox", { name: "Select channel" })).toBeDisabled();
+    expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     fireEvent.click(
       row.getByRole("button", { name: "Authentication expired — reconnection required" }),
     );
@@ -1173,7 +1173,11 @@ describe("Posts surfaces", () => {
 
     expect(screen.getByText("Launch note")).toBeVisible();
     expect(openPostOptions()).toEqual(["View details"]);
-    expect(screen.getByRole("checkbox", { name: "Select post", hidden: true })).toBeDisabled();
+    expect(screen.queryByRole("checkbox", { hidden: true })).not.toBeInTheDocument();
+
+    cleanup();
+    renderPosts("table");
+    expect(screen.queryByRole("checkbox", { hidden: true })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "Selection actions" })).not.toBeInTheDocument();
   });
 
