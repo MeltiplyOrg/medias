@@ -384,7 +384,8 @@ export function PostsView({
                 }),
           variant: "success",
         });
-        setDetailPostId((current) => (current === action.postId ? null : current));
+        if (action.kind === "delete-post")
+          setDetailPostId((current) => (current === action.postId ? null : current));
       })
       .catch(() => {
         toast(

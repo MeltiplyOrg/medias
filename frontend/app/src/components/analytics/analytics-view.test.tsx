@@ -31,6 +31,7 @@ const state = vi.hoisted(() => ({
     error: null as Error | null,
     isFetching: false,
     isPending: false,
+    ...({} as { isPlaceholderData?: boolean }),
   },
   historical: {
     data: undefined as boolean | undefined,

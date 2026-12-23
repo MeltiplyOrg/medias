@@ -1,6 +1,7 @@
 import { Schema } from "effect";
 import { previewObjectSchema } from "./contract-types";
 import type { PreviewObject, PreviewOperation, PreviewResponse } from "./contract-types";
+import { inQueue, publishingMutation } from "./mutations";
 import { mergeExample } from "./values";
 import { createWrapped } from "./wrapped";
 
@@ -36,7 +37,8 @@ function listResponse(
       ) &&
       Object.entries(params).every(
         ([key, value]) => !Object.hasOwn(item, key) || item[key] === value,
-      ),
+      ) &&
+      inQueue(item, query),
   );
   const limit = Math.min(
     100,
@@ -124,6 +126,8 @@ export function createPreviewState(
     params: Parameters,
     input: PreviewObject,
   ): PreviewResponse | undefined {
+    const mutated = publishingMutation(collections, operation, params, input);
+    if (mutated) return mutated;
     const collection = owners.get(operation.operationId);
     if (!collection) return undefined;
     const suffix = operation.path.slice(collection.path.length);

@@ -1,0 +1,134 @@
+import { Schema } from "effect";
+import {
+  previewObjectSchema,
+  type PreviewObject,
+  type PreviewOperation,
+  type PreviewResponse,
+  type PreviewValue,
+} from "./contract-types";
+
+type Collections = readonly { items: PreviewObject[] }[];
+type Parameters = Readonly<Record<string, string | readonly string[] | undefined>>;
+
+const isObject: (value: PreviewValue | undefined) => value is PreviewObject =
+  Schema.is(previewObjectSchema);
+const unstarted = new Set<PreviewValue | undefined>(["scheduled", "queued"]);
+const inFlight = new Set<PreviewValue | undefined>([
+  "processing",
+  "awaiting_provider",
+  "needs_reconciliation",
+  "cancel_requested",
+]);
+
+function distributionsOf(item: PreviewObject): PreviewObject[] {
+  return Array.isArray(item.distributions) ? item.distributions.filter(isObject) : [];
+}
+
+function copiesOf(collections: Collections, id: PreviewValue | undefined): PreviewObject[] {
+  return collections
+    .flatMap(({ items }) => items.flatMap((item) => [item, ...distributionsOf(item)]))
+    .filter((item) => item.id === id);
+}
+
+function postOf(collections: Collections, id: PreviewValue | undefined): PreviewObject | undefined {
+  return collections
+    .flatMap(({ items }) => items)
+    .find((item) => item.id === id && "distributions" in item);
+}
+
+function change(copies: PreviewObject[], patch: PreviewObject) {
+  for (const copy of copies) {
+    for (const [key, value] of Object.entries(patch))
+      if (Object.hasOwn(copy, key)) copy[key] = value;
+    if ("updated_at" in copy) copy.updated_at = new Date().toISOString();
+  }
+}
+
+export function inQueue(item: PreviewObject, query: URLSearchParams): boolean {
+  const queueId = query.get("queue_id");
+  if (!queueId) return true;
+  const membership = item.queue_membership;
+  if (!isObject(membership) || membership.queue_id !== queueId) return false;
+  const from = query.get("queue_assigned_from");
+  const before = query.get("queue_assigned_before");
+  if (!from || !before) return true;
+  const assigned = Date.parse(String(membership.assigned_at));
+  return assigned >= Date.parse(from) && assigned < Date.parse(before);
+}
+
+function releaseFromQueue(
+  collections: Collections,
+  params: Parameters,
+  input: PreviewObject,
+): PreviewResponse {
+  const post = postOf(collections, String(params.post_id));
+  const membership = post?.queue_membership;
+  if (
+    !post ||
+    !isObject(membership) ||
+    membership.queue_id !== params.queue_id ||
+    post.brand_profile_id !== input.brand_profile_id
+  )
+    return { status: 404 };
+  const distributions = distributionsOf(post);
+  const claimed = distributions.some(
+    (item) => item.status !== "cancelled" && !unstarted.has(item.status),
+  );
+  if (claimed) return { status: 409 };
+  for (const distribution of distributions)
+    change(copiesOf(collections, distribution.id), { status: "cancelled" });
+  post.queue_membership = null;
+  return { status: 200, body: post };
+}
+
+function cancel(copies: PreviewObject[], current: PreviewObject): PreviewResponse {
+  if (unstarted.has(current.status)) {
+    change(copies, { status: "cancelled" });
+    return { status: 204 };
+  }
+  if (!inFlight.has(current.status)) return { status: 409 };
+  change(copies, { status: "cancel_requested" });
+  return { status: 202, body: current };
+}
+
+function retry(copies: PreviewObject[], current: PreviewObject): PreviewResponse {
+  const { failure } = current;
+  if (current.status !== "failed" || !isObject(failure) || failure.retryable !== true)
+    return { status: 409 };
+  change(copies, { status: "queued", failure: null, next_attempt_at: new Date().toISOString() });
+  return { status: 202, body: current };
+}
+
+function reschedule(
+  collections: Collections,
+  copies: PreviewObject[],
+  current: PreviewObject,
+  input: PreviewObject,
+): PreviewResponse {
+  const queued = isObject(postOf(collections, current.post_id)?.queue_membership);
+  if (current.status !== "scheduled" || (queued && input.scheduled_at !== undefined))
+    return { status: 409 };
+  change(copies, input);
+  return { status: 200, body: current };
+}
+
+export function publishingMutation(
+  collections: Collections,
+  { operationId }: PreviewOperation,
+  params: Parameters,
+  input: PreviewObject,
+): PreviewResponse | undefined {
+  if (operationId === "removePostFromQueue") return releaseFromQueue(collections, params, input);
+  if (
+    !["cancelDistribution", "retryDistribution", "updateScheduledDistribution"].includes(
+      operationId,
+    )
+  )
+    return undefined;
+  const copies = copiesOf(collections, String(params.distribution_id));
+  const current = copies.find((copy) => "attempt_count" in copy) ?? copies[0];
+  if (!current) return { status: 404 };
+  if (operationId === "cancelDistribution") return cancel(copies, current);
+  if (operationId === "retryDistribution") return retry(copies, current);
+  return reschedule(collections, copies, current, input);
+}
