@@ -25,5 +25,35 @@ export {
   type NativeTracing,
 } from "./native-tracing";
 export { errorDiagnostic } from "./sanitize";
+export {
+  ACTIVITY_LOG_CATEGORIES,
+  ACTIVITY_LOG_HTTP_METHODS,
+  ACTIVITY_LOG_SERVICES,
+  ACTIVITY_LOG_SOURCES,
+  ACTIVITY_LOG_STATUSES,
+  activityLogDetailsBytes,
+  sanitizeActivityLogInput,
+  type ActivityLogCategory,
+  type ActivityLogDetailValue,
+  type ActivityLogDetails,
+  type ActivityLogHttpMethod,
+  type ActivityLogInput,
+  type ActivityLogPlatform,
+  type ActivityLogService,
+  type ActivityLogSource,
+  type ActivityLogStatus,
+  type SanitizedActivityLogEntry,
+} from "./activity-logs";
+export {
+  createActivityLogBuffer,
+  createActivityLogWriter,
+  type ActivityLogBuffer,
+  type ActivityLogBufferOptions,
+  type ActivityLogClient,
+  type ActivityLogEnvironment,
+  type ActivityLogTransactionRunner,
+  type ActivityLogWriter,
+  type ActivityLogWriterOptions,
+} from "./activity-log-writer";
 export { effectLoggerLayer } from "./effect-logger";
 export { effectTracerLayer } from "./effect-tracer";

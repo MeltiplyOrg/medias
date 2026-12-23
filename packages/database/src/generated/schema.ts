@@ -43,6 +43,53 @@ export interface Account {
   userId: string;
 }
 
+export interface ActivityLogRollupsHourly {
+  brand_profile_key: Generated<string>;
+  bucket_hour: Timestamp;
+  category: string;
+  duration_count: Generated<number>;
+  duration_max_ms: number | null;
+  duration_sum_ms: Generated<Int8>;
+  error_count: Generated<number>;
+  event_count: Generated<number>;
+  org_id: string;
+  platform_key: Generated<string>;
+  status: string;
+}
+
+export interface ActivityLogs {
+  action: string;
+  actor_user_id: string | null;
+  api_key_id: string | null;
+  asset_id: string | null;
+  attempt: Generated<number>;
+  brand_profile_id: string | null;
+  category: string;
+  details: Generated<Json>;
+  distribution_id: string | null;
+  duration_ms: number | null;
+  error_code: string | null;
+  error_message: string | null;
+  http_method: string | null;
+  http_status: number | null;
+  id: Generated<string>;
+  occurred_at: Generated<Timestamp>;
+  org_id: string;
+  parent_span_id: string | null;
+  platform: string | null;
+  platform_account_id: string | null;
+  post_id: string | null;
+  request_id: string | null;
+  retryable: boolean | null;
+  route: string | null;
+  service: string;
+  source: string;
+  span_id: string | null;
+  status: string;
+  summary: string | null;
+  trace_id: string;
+}
+
 export interface AnalyticsSnapshots {
   clicks: Int8 | null;
   comments: Generated<Int8>;
@@ -929,6 +976,8 @@ export interface WorkspaceInvitations {
 
 export interface DB {
   account: Account;
+  activity_log_rollups_hourly: ActivityLogRollupsHourly;
+  activity_logs: ActivityLogs;
   analytics_snapshots: AnalyticsSnapshots;
   asset_objects: AssetObjects;
   asset_quota_reservations: AssetQuotaReservations;

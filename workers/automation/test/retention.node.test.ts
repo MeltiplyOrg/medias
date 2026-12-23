@@ -4,6 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import type { AutomationEnv } from "../src/env";
 import {
+  activityLogRetentionDays,
+  DEFAULT_ACTIVITY_LOG_RETENTION_DAYS,
+} from "../src/activity-log-retention";
+import {
   createFakeRetentionRepository,
   FakeRetentionStore,
 } from "../test-support/fake-retention-repository";
@@ -90,5 +94,38 @@ describe("runRetention", () => {
     expect(store.settledObjectIds).toEqual(["object-1"]);
     expect(store.deletedProfileBatches).toEqual([["profile-1"]]);
     expect(result).toEqual({ deleted: 1, errors: 0 });
+  });
+
+  it("sweeps old activity logs and hourly rollups", async () => {
+    const store = new FakeRetentionStore();
+    store.counts.set("activity_logs", 7);
+    store.counts.set("activity_log_rollups_hourly", 3);
+
+    const result = await Effect.runPromise(
+      runRetention(env, {
+        batchSize: 10,
+        repository: createFakeRetentionRepository(store),
+      }),
+    );
+
+    expect(store.invokedSteps).toContain("activity_logs");
+    expect(store.invokedSteps).toContain("activity_log_rollups_hourly");
+    expect(result).toEqual({ deleted: 10, errors: 0 });
+  });
+});
+
+describe("activityLogRetentionDays", () => {
+  it.each([
+    [undefined, DEFAULT_ACTIVITY_LOG_RETENTION_DAYS],
+    ["", DEFAULT_ACTIVITY_LOG_RETENTION_DAYS],
+    ["invalid", DEFAULT_ACTIVITY_LOG_RETENTION_DAYS],
+    ["1", 7],
+    ["7", 7],
+    ["30", 30],
+    ["30.9", 30],
+    ["90", 90],
+    ["365", 90],
+  ])("maps %s to %s", (ACTIVITY_LOG_RETENTION_DAYS, expected) => {
+    expect(activityLogRetentionDays({ ACTIVITY_LOG_RETENTION_DAYS })).toBe(expected);
   });
 });
