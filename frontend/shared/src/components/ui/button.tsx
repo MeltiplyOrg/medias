@@ -29,8 +29,8 @@ const variantStyles: Record<NonNullable<ButtonProps["variant"]>, string> = {
   secondary:
     "rounded-full bg-secondary text-secondary-foreground hover:bg-hover-2 active:bg-hover-2",
   ghost: "text-ink-2 hover:bg-hover hover:text-ink active:bg-hover-2",
-  link: "text-accent-ink underline-offset-4 hover:underline",
-  bare: "text-ink",
+  link: "text-accent-ink underline-offset-4 hover:underline active:scale-100",
+  bare: "text-ink active:scale-100",
   island:
     "rounded-full text-island-ink hover:bg-island-ink/14 hover:text-island-ink focus-visible:ring-offset-island active:bg-island-ink/22",
   "island-tint":
@@ -52,7 +52,7 @@ export function buttonVariants(options?: {
   className?: string;
 }): string {
   return cn(
-    "inline-flex touch-manipulation items-center justify-center gap-1.5 whitespace-nowrap rounded-control font-medium transition-colors duration-150 pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
+    "inline-flex touch-manipulation items-center justify-center gap-1.5 whitespace-nowrap rounded-control font-medium transition-[color,background-color,border-color,scale] duration-150 active:scale-97 motion-reduce:active:scale-100 pointer-coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-surface disabled:pointer-events-none disabled:opacity-45 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4 [&_svg]:shrink-0",
     variantStyles[options?.variant ?? "default"],
     sizeStyles[options?.size ?? "default"],
     options?.className,

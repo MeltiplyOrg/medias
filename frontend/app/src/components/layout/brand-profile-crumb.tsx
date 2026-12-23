@@ -38,7 +38,7 @@ export function BrandProfileCrumb() {
         <Button variant="ghost" size="sm" className="min-w-0 shrink gap-2 px-1.5 text-base">
           <span
             key={selection}
-            className="flex shrink-0 transition duration-500 ease-out starting:scale-75 starting:opacity-0 motion-reduce:transition-none"
+            className="flex shrink-0 transition duration-300 ease-out starting:scale-75 starting:opacity-0 motion-reduce:transition-none"
           >
             <ProfileFace name={selectedBrandProfile?.name ?? null} className="size-6" />
           </span>

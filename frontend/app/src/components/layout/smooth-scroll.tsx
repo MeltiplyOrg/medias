@@ -1,4 +1,5 @@
 import Lenis from "lenis";
+import { prefersReducedMotion } from "@medias/ui/effects";
 import { useEffect, useState, type RefCallback } from "react";
 
 const nestedScrollSelector = "[data-lenis-prevent]";
@@ -8,6 +9,7 @@ function preventNestedScroll(node: HTMLElement): boolean {
 }
 
 export function createSmoothScroll(): () => void {
+  if (prefersReducedMotion()) return () => {};
   const lenis = new Lenis({
     allowNestedScroll: false,
     anchors: true,
@@ -22,7 +24,7 @@ export function useSmoothScrollContainer(): RefCallback<HTMLElement> {
   const [element, setElement] = useState<HTMLElement | null>(null);
   useEffect(() => {
     if (!element) return;
-    if (typeof window.matchMedia !== "function" || typeof ResizeObserver === "undefined") return;
+    if (typeof ResizeObserver === "undefined" || prefersReducedMotion()) return;
     let content = element.firstElementChild ?? element;
     let lenis = new Lenis({
       wrapper: element,
