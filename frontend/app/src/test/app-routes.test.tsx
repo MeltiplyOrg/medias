@@ -360,7 +360,7 @@ describe("application routes", () => {
       </QueryClientProvider>,
     );
 
-    await screen.findByLabelText("Email address");
+    await screen.findByRole("button", { name: "Sign in" });
     fireEvent.change(screen.getByLabelText("Email address"), {
       target: { value: "user@example.com" },
     });
@@ -447,7 +447,7 @@ describe("application routes", () => {
       </QueryClientProvider>,
     );
 
-    await screen.findByLabelText("Email address");
+    await screen.findByRole("button", { name: "Sign in" });
     fireEvent.change(screen.getByLabelText("Email address"), {
       target: { value: "b@example.com" },
     });
