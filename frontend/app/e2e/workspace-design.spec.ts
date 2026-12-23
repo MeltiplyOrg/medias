@@ -147,10 +147,10 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     .locator("[data-menu-item]")
     .first()
     .evaluate(menuItemChrome);
-  const accountMenuAnimation = await accountMenu.evaluate(
-    (element) => getComputedStyle(element).animationName,
+  const accountMenuTransition = await accountMenu.evaluate(
+    (element) => getComputedStyle(element).transitionProperty,
   );
-  expect(accountMenuAnimation).toBe("menu-surface-in");
+  expect(accountMenuTransition).toBe("opacity, scale");
   const quickTheme = accountMenu.getByRole("group", { name: "Theme", exact: true });
   await quickTheme.getByRole("menuitemradio", { name: "Dark", exact: true }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
@@ -387,8 +387,8 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     .poll(async () => (await platformMenuSurface.boundingBox())?.width ?? 0)
     .toBeGreaterThanOrEqual((platformTriggerBox?.width ?? 0) - 1);
   expect(
-    await platformMenuSurface.evaluate((element) => getComputedStyle(element).animationName),
-  ).toBe("menu-surface-in");
+    await platformMenuSurface.evaluate((element) => getComputedStyle(element).transitionProperty),
+  ).toBe("opacity, scale");
   expect(await platformMenuSurface.evaluate(menuSurfaceChrome)).toEqual(accountMenuSurface);
   expect(
     await platformMenuSurface.locator("[data-menu-item]").first().evaluate(menuItemChrome),

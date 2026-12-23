@@ -92,22 +92,6 @@ html.theme-changing *::after {
   );
 }
 
-@keyframes navigation-panel-in {
-  from {
-    translate: -100% 0;
-  }
-  to {
-    translate: 0 0;
-  }
-}
-@keyframes navigation-panel-out {
-  from {
-    translate: 0 0;
-  }
-  to {
-    translate: -100% 0;
-  }
-}
 @keyframes scrim-in {
   from {
     opacity: 0;
@@ -124,21 +108,27 @@ html.theme-changing *::after {
     opacity: 0;
   }
 }
-[data-navigation-panel][data-state="open"],
-[data-navigation-panel][data-open] {
-  animation: navigation-panel-in 300ms var(--ease-drawer) both;
+[data-navigation-panel] {
+  transition: translate 300ms var(--ease-drawer);
+
+  @starting-style {
+    translate: -100% 0;
+  }
 }
-[data-navigation-panel][data-state="closed"],
+[data-navigation-panel][data-starting-style],
 [data-navigation-panel][data-ending-style] {
-  animation: navigation-panel-out 300ms var(--ease-drawer) both;
+  translate: -100% 0;
 }
-[data-navigation-scrim][data-state="open"],
-[data-navigation-scrim][data-open] {
-  animation: scrim-in 300ms ease both;
+[data-navigation-scrim] {
+  transition: opacity 300ms ease;
+
+  @starting-style {
+    opacity: 0;
+  }
 }
-[data-navigation-scrim][data-state="closed"],
+[data-navigation-scrim][data-starting-style],
 [data-navigation-scrim][data-ending-style] {
-  animation: scrim-out 300ms ease both;
+  opacity: 0;
 }
 
 @keyframes dialog-popup-from-bottom {
@@ -294,24 +284,6 @@ html.theme-changing *::after {
   animation: none;
 }
 
-@keyframes side-dialog-enter {
-  from {
-    translate: 100% 0;
-  }
-  to {
-    translate: 0 0;
-  }
-}
-
-@keyframes side-dialog-exit {
-  from {
-    translate: 0 0;
-  }
-  to {
-    translate: 100% 0;
-  }
-}
-
 @keyframes side-dialog-rise-in {
   from {
     opacity: 0;
@@ -323,57 +295,42 @@ html.theme-changing *::after {
   }
 }
 
-[data-side-dialog][data-state="open"],
-[data-side-dialog][data-open] {
-  animation: side-dialog-enter 380ms var(--ease-drawer) both;
-}
-
 [data-side-dialog] {
-  transition: max-width 320ms var(--ease-drawer);
+  transition:
+    translate 380ms var(--ease-drawer),
+    max-width 320ms var(--ease-drawer);
+
+  @starting-style {
+    translate: 100% 0;
+  }
 }
 
-[data-side-dialog][data-state="closed"],
+[data-side-dialog][data-starting-style],
 [data-side-dialog][data-ending-style] {
-  animation: side-dialog-exit 260ms var(--ease-drawer) both;
+  translate: 100% 0;
 }
 
-[data-side-dialog][data-state="open"] [data-side-dialog-body] > :not([data-side-dialog-section]),
-[data-side-dialog][data-state="open"] [data-side-dialog-section]:not([inert]) > *,
-[data-side-dialog][data-open] [data-side-dialog-body] > :not([data-side-dialog-section]),
-[data-side-dialog][data-open] [data-side-dialog-section]:not([inert]) > * {
+[data-side-dialog][data-ending-style] {
+  transition-duration: 260ms, 320ms;
+}
+
+[data-side-dialog] [data-side-dialog-body] > :not([data-side-dialog-section]),
+[data-side-dialog] [data-side-dialog-section]:not([inert]) > * {
   animation: side-dialog-rise-in 460ms var(--ease-drawer) both;
 }
 
-[data-side-dialog][data-state="open"]
-  [data-side-dialog-body]
-  > :not([data-side-dialog-section]):nth-child(2),
-[data-side-dialog][data-state="open"] [data-side-dialog-section]:not([inert]) > :nth-child(2),
-[data-side-dialog][data-open]
-  [data-side-dialog-body]
-  > :not([data-side-dialog-section]):nth-child(2),
-[data-side-dialog][data-open] [data-side-dialog-section]:not([inert]) > :nth-child(2) {
+[data-side-dialog] [data-side-dialog-body] > :not([data-side-dialog-section]):nth-child(2),
+[data-side-dialog] [data-side-dialog-section]:not([inert]) > :nth-child(2) {
   animation-delay: 55ms;
 }
 
-[data-side-dialog][data-state="open"]
-  [data-side-dialog-body]
-  > :not([data-side-dialog-section]):nth-child(3),
-[data-side-dialog][data-state="open"] [data-side-dialog-section]:not([inert]) > :nth-child(3),
-[data-side-dialog][data-open]
-  [data-side-dialog-body]
-  > :not([data-side-dialog-section]):nth-child(3),
-[data-side-dialog][data-open] [data-side-dialog-section]:not([inert]) > :nth-child(3) {
+[data-side-dialog] [data-side-dialog-body] > :not([data-side-dialog-section]):nth-child(3),
+[data-side-dialog] [data-side-dialog-section]:not([inert]) > :nth-child(3) {
   animation-delay: 105ms;
 }
 
-[data-side-dialog][data-state="open"]
-  [data-side-dialog-body]
-  > :not([data-side-dialog-section]):nth-child(n + 4),
-[data-side-dialog][data-state="open"] [data-side-dialog-section]:not([inert]) > :nth-child(n + 4),
-[data-side-dialog][data-open]
-  [data-side-dialog-body]
-  > :not([data-side-dialog-section]):nth-child(n + 4),
-[data-side-dialog][data-open] [data-side-dialog-section]:not([inert]) > :nth-child(n + 4) {
+[data-side-dialog] [data-side-dialog-body] > :not([data-side-dialog-section]):nth-child(n + 4),
+[data-side-dialog] [data-side-dialog-section]:not([inert]) > :nth-child(n + 4) {
   animation-delay: 150ms;
 }
 
@@ -454,28 +411,6 @@ html.theme-changing *::after {
   );
 }
 
-@keyframes menu-surface-in {
-  from {
-    opacity: 0;
-    scale: 0.97;
-  }
-  to {
-    opacity: 1;
-    scale: 1;
-  }
-}
-
-@keyframes menu-surface-out {
-  from {
-    opacity: 1;
-    scale: 1;
-  }
-  to {
-    opacity: 0;
-    scale: 0.98;
-  }
-}
-
 @layer components {
   [data-menu-surface] {
     min-width: 200px;
@@ -494,16 +429,26 @@ html.theme-changing *::after {
     box-shadow:
       var(--shadow-overlay),
       0 0 0 1px var(--line);
+    transition:
+      opacity 160ms var(--ease-enter),
+      scale 160ms var(--ease-enter);
+
+    @starting-style {
+      opacity: 0;
+      scale: 0.97;
+    }
   }
 
-  [data-menu-surface][data-state="open"],
-  [data-menu-surface][data-open] {
-    animation: menu-surface-in 160ms var(--ease-enter) both;
+  [data-menu-surface][data-starting-style] {
+    opacity: 0;
+    scale: 0.97;
   }
 
-  [data-menu-surface][data-state="closed"],
   [data-menu-surface][data-ending-style] {
-    animation: menu-surface-out 120ms var(--ease-exit) both;
+    opacity: 0;
+    scale: 0.98;
+    transition-duration: 120ms;
+    transition-timing-function: var(--ease-exit);
   }
 
   [data-menu-surface][data-menu-fit-trigger="dropdown"] {
