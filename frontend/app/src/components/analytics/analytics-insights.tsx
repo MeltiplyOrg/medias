@@ -259,20 +259,22 @@ export function CohortChart({
 }
 
 function followerGains(dashboard: AnalyticsDashboard, grouping: Grouping, language: Language) {
-  const startDay = dashboard.range.start.slice(0, 10);
+  const startTime = Date.parse(dashboard.range.start);
   const endDay = dashboard.range.end.slice(0, 10);
   const buckets = new Map<string, Partial<Record<Platform, number>>>();
   const platforms = new Set<Platform>();
   for (const account of dashboard.followers) {
     if (!PLATFORMS.includes(account.platform)) continue;
-    const byDay = new Map(
-      account.points.map((point) => [point.captured_at.slice(0, 10), point.followers]),
+    const points = account.points.toSorted((left, right) =>
+      left.captured_at.localeCompare(right.captured_at),
     );
-    const points = [...byDay.entries()]
-      .filter(([day]) => day >= startDay && day <= endDay)
-      .sort(([left], [right]) => left.localeCompare(right));
-    let previous: number | undefined;
-    for (const [day, followers] of points) {
+    const byDay = new Map(
+      points
+        .filter((point) => Date.parse(point.captured_at) >= startTime)
+        .map((point) => [point.captured_at.slice(0, 10), point.followers]),
+    );
+    let previous = points.findLast((point) => Date.parse(point.captured_at) < startTime)?.followers;
+    for (const [day, followers] of [...byDay].filter(([day]) => day <= endDay)) {
       platforms.add(account.platform);
       if (previous !== undefined) {
         const key = bucketStart(day, grouping);

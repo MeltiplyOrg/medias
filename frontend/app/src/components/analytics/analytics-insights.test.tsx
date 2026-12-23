@@ -212,6 +212,38 @@ describe("analytics insights dashboard components", () => {
     expect(screen.getByText("+200 in this range")).toBeInTheDocument();
   });
 
+  it("counts the gain since the reading taken before the range", () => {
+    render(
+      <FollowerEvolutionChart
+        dashboard={{
+          ...fixture,
+          followers: [
+            {
+              account_id: "e3000000-0000-4000-8000-000000000001",
+              account_name: "Alpha Page",
+              platform: "facebook",
+              points: [
+                {
+                  captured_at: new Date(Date.parse(fixture.range.start) - 3_600_000).toISOString(),
+                  followers: 1000,
+                },
+                {
+                  captured_at: new Date(Date.parse(fixture.range.start) + 3_600_000).toISOString(),
+                  followers: 1700,
+                },
+                { captured_at: fixture.range.end, followers: 2500 },
+              ],
+            },
+          ],
+        }}
+      />,
+    );
+    fireEvent.click(screen.getByRole("radio", { name: "Month" }));
+    const rows = within(screen.getByRole("table")).getAllByRole("row");
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toHaveTextContent("1,500");
+  });
+
   it("renders content format breakdown with relative bars and best badge", () => {
     render(<ContentFormatBreakdown dashboard={fixture} />);
     expect(screen.getByRole("heading", { name: "Content format breakdown" })).toBeInTheDocument();
