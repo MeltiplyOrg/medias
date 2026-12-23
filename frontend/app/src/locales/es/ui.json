@@ -1326,7 +1326,6 @@
   "Publishing is not available for this channel.": "La publicación no está disponible para este canal.",
   "Upload cancelled. Retry or remove this attachment.": "Subida cancelada. Reinténtala o elimina este adjunto.",
   "Attachment removed. Unused media is queued for deletion when this draft is saved.": "Archivo adjunto eliminado. Los recursos no utilizados se ponen en cola para eliminarse cuando se guarda este borrador.",
-  "Removing an attachment queues unused media for deletion when this draft is saved.": "Al quitar un adjunto, el contenido multimedia sin usar se pone en cola para eliminarse cuando se guarda este borrador.",
   "Remove attachment {index} and queue unused media for deletion on save": "Eliminar archivo adjunto {index} y poner los recursos no utilizados en cola para eliminarse al guardar",
   "That linked Queue is no longer available. Showing the first Queue instead.": "La cola vinculada ya no está disponible. Se muestra la primera cola en su lugar.",
   "Use a time from 00:00 to 23:59.": "Usa una hora entre 00:00 y 23:59.",

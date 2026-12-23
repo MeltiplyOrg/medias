@@ -54,11 +54,25 @@ function AttachmentGrid({
   );
 }
 
-function EmptyAttachmentState(): React.ReactElement {
+function EmptyAttachmentState({
+  disabled,
+  onPick,
+}: {
+  disabled: boolean;
+  onPick: () => void;
+}): React.ReactElement {
+  const { t } = useI18n();
   return (
-    <div className="flex flex-col items-center gap-2 py-5 text-center">
-      <ImageIcon className="size-4 text-ink-3" aria-hidden="true" />
-    </div>
+    <Button
+      type="button"
+      variant="bare"
+      disabled={disabled}
+      onClick={onPick}
+      className="h-auto w-full flex-col gap-1.5 py-4 text-(length:--font-size-micro) font-normal text-ink-3 hover:text-ink"
+    >
+      <ImageIcon className="size-4" aria-hidden="true" />
+      {t("Add Media")}
+    </Button>
   );
 }
 
@@ -116,34 +130,7 @@ export function AttachmentSection(props: AttachmentSectionProps) {
     attachments.addFiles(files, replaceKey);
   };
   return (
-    <ComposerSection
-      icon={ImageIcon}
-      title={t("Attached Media ({count})", { count })}
-      action={
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={() => pick(null)}
-            disabled={!hasOwner || !isSignedIn}
-            className="h-7 gap-1.5 px-2 text-(length:--font-size-control)"
-          >
-            <ImageIcon className="size-3.5" />
-            {t("Add Media")}
-          </Button>
-          <Input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp,video/mp4"
-            className="hidden"
-            aria-label={t("Add Media")}
-            onChange={handleFilesSelected}
-          />
-        </div>
-      }
-    >
+    <ComposerSection icon={ImageIcon} title={t("Attached Media ({count})", { count })}>
       <AttachmentDropZone
         onFiles={(files) => {
           if (files.length > 0 && rejectMedia()) return;
@@ -151,12 +138,18 @@ export function AttachmentSection(props: AttachmentSectionProps) {
         }}
       >
         {count > 0 && <AttachmentGrid {...props} onPick={pick} />}
-        {count === 0 && <EmptyAttachmentState />}
-        {count > 0 && (
-          <p className="mt-3 text-(length:--font-size-micro) text-ink-3">
-            {t("Removing an attachment queues unused media for deletion when this draft is saved.")}
-          </p>
+        {count === 0 && (
+          <EmptyAttachmentState disabled={!hasOwner || !isSignedIn} onPick={() => pick(null)} />
         )}
+        <Input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/webp,video/mp4"
+          className="hidden"
+          aria-label={t("Add Media")}
+          onChange={handleFilesSelected}
+        />
       </AttachmentDropZone>
     </ComposerSection>
   );

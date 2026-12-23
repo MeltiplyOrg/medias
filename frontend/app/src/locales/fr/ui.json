@@ -1326,7 +1326,6 @@
   "Publishing is not available for this channel.": "La publication n'est pas disponible pour ce canal.",
   "Upload cancelled. Retry or remove this attachment.": "Téléversement annulé. Réessayez ou supprimez cette pièce jointe.",
   "Attachment removed. Unused media is queued for deletion when this draft is saved.": "Pièce jointe supprimée. Les médias inutilisés sont mis en file d’attente pour suppression lorsque ce brouillon est enregistré.",
-  "Removing an attachment queues unused media for deletion when this draft is saved.": "La suppression d’une pièce jointe met les médias inutilisés en file d’attente pour suppression lorsque ce brouillon est enregistré.",
   "Remove attachment {index} and queue unused media for deletion on save": "Supprimer la pièce jointe {index} et mettre les médias inutilisés en file d’attente pour suppression lors de l’enregistrement",
   "That linked Queue is no longer available. Showing the first Queue instead.": "La file liée n’est plus disponible. La première file est affichée à la place.",
   "Use a time from 00:00 to 23:59.": "Utilisez une heure comprise entre 00:00 et 23:59.",
