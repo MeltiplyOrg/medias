@@ -8,6 +8,7 @@ import { isLoopbackUrl } from "../shared/loopback-url";
 import { renderThemeBootstrap, themeBootstrapMarker } from "../shared/theme-bootstrap-source";
 import { previewContractPlugin } from "./preview-contract";
 import { devCompressionPlugin } from "./dev-compression";
+import { fontPreloadPlugin } from "./font-preload";
 
 const environmentAssignmentPattern = /^([^#=]+)=(.*)$/;
 const sourceExtensionPattern = /\.(tsx?|jsx?)$/;
@@ -233,6 +234,7 @@ export default defineConfig(({ mode, command }) => {
       rootEnvReloadPlugin(),
       canonicalFrontendOriginPlugin(canonical),
       themeBootstrapPlugin(),
+      fontPreloadPlugin(),
       devOnlyStubPlugin(uiPreview, command === "build"),
     ]),
     optimizeDeps: { rolldownOptions: { output: { minify: true } } },

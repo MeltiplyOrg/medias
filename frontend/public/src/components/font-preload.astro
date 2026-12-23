@@ -1,0 +1,9 @@
+---
+import geist400 from "@medias/ui/fonts/geist-400.woff2?url";
+import geist500 from "@medias/ui/fonts/geist-500.woff2?url";
+import geist600 from "@medias/ui/fonts/geist-600.woff2?url";
+
+const fonts = [geist400, geist500, geist600];
+---
+
+{fonts.map((href) => <link rel="preload" as="font" type="font/woff2" crossorigin href={href} />)}

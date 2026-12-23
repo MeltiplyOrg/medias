@@ -9,6 +9,7 @@ import codexIcon from "../assets/brand/codex.svg?url";
 import grokbotIcon from "../assets/brand/grokbot.svg?url";
 import opencodeIcon from "../assets/brand/opencode.svg?url";
 import BitBackdrop from "../components/bit-backdrop.astro";
+import FontPreload from "../components/font-preload.astro";
 import GithubIcon from "../components/github-icon.astro";
 import LandingPhoto from "../components/landing-photo.astro";
 import { FeatureShowcase } from "../components/feature-showcase";
@@ -75,6 +76,7 @@ const workflow = [
 <html lang="en" data-palette="light">
   <head>
     <meta charset="utf-8" />
+    <FontPreload />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />

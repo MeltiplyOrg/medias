@@ -1,6 +1,7 @@
 ---
 import { ClientRouter } from "astro:transitions";
 import ThemeBootstrap from "@medias/ui/theme-bootstrap";
+import FontPreload from "./font-preload.astro";
 import favicon from "@medias/ui/favicon.svg?url";
 import { withBase } from "../lib/base";
 interface Props {
@@ -17,6 +18,7 @@ const appUrl = process.env.APP_URL?.trim() || "https://medias.meltiply.com";
 <html lang="en" transition:animate="none">
   <head>
     <meta charset="utf-8" />
+    <FontPreload />
     <ClientRouter fallback="swap" />
     <script>
       import "../scripts/public-scroll";
