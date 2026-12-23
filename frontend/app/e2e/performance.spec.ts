@@ -70,7 +70,11 @@ async function waitForPosts(page: Page): Promise<void> {
 }
 
 async function openFirstPostMedia(page: Page): Promise<void> {
-  const entry = postEntries(page).first();
+  const entry = page
+    .getByRole("article")
+    .filter({ has: page.locator("[data-post-media]") })
+    .locator("[data-post-details]")
+    .first();
   await expect(entry).toBeVisible();
   await entry.click();
   await expect(page.getByRole("heading", { name: /Attachments/i }).first()).toBeVisible({

@@ -70,7 +70,7 @@ export async function capabilityNavigation({ origin, cookie, label, progressFixt
         page.getByText("Progress surviving smoke", { exact: true }).first(),
       ).toBeVisible();
       await expect(
-        page.getByRole("row").filter({ hasText: "Progress surviving smoke" }),
+        page.getByRole("article").filter({ hasText: "Progress surviving smoke" }),
       ).toContainText("Published");
       for (const dark of [false, true]) {
         for (const width of [1280, 390]) {

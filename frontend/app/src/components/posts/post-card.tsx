@@ -126,6 +126,7 @@ function CardThumbnail({
   return (
     <div
       ref={ref}
+      data-post-media=""
       className="relative mx-2 mt-auto flex aspect-4/3 items-center justify-center overflow-hidden rounded-card bg-inset"
     >
       <MediaPreview
