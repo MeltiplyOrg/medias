@@ -394,6 +394,7 @@ export default function QueuesPage() {
   const resolvingLinkedQueue = shouldResolveLinkedQueue && linkedQueue.isPending;
   const plans = useQueues(scope, activeProfileId, !resolvingLinkedQueue);
   const overview = activeProfileId === null && brandProfiles.length > 1;
+  const withoutProfile = !activeProfileId && !overview;
   const byProfile = useQueuesByProfile(
     scope,
     overview ? brandProfiles.map((profile) => profile.id) : [],
@@ -595,25 +596,21 @@ export default function QueuesPage() {
       )}
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-16 lg:overflow-hidden">
         <div className="flex min-h-0 flex-1 flex-col">
-          {!activeProfileId && !overview ? (
-            <div className="p-4 sm:p-6">
-              {workspaceLoading ? (
-                <MeasuredSkeleton label={t("Loading Queues…")} sample={<QueueLayoutSample />} />
-              ) : (
-                <Alert>
-                  {t(
-                    "No Brand Profiles yet. Ask a workspace admin to create one, or use Create Brand Profile if you are an admin.",
-                  )}
-                  {canManageConfiguration && (
-                    <Button asChild variant="outline" className="mt-3">
-                      <Link to="/channels">{t("Channels")}</Link>
-                    </Button>
-                  )}
-                </Alert>
-              )}
-            </div>
-          ) : loadingQueues ? (
+          {(withoutProfile ? workspaceLoading : loadingQueues) ? (
             <MeasuredSkeleton label={t("Loading Queues…")} sample={<QueueLayoutSample />} />
+          ) : withoutProfile ? (
+            <div className="p-4 sm:p-6">
+              <Alert>
+                {t(
+                  "No Brand Profiles yet. Ask a workspace admin to create one, or use Create Brand Profile if you are an admin.",
+                )}
+                {canManageConfiguration && (
+                  <Button asChild variant="outline" className="mt-3">
+                    <Link to="/channels">{t("Channels")}</Link>
+                  </Button>
+                )}
+              </Alert>
+            </div>
           ) : queuesError ? (
             <div className="p-4 sm:p-6">
               <Alert variant="destructive">{userFacingErrorMessage(queuesError, language)}</Alert>
