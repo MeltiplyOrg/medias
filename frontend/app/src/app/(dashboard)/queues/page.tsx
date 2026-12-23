@@ -614,7 +614,7 @@ export default function QueuesPage() {
             <div className="p-4 sm:p-6">
               <LoadError
                 message={userFacingErrorMessage(queuesError, language)}
-                onRetry={() => void (overview ? byProfile.refetch() : plans.refetch())}
+                onRetry={() => (overview ? byProfile.refetch() : void plans.refetch())}
               />
             </div>
           ) : queues.length === 0 ? (
