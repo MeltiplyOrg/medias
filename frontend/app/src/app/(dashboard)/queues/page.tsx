@@ -216,7 +216,7 @@ export function QueueEditor({
                 <div className="max-h-72 space-y-2 overflow-y-auto overscroll-contain pr-1">
                   {slots.map((slot, index) => (
                     <div key={slot.key} className="flex min-w-0 flex-wrap items-end gap-2">
-                      <label className="min-w-32 flex-1 text-xs">
+                      <div className="min-w-32 flex-1 text-xs">
                         {t("Weekday {number}", { number: index + 1 })}
                         <Select
                           value={String(slot.weekday)}
@@ -241,7 +241,7 @@ export function QueueEditor({
                             ))}
                           </SelectContent>
                         </Select>
-                      </label>
+                      </div>
                       <div className="min-w-28 flex-1">
                         <TimeOfDayField
                           label={t("Slot time {number}", { number: index + 1 })}
