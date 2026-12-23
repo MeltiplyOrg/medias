@@ -100,7 +100,7 @@ export function Composer({ initialPostId, initialDate, onPostSuccess, onNavigate
     <fieldset
       disabled={busy}
       aria-busy={busy}
-      className="@container flex min-h-0 min-w-0 grow flex-col gap-3"
+      className="@container flex min-w-0 grow flex-col gap-3 lg:min-h-0"
     >
       <ComposerFeedback {...state} profileMismatch={profileMismatch} />
 

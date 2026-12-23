@@ -25,7 +25,7 @@ function placeBesideDrawer(): IslandPlacement {
   }
   return {
     size: "compact",
-    shift: { x: -(viewport / 2 - WIDTHS.compact / 2 - EDGE), y: -56, pin: true },
+    shift: { x: -(viewport / 2 - WIDTHS.compact / 2 - EDGE), y: 0, pin: true },
   };
 }
 
