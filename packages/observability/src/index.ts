@@ -24,7 +24,7 @@ export {
   type NativeTraceAttributeValue,
   type NativeTracing,
 } from "./native-tracing";
-export { errorDiagnostic } from "./sanitize";
+export { errorDiagnostic, isSensitiveDiagnosticKey } from "./sanitize";
 export {
   ACTIVITY_LOG_CATEGORIES,
   ACTIVITY_LOG_HTTP_METHODS,
@@ -45,8 +45,11 @@ export {
   type SanitizedActivityLogEntry,
 } from "./activity-logs";
 export {
+  buildActivityLogBatchStatement,
   createActivityLogBuffer,
   createActivityLogWriter,
+  type ActivityLogBatchStatement,
+  type ActivityLogBatchValues,
   type ActivityLogBuffer,
   type ActivityLogBufferOptions,
   type ActivityLogClient,

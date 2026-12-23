@@ -8,6 +8,7 @@ import {
 import { Effect, Context as Services } from "effect";
 import type { Hono } from "hono";
 
+import { setApiActivityLogContext } from "../activity-logs";
 import { requireActor } from "../authorization";
 import { AssetBucket, objectStorageEnv, type ApiWorkerEnvironment } from "../bindings";
 import * as contract from "../contract/assets";
@@ -102,13 +103,18 @@ export function registerAssetRoutes(
     (c, { body, idempotencyKey: key }) =>
       Effect.gen(function* () {
         const assetService = yield* fromPromise(services.assets);
-        return yield* assetService.createUploadSession(
+        const result = yield* assetService.createUploadSession(
           c.env,
           requireActor(c).claims,
           body,
           key,
           c.get("requestId"),
         );
+        setApiActivityLogContext(c, {
+          assetId: result.value.asset.id,
+          brandProfileId: result.value.asset.brand_profile_id,
+        });
+        return result;
       }),
     services.resolveStorageLayer,
   );
@@ -119,7 +125,16 @@ export function registerAssetRoutes(
     (c, { session_id: sessionId }) =>
       Effect.gen(function* () {
         const assetService = yield* fromPromise(services.assets);
-        return yield* assetService.getUploadSession(c.env, requireActor(c).claims, sessionId);
+        const result = yield* assetService.getUploadSession(
+          c.env,
+          requireActor(c).claims,
+          sessionId,
+        );
+        setApiActivityLogContext(c, {
+          assetId: result.asset.id,
+          brandProfileId: result.asset.brand_profile_id,
+        });
+        return result;
       }),
     services.resolveStorageLayer,
   );
@@ -164,7 +179,7 @@ export function registerAssetRoutes(
     (c, { body, idempotencyKey: key, params: { session_id: sessionId } }) =>
       Effect.gen(function* () {
         const assetService = yield* fromPromise(services.assets);
-        return yield* assetService.completeUploadSession(
+        const result = yield* assetService.completeUploadSession(
           c.env,
           requireActor(c).claims,
           sessionId,
@@ -172,6 +187,11 @@ export function registerAssetRoutes(
           key,
           c.get("requestId"),
         );
+        setApiActivityLogContext(c, {
+          assetId: result.value.id,
+          brandProfileId: result.value.brand_profile_id,
+        });
+        return result;
       }),
     services.resolveStorageLayer,
   );
@@ -212,7 +232,12 @@ export function registerAssetRoutes(
   registerQuery(app, contract.getAsset, (c, { asset_id: assetId }) =>
     Effect.gen(function* () {
       const assetService = yield* fromPromise(services.assets);
-      return yield* assetService.getAsset(c.env, requireActor(c).claims, assetId);
+      const asset = yield* assetService.getAsset(c.env, requireActor(c).claims, assetId);
+      setApiActivityLogContext(c, {
+        assetId: asset.id,
+        brandProfileId: asset.brand_profile_id,
+      });
+      return asset;
     }),
   );
 }

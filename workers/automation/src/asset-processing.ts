@@ -7,10 +7,9 @@ import {
   type DatabaseError,
   COMMUNITY_LIMITS,
   effectiveEntitlementLimits,
-  errorMessage,
 } from "@medias/domain";
 import { readyObjectKey, type ObjectStore } from "@medias/storage";
-import { inspectMedia, MediaInspectionError } from "./media-inspector";
+import { inspectRecordedMedia } from "./asset-media-inspection";
 import { deleteObjectsAndSettleEffect } from "./object-cleanup";
 
 import { withSystemTransactionEffect } from "./database";
@@ -652,6 +651,7 @@ export function produceRendition(
   profile: MediaProfile,
 ): Effect.Effect<void, Error> {
   return Effect.gen(function* () {
+    const inspectStartedAt = performance.now();
     yield* withSystemTransactionEffect(env, (client) =>
       touchAssetUpdatedAt(client, asset.id, asset.org_id),
     ).pipe(Effect.mapError(asError));
@@ -665,40 +665,13 @@ export function produceRendition(
         }),
       );
     }
-    const inspected = yield* Effect.tryPromise({
-      catch: (cause) => {
-        if (cause instanceof MediaInspectionError) {
-          return new TerminalJobError({ code: cause.code, message: cause.message });
-        }
-        return new RetryableJobError({
-          cause: "media_inspection_failed",
-          message: errorMessage(cause, "The uploaded media could not be inspected."),
-        });
-      },
-      try: () =>
-        inspectMedia(
-          (offset, maximumBytes) => readRange(source.key, offset, maximumBytes),
-          source.bytes,
-          source.contentType,
-        ),
-    });
-
-    if (!profile.allowed_content_types.includes(inspected.contentType)) {
-      return yield* Effect.fail(
-        new TerminalJobError({
-          code: "unsupported_media",
-          message: `The uploaded ${inspected.contentType} file is not accepted as publish-ready media. Convert it before uploading.`,
-        }),
-      );
-    }
-    if (Math.max(inspected.width, inspected.height) > profile.max_long_edge) {
-      return yield* Effect.fail(
-        new TerminalJobError({
-          code: "media_dimensions_exceeded",
-          message: `The uploaded media is ${inspected.width}×${inspected.height}; resize it to a long edge of at most ${profile.max_long_edge} pixels before uploading.`,
-        }),
-      );
-    }
+    const inspected = yield* inspectRecordedMedia(
+      asset,
+      source,
+      profile,
+      readRange,
+      inspectStartedAt,
+    );
     const originalObjectId =
       source.promoted === false
         ? (yield* promoteSourceToOriginal(env, objectStore, asset, source)).objectId

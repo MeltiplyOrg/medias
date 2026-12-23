@@ -21,9 +21,9 @@ import {
 } from "@medias/observability";
 import { PROVIDER_MEDIA_ROUTE_PREFIX } from "@medias/storage";
 import { Hono, type Context } from "hono";
-import { matchedRoutes } from "hono/route";
 import { bodyLimit } from "hono/body-limit";
 
+import { apiActivityLogMiddleware, type ApiActivityLogMiddlewareOptions } from "./activity-logs";
 import { resolveActor } from "./actor-resolution";
 import { resolveApiKey, insufficientScope } from "./api-key-auth";
 import { apiKeyAllowed } from "./api-key-scopes";
@@ -67,7 +67,11 @@ import { registerReportingRoutes } from "./reporting-routes";
 import type { ReportingDependencies } from "./reporting-layer";
 import { registerOperatorRoutes, type OperatorRouteDependencies } from "./operator-routes";
 import { scheduleEagerOutboxRelay } from "./outbox-relay";
+import { observabilityRoute } from "./request-route";
+import { responseErrorCode } from "./response-error";
 import { Effect, Context as Services, type Layer } from "effect";
+
+export { responseErrorCode };
 
 import { CurrentUserService, createCurrentUserServiceLive } from "./effect/services/current-user";
 import { runWorkerEffect } from "./effect/runtime";
@@ -88,6 +92,7 @@ const operatorReadinessHeader = "x-medias-operator-readiness";
 type UserProfile = components["schemas"]["UserProfile"];
 
 export interface ApiDependencies extends CoreRouteDependencies, OperatorRouteDependencies {
+  activityLogWriterFor?: ApiActivityLogMiddlewareOptions["writerFor"];
   authRateLimiter?: (
     env: ApiWorkerEnv,
     action: AuthRateLimitAction,
@@ -111,7 +116,6 @@ export interface ApiDependencies extends CoreRouteDependencies, OperatorRouteDep
   probeDatabase?: (env: ApiWorkerEnv, component: "DB_SYSTEM" | "DB_AUTHENTICATED") => Promise<void>;
 }
 
-const errorBodyProbeBytes = 8 * 1024;
 const readOnlyAuthHeadPaths = new Set([
   "/api/auth/get-session",
   "/api/auth/jwks",
@@ -119,78 +123,6 @@ const readOnlyAuthHeadPaths = new Set([
   "/api/auth/setup-status",
 ]);
 const requestIdsByRequest = new WeakMap<Request, string>();
-
-function observabilityRoute(c: Parameters<typeof matchedRoutes>[0]): string {
-  const routes = matchedRoutes(c);
-  for (let index = routes.length - 1; index >= 0; index -= 1) {
-    const route = routes[index]?.path;
-    if (route && !route.endsWith("*")) return route;
-  }
-  return "/unmatched";
-}
-
-async function readResponseBodyWithinLimit(
-  response: Response,
-  maxBytes: number,
-): Promise<Uint8Array | undefined> {
-  const stream = response.clone().body;
-  if (!stream) return undefined;
-  const reader = stream.getReader();
-  const chunks: Uint8Array[] = [];
-  let buffered = 0;
-  try {
-    for (;;) {
-      const result = await reader.read();
-      if (result.done) break;
-      const value: unknown = result.value;
-      if (!(value instanceof Uint8Array)) continue;
-      buffered += value.byteLength;
-      if (buffered > maxBytes) return undefined;
-      chunks.push(value);
-    }
-  } finally {
-    await reader.cancel().catch(() => undefined);
-    reader.releaseLock();
-  }
-  const bytes = new Uint8Array(buffered);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return bytes;
-}
-
-export async function responseErrorCode(response: Response): Promise<string | undefined> {
-  if (
-    response.status < 400 ||
-    !response.headers.get("Content-Type")?.includes("application/json")
-  ) {
-    return undefined;
-  }
-  const declaredLength = Number(response.headers.get("Content-Length"));
-  if (
-    Number.isSafeInteger(declaredLength) &&
-    (declaredLength < 0 || declaredLength > errorBodyProbeBytes)
-  ) {
-    return undefined;
-  }
-  try {
-    const bytes = await readResponseBodyWithinLimit(response, errorBodyProbeBytes);
-    if (!bytes) return undefined;
-    const body: unknown = JSON.parse(new TextDecoder().decode(bytes));
-    if (!body || typeof body !== "object" || !("error" in body)) {
-      return undefined;
-    }
-    const error = body.error;
-    if (!error || typeof error !== "object" || !("code" in error)) {
-      return undefined;
-    }
-    return typeof error.code === "string" ? error.code : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 type DatabaseComponent = "DB_SYSTEM" | "DB_AUTHENTICATED";
 
@@ -564,6 +496,14 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
     c.set("bindings", (dependencies.bindings ?? apiBindings)(c.env));
     await next();
   });
+  app.use(
+    "/api/v1/*",
+    apiActivityLogMiddleware(
+      dependencies.activityLogWriterFor === undefined
+        ? {}
+        : { writerFor: dependencies.activityLogWriterFor },
+    ),
+  );
   const corsMiddlewareFor = (allowCredentials: boolean) => {
     const exposedHeaders = allowCredentials
       ? "X-Request-ID, ETag, Retry-After, Idempotency-Replayed, Set-Auth-JWT, Set-Auth-Token"

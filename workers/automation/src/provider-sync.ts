@@ -7,7 +7,7 @@ import {
   type Platform,
 } from "@medias/domain";
 import type { EffectTransactionClient } from "@medias/database";
-import { errorDiagnostic, log } from "@medias/observability";
+import { createTraceId, errorDiagnostic, log } from "@medias/observability";
 import {
   cachedProviderRegistryFromEnvironment,
   classifyProviderFailure,
@@ -21,6 +21,7 @@ import {
 } from "@medias/providers";
 
 import { withSystemTransactionEffect } from "./database";
+import { withActivityLogScope } from "./activity-logs";
 import {
   claimOnDemandCommentsWork,
   maximumDelayedDeliverySeconds,
@@ -53,6 +54,11 @@ import {
   type ProviderRefreshExecution,
   type ProviderSyncDependencies,
 } from "./provider-sync-provider";
+import {
+  recordDistributionSyncSpan,
+  recordTokenRefreshResult,
+  type DistributionSyncSpanOutcome,
+} from "./provider-sync-activity";
 import { nextDelaySeconds } from "./retry-policy";
 
 type SystemTransaction = typeof withSystemTransactionEffect;
@@ -60,6 +66,7 @@ type SystemTransaction = typeof withSystemTransactionEffect;
 interface DistributionSyncRow extends Record<string, unknown> {
   access_token: string | null;
   attempt_count: number;
+  brand_profile_id: string;
   connection_status: string | null;
   cursor: string | null;
   on_demand: boolean;
@@ -67,8 +74,10 @@ interface DistributionSyncRow extends Record<string, unknown> {
   id: string;
   org_id: string;
   platform: Platform;
-  platform_user_id: string | null;
+  platform_account_id: string | null;
   platform_post_id: string;
+  platform_user_id: string | null;
+  post_id: string;
   provider_operation_id: string | null;
   published_at: Date | string;
   token_expires_at: Date | string | null;
@@ -77,8 +86,10 @@ interface DistributionSyncRow extends Record<string, unknown> {
 interface TokenRefreshRow extends Record<string, unknown> {
   access_token: string;
   attempt_count: number;
+  brand_profile_id: string;
   event_id: string;
   id: string;
+  org_id: string;
   platform: Platform;
   refresh_token: string | null;
   scopes: string[] | null;
@@ -339,7 +350,9 @@ function loadDistributionTarget(
   return transaction(env, (client) =>
     Effect.gen(function* () {
       const result = yield* client.query<DistributionSyncRow>(
-        `SELECT distribution.id, distribution.org_id, distribution.platform,
+        `SELECT distribution.id, distribution.org_id, distribution.brand_profile_id,
+              distribution.platform_account_id, distribution.post_id,
+              distribution.platform,
               distribution.platform_post_id,
               distribution.provider_operation_id,
               COALESCE(distribution.published_at, distribution.created_at) AS published_at,
@@ -387,7 +400,7 @@ function loadTokenTarget(
   return transaction(env, (client) =>
     Effect.gen(function* () {
       const result = yield* client.query<TokenRefreshRow>(
-        `SELECT id, platform, access_token, refresh_token,
+        `SELECT id, org_id, brand_profile_id, platform, access_token, refresh_token,
               token_expires_at::text AS token_expires_at,
               scopes, token_refresh_attempt_count AS attempt_count,
               token_refresh_event_id::text AS event_id
@@ -757,6 +770,7 @@ function processDistributionSync<T>(
   operation: DistributionSyncOperation<T>,
 ): Effect.Effect<"processed" | "skipped", AutomationJobError, ProviderService | QueuePublisher> {
   return Effect.gen(function* () {
+    const startedAt = performance.now();
     const transaction = dependencies.transaction ?? withSystemTransactionEffect;
     const row = yield* loadDistributionTarget(env, message, transaction).pipe(
       Effect.mapError(classifyJobError),
@@ -780,20 +794,53 @@ function processDistributionSync<T>(
       { decryptToken: dependencies.decryptToken ?? decryptStoredToken(env) },
       now,
     );
-    if (
+    const outcome = yield* settleDistributionSync({
+      dependencies,
+      env,
+      execution,
+      now,
+      operation,
+      row,
+      transaction,
+    });
+    yield* recordDistributionSyncSpan({
+      outcome,
+      platformAccountId: row.platform_account_id,
+      postId: row.post_id,
+      row,
+      startedAt,
+      workload: operation.workload,
+    });
+    return "processed" as const;
+  });
+}
+
+function settleDistributionSync<T>(input: {
+  readonly dependencies: ProviderSyncProcessingDependencies;
+  readonly env: AutomationEnv;
+  readonly execution: ProviderReadExecution<T>;
+  readonly now: Date;
+  readonly operation: DistributionSyncOperation<T>;
+  readonly row: DistributionSyncRow;
+  readonly transaction: SystemTransaction;
+}): Effect.Effect<DistributionSyncSpanOutcome, AutomationJobError, QueuePublisher> {
+  const { dependencies, env, execution, now, operation, row, transaction } = input;
+  return Effect.gen(function* () {
+    const stalled =
       execution.outcome === "success" &&
-      execution.page.nextCursor &&
-      execution.page.nextCursor === row.cursor
-    ) {
+      Boolean(execution.page.nextCursor) &&
+      execution.page.nextCursor === row.cursor;
+    if (stalled) {
+      const failure = classifyProviderFailure({
+        code: operation.stalledCursorCode,
+        malformedResponse: true,
+      });
       yield* recordDistributionFailure(
         env,
         row,
         operation.workload,
         {
-          failure: classifyProviderFailure({
-            code: operation.stalledCursorCode,
-            malformedResponse: true,
-          }),
+          failure,
           outcome: "failure",
           retryPolicy: execution.retryPolicy,
         },
@@ -801,7 +848,15 @@ function processDistributionSync<T>(
         dependencies.random ?? Math.random,
         dependencies,
       );
-    } else if (execution.outcome === "failure") {
+      return {
+        errorCode: failure.code,
+        errorMessage: failure.message,
+        itemCount: null,
+        retryable: failure.retryable,
+        status: "retrying" as const,
+      };
+    }
+    if (execution.outcome === "failure") {
       yield* recordDistributionFailure(
         env,
         row,
@@ -811,10 +866,22 @@ function processDistributionSync<T>(
         dependencies.random ?? Math.random,
         dependencies,
       );
-    } else {
-      yield* operation.recordSuccess(env, row, execution, now, transaction, dependencies);
+      return {
+        errorCode: execution.failure.code,
+        errorMessage: execution.failure.message,
+        itemCount: null,
+        retryable: execution.failure.retryable,
+        status: execution.failure.retryable ? ("retrying" as const) : ("failed" as const),
+      };
     }
-    return "processed" as const;
+    yield* operation.recordSuccess(env, row, execution, now, transaction, dependencies);
+    return {
+      errorCode: null,
+      errorMessage: null,
+      itemCount: execution.page.items.length,
+      retryable: null,
+      status: "succeeded" as const,
+    };
   });
 }
 
@@ -978,6 +1045,7 @@ function processTokenRefresh(
   dependencies: ProviderSyncProcessingDependencies,
 ): Effect.Effect<"processed" | "skipped", AutomationJobError, ProviderService | QueuePublisher> {
   return Effect.gen(function* () {
+    const startedAt = performance.now();
     const transaction = dependencies.transaction ?? withSystemTransactionEffect;
     const row = yield* loadTokenTarget(env, message, transaction).pipe(
       Effect.mapError(classifyJobError),
@@ -1009,6 +1077,12 @@ function processTokenRefresh(
     } else {
       yield* recordTokenSuccess(env, row, execution, now, transaction, dependencies);
     }
+    yield* recordTokenRefreshResult({
+      failure: execution.outcome === "failure" ? execution.failure : null,
+      now,
+      row,
+      startedAt,
+    });
     return "processed" as const;
   });
 }
@@ -1018,13 +1092,25 @@ export function processProviderSyncMessage(
   message: ProviderSyncMessage,
   dependencies: ProviderSyncProcessingDependencies = {},
 ): Effect.Effect<"processed" | "skipped", AutomationJobError, ProviderService | QueuePublisher> {
-  if (!isProviderSyncMessage(message)) return Effect.succeed("skipped");
-  switch (message.workload) {
-    case "analytics":
-      return processAnalytics(env, message, dependencies);
-    case "comments":
-      return processComments(env, message, dependencies);
-    case "token_refresh":
-      return processTokenRefresh(env, message, dependencies);
-  }
+  return withActivityLogScope(
+    env,
+    {
+      orgId: null,
+      traceId: createTraceId(undefined, message.event_id),
+      requestId: message.event_id,
+      parentSpanId: null,
+      attempt: 1,
+    },
+    Effect.suspend(() => {
+      if (!isProviderSyncMessage(message)) return Effect.succeed("skipped" as const);
+      switch (message.workload) {
+        case "analytics":
+          return processAnalytics(env, message, dependencies);
+        case "comments":
+          return processComments(env, message, dependencies);
+        case "token_refresh":
+          return processTokenRefresh(env, message, dependencies);
+      }
+    }),
+  );
 }

@@ -1,6 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 import type { Hono } from "hono";
 
+import { setApiActivityLogContext } from "../activity-logs";
 import { requireActor } from "../authorization";
 import { auditActorFromResolved, recordWorkspaceAuditOnceBestEffort } from "../audit";
 import * as contract from "../contract/brand-profiles";
@@ -37,6 +38,7 @@ export function registerBrandProfileRoutes(
         ? Schema.decodeUnknownOption(CreatedBrandProfile)(result.value)
         : Option.some(result.value);
       if (Option.isSome(created)) {
+        setApiActivityLogContext(c, { brandProfileId: created.value.id });
         yield* recordWorkspaceAuditOnceBestEffort(
           {
             action: "brand_profile.created",
@@ -86,6 +88,7 @@ export function registerBrandProfileRoutes(
           key,
         );
         const actor = requireActor(c);
+        setApiActivityLogContext(c, { brandProfileId: profileId });
         yield* recordWorkspaceAuditOnceBestEffort(
           {
             action: "brand_profile.updated",

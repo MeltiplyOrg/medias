@@ -1,4 +1,4 @@
-import { Effect, Predicate } from "effect";
+import { Effect, Option, Predicate } from "effect";
 import type { SessionClaims } from "@medias/auth";
 import type { components } from "@medias/contracts/schema";
 import {
@@ -10,6 +10,7 @@ import {
   isoDateTime,
   isoPeriodKey,
   COMMUNITY_LIMITS,
+  RequestContext,
   uploadLayout,
   validateUpload,
 } from "@medias/domain";
@@ -769,6 +770,7 @@ function transitionAssetToDeletingEffect(
   client: EffectTransactionClient,
   row: AssetRow,
   assetId: string,
+  correlation?: { readonly requestId?: string; readonly traceparent?: string },
 ): Effect.Effect<void, AssetServiceError> {
   return Effect.gen(function* () {
     if (row.status !== "ready" && row.status !== "failed") {
@@ -818,7 +820,13 @@ function transitionAssetToDeletingEffect(
         row.org_id,
         assetId,
         `asset:${assetId}:delete`,
-        { asset_id: assetId, manual: true, version: 1 },
+        {
+          asset_id: assetId,
+          manual: true,
+          ...(correlation?.requestId ? { request_id: correlation.requestId } : {}),
+          ...(correlation?.traceparent ? { traceparent: correlation.traceparent } : {}),
+          version: 1,
+        },
       ],
     );
   });
@@ -830,6 +838,7 @@ function deleteAssetTransactionEffect(
   assetId: string,
   idempotencyKey: string,
   requestHash: string,
+  correlation?: { readonly requestId?: string; readonly traceparent?: string },
 ): Effect.Effect<{ auditStatus: AssetRow["status"] | null; replayed: boolean }, AssetServiceError> {
   return Effect.gen(function* () {
     const replay = yield* reserveIdempotencyEffect(
@@ -845,7 +854,7 @@ function deleteAssetTransactionEffect(
       requireActiveProfile: true,
     });
     if (row.status !== "deleting") {
-      yield* transitionAssetToDeletingEffect(client, row, assetId);
+      yield* transitionAssetToDeletingEffect(client, row, assetId, correlation);
     }
     yield* completeIdempotencyEffect(client, row.org_id, "deleteAsset", idempotencyKey, 204, null);
     return { auditStatus: row.status, replayed: false as const };
@@ -952,9 +961,19 @@ export function createAssetApiService(options: AssetServiceOptions = {}): AssetA
   const service: AssetApiService = {
     deleteAsset(_env, actor, assetId, idempotencyKey) {
       return Effect.gen(function* () {
+        const requestContext = yield* Effect.serviceOption(RequestContext);
+        const requestId = Option.isSome(requestContext)
+          ? requestContext.value.requestId
+          : undefined;
+        const traceparent = Option.isSome(requestContext)
+          ? (requestContext.value.traceparent ?? undefined)
+          : undefined;
         const requestHash = yield* hashIdempotencyRequestEffect(assetId);
         const result = yield* withTenantTransactionEffect(actor.claims, (client) =>
-          deleteAssetTransactionEffect(client, actor, assetId, idempotencyKey, requestHash),
+          deleteAssetTransactionEffect(client, actor, assetId, idempotencyKey, requestHash, {
+            ...(requestId ? { requestId } : {}),
+            ...(traceparent ? { traceparent } : {}),
+          }),
         );
         if (result.auditStatus !== null) {
           yield* recordWorkspaceAuditOnceBestEffort(
@@ -1424,6 +1443,10 @@ export function createAssetApiService(options: AssetServiceOptions = {}): AssetA
     completeUploadSession(_env, session, sessionId, input, idempotencyKey, requestId) {
       return withStorage(
         Effect.gen(function* () {
+          const requestContext = yield* Effect.serviceOption(RequestContext);
+          const traceparent = Option.isSome(requestContext)
+            ? (requestContext.value.traceparent ?? undefined)
+            : undefined;
           const requestHash = yield* hashIdempotencyRequestEffect(
             completeUploadFingerprint(sessionId, input.parts),
           );
@@ -1746,6 +1769,7 @@ export function createAssetApiService(options: AssetServiceOptions = {}): AssetA
                   {
                     asset_id: row.asset_id,
                     ...(requestId ? { request_id: requestId } : {}),
+                    ...(traceparent ? { traceparent } : {}),
                     session_id: row.id,
                   },
                 ],
