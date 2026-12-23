@@ -337,7 +337,7 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
       <StandalonePanel
         aria-busy={busy}
         size={review ? "xl" : "md"}
-        className={review ? "lg:p-6" : undefined}
+        className={review ? "lg:space-y-4 lg:p-6" : undefined}
         title={heading}
         titleRef={headingRef}
         eyebrow={<DevicePhaseMark phase={phase} />}
@@ -439,9 +439,15 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
                     "If this is not the account you meant to authorize, deny the request and run medias-cli auth login again.",
                   )}
                 </p>
+
+                <p className="text-xs leading-relaxed text-ink-3">
+                  {t(
+                    "medias-cli is waiting in your terminal. Nothing is granted until you approve.",
+                  )}
+                </p>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-4 lg:space-y-3">
                 <div className="space-y-2">
                   <h2 className="text-sm font-medium text-ink">
                     {t("Access granted to medias-cli")}
@@ -483,12 +489,6 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
                     )}
                   </p>
                 </Alert>
-
-                <p className="text-xs leading-relaxed text-ink-3">
-                  {t(
-                    "medias-cli is waiting in your terminal. Nothing is granted until you approve.",
-                  )}
-                </p>
 
                 <label className="flex items-start gap-2.5 text-sm text-ink pointer-coarse:min-h-11 pointer-coarse:items-center">
                   <Input
