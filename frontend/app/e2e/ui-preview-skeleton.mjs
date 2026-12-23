@@ -277,7 +277,7 @@ const devBoxSurfaces = [
   {
     path: "/posts?view=grid",
     label: "Loading posts…",
-    loaded: (page) => page.getByRole("checkbox", { name: "Select all visible posts" }),
+    loaded: (page) => page.getByRole("article").first(),
     heightDelta: [0, 0],
   },
   {
@@ -285,19 +285,19 @@ const devBoxSurfaces = [
     label: "Loading Queues…",
     profile: "Alpha Brand",
     loaded: (page) => page.getByRole("heading", { name: "Morning momentum" }).first(),
-    heightDelta: [450, 490],
+    heightDelta: [0, 0],
   },
   {
     path: "/channels",
     label: "Loading…",
     loaded: (page) => page.getByText("Alpha Channel", { exact: true }).first(),
-    heightDelta: [440, 480],
+    heightDelta: [240, 270],
   },
   {
     path: "/analytics",
     label: "Loading analytics…",
-    loaded: (page) => page.getByRole("heading", { name: "Performance trend" }),
-    heightDelta: [1900, 2100],
+    loaded: (page) => page.getByRole("heading", { name: "Engagement rate" }),
+    heightDelta: [180, 200],
   },
 ];
 

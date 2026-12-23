@@ -167,8 +167,9 @@ test("keeps segmented selection keyboard-complete across Posts and Calendar", as
 
   await selectPostView(page, "Grid");
   const gridSurface = page
-    .getByRole("checkbox", { name: "Select all visible posts" })
-    .or(page.getByText("No posts match filters", { exact: true }));
+    .getByRole("article")
+    .first()
+    .or(page.getByText("No posts yet", { exact: true }));
   await expect(gridSurface).toBeVisible();
   await page.screenshot({
     animations: "disabled",
@@ -224,8 +225,9 @@ test.describe("reduced motion segmented travel", () => {
     await selectPostView(page, "Grid");
     await expect(
       page
-        .getByRole("checkbox", { name: "Select all visible posts" })
-        .or(page.getByText("No posts match filters", { exact: true })),
+        .getByRole("article")
+        .first()
+        .or(page.getByText("No posts yet", { exact: true })),
     ).toBeVisible();
     await page.screenshot({
       animations: "disabled",
