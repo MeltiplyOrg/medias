@@ -239,13 +239,6 @@ export function CohortChart({
         buckets={buckets.map((row) => ({
           key: String(row.key),
           label: String(row.label),
-          days: [
-            ...new Set(
-              dashboard.series
-                .filter((day) => bucketStart(day.date, grouping) === row.key)
-                .map((day) => day.date),
-            ),
-          ].sort(),
           values: Object.fromEntries(
             platforms.map((platform) => [platform, Number(row[seriesKey(platform)] ?? 0)]),
           ),
@@ -270,7 +263,6 @@ function followerGains(dashboard: AnalyticsDashboard, grouping: Grouping, langua
   const endDay = dashboard.range.end.slice(0, 10);
   const buckets = new Map<string, Partial<Record<Platform, number>>>();
   const platforms = new Set<Platform>();
-  const days = new Map<string, Set<string>>();
   for (const account of dashboard.followers) {
     if (!PLATFORMS.includes(account.platform)) continue;
     const byDay = new Map(
@@ -287,7 +279,6 @@ function followerGains(dashboard: AnalyticsDashboard, grouping: Grouping, langua
         const values = buckets.get(key) ?? {};
         values[account.platform] = (values[account.platform] ?? 0) + followers - previous;
         buckets.set(key, values);
-        days.set(key, (days.get(key) ?? new Set()).add(day));
       }
       previous = followers;
     }
@@ -299,7 +290,6 @@ function followerGains(dashboard: AnalyticsDashboard, grouping: Grouping, langua
       .map(([key, values]) => ({
         key,
         label: bucketLabel(key, grouping, language),
-        days: [...(days.get(key) ?? [])].sort(),
         values,
       })),
   };

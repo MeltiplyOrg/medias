@@ -1,170 +1,20 @@
-import { useMemo } from "react";
-import {
-  CartesianGrid,
-  Legend,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@medias/ui/card";
+import { useMemo, useState } from "react";
 import { Button } from "@medias/ui/button";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
-import { MorphingText } from "@medias/ui/morphing-text";
-import { formatAnalyticsInteger } from "@/components/analytics/analytics-helpers";
-import { ChartTooltipPanel } from "@/components/analytics/chart-tooltip-panel";
-import { METRIC_ICONS } from "@/components/analytics/metric-icons";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { usePostAnalyticsHistory } from "@/lib/queries";
 import { useI18n } from "@/lib/i18n";
 import type { PostAnalyticsSummary } from "./posts-helpers";
 import { postAnalyticsColumns } from "./post-view-options";
-import { PostTimelinesSample } from "./post-analytics-sample";
-import { postAnalyticsHistory, type PostAnalyticsPoint } from "./post-analytics-history";
+import { PostTimelineSample } from "./post-analytics-sample";
+import { postAnalyticsHistory } from "./post-analytics-history";
+import { MeasurementTable, PostMetrics, PostTimeline } from "./post-timeline";
 
-const ENGAGEMENT = [
-  { key: "likes", color: "var(--accent)", dash: undefined },
-  { key: "comments", color: "var(--green)", dash: "5 3" },
-  { key: "shares", color: "var(--orange)", dash: "2 3" },
-] as const;
-const EXPOSURE = [
-  { key: "reach", color: "var(--accent)", dash: undefined },
-  { key: "impressions", color: "var(--green)", dash: "5 3" },
-  { key: "views", color: "var(--orange)", dash: "2 3" },
-] as const;
-
-function PostTimeline({
-  title,
-  data,
-  series,
-}: {
-  title: string;
-  data: PostAnalyticsPoint[];
-  series: readonly ((typeof ENGAGEMENT)[number] | (typeof EXPOSURE)[number])[];
-}) {
-  const { t, language } = useI18n();
-  const labels = new Map(postAnalyticsColumns(t).map((column) => [column.id, column.name]));
-  const withinTwoDays = (data.at(-1)?.timestamp ?? 0) - (data[0]?.timestamp ?? 0) < 172_800_000;
-  const { date, dateTime, count } = useMemo(
-    () => ({
-      date: new Intl.DateTimeFormat(language, {
-        month: "short",
-        day: "numeric",
-        ...(withinTwoDays ? { hour: "numeric" } : {}),
-      }),
-      dateTime: new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }),
-      count: new Intl.NumberFormat(language, { notation: "compact" }),
-    }),
-    [language, withinTwoDays],
-  );
-  return (
-    <Card className="min-w-0">
-      <CardHeader className="p-4 pb-0">
-        <CardTitle className="text-sm">{title}</CardTitle>
-      </CardHeader>
-      <CardContent className="p-4 pt-3">
-        {series.length === 0 || data.length === 0 ? (
-          <p className="flex h-52 items-center justify-center text-xs text-ink-3">
-            {t("Not measured")}
-          </p>
-        ) : (
-          <>
-            <div
-              className="h-52 text-(length:--font-size-micro) text-ink-3"
-              role="img"
-              aria-label={title}
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
-                  <CartesianGrid vertical={false} stroke="var(--line)" />
-                  <XAxis
-                    dataKey="timestamp"
-                    type="number"
-                    scale="time"
-                    domain={["dataMin", "dataMax"]}
-                    tickFormatter={(value: number) => date.format(value)}
-                    tickLine={false}
-                    axisLine={false}
-                    minTickGap={40}
-                    stroke="var(--ink-3)"
-                  />
-                  <YAxis
-                    width={40}
-                    tickLine={false}
-                    axisLine={false}
-                    allowDecimals={false}
-                    tickFormatter={(value: number) => count.format(value)}
-                    stroke="var(--ink-3)"
-                  />
-                  <Tooltip
-                    content={({ active, label, payload }) => {
-                      if (!active || !payload?.length) return null;
-                      return (
-                        <ChartTooltipPanel
-                          title={dateTime.format(Number(label))}
-                          rows={payload.map((entry) => ({
-                            key: String(entry.dataKey),
-                            label: String(entry.name),
-                            value: formatAnalyticsInteger(Number(entry.value ?? 0), language),
-                          }))}
-                        />
-                      );
-                    }}
-                  />
-                  <Legend iconType="plainline" />
-                  {series.map(({ key, color, dash }) => (
-                    <Line
-                      key={key}
-                      dataKey={key}
-                      name={labels.get(key)}
-                      type="linear"
-                      stroke={color}
-                      strokeWidth={2}
-                      strokeDasharray={dash}
-                      dot={{ r: data.length === 1 ? 4 : 2, strokeWidth: 0 }}
-                      activeDot={{ r: 5 }}
-                      isAnimationActive={false}
-                    />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-            <div className="sr-only">
-              <table>
-                <caption>{title}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t("Date")}</th>
-                    {series.map(({ key }) => (
-                      <th key={key} scope="col">
-                        {labels.get(key)}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.map((point) => (
-                    <tr key={point.timestamp}>
-                      <th scope="row">{dateTime.format(point.timestamp)}</th>
-                      {series.map(({ key }) => (
-                        <td key={key}>{formatAnalyticsInteger(point[key], language)}</td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
+const ENGAGEMENT = ["likes", "comments", "shares"] as const;
+const EXPOSURE = ["views", "reach", "impressions"] as const;
 
 export function PostAnalyticsSection({ analytics }: { analytics: PostAnalyticsSummary }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const scope = useSessionScope();
   const history = usePostAnalyticsHistory(
     scope,
@@ -174,8 +24,17 @@ export function PostAnalyticsSection({ analytics }: { analytics: PostAnalyticsSu
     () => postAnalyticsHistory(history.data?.flatMap((item) => item.snapshots) ?? []),
     [history.data],
   );
+  const [picked, setPicked] = useState<string>();
   const labels = new Map(postAnalyticsColumns(t).map((column) => [column.id, column.name]));
   if (!analytics.visible) return null;
+  const tracked = (key: (typeof ENGAGEMENT | typeof EXPOSURE)[number]) =>
+    !analytics.untracked.includes(key);
+  const engagement = ENGAGEMENT.filter(tracked);
+  const exposure = EXPOSURE.filter(tracked);
+  const charted = data.length > 1 ? [...exposure, ...engagement] : [];
+  const metric =
+    charted.find((key) => key === picked) ??
+    charted.find((key) => analytics.metrics.some((item) => item.id === key));
   return (
     <section className="shrink-0">
       <h3 className="mb-2 text-(length:--font-size-ui) font-semibold">{t("Analytics")}</h3>
@@ -185,30 +44,15 @@ export function PostAnalyticsSection({ analytics }: { analytics: PostAnalyticsSu
         </p>
       ) : (
         <>
-          <dl className="grid grid-cols-2 gap-x-5 gap-y-0.5 sm:grid-cols-3">
-            {analytics.metrics.map(({ id, value }) => {
-              const Icon = METRIC_ICONS[id];
-              return (
-                <div
-                  key={id}
-                  className="flex items-center justify-between gap-2 border-b border-line/60 py-1.5"
-                >
-                  <dt className="flex min-w-0 items-center gap-2 text-(length:--font-size-control) text-ink-3">
-                    <span className="grid size-6 shrink-0 place-items-center rounded-control bg-hover text-ink-2">
-                      <Icon className="size-3.5" aria-hidden="true" />
-                    </span>
-                    <span className="truncate">{labels.get(id) ?? id}</span>
-                  </dt>
-                  <dd className="font-mono tabular-nums text-(length:--font-size-control) text-ink">
-                    <MorphingText value={value} locale={language} />
-                  </dd>
-                </div>
-              );
-            })}
-          </dl>
-          <div className="mt-4 grid gap-4">
+          <PostMetrics
+            metrics={analytics.metrics}
+            charted={charted}
+            selected={metric}
+            onSelect={setPicked}
+          />
+          <div className="mt-3">
             {history.isPending ? (
-              <MeasuredSkeleton label={t("Loading…")} sample={<PostTimelinesSample />} />
+              <MeasuredSkeleton label={t("Loading…")} sample={<PostTimelineSample />} />
             ) : history.isError ? (
               <div className="text-xs text-ink-2" role="alert">
                 <p>{t("Analytics could not be loaded")}</p>
@@ -218,15 +62,16 @@ export function PostAnalyticsSection({ analytics }: { analytics: PostAnalyticsSu
               </div>
             ) : (
               <>
-                <PostTimeline
+                {metric && <PostTimeline data={data} metric={metric} />}
+                <MeasurementTable
                   title={t("Engagement over time")}
                   data={data}
-                  series={ENGAGEMENT.filter(({ key }) => !analytics.untracked.includes(key))}
+                  series={engagement}
                 />
-                <PostTimeline
+                <MeasurementTable
                   title={t("Reach & impressions over time")}
                   data={data}
-                  series={EXPOSURE.filter(({ key }) => !analytics.untracked.includes(key))}
+                  series={exposure}
                 />
               </>
             )}

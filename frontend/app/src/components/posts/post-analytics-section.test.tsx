@@ -89,13 +89,38 @@ describe("Post analytics timelines", () => {
     expect(within(exposure).getByRole("columnheader", { name: "Views" })).toBeInTheDocument();
     expect(within(exposure).getByRole("cell", { name: "250" })).toBeInTheDocument();
   });
-  it("holds both timelines open while history loads, without real measurements", () => {
+  it("draws no timeline from a single measurement", () => {
+    render(<PostAnalyticsSection analytics={summary} />);
+    expect(screen.queryByRole("group", { name: "Views" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Views/ })).not.toBeInTheDocument();
+  });
+  it("draws one timeline, for the metric picked above it", () => {
+    const [history] = state.data;
+    const [first] = history.snapshots;
+    history.snapshots.push({ ...first, id: "s2", likes: 20, snapshot_at: "2026-07-02T10:00:00Z" });
+    render(
+      <PostAnalyticsSection
+        analytics={{
+          ...summary,
+          metrics: [
+            { id: "views", value: 250 },
+            { id: "likes", value: 20 },
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByRole("group", { name: "Views" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Likes/ }));
+    expect(screen.getByRole("group", { name: "Likes" })).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Views" })).not.toBeInTheDocument();
+    history.snapshots.pop();
+  });
+  it("holds the timeline open while history loads, without real measurements", () => {
     state.isPending = true;
     const { container } = render(<PostAnalyticsSection analytics={summary} />);
     expect(screen.getByRole("status")).toHaveTextContent("Loading…");
     const placeholder = container.querySelector("[data-measured-skeleton]");
-    expect(placeholder).toHaveTextContent("Engagement over time");
-    expect(placeholder).toHaveTextContent("Reach & impressions over time");
+    expect(placeholder?.querySelector("[skullet-block]")).toBeInTheDocument();
     expect(placeholder).not.toHaveTextContent("12");
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { MorphingText } from "@medias/ui/morphing-text";
-import { TickColumns } from "@medias/ui/tick-columns";
+import { LineChart } from "@medias/ui/line-chart";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { useI18n } from "@/lib/i18n";
 import { platformDisplayName } from "@/lib/platforms";
@@ -11,7 +11,6 @@ import { Figure, ToggleChip } from "./analytics-figures";
 export interface PeriodBucket {
   key: string;
   label: string;
-  days: readonly string[];
   values: Partial<Record<Platform, number>>;
 }
 
@@ -72,21 +71,19 @@ export function PeriodChart({
           </ToggleChip>
         ))}
       </div>
-      <TickColumns
+      <LineChart
         label={label}
         active={active}
         onActiveChange={setActive}
+        format={compact}
         className="min-h-32 flex-1"
-        columns={buckets.map((item) => {
+        points={buckets.map((item) => {
           const all = overall(item);
-          const own = picked ? (item.values[picked] ?? 0) : all;
           return {
             key: item.key,
             label: item.label,
-            strands: item.days,
-            value: Math.max(0, own),
-            total: Math.max(0, all),
-            text: compact(own),
+            value: picked ? (item.values[picked] ?? 0) : all,
+            total: picked ? all : undefined,
           };
         })}
       />
