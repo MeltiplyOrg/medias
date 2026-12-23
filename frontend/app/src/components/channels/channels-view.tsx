@@ -271,14 +271,21 @@ export function ChannelsView() {
     if (shouldShowProfiles) setDirectoryTab("profiles");
   }
 
+  const dropTabParam = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete("tab");
+    const query = next.toString();
+    void navigate({ href: `${pathname}${query ? `?${query}` : ""}`, replace: true });
+  };
+
   const selectDirectoryTab = (tab: "accounts" | "profiles") => {
     setDirectoryTab(tab);
-    if (tab === "accounts" && shouldShowProfiles) {
-      const next = new URLSearchParams(searchParams);
-      next.delete("tab");
-      const query = next.toString();
-      void navigate({ href: `${pathname}${query ? `?${query}` : ""}`, replace: true });
-    }
+    if (tab === "accounts" && shouldShowProfiles) dropTabParam();
+  };
+
+  const changeAddAccountOpen = (open: boolean) => {
+    setAddAccountOpen(isAdmin && open);
+    if (!open && shouldOpenAdd) dropTabParam();
   };
 
   const selectionScopeKey = `${scope.workspaceId ?? ""}/${selectedBrandProfileId ?? ""}`;
@@ -826,10 +833,7 @@ export function ChannelsView() {
         }}
       />
 
-      <CenterDialog
-        open={isAdmin && addAccountOpen}
-        onOpenChange={(open) => setAddAccountOpen(isAdmin && open)}
-      >
+      <CenterDialog open={isAdmin && addAccountOpen} onOpenChange={changeAddAccountOpen}>
         <CenterDialogContent closeLabel={t("Close")} className="max-w-xl">
           <CenterDialogHeader>
             <CenterDialogTitle>{t("Connect social account")}</CenterDialogTitle>

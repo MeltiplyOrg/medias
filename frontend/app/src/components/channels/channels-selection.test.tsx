@@ -274,6 +274,17 @@ describe("Channels OAuth outcome", () => {
     );
   });
 
+  it("drops the add request from the URL when the dialog closes", async () => {
+    navigation.searchParams = new URLSearchParams("tab=add&review=keep");
+    renderChannels();
+
+    fireEvent.keyDown(await screen.findByRole("dialog"), { key: "Escape" });
+
+    await waitFor(() =>
+      expect(screen.getByTestId("location")).toHaveTextContent("/channels?review=keep"),
+    );
+  });
+
   it("shows an OAuth error once and clears it from the URL", async () => {
     navigation.searchParams = new URLSearchParams(
       "oauth=provider_error&provider=youtube&review=keep",
