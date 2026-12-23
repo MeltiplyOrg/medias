@@ -449,6 +449,10 @@ test("analytics filtering preserves history and reports URL normalization visibl
       join(repositoryRoot, "frontend/app/src/components/analytics/analytics-helpers.ts"),
       "utf8",
     ),
+    readFileSync(
+      join(repositoryRoot, "frontend/app/src/components/analytics/analytics-measured-as-of.tsx"),
+      "utf8",
+    ),
   ].join("\n");
   assert.match(
     source,
