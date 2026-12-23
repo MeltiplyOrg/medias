@@ -1108,12 +1108,21 @@ test("delivers video to every Platform through Now, Schedule, and Queue", async 
 
   for (const channel of channels) {
     await expect
-      .poll(async () =>
-        (await readLiveControlledCopies(request, channel.providerUserId)).map(
-          (copy) => copy.caption,
-        ),
-      )
-      .toEqual([submissions[0].caption]);
+      .poll(async () => {
+        const copies = await readLiveControlledCopies(request, channel.providerUserId);
+        const readAt = Date.now();
+        const early = submissions.filter(
+          ({ mode, post, caption }) =>
+            mode !== "Now" &&
+            Date.parse(post.distributions[0].scheduled_at!) > readAt &&
+            copies.some((copy) => copy.caption.includes(caption)),
+        );
+        return {
+          now: copies.filter((copy) => copy.caption === submissions[0].caption).length,
+          early: early.map(({ mode }) => mode),
+        };
+      })
+      .toEqual({ now: 1, early: [] });
   }
   const dueInstants = submissions
     .filter(({ mode }) => mode !== "Now")
