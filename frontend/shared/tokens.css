@@ -192,7 +192,7 @@
   --tooltip-border: var(--line-strong);
   --shadow-hairline: 0 0 0 1px var(--line);
   --shadow-btn: 0 1px 2px rgb(0 0 0 / 30%);
-  --shadow-card: none;
+  --shadow-card: 0 0 #0000;
   --shadow-raised: 0 4px 12px rgb(0 0 0 / 30%);
   --shadow-scrim: var(--shadow-raised), 0 0 0 100vmax rgb(0 0 0 / 64%);
   --shadow-scrim-clear: var(--shadow-raised), 0 0 0 100vmax rgb(0 0 0 / 0%);
