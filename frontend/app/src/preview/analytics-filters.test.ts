@@ -148,3 +148,97 @@ describe("preview analytics filters", () => {
     expect(perDay).toEqual([75, 25]);
   });
 });
+
+const account = (query: string) => new URLSearchParams(query);
+
+const shared: PreviewAnalytics = {
+  ...data,
+  dashboard: {
+    ...data.dashboard,
+    series: [{ ...day("2026-10-02", "instagram", 0) }, { ...day("2026-10-03", "instagram", 200) }],
+    platforms: [row("instagram")],
+    formats: [],
+    followers: [
+      {
+        account_id: "a",
+        account_name: "A",
+        platform: "instagram",
+        points: [
+          { captured_at: "2026-09-30T00:00:00Z", followers: 100 },
+          { captured_at: "2026-10-01T12:00:00Z", followers: 110 },
+          { captured_at: "2026-10-29T00:00:00Z", followers: 120 },
+        ],
+      },
+    ],
+  },
+  posts: [post("p2", "instagram", "2026-10-02", 10), post("p3", "instagram", "2026-10-03", 10)],
+  library: [
+    {
+      id: "p2",
+      attachments: [{ asset: { asset_type: "video" } }, { asset: { asset_type: "video" } }],
+      distributions: [{ id: "d2", platform: "instagram", platform_account_id: "a" }],
+    },
+    {
+      id: "p3",
+      distributions: [{ id: "d3", platform: "instagram", platform_account_id: "b" }],
+    },
+  ],
+  accounts: [
+    { id: "a", platform: "instagram" },
+    { id: "b", platform: "instagram" },
+  ],
+};
+
+describe("preview analytics answers like the API", () => {
+  it("keeps views measured on another day when narrowing to an account", () => {
+    const dashboard = filterDashboard(shared, account("account_id=a"));
+    expect(dashboard.cohort.totals.views).toBe(100);
+  });
+
+  it("attributes a Post awaiting its first reading to its own account only", () => {
+    const { posts } = filterPosts(shared, account("account_id=b"));
+    expect(posts.map((row) => row.post_id)).toEqual(["p3"]);
+  });
+
+  it("calls two videos a carousel", () => {
+    expect(filterPosts(shared, account("format=carousel")).posts.map((r) => r.post_id)).toEqual([
+      "p2",
+    ]);
+    expect(filterPosts(shared, account("format=video")).posts).toEqual([]);
+  });
+
+  it("measures follower gain from the reading before the range", () => {
+    const dashboard = filterDashboard(shared, account(""));
+    expect(dashboard.platforms[0]?.followers).toBe(120);
+    expect(dashboard.platforms[0]?.follower_gain).toBe(20);
+  });
+
+  it("narrows the format breakdown with the date range", () => {
+    const seeded = {
+      ...shared,
+      dashboard: { ...shared.dashboard, formats: [{ ...formatRow, posts: 99 }] },
+    };
+    const dashboard = filterDashboard(seeded, account("start=2026-10-03T00:00:00Z"));
+    expect(dashboard.formats.map((row) => [row.format, row.posts])).toEqual([["text", 1]]);
+  });
+
+  it("orders equal metrics newest first, then by id", () => {
+    expect(filterPosts(shared, account("metric=likes")).posts.map((r) => r.post_id)).toEqual([
+      "p3",
+      "p2",
+    ]);
+  });
+});
+
+const formatRow = {
+  format: "video" as const,
+  posts: 1,
+  views: 0,
+  likes: 0,
+  comments: 0,
+  shares: 0,
+  engagement: 0,
+  avg_views: 0,
+  avg_engagement: 0,
+  last_synced_at: null,
+};

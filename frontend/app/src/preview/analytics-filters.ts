@@ -1,5 +1,6 @@
 import { Schema } from "effect";
 import { previewObjectSchema } from "./contract-types";
+import { followerGain, followerHistory } from "./analytics-followers";
 import type {
   AnalyticsDashboard,
   AnalyticsFormat,
@@ -74,24 +75,31 @@ interface Channel extends Counters {
 
 function formatOf(post: LibraryPost | undefined): AnalyticsFormat {
   const kinds = (post?.attachments ?? []).map((attachment) => attachment.asset?.asset_type);
-  if (kinds.includes("video")) return "video";
-  return kinds.length > 1 ? "carousel" : kinds.length === 1 ? "image" : "text";
+  if (kinds.length > 1) return "carousel";
+  if (kinds.length === 0) return "text";
+  return kinds[0] === "video" ? "video" : "image";
 }
 
 function channelsOf(post: AnalyticsPostRow, entry: LibraryPost | undefined): Channel[] {
   const measured = new Map(
     (entry?.distribution_analytics ?? []).map((row) => [row.distribution_id, row.analytics]),
   );
-  const distributions = (entry?.distributions ?? []).filter((row) => measured.has(row.id));
+  const distributions = entry?.distributions ?? [];
   if (distributions.length > 0)
-    return distributions.map((row) => ({
-      platform: row.platform,
-      accountId: row.platform_account_id,
-      views: measured.get(row.id)?.views ?? 0,
-      likes: measured.get(row.id)?.likes ?? 0,
-      comments: measured.get(row.id)?.comments ?? 0,
-      shares: measured.get(row.id)?.shares ?? 0,
-    }));
+    return distributions.map((row) => {
+      const reading = (counter: Counter) =>
+        measured.size > 0
+          ? (measured.get(row.id)?.[counter] ?? 0)
+          : post[counter] / distributions.length;
+      return {
+        platform: row.platform,
+        accountId: row.platform_account_id,
+        views: reading("views"),
+        likes: reading("likes"),
+        comments: reading("comments"),
+        shares: reading("shares"),
+      };
+    });
   const split = post.platforms.length || 1;
   return post.platforms.map((platform) => ({
     platform,
@@ -179,7 +187,7 @@ function scope(data: PreviewAnalytics, query: URLSearchParams) {
     if (!narrowed && !format) return 1;
     const metric = key === "impressions" || key === "reach" ? "views" : key;
     const daily = `${date.slice(0, 10)}|${candidate}`;
-    const bucket = whole.get(daily)?.[metric] ? daily : candidate;
+    const bucket = metric === "posts" && whole.get(daily)?.posts ? daily : candidate;
     const denominator = whole.get(bucket)?.[metric] ?? 0;
     return denominator === 0 ? 1 : (kept.get(bucket)?.[metric] ?? 0) / denominator;
   };
@@ -197,16 +205,17 @@ function formatRows(
   }
   return [...groups].map(([format, rows]) => {
     const total = rows.reduce((value, post) => value + engagement(post), 0);
+    const destinations = rows.reduce((value, post) => value + post.destination_count, 0);
     return {
       format,
-      posts: rows.length,
+      posts: destinations,
       views: sum(rows, "views"),
       likes: sum(rows, "likes"),
       comments: sum(rows, "comments"),
       shares: sum(rows, "shares"),
       engagement: total,
-      avg_views: sum(rows, "views") / rows.length,
-      avg_engagement: total / rows.length,
+      avg_views: sum(rows, "views") / destinations,
+      avg_engagement: total / destinations,
       last_synced_at: rows[0]?.last_synced_at ?? null,
     };
   });
@@ -257,6 +266,7 @@ function platformTotals(
   rows: AnalyticsDashboard["platforms"],
   series: AnalyticsDashboard["series"],
   followers: AnalyticsDashboard["followers"],
+  start: string,
 ): AnalyticsDashboard["platforms"] {
   return rows.flatMap((row) => {
     const days = series.filter((day) => day.platform === row.platform);
@@ -270,11 +280,7 @@ function platformTotals(
       ? measured.reduce((sum, account) => sum + (account.points.at(-1)?.followers ?? 0), 0)
       : null;
     totals.follower_gain = measured.length
-      ? measured.reduce(
-          (sum, account) =>
-            sum + (account.points.at(-1)?.followers ?? 0) - (account.points[0]?.followers ?? 0),
-          0,
-        )
+      ? measured.reduce((sum, account) => sum + followerGain(account.points, start), 0)
       : null;
     totals.engagement_rate =
       totals.views > 0 ? (totals.likes + totals.comments + totals.shares) / totals.views : null;
@@ -312,6 +318,7 @@ function cohortOf(
       shares: total("shares"),
       impressions: total("impressions"),
       reach: total("reach"),
+      watch_time_sec: 0,
     },
   };
 }
@@ -337,11 +344,9 @@ export function filterDashboard(
     .filter((row) => row.posts > 0 || row.views > 0);
   const followers = dashboard.followers
     .filter((row) => allows(row.platform) && (!narrowed || accountIds.has(row.account_id)))
-    .map((row) => ({
-      ...row,
-      points: row.points.filter((point) => point.captured_at >= start && point.captured_at <= end),
-    }));
-  const platforms = platformTotals(dashboard.platforms, series, followers);
+    .map((row) => ({ ...row, points: followerHistory(row.points, start, end) }));
+  const platforms = platformTotals(dashboard.platforms, series, followers, start);
+  const filtered = narrowed || Boolean(format) || all.length !== data.posts.length;
   return {
     ...dashboard,
     range: { start, end },
@@ -349,13 +354,10 @@ export function filterDashboard(
     followers,
     platforms,
     best_times: bestTimes(posts),
-    formats: narrowed
-      ? formatRows(posts, library)
-      : dashboard.formats.filter((row) => !format || row.format === format),
-    accumulation:
-      narrowed || format
-        ? accumulationRows(dashboard.accumulation, posts, all)
-        : dashboard.accumulation,
+    formats: filtered ? formatRows(posts, library) : dashboard.formats,
+    accumulation: filtered
+      ? accumulationRows(dashboard.accumulation, posts, all)
+      : dashboard.accumulation,
     cohort: cohortOf(dashboard.cohort, { start, end }, platforms),
   };
 }
@@ -368,7 +370,12 @@ export function filterPosts(data: PreviewAnalytics, query: URLSearchParams) {
       : "views";
   const limit = Number(query.get("limit")) || 10;
   const offset = Number(query.get("offset")) || 0;
-  const posts = scope(data, query).posts.toSorted((left, right) => right[metric] - left[metric]);
+  const posts = scope(data, query).posts.toSorted(
+    (left, right) =>
+      right[metric] - left[metric] ||
+      right.published_at.localeCompare(left.published_at) ||
+      left.post_id.localeCompare(right.post_id),
+  );
   return {
     posts: posts.slice(offset, offset + limit),
     has_more: offset + limit < posts.length,
