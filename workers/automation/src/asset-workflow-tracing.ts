@@ -8,8 +8,9 @@ import {
   type LogContext,
 } from "@medias/observability";
 import type { ObjectStore } from "@medias/storage";
-import { Cause, Effect, Exit, Layer } from "effect";
+import { Cause, Effect, Exit, Layer, Option } from "effect";
 
+import { ActivityLogRecorderService } from "./activity-logs";
 import { runJobProgram } from "./effect/index";
 import type { AutomationEnv } from "./env";
 import { toAutomationError, type AutomationError } from "./errors";
@@ -90,27 +91,33 @@ export function tracedStep<R, W extends Rpc.Serializable<W>>(
   followLink = false,
 ): Effect.Effect<W, AutomationError, R> {
   const { payload, instanceId } = context;
-  return context.runner.run(name, config, () =>
-    Effect.tryPromise<W, AutomationError>({
-      catch: toAutomationError,
-      try: () =>
-        withNativeSpan(
-          `asset.workflow ${name}`,
-          {
-            "medias.asset_id": payload.asset_id,
-            "medias.outbox.event_id": payload.event_id,
-            "medias.workflow": "asset",
-            "medias.workflow.instance_id": instanceId,
-          },
-          async (span) => {
-            if (followLink) addNativeFollowsFromLink(span, payload.traceparent);
-            const exit = await runJobProgram(step(), Layer.empty);
-            if (Exit.isSuccess(exit)) return exit.value;
-            throw toAutomationError(Cause.squash(exit.cause));
-          },
-        ),
-    }),
-  );
+  return Effect.gen(function* () {
+    const recorder = yield* Effect.serviceOption(ActivityLogRecorderService);
+    return yield* context.runner.run(name, config, () =>
+      Effect.tryPromise<W, AutomationError>({
+        catch: toAutomationError,
+        try: () =>
+          withNativeSpan(
+            `asset.workflow ${name}`,
+            {
+              "medias.asset_id": payload.asset_id,
+              "medias.outbox.event_id": payload.event_id,
+              "medias.workflow": "asset",
+              "medias.workflow.instance_id": instanceId,
+            },
+            async (span) => {
+              if (followLink) addNativeFollowsFromLink(span, payload.traceparent);
+              const stepProgram = Option.isSome(recorder)
+                ? Effect.provideService(step(), ActivityLogRecorderService, recorder.value)
+                : step();
+              const exit = await runJobProgram(stepProgram, Layer.empty);
+              if (Exit.isSuccess(exit)) return exit.value;
+              throw toAutomationError(Cause.squash(exit.cause));
+            },
+          ),
+      }),
+    );
+  });
 }
 
 export function completeOutcome<R>(

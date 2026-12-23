@@ -1,4 +1,5 @@
-import { Effect } from "effect";
+import { Cause, Effect, Exit, Predicate } from "effect";
+import { elapsedMilliseconds } from "@medias/observability";
 import { isPlatform } from "@medias/domain";
 import {
   cachedProviderRegistryFromEnvironment,
@@ -7,6 +8,13 @@ import {
   type ProviderRegistry,
 } from "@medias/providers";
 
+import {
+  activityPlatform,
+  automationErrorFields,
+  outboxActivityCorrelation,
+  recordActivitySpan,
+  withActivityLogScope,
+} from "./activity-logs";
 import { RetryableJobError, TerminalJobError, type AutomationJobError } from "./effect/index";
 import type { AutomationEnv } from "./env";
 import type { OutboxMessage } from "./messages";
@@ -17,15 +25,15 @@ export interface ChannelRevocationDependencies {
   providerRegistry?: ProviderRegistry;
 }
 
-export function processChannelRevocationMessage(
+function revokeChannelEffect(
   env: AutomationEnv,
   message: OutboxMessage,
-  dependencies: ChannelRevocationDependencies = {},
+  dependencies: ChannelRevocationDependencies,
 ): Effect.Effect<"processed" | "skipped", AutomationJobError> {
   return Effect.gen(function* () {
     const platform = message.payload.platform;
     const accessToken = message.payload.access_token;
-    if (typeof platform !== "string" || typeof accessToken !== "string") {
+    if (!Predicate.isString(platform) || !Predicate.isString(accessToken)) {
       return yield* Effect.fail(
         new TerminalJobError({
           code: "channel_revocation_payload_invalid",
@@ -72,4 +80,58 @@ export function processChannelRevocationMessage(
       Effect.as("processed" as const),
     );
   });
+}
+
+export function processChannelRevocationMessage(
+  env: AutomationEnv,
+  message: OutboxMessage,
+  dependencies: ChannelRevocationDependencies = {},
+): Effect.Effect<"processed" | "skipped", AutomationJobError> {
+  return withActivityLogScope(
+    env,
+    outboxActivityCorrelation(message),
+    Effect.gen(function* () {
+      const startedAt = performance.now();
+      const rawBrandProfileId = message.payload.brand_profile_id;
+      const rawPlatformAccountId = message.payload.platform_account_id;
+      const rawPlatform = message.payload.platform;
+      const brandProfileId = Predicate.isString(rawBrandProfileId) ? rawBrandProfileId : null;
+      const platformAccountId = Predicate.isString(rawPlatformAccountId)
+        ? rawPlatformAccountId
+        : null;
+      const platform = activityPlatform(Predicate.isString(rawPlatform) ? rawPlatform : null);
+      const exit = yield* Effect.exit(revokeChannelEffect(env, message, dependencies));
+      if (Exit.isSuccess(exit)) {
+        yield* recordActivitySpan({
+          action: "channel.revoke",
+          attempt: message.attempt ?? 1,
+          brandProfileId,
+          category: "channel",
+          durationMs: elapsedMilliseconds(startedAt),
+          orgId: message.organization_id,
+          platform,
+          platformAccountId,
+          status: exit.value === "skipped" ? "skipped" : "succeeded",
+        });
+        return exit.value;
+      }
+      const failure = Cause.squash(exit.cause);
+      const fields = automationErrorFields(failure);
+      yield* recordActivitySpan({
+        action: "channel.revoke",
+        attempt: message.attempt ?? 1,
+        brandProfileId,
+        category: "channel",
+        durationMs: elapsedMilliseconds(startedAt),
+        errorCode: fields.errorCode ?? "channel_revocation_failed",
+        errorMessage: fields.errorMessage ?? "Channel revocation failed.",
+        orgId: message.organization_id,
+        platform,
+        platformAccountId,
+        retryable: fields.retryable,
+        status: fields.retryable === true ? "retrying" : "failed",
+      });
+      return yield* Effect.failCause(exit.cause);
+    }),
+  );
 }

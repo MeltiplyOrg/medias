@@ -73,6 +73,12 @@ export async function jsonBody(
   }
 }
 
+export function requestRouteParams(
+  c: Context<ApiWorkerEnvironment>,
+): Record<string, string | undefined> {
+  return c.req.param();
+}
+
 export function rejectUnknownKeys(body: object, allowed: readonly string[]): void {
   const allowedKeys = new Set(allowed);
   if (Object.keys(body).some((key) => !allowedKeys.has(key))) {

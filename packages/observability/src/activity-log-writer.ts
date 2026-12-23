@@ -44,7 +44,11 @@ const rolledBackStatePattern = /^(?:22|23)[0-9A-Z]{3}$|^40(?:001|P01)$/;
 const defaultMaxPending = 256;
 
 type BatchParam = string | number | boolean | null;
-type BatchValues = readonly (readonly BatchParam[])[];
+export type ActivityLogBatchValues = readonly (readonly BatchParam[])[];
+export interface ActivityLogBatchStatement {
+  readonly text: string;
+  readonly values: ActivityLogBatchValues;
+}
 
 const activityLogBatchSql = `
 WITH raw_input AS (
@@ -173,7 +177,7 @@ function column<T extends BatchParam>(
   return entries.map(pick);
 }
 
-function buildBatchValues(entries: readonly SanitizedActivityLogEntry[]): BatchValues {
+function buildBatchValues(entries: readonly SanitizedActivityLogEntry[]): ActivityLogBatchValues {
   return [
     column(entries, (entry) => entry.orgId),
     column(entries, (entry) => entry.occurredAt),
@@ -248,6 +252,14 @@ function isProvenRollback(cause: unknown): boolean {
  * when its SQLSTATE proves it rolled back; after an ambiguous failure it is dropped rather than
  * written twice. Write failures are logged, not thrown.
  */
+export function buildActivityLogBatchStatement(
+  entries: readonly ActivityLogInput[],
+  defaults: { readonly service?: ActivityLogService } = {},
+): ActivityLogBatchStatement {
+  const sanitized = entries.map((entry) => sanitizeActivityLogInput(entry, defaults));
+  return { text: activityLogBatchSql, values: buildBatchValues(sanitized) };
+}
+
 export function createActivityLogWriter(options: ActivityLogWriterOptions): ActivityLogWriter {
   const { env, runTransaction, service } = options;
   const writeRows = (entries: readonly SanitizedActivityLogEntry[]) =>

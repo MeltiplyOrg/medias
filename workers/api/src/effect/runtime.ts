@@ -135,6 +135,7 @@ function requestScope(c: Context<ApiWorkerEnvironment>): RequestScope {
     session: actor?.claims ?? null,
     tenantId,
     traceId,
+    traceparent: c.get?.("traceparent") ?? null,
   };
 
   const workerEnv = c.env as { ENVIRONMENT?: string; VERSION?: string } | undefined;
@@ -346,6 +347,10 @@ export async function runBackgroundEffect<A, E, R = never>(
   );
   if (Exit.isSuccess(exit)) return exit.value;
   throw Cause.squash(exit.cause);
+}
+
+export function runEffectPromise<A, E>(effect: Effect.Effect<A, E, never>): Promise<A> {
+  return Effect.runPromise(effect);
 }
 
 export function runRouteEffect<E, R = never>(

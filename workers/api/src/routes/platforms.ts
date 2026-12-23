@@ -16,6 +16,7 @@ import { Cause, Effect, Predicate, Context as Services } from "effect";
 import type { Context, Hono } from "hono";
 
 import { CoreApiError } from "../api-errors";
+import { recordApiActivityEvent, setApiActivityLogContext } from "../activity-logs";
 import { requireActor } from "../authorization";
 import {
   auditActorFromResolved,
@@ -538,6 +539,13 @@ export function registerPlatformRoutes(
           disconnectKey,
         );
         const actor = requireActor(c);
+        setApiActivityLogContext(c, { platformAccountId: accountId });
+        recordApiActivityEvent(c, {
+          action: "channel.disconnect",
+          category: "channel",
+          platformAccountId: accountId,
+          status: "succeeded",
+        });
         yield* recordWorkspaceAuditOnceBestEffort(
           {
             action: "channel.disconnected",
@@ -705,6 +713,19 @@ export function registerPlatformRoutes(
             ),
           );
         }
+        setApiActivityLogContext(c, {
+          brandProfileId,
+          platform: claim.platform,
+          platformAccountId: accountId,
+        });
+        recordApiActivityEvent(c, {
+          action: "channel.connect",
+          brandProfileId,
+          category: "channel",
+          platform: claim.platform,
+          platformAccountId: accountId,
+          status: "succeeded",
+        });
         yield* recordWorkspaceAuditBestEffort({
           action: "channel.connected",
           actor: auditActorFromResolved(actor),

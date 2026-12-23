@@ -16,6 +16,8 @@ import {
   type ProviderService,
 } from "@medias/providers";
 
+import type { ActivityLogRecorder } from "../activity-logs";
+import { ActivityLogRecorderService, inactiveActivityLogRecorder } from "../activity-logs";
 import type { AutomationEnv } from "../env";
 import type { JobContextData } from "./job-context";
 import {
@@ -36,6 +38,7 @@ export interface JobScope {
   readonly job: JobContextData;
   readonly logContext: LogContext;
   readonly runtimeLayer: Layer.Layer<
+    | ActivityLogRecorderService
     | QueuePublisher
     | PublishQueueResolver
     | ReplyWorkflowDispatcher
@@ -74,6 +77,7 @@ export function automationReportingLayer(
 }
 
 export interface JobScopeOptions {
+  readonly activityLog?: ActivityLogRecorder;
   readonly providerRegistry?: ProviderRegistry;
   readonly queuePublisherLayer?: Layer.Layer<QueuePublisher>;
 }
@@ -93,6 +97,7 @@ export function jobScope(
     ...(job.workflowId ? { workflow_id: job.workflowId } : {}),
   };
   const runtimeLayer = Layer.mergeAll(
+    Layer.succeed(ActivityLogRecorderService, options.activityLog ?? inactiveActivityLogRecorder),
     options.queuePublisherLayer ?? createQueuePublisherLive(env),
     PublishQueueResolverLive,
     createReplyWorkflowDispatcherLive(env),

@@ -1,4 +1,5 @@
 import { createTraceId, elapsedMilliseconds, errorDiagnostic, log } from "@medias/observability";
+import type { ActivityLogWriter } from "@medias/observability";
 import { Effect, Exit, type Layer } from "effect";
 import type { ProviderRegistry } from "@medias/providers";
 import type { DeliverySummary, ReportingService } from "@medias/reporting";
@@ -27,6 +28,7 @@ export type WaitUntilExecutionContext = {
 };
 
 export interface AutomationDependencies {
+  activityLogWriterFor?: (env: AutomationEnv) => ActivityLogWriter | null;
   providerRegistry?: ProviderRegistry;
   queuePublisherLayer?: (env: AutomationEnv) => Layer.Layer<QueuePublisher>;
   assetProcessorFor?: (env: AutomationEnv) => AssetJobProcessor | Promise<AssetJobProcessor>;

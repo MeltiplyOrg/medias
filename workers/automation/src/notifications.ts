@@ -2,11 +2,17 @@ import { MAXIMUM_NOTIFICATION_RECIPIENTS } from "@medias/domain";
 import { escapeMailHtml, mailSenderConfiguration } from "@medias/domain/mail-content";
 import { Cause, Effect } from "effect";
 
+import { activityPlatform, outboxActivityCorrelation, withActivityLogScope } from "./activity-logs";
 import { withSystemTransactionEffect } from "./database";
 import type { AutomationEnv } from "./env";
 import { RetryableJobError, TerminalJobError, type AutomationJobError } from "./effect/index";
 import { safeErrorMessage } from "./errors";
 import { parseNotificationPayload, type NotificationKind, type OutboxMessage } from "./messages";
+import {
+  initialNotificationActivityState,
+  recordNotificationFailure,
+  recordNotificationOutcome,
+} from "./notification-activity";
 
 interface DeliveryRow extends Record<string, unknown> {
   attempt_count: number;
@@ -24,8 +30,10 @@ interface PreferenceRow extends Record<string, unknown> {
 }
 
 interface PublicationFailureRow extends Record<string, unknown> {
+  brand_profile_id: string;
   brand_profile_name: string;
   channel_name: string | null;
+  distribution_id: string;
   error_message: string | null;
   failure_code: string | null;
   platform: string;
@@ -52,9 +60,11 @@ function notificationPreferencesEffect(env: AutomationEnv, organizationId: strin
 function failureContextEffect(env: AutomationEnv, organizationId: string, distributionId: string) {
   return withSystemTransactionEffect(env, (client) =>
     client.query<PublicationFailureRow>(
-      `SELECT distribution.platform, distribution.failure_code,
-              distribution.error_message, distribution.post_id,
-              post.title AS post_title, post.default_text AS post_text,
+      `SELECT distribution.id AS distribution_id,
+              distribution.brand_profile_id, distribution.platform,
+              distribution.failure_code, distribution.error_message,
+              distribution.post_id, post.title AS post_title,
+              post.default_text AS post_text,
               profile.name AS brand_profile_name,
               account.display_name AS channel_name
          FROM distributions AS distribution
@@ -184,7 +194,9 @@ export function processNotificationMessage(
   env: AutomationEnv,
   message: OutboxMessage,
 ): Effect.Effect<"processed" | "skipped", AutomationJobError> {
-  return Effect.gen(function* () {
+  const startedAt = performance.now();
+  const state = initialNotificationActivityState(message);
+  const program = Effect.gen(function* () {
     const payload = parseNotificationPayload(message.payload);
     if (!payload) {
       return yield* Effect.fail(
@@ -194,6 +206,10 @@ export function processNotificationMessage(
         }),
       );
     }
+    state.kind = payload.kind;
+    state.platform = activityPlatform(payload.platform);
+    state.postId = payload.post_id ?? null;
+    state.platformAccountId = payload.kind === "channel_disconnected" ? payload.aggregate_id : null;
     const preferences = yield* notificationPreferencesEffect(env, message.organization_id).pipe(
       Effect.mapError(
         () =>
@@ -211,6 +227,7 @@ export function processNotificationMessage(
           (recipient): recipient is string => typeof recipient === "string",
         )
       : [];
+    state.recipientCount = recipients.length;
     const eventEnabled =
       payload.kind === "publication_failed"
         ? events?.publication_failed === true
@@ -290,6 +307,12 @@ export function processNotificationMessage(
           )
         : null;
     const failure = context?.rows[0];
+    if (failure) {
+      state.brandProfileId = failure.brand_profile_id;
+      state.distributionId = failure.distribution_id;
+      state.postId = failure.post_id;
+      state.platform = activityPlatform(failure.platform);
+    }
     const emailBody = renderEmail(env, payload.kind, {
       brandProfileName: failure?.brand_profile_name,
       channelName: failure?.channel_name ?? payload.channel_name ?? null,
@@ -355,6 +378,16 @@ export function processNotificationMessage(
             cause: "notification_processing_failed",
             message: safeErrorMessage(cause, "Notification delivery failed."),
           }),
+    ),
+  );
+  return withActivityLogScope(
+    env,
+    outboxActivityCorrelation(message),
+    program.pipe(
+      Effect.tap((outcome) => recordNotificationOutcome({ message, outcome, startedAt, state })),
+      Effect.tapCause((cause) =>
+        recordNotificationFailure({ cause: Cause.squash(cause), message, startedAt, state }),
+      ),
     ),
   );
 }

@@ -1,6 +1,7 @@
-import { Effect } from "effect";
+import { Cause, Effect, Exit, Option } from "effect";
 import type { EffectTransactionClient } from "@medias/database";
-import type { DatabaseError } from "@medias/domain";
+import { isUuid, RequestContext, type DatabaseError } from "@medias/domain";
+import { buildActivityLogBatchStatement, errorDiagnostic, log } from "@medias/observability";
 
 import type { ResolvedActor } from "./actor-types";
 import { withSystemTransactionEffect } from "./database";
@@ -29,8 +30,8 @@ export function recordWorkspaceAuditEffect(
   client: EffectTransactionClient,
   entry: WorkspaceAuditEntry,
 ): Effect.Effect<void, DatabaseError> {
-  return client
-    .query(
+  return Effect.gen(function* () {
+    yield* client.query(
       `INSERT INTO workspace_audit_entries (
          org_id, actor_user_id, actor_email, actor_display_name, impersonated_by,
          action, target_type, target_id, before_state, after_state, request_id
@@ -49,8 +50,59 @@ export function recordWorkspaceAuditEffect(
         entry.after === undefined ? null : JSON.stringify(entry.after),
         entry.requestId,
       ],
-    )
-    .pipe(Effect.asVoid);
+    );
+    const requestContext = yield* Effect.serviceOption(RequestContext);
+    const traceId = Option.isSome(requestContext) ? requestContext.value.traceId : entry.requestId;
+    const statement = buildActivityLogBatchStatement(
+      [
+        {
+          orgId: entry.orgId,
+          occurredAt: new Date().toISOString(),
+          traceId,
+          requestId: entry.requestId,
+          category: "audit",
+          action: entry.action,
+          status: "succeeded",
+          source: "web",
+          service: "api",
+          actorUserId: entry.actor.userId,
+          ...(entry.targetType === "brand_profile" && isUuid(entry.targetId)
+            ? { brandProfileId: entry.targetId }
+            : {}),
+          details: {
+            target_type: entry.targetType,
+            target_id: entry.targetId,
+            impersonated: entry.actor.impersonatedBy !== null,
+          },
+        },
+      ],
+      { service: "api" },
+    );
+    yield* client.query("SAVEPOINT activity_log_mirror");
+    const mirrorExit = yield* Effect.exit(client.query(statement.text, statement.values));
+    if (Exit.isSuccess(mirrorExit)) {
+      yield* client.query("RELEASE SAVEPOINT activity_log_mirror");
+      return;
+    }
+    yield* client.query("ROLLBACK TO SAVEPOINT activity_log_mirror");
+    yield* client.query("RELEASE SAVEPOINT activity_log_mirror");
+    log(
+      "warn",
+      {
+        environment: "unknown",
+        service: "api",
+        trace_id: traceId,
+        version: "unknown",
+      },
+      {
+        ...errorDiagnostic(Cause.squash(mirrorExit.cause)),
+        error_code: "activity_log_mirror_failed",
+        event: "activity_log_mirror_failed",
+        outcome: "skipped",
+        retry_class: "none",
+      },
+    );
+  });
 }
 
 interface InternalActorRow extends Record<string, unknown> {

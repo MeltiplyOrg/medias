@@ -101,8 +101,7 @@ async function rlsAttempt(
 }
 
 beforeEach(async () => {
-  await sql("DELETE FROM activity_logs WHERE org_id = ANY($1::uuid[])", [testOrgIds]);
-  await sql("DELETE FROM activity_log_rollups_hourly WHERE org_id = ANY($1::uuid[])", [testOrgIds]);
+  await sql("TRUNCATE activity_logs, activity_log_rollups_hourly");
 });
 
 afterEach(() => {

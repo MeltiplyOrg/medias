@@ -1,3 +1,4 @@
+import { elapsedMilliseconds } from "@medias/observability";
 import { Effect } from "effect";
 import { claimJobLease, finishJobLease } from "./job-lease";
 import type { DatabaseError, Platform } from "@medias/domain";
@@ -7,9 +8,16 @@ import {
   type ProviderFailure,
   type ProviderOperationResult,
   type ProviderRegistry,
+  type ProviderRequestContext,
   type ProviderService,
 } from "@medias/providers";
 
+import {
+  activityPlatform,
+  outboxActivityCorrelation,
+  recordActivitySpan,
+  withActivityLogScope,
+} from "./activity-logs";
 import { withSystemTransactionEffect } from "./database";
 import { classifyJobError, RetryableJobError, type AutomationJobError } from "./effect/index";
 import { maximumReconciliationAttempts } from "./due-work";
@@ -30,13 +38,16 @@ type SystemTransaction = typeof withSystemTransactionEffect;
 
 interface ReplySelection extends Record<string, unknown> {
   access_token: string | null;
+  brand_profile_id: string;
   comment_id: string;
   connection_status: string | null;
   distribution_id: string;
   org_id: string;
   platform: Platform;
+  platform_account_id: string | null;
   platform_user_id: string | null;
   platform_comment_id: string;
+  post_id: string;
   provider_operation_id: string | null;
   provider_post_id: string | null;
   reply_attempt_count: number;
@@ -118,6 +129,8 @@ function selectReply(
             comment.reply_attempt_count,
             comment.reply_reconciliation_attempt_count,
             distribution.platform, account.access_token,
+            distribution.brand_profile_id, distribution.platform_account_id,
+            distribution.post_id,
             account.connection_status, account.token_expires_at,
             account.platform_user_id,
             comment.reply_provider_operation_id AS provider_operation_id,
@@ -663,12 +676,174 @@ function recordLookupOutcome(
   });
 }
 
-export function processReplyMessage(
+interface ReplySpanOutcome {
+  readonly errorClass: string | null;
+  readonly errorCode: string | null;
+  readonly errorMessage: string | null;
+  readonly providerOperationId: string | null;
+  readonly providerPostId: string | null;
+  readonly retryable: boolean | null;
+  readonly status: "failed" | "pending" | "retrying" | "succeeded";
+}
+
+function sendSpanOutcome(execution: ProviderReplyExecution, retry: boolean): ReplySpanOutcome {
+  const { result } = execution;
+  const providerOperationId = result.providerOperationId ?? null;
+  if (result.outcome === "confirmed_success") {
+    const providerPostId = result.providerPostId ?? null;
+    return {
+      errorClass: null,
+      errorCode: null,
+      errorMessage: null,
+      providerOperationId,
+      providerPostId,
+      retryable: null,
+      status: providerPostId === null ? "pending" : "succeeded",
+    };
+  }
+  return {
+    errorClass: result.failure.classification,
+    errorCode: result.failure.code,
+    errorMessage: result.failure.message,
+    providerOperationId,
+    providerPostId: null,
+    retryable: result.failure.retryable,
+    status: retry ? "retrying" : "failed",
+  };
+}
+
+function lookupSpanOutcome(state: LookupState, retry: boolean): ReplySpanOutcome {
+  return {
+    errorClass: state.failure?.classification ?? null,
+    errorCode: state.failure?.code ?? null,
+    errorMessage: state.failure?.message ?? null,
+    providerOperationId: state.providerOperationId,
+    providerPostId: state.providerPostId,
+    retryable: state.failure?.retryable ?? (retry ? true : null),
+    status:
+      state.state === "succeeded" ? "succeeded" : state.state === "retry" ? "retrying" : "failed",
+  };
+}
+
+function recordReplySpan(input: {
+  readonly message: ReplyMessage;
+  readonly outcome: ReplySpanOutcome;
+  readonly phase: "lookup" | "send";
+  readonly row: ReplyRow;
+  readonly startedAt: number;
+}): Effect.Effect<void> {
+  const { message, outcome, phase, row, startedAt } = input;
+  return recordActivitySpan({
+    action: phase === "send" ? "comment.reply" : "comment.reply_reconcile",
+    attempt: message.attempt ?? 1,
+    brandProfileId: row.brand_profile_id,
+    category: "inbox",
+    details: {
+      error_class: outcome.errorClass,
+      provider_operation_id: outcome.providerOperationId,
+      provider_post_id: outcome.providerPostId,
+    },
+    durationMs: elapsedMilliseconds(startedAt),
+    errorCode: outcome.errorCode,
+    errorMessage: outcome.errorMessage,
+    orgId: row.org_id,
+    platform: activityPlatform(row.platform),
+    platformAccountId: row.platform_account_id,
+    postId: row.post_id,
+    retryable: outcome.retryable,
+    status: outcome.status,
+  });
+}
+
+interface ReplyPhaseInput {
+  readonly decryptToken: (storedToken: string) => Promise<string>;
+  readonly env: AutomationEnv;
+  readonly message: ReplyMessage;
+  readonly now: Date;
+  readonly registry: ProviderRegistry;
+  readonly requestContext: ProviderRequestContext;
+  readonly row: ReplyRow;
+  readonly startedAt: number;
+  readonly transaction: SystemTransaction;
+}
+
+function runReplySendPhase(
+  input: ReplyPhaseInput,
+): Effect.Effect<boolean, AutomationJobError, ProviderService> {
+  const { decryptToken, env, message, now, registry, requestContext, row, startedAt } = input;
+  return Effect.gen(function* () {
+    const execution = yield* executeProviderReplyEffect(
+      registry,
+      requestContext,
+      {
+        connectionStatus: row.connection_status ?? "unavailable",
+        idempotencyKey: idempotencyKey(row.comment_id),
+        platform: row.platform,
+        providerAccountId: row.platform_user_id ?? undefined,
+        providerCommentId: row.platform_comment_id,
+        storedAccessToken: row.access_token ?? "",
+        text: row.reply_text,
+        tokenExpiresAt: row.token_expires_at === null ? null : new Date(row.token_expires_at),
+      },
+      { decryptToken },
+      now,
+    );
+    const retry = yield* recordSendOutcome(env, message, row, execution, input.transaction).pipe(
+      Effect.mapError(classifyJobError),
+    );
+    yield* recordReplySpan({
+      message,
+      outcome: sendSpanOutcome(execution, retry),
+      phase: "send",
+      row,
+      startedAt,
+    });
+    return retry;
+  });
+}
+
+function runReplyLookupPhase(
+  input: ReplyPhaseInput,
+): Effect.Effect<boolean, AutomationJobError, ProviderService> {
+  const { decryptToken, env, message, now, registry, requestContext, row, startedAt } = input;
+  return Effect.gen(function* () {
+    const execution = yield* executeProviderLookupEffect(
+      registry,
+      requestContext,
+      {
+        connectionStatus: row.connection_status ?? "unavailable",
+        platform: row.platform,
+        providerAccountId: row.platform_user_id ?? undefined,
+        providerOperationId: row.provider_operation_id,
+        providerPostId: row.provider_post_id,
+        storedAccessToken: row.access_token ?? "",
+        tokenExpiresAt: row.token_expires_at === null ? null : new Date(row.token_expires_at),
+      },
+      { decryptToken },
+      now,
+    );
+    const retry = yield* recordLookupOutcome(env, message, row, execution, input.transaction).pipe(
+      Effect.mapError(classifyJobError),
+    );
+    const state = lookupState(execution, row);
+    yield* recordReplySpan({
+      message,
+      outcome: lookupSpanOutcome(state, retry),
+      phase: "lookup",
+      row,
+      startedAt,
+    });
+    return retry;
+  });
+}
+
+function executeReplyMessage(
   env: AutomationEnv,
   message: ReplyMessage,
-  dependencies: ReplyProcessingDependencies = {},
+  dependencies: ReplyProcessingDependencies,
 ): Effect.Effect<"processed" | "skipped", AutomationJobError, ProviderService> {
   return Effect.gen(function* () {
+    const startedAt = performance.now();
     if (!isOutboxMessage(message) || message.topic !== "comment.reply.requested") {
       return "skipped" as const;
     }
@@ -689,55 +864,27 @@ export function processReplyMessage(
     const registry = dependencies.providerRegistry ?? cachedProviderRegistryFromEnvironment(env);
     const decryptToken = dependencies.decryptToken ?? decryptStoredToken(env);
     const now = dependencies.now?.() ?? new Date();
-    const requestContext = {
+    const requestContext: ProviderRequestContext = {
       environment: env.ENVIRONMENT,
       operationId: idempotencyKey(prepared.row.comment_id),
       requestId: message.request_id ?? message.event_id,
       ...(message.traceparent ? { traceparent: message.traceparent } : {}),
     };
-    let retry: boolean;
-    if (prepared.phase === "send") {
-      const execution = yield* executeProviderReplyEffect(
-        registry,
-        requestContext,
-        {
-          connectionStatus: prepared.row.connection_status ?? "unavailable",
-          idempotencyKey: idempotencyKey(prepared.row.comment_id),
-          platform: prepared.row.platform,
-          providerAccountId: prepared.row.platform_user_id ?? undefined,
-          providerCommentId: prepared.row.platform_comment_id,
-          storedAccessToken: prepared.row.access_token ?? "",
-          text: prepared.row.reply_text,
-          tokenExpiresAt:
-            prepared.row.token_expires_at === null ? null : new Date(prepared.row.token_expires_at),
-        },
-        { decryptToken },
-        now,
-      );
-      retry = yield* recordSendOutcome(env, message, prepared.row, execution, transaction).pipe(
-        Effect.mapError(classifyJobError),
-      );
-    } else {
-      const execution = yield* executeProviderLookupEffect(
-        registry,
-        requestContext,
-        {
-          connectionStatus: prepared.row.connection_status ?? "unavailable",
-          platform: prepared.row.platform,
-          providerAccountId: prepared.row.platform_user_id ?? undefined,
-          providerOperationId: prepared.row.provider_operation_id,
-          providerPostId: prepared.row.provider_post_id,
-          storedAccessToken: prepared.row.access_token ?? "",
-          tokenExpiresAt:
-            prepared.row.token_expires_at === null ? null : new Date(prepared.row.token_expires_at),
-        },
-        { decryptToken },
-        now,
-      );
-      retry = yield* recordLookupOutcome(env, message, prepared.row, execution, transaction).pipe(
-        Effect.mapError(classifyJobError),
-      );
-    }
+    const phaseInput: ReplyPhaseInput = {
+      decryptToken,
+      env,
+      message,
+      now,
+      registry,
+      requestContext,
+      row: prepared.row,
+      startedAt,
+      transaction,
+    };
+    const retry =
+      prepared.phase === "send"
+        ? yield* runReplySendPhase(phaseInput)
+        : yield* runReplyLookupPhase(phaseInput);
     if (retry) {
       return yield* Effect.fail(
         new RetryableJobError({
@@ -747,5 +894,17 @@ export function processReplyMessage(
       );
     }
     return "processed" as const;
-  }).pipe(Effect.mapError((cause) => classifyJobError(cause)));
+  });
+}
+
+export function processReplyMessage(
+  env: AutomationEnv,
+  message: ReplyMessage,
+  dependencies: ReplyProcessingDependencies = {},
+): Effect.Effect<"processed" | "skipped", AutomationJobError, ProviderService> {
+  return withActivityLogScope(
+    env,
+    outboxActivityCorrelation(message),
+    executeReplyMessage(env, message, dependencies),
+  );
 }

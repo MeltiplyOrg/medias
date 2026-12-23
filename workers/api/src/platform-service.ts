@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import type { components } from "@medias/contracts/schema";
 import type { SessionClaims } from "@medias/auth";
 import type { EffectTransactionClient } from "@medias/database";
@@ -9,6 +9,7 @@ import {
   isoDateTimeOrNull,
   PLATFORM_IDS,
   rateLimitBudgetFreshSeconds,
+  RequestContext,
 } from "@medias/domain";
 
 import { CoreApiError } from "./api-errors";
@@ -106,6 +107,7 @@ export function disconnectPlatformAccountsEffect(
   client: EffectTransactionClient,
   organizationId: string,
   accounts: readonly DisconnectableAccountRow[],
+  correlation?: { readonly requestId?: string; readonly traceparent?: string },
 ): Effect.Effect<void, DatabaseError> {
   if (accounts.length === 0) return Effect.void;
   const accountIds = accounts.map((account) => account.id);
@@ -134,7 +136,10 @@ export function disconnectPlatformAccountsEffect(
                 'platform', selected.platform,
                 'platform_account_id', selected.id,
                 'version', 1
-              )
+              ) || jsonb_strip_nulls(jsonb_build_object(
+                'request_id', $3::text,
+                'traceparent', $4::text
+              ))
          FROM jsonb_to_recordset($2::jsonb) AS selected(
                 id uuid,
                 brand_profile_id uuid,
@@ -142,7 +147,12 @@ export function disconnectPlatformAccountsEffect(
                 access_token text
               )
        ON CONFLICT (org_id, topic, dedupe_key) DO NOTHING`,
-      [organizationId, JSON.stringify(accounts)],
+      [
+        organizationId,
+        JSON.stringify(accounts),
+        correlation?.requestId ?? null,
+        correlation?.traceparent ?? null,
+      ],
     );
   });
 }
@@ -204,6 +214,7 @@ export function createPlatformMethods(
     ): Effect.Effect<IdempotentResult<undefined>, CoreServiceError, Database> {
       return Effect.gen(function* () {
         const requestHash = yield* hashIdempotencyRequestEffect(accountId);
+        const requestContext = yield* Effect.serviceOption(RequestContext);
         const result = yield* withTenantTransactionEffect(session, (client) =>
           Effect.gen(function* () {
             const organizationId = yield* activeOrganizationIdEffect(client);
@@ -228,7 +239,22 @@ export function createPlatformMethods(
                       new CoreApiError(404, "not_found", "The platform account was not found."),
                     );
                   }
-                  yield* disconnectPlatformAccountsEffect(tx, organizationId, [accountRow]);
+                  const correlation = Option.isSome(requestContext)
+                    ? {
+                        ...(requestContext.value.requestId
+                          ? { requestId: requestContext.value.requestId }
+                          : {}),
+                        ...(requestContext.value.traceparent
+                          ? { traceparent: requestContext.value.traceparent }
+                          : {}),
+                      }
+                    : undefined;
+                  yield* disconnectPlatformAccountsEffect(
+                    tx,
+                    organizationId,
+                    [accountRow],
+                    correlation,
+                  );
                   return null;
                 }),
             );
