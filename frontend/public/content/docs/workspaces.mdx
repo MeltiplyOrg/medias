@@ -22,13 +22,13 @@ On Posts or Channels, open **Filter** and choose the profile in the **Brand Prof
 - The composer requires one owning profile; it does not publish on behalf of every profile in the aggregate view.
 - Individual/bulk Post deletion and account disconnect use each item's actual owner, so those actions can work in aggregate review too.
 
-Each Brand Profile is a sidebar folder; the manage button beside **All Brand Profiles** opens this tab. On Channels, the **Brand Profiles** tab shows real cards and connection counts; **View channels** applies that profile and returns to Accounts. A record whose owner no longer resolves remains visible as **Unknown profile** rather than silently disappearing.
+Each Brand Profile is a sidebar folder; the manage button beside **All Brand Profiles** opens this tab. On Channels, the **Brand Profiles** tab shows real cards and connection counts; selecting a card applies that profile and returns to Accounts. A record whose owner no longer resolves remains visible as **Unknown profile** rather than silently disappearing.
 
 ## Create a profile
 
 Workspace admins can create, edit, and delete profiles. Members can view/select them but should ask an admin to make ownership changes.
 
-1. Open Channels, choose the **Brand Profiles** tab, and select **Create Brand Profile** in the top bar. The same tab is where existing profile cards are reviewed.
+1. Open Channels, choose the **Brand Profiles** tab, and select **Create Brand Profile** in the bottom bar. The same tab is where existing profile cards are reviewed.
 2. Enter a required **Profile name** (up to 100 characters), optional **Description** (up to 280 characters), and choose a color swatch.
 3. Select **Create profile**.
 4. After saving, the new profile is selected and account connection opens for it.
@@ -46,12 +46,12 @@ Deleting a stored Post or disconnecting a Channel does not remove copies already
 
 ## Roles at a glance
 
-| Action                           | Admin | Member |
-| -------------------------------- | ----- | ------ |
-| View/select a Brand Profile      | Yes   | Yes    |
-| Create/edit/delete profiles      | Yes   | No     |
-| Connect/re-authenticate accounts | Yes   | Yes    |
-| Attach media in the composer     | Yes   | Yes    |
+| Action                           | Admin | Editor | Viewer |
+| -------------------------------- | ----- | ------ | ------ |
+| View/select a Brand Profile      | Yes   | Yes    | Yes    |
+| Create/edit/delete profiles      | Yes   | No     | No     |
+| Connect/re-authenticate accounts | Yes   | No     | No     |
+| Write Posts and attach media     | Yes   | Yes    | No     |
 
 Actions remain subject to the current session, ownership, provider readiness, and resource limits.
 
