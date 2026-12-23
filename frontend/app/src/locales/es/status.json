@@ -31,5 +31,7 @@
   "public_to_everyone": "Todos",
   "reconnect_required": "Requiere reconexión",
   "revoked": "Revocada",
-  "self_only": "Solo tú"
+  "self_only": "Solo tú",
+  "suspended": "Suspendido",
+  "banned": "Expulsado"
 }

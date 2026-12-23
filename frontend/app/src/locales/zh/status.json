@@ -31,5 +31,7 @@
   "public_to_everyone": "所有人",
   "reconnect_required": "需要重新连接",
   "revoked": "已撤销",
-  "self_only": "仅你"
+  "self_only": "仅你",
+  "suspended": "已停用",
+  "banned": "已封禁"
 }

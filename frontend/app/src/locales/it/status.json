@@ -31,5 +31,7 @@
   "public_to_everyone": "Tutti",
   "reconnect_required": "Riconnessione richiesta",
   "revoked": "Revocata",
-  "self_only": "Solo tu"
+  "self_only": "Solo tu",
+  "suspended": "Sospeso",
+  "banned": "Bandito"
 }

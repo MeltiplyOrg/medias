@@ -343,6 +343,37 @@ describe("OperatorWorkspaceDetailPage", () => {
     expect(screen.getByText(/ops@medias\.meltiply\.com/)).toBeInTheDocument();
     expect(captured.auditSearchParams?.get("workspaceId")).toBe("ws-1");
   });
+
+  it("names plan, status, role, platform and overrides instead of printing codes", async () => {
+    server.use(
+      http.get("http://localhost:8787/operator/v1/workspaces/:workspaceId", () =>
+        HttpResponse.json({
+          ...workspaceDetail,
+          entitlements: {
+            ...workspaceDetail.entitlements,
+            overrides: { connected_accounts: null, daily_publishes: 25, storage_bytes: null },
+          },
+        }),
+      ),
+    );
+    await renderTestRoutes(
+      [
+        {
+          component: () => wrap(<OperatorWorkspaceDetailPage workspaceId="ws-1" />),
+          path: "/operator/workspaces/$workspaceId",
+        },
+      ],
+      ["/operator/workspaces/ws-1"],
+    );
+
+    expect(await screen.findByText("Pro")).toBeInTheDocument();
+    expect(screen.getByText("Plan tier override")).toBeVisible();
+    expect(screen.getByText("Max daily publishes: 25")).toBeInTheDocument();
+    expect(screen.getByText("ada@example.com · Admin")).toBeInTheDocument();
+    expect(screen.getAllByText("TikTok")).toHaveLength(2);
+    expect(screen.getByText("Connected")).toBeInTheDocument();
+    expect(screen.queryByText("tiktok")).toBeNull();
+  });
 });
 
 describe("OperatorUserDetailPage", () => {

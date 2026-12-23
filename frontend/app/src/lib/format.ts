@@ -1,5 +1,5 @@
 import type { Language } from "@/lib/i18n";
-import type { WorkspaceRole } from "@/types";
+import type { WorkspaceEntitlements, WorkspaceRole } from "@/types";
 
 export function formatUsername(raw: string | null | undefined): string | null {
   const trimmed = raw?.trim();
@@ -9,6 +9,20 @@ export function formatUsername(raw: string | null | undefined): string | null {
 
 export function workspaceRoleLabel(t: (message: string) => string, role: WorkspaceRole): string {
   return role === "admin" ? t("Admin") : role === "editor" ? t("Editor") : t("Viewer");
+}
+
+export function planTierLabel(
+  t: (message: string) => string,
+  tier: WorkspaceEntitlements["plan_tier"],
+): string {
+  const labels: Record<WorkspaceEntitlements["plan_tier"], string> = {
+    enterprise: t("Enterprise"),
+    free: t("Free"),
+    pro: t("Pro"),
+    team: t("Team"),
+    trial: t("Trial"),
+  };
+  return labels[tier];
 }
 
 export interface PostDateFormatters {

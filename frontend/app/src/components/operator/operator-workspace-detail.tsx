@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@medias/ui/switch";
 import { Textarea } from "@medias/ui/textarea";
 
+import { planTierLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import {
   inspectOperatorWorkspace,
@@ -102,22 +103,29 @@ function buildOverridesBody(draft: OverridesDraft): OperatorSetOverridesRequest 
   return body;
 }
 
+const PLAN_TIERS = ["free", "trial", "pro", "team", "enterprise"] as const;
+
 function PlanTierSelect({ onChange, value }: { onChange: (value: string) => void; value: string }) {
   const { t } = useI18n();
   return (
-    <Select onValueChange={(next) => onChange(next === "none" ? "" : next)} value={value}>
-      <SelectTrigger aria-label={t("Plan tier override")}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        <SelectItem value="none">{t("None")}</SelectItem>
-        {["free", "trial", "pro", "team", "enterprise"].map((tier) => (
-          <SelectItem key={tier} value={tier}>
-            {tier}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <>
+      <label className="text-sm font-medium" htmlFor="operator-plan-tier">
+        {t("Plan tier override")}
+      </label>
+      <Select onValueChange={(next) => onChange(next === "none" ? "" : next)} value={value}>
+        <SelectTrigger id="operator-plan-tier">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="none">{t("None")}</SelectItem>
+          {PLAN_TIERS.map((tier) => (
+            <SelectItem key={tier} value={tier}>
+              {planTierLabel(t, tier)}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
   );
 }
 

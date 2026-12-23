@@ -10,6 +10,7 @@ import { Field, FieldList, SectionCard, SettingList, SettingRow } from "@medias/
 import { StatusPill } from "@medias/ui/status-pill";
 
 import { NotFoundPage } from "@/components/layout/not-found";
+import { planTierLabel, workspaceRoleLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { getPublicEnv, isOperatorHostName } from "@/lib/env";
 import {
@@ -62,7 +63,7 @@ function WorkspaceLink({ id, name }: { id: string; name: string }) {
 }
 
 function UserResultsSection({ query }: { query: UseQueryResult<OperatorUserSearchResponse> }) {
-  const { t } = useI18n();
+  const { t, tStatus } = useI18n();
   const users = query.data?.users ?? [];
   return (
     <SectionCard aria-label={t("Users")} title={t("Users")}>
@@ -82,7 +83,7 @@ function UserResultsSection({ query }: { query: UseQueryResult<OperatorUserSearc
                 </Link>
               }
               description={user.email}
-              control={<StatusPill tone="neutral">{user.status}</StatusPill>}
+              control={<StatusPill tone="neutral">{tStatus(user.status)}</StatusPill>}
             />
           ))}
         </SettingList>
@@ -96,7 +97,7 @@ function WorkspaceResultsSection({
 }: {
   query: UseQueryResult<OperatorWorkspaceSearchResponse>;
 }) {
-  const { t } = useI18n();
+  const { t, tStatus } = useI18n();
   const workspaces = query.data?.workspaces ?? [];
   return (
     <SectionCard aria-label={t("Workspaces")} title={t("Workspaces")}>
@@ -107,8 +108,8 @@ function WorkspaceResultsSection({
             <SettingRow
               key={workspace.id}
               label={<WorkspaceLink id={workspace.id} name={workspace.name} />}
-              description={`${workspace.slug} · ${workspace.plan_tier}`}
-              control={<StatusPill tone="neutral">{workspace.status}</StatusPill>}
+              description={`${workspace.slug} · ${planTierLabel(t, workspace.plan_tier)}`}
+              control={<StatusPill tone="neutral">{tStatus(workspace.status)}</StatusPill>}
             />
           ))}
         </SettingList>
@@ -126,7 +127,7 @@ function UserWorkspacesSection({ user }: { user: OperatorUserDetail }) {
           <SettingRow
             key={workspace.id}
             label={<WorkspaceLink id={workspace.id} name={workspace.name} />}
-            description={`${workspace.slug} · ${workspace.role} · ${workspace.plan_tier}`}
+            description={`${workspace.slug} · ${workspaceRoleLabel(t, workspace.role)} · ${planTierLabel(t, workspace.plan_tier)}`}
             control={
               <StatusPill tone={workspace.publishing_frozen ? "orange" : "neutral"}>
                 {workspace.publishing_frozen ? t("Publishing frozen") : t("Active")}
@@ -236,7 +237,7 @@ function UserActionsSection({
 }
 
 export function OperatorUserDetailPage({ userId }: { userId: string }) {
-  const { t } = useI18n();
+  const { t, tStatus } = useI18n();
   const queryClient = useQueryClient();
   const [feedback, setFeedback] = useState<string | null>(null);
   const detailQuery = useQuery({
@@ -265,7 +266,7 @@ export function OperatorUserDetailPage({ userId }: { userId: string }) {
       <SectionCard title={user.display_name ?? user.email}>
         <FieldList>
           <Field label={t("Email")}>{user.email}</Field>
-          <Field label={t("Status")}>{user.status}</Field>
+          <Field label={t("Status")}>{tStatus(user.status)}</Field>
           <Field label={t("Member since")}>{new Date(user.created_at).toLocaleString()}</Field>
           {user.banned_reason ? (
             <Field label={t("Reason (required)")}>{user.banned_reason}</Field>

@@ -4,6 +4,7 @@ import { Button } from "@medias/ui/button";
 import { Field, FieldList, SectionCard } from "@medias/ui/section-card";
 
 import { useWorkspace } from "@/context/workspace.context";
+import { planTierLabel } from "@/lib/format";
 import { formatStorage } from "@/lib/format-storage";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -66,13 +67,6 @@ function BillingActions({
 
 function useBillingRows(data: WorkspaceEntitlements) {
   const { t, language } = useI18n();
-  const planLabels: Record<WorkspaceEntitlements["plan_tier"], string> = {
-    enterprise: t("Enterprise"),
-    free: t("Free"),
-    pro: t("Pro"),
-    team: t("Team"),
-    trial: t("Trial"),
-  };
   const statusLabels: Record<WorkspaceEntitlements["subscription_status"], string> = {
     active: t("Active"),
     canceled: t("Canceled"),
@@ -82,7 +76,7 @@ function useBillingRows(data: WorkspaceEntitlements) {
     trialing: t("Trialing"),
   };
   const rows = [
-    { label: t("Plan tier"), value: planLabels[data.plan_tier] },
+    { label: t("Plan tier"), value: planTierLabel(t, data.plan_tier) },
     { label: t("Status"), value: statusLabels[data.subscription_status] },
     {
       label: t("Connected accounts"),
