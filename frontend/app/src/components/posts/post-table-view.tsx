@@ -290,7 +290,7 @@ export const PostTableView = React.memo(function PostTableView({
     variant: "spreadsheet",
     className:
       "min-w-[calc(47.75rem+var(--post-metrics-width))] sm:min-w-[calc(55.25rem+var(--post-metrics-width))]",
-    style: { "--post-metrics-width": `${analyticsColumns.length * 72}px` },
+    style: { "--post-metrics-width": `${analyticsColumns.length * 104}px` },
   } as const;
   const colgroup = (
     <colgroup>
@@ -301,7 +301,7 @@ export const PostTableView = React.memo(function PostTableView({
       {showDate && <col className="w-38.5" />}
       {showProfile && <col className="w-40" />}
       {analyticsColumns.map((column) => (
-        <col key={column.id} className="w-18" />
+        <col key={column.id} className="w-26" />
       ))}
     </colgroup>
   );

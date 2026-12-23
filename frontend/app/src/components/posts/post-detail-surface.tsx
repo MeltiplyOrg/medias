@@ -391,8 +391,8 @@ export function usePostDetailSurface({
       contentKey: `post:${post.id}`,
       title: post.post?.title || t("Post details"),
       description: dateLabel
-        ? t("{count} channel(s) · {date}", { count: post.channels.length, date: dateLabel })
-        : t("{count} channel(s)", { count: post.channels.length }),
+        ? t("Channels: {count} · {date}", { count: post.channels.length, date: dateLabel })
+        : t("Channels: {count}", { count: post.channels.length }),
       actions: (
         <>
           {canMutate && editable && onEdit && (

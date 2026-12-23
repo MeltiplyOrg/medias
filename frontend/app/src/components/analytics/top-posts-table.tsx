@@ -58,7 +58,7 @@ function PlatformSummary({ row }: { row: AnalyticsPostRow }) {
         <PlatformIcon key={platform} provider={platform} className="size-3.5" />
       ))}
       <span className="text-xs text-ink-3">
-        {t("{count} destinations", {
+        {t("Destinations: {count}", {
           count: formatAnalyticsInteger(row.destination_count, language),
         })}
       </span>
