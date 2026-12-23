@@ -70,7 +70,7 @@ test("Admin invites an address and the invitee joins through the link as an Edit
     await expect(invitee.getByRole("heading", { name: /Join / })).toBeVisible();
     await expect(invitee.getByLabel("Email address")).toHaveValue(email);
     await invitee.getByLabel("Your name").fill("E2E Invitee");
-    await invitee.getByLabel("Password").fill(password);
+    await invitee.getByLabel("Password", { exact: true }).fill(password);
     await invitee.getByRole("button", { name: "Create account" }).click();
     await expect(invitee.getByText("You joined the workspace.")).toBeVisible({
       timeout: 30_000,
