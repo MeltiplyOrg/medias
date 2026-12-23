@@ -1,18 +1,15 @@
+// @vitest-environment jsdom
 import type { Post } from "@medias/domain";
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vite-plus/test";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vite-plus/test";
 import { setupServer } from "msw/node";
 import type { CalendarEvent, Distribution } from "@/types";
 import { createPreviewHandlers } from "./handlers";
 
-const origin = "http://localhost:3000";
-vi.stubGlobal("location", new URL(origin));
+const origin = location.origin;
 const server = setupServer(...createPreviewHandlers());
 beforeAll(() => server.listen({ onUnhandledFrame: "error" }));
 beforeEach(() => server.resetHandlers(...createPreviewHandlers()));
-afterAll(() => {
-  server.close();
-  vi.unstubAllGlobals();
-});
+afterAll(() => server.close());
 
 async function read<T>(path: string): Promise<T> {
   const response = await fetch(`${origin}/api/v1${path}`);

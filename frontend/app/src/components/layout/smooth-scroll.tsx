@@ -9,15 +9,16 @@ function preventNestedScroll(node: HTMLElement): boolean {
 }
 
 export function createSmoothScroll(): () => void {
-  if (prefersReducedMotion()) return () => {};
-  const lenis = new Lenis({
-    allowNestedScroll: false,
-    anchors: true,
-    autoRaf: true,
-    prevent: preventNestedScroll,
-  });
+  const lenis = prefersReducedMotion()
+    ? null
+    : new Lenis({
+        allowNestedScroll: false,
+        anchors: true,
+        autoRaf: true,
+        prevent: preventNestedScroll,
+      });
 
-  return () => lenis.destroy();
+  return () => lenis?.destroy();
 }
 
 export function useSmoothScrollContainer(): RefCallback<HTMLElement> {

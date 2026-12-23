@@ -18,6 +18,8 @@ const refetch = vi.hoisted(() => ({
   summary: vi.fn(),
 }));
 
+type PlaceholderFlag = { isPlaceholderData?: boolean };
+
 const state = vi.hoisted(() => ({
   selectedBrandProfileId: null as string | null,
   accounts: { data: [] as unknown[], error: null as Error | null, isPending: false },
@@ -31,7 +33,7 @@ const state = vi.hoisted(() => ({
     error: null as Error | null,
     isFetching: false,
     isPending: false,
-    ...({} as { isPlaceholderData?: boolean }),
+    ...({} as PlaceholderFlag),
   },
   historical: {
     data: undefined as boolean | undefined,

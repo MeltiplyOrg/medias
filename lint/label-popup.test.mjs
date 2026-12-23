@@ -14,9 +14,11 @@ test("a label never wraps a popup, which would reopen it on every choice", () =>
       .flatMap((name) => {
         const file = join(root, name);
         const source = readFileSync(file, "utf8");
-        return [...source.matchAll(labelBody)]
-          .filter((match) => popupOpener.test(match[2]))
-          .map((match) => `${file}:${source.slice(0, match.index).split("\n").length}`);
+        return [...source.matchAll(labelBody)].flatMap((match) =>
+          popupOpener.test(match[2])
+            ? [`${file}:${source.slice(0, match.index).split("\n").length}`]
+            : [],
+        );
       }),
   );
   assert.deepEqual(findings, []);

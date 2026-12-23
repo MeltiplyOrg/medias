@@ -7,8 +7,10 @@ const interruptible =
 
 test("popups that can be closed mid-entry use transitions, not keyframes", () => {
   const css = readFileSync("frontend/shared/motion.css", "utf8");
-  const restarting = [...css.matchAll(/([^{}]+\{)([^{}]*)\}/g)]
-    .filter(([, selector, body]) => interruptible.test(selector) && /^\s*animation:/m.test(body))
-    .map(([, selector]) => selector.trim().replaceAll(/\s+/g, " "));
+  const restarting = [...css.matchAll(/([^{}]+\{)([^{}]*)\}/g)].flatMap(([, selector, body]) =>
+    interruptible.test(selector) && /^\s*animation:/m.test(body)
+      ? [selector.trim().replaceAll(/\s+/g, " ")]
+      : [],
+  );
   assert.deepEqual(restarting, []);
 });

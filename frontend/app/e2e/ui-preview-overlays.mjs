@@ -124,17 +124,20 @@ async function verifyTabGlide(browser, origin) {
         const pill = list.querySelector(':scope > [aria-hidden="true"]');
         const target = [...list.querySelectorAll('[role="tab"]')].at(-1);
         const from = pill.getBoundingClientRect().left;
-        const frames = [];
-        let recording = true;
-        const record = () => {
-          if (!recording) return;
-          frames.push(pill.getBoundingClientRect().left);
+        const arrives = () => target.getBoundingClientRect().left;
+        const frames = [from];
+        await new Promise((resolve) => {
+          let still = 0;
+          const record = () => {
+            const left = pill.getBoundingClientRect().left;
+            still = Math.abs(left - frames.at(-1)) < 0.1 ? still + 1 : 0;
+            frames.push(left);
+            if ((still > 20 && Math.abs(left - arrives()) < 2) || frames.length > 900) resolve();
+            else requestAnimationFrame(record);
+          };
           requestAnimationFrame(record);
-        };
-        requestAnimationFrame(record);
-        target.click();
-        await new Promise((resolve) => setTimeout(resolve, 1500));
-        recording = false;
+          target.click();
+        });
         const to = target.getBoundingClientRect().left;
         return Math.max(...frames.map((left) => Math.max(from - left, left - to)));
       });
@@ -157,7 +160,11 @@ async function verifyGridStaysPut(browser, origin) {
   try {
     await page.goto(`${origin}/posts`);
     await expect(page.getByRole("article").first()).toContainText("Alpha");
-    await page.waitForLoadState("networkidle");
+    await page.waitForFunction(
+      () =>
+        document.querySelectorAll('[role="article"]').length >= 24 &&
+        [...document.images].every((image) => image.complete),
+    );
     const shifted = await page.evaluate(() => window.shifted);
     assert.ok(shifted < 0.05, `the Post grid shifted by ${shifted} while loading`);
   } finally {
