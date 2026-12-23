@@ -100,14 +100,14 @@ async function deleteRemovedAssets(
     }
   }
   if (inUse > 0) {
-    const message = t("{count} removed asset(s) are still used by another post and were kept.", {
+    const message = t("Removed media kept because other posts use them: {count}", {
       count: inUse,
     });
     toast(message, { variant: "info" });
   }
   if (failed > 0) {
     const message = t(
-      "{count} removed asset(s) could not be deleted now; unused media is reclaimed automatically.",
+      "Removed media not deleted yet: {count}. Unused media is reclaimed automatically.",
       { count: failed },
     );
     toast(message, { variant: "warning" });

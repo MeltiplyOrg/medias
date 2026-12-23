@@ -74,7 +74,7 @@ function compositionErrors(input: SubmissionInput): string[] {
   }
   if (starting.length > 0) {
     errors.push(
-      t("Wait for {count} attachment(s) to finish starting their upload, or remove them.", {
+      t("Attachments still starting to upload: {count}. Wait for them or remove them.", {
         count: starting.length,
       }),
     );
@@ -182,7 +182,7 @@ function mediaCountErrors(draft: ChannelDraft, rules: ContentRules, t: Translate
     attachments.length < capability.min_media_count
   ) {
     errors.push(
-      t("{name}: requires at least {limit} attachment(s) per post.", {
+      t("{name}: attachment minimum per post is {limit}.", {
         name,
         limit: capability.min_media_count,
       }),
@@ -190,7 +190,7 @@ function mediaCountErrors(draft: ChannelDraft, rules: ContentRules, t: Translate
   }
   if (capability?.max_media_count != null && attachments.length > capability.max_media_count) {
     errors.push(
-      t("{name}: accepts at most {limit} attachment(s) per post.", {
+      t("{name}: attachment limit per post is {limit}.", {
         name,
         limit: capability.max_media_count,
       }),

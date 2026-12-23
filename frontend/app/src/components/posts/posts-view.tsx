@@ -379,7 +379,7 @@ export function PostsView({
           description:
             action.kind === "delete-post"
               ? caption || t("The post and its pending channels were removed.")
-              : t("Cancelled {count} pending channel(s).", {
+              : t("Pending channels cancelled: {count}", {
                   count: action.distributionIds.length,
                 }),
           variant: "success",

@@ -531,9 +531,6 @@ export function usePostDetailSurface({
                     />
                   </div>
                 ))}
-                <span className="text-[11px] text-ink-3 shrink-0">
-                  {t("{count} ordered attachment(s)", { count: attachments.length })}
-                </span>
               </div>
             </Card>
           )}

@@ -184,8 +184,8 @@ function announceScheduled(type: PublishMode, count: number, t: Translate): void
       variant: "success",
       description:
         type === "now"
-          ? t("Distribution to {count} channel(s) has been queued.", { count })
-          : t("Distribution to {count} channel(s) is scheduled.", { count }),
+          ? t("Channels queued: {count}", { count })
+          : t("Channels scheduled: {count}", { count }),
     },
   );
 }

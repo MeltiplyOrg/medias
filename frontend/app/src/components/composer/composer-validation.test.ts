@@ -139,7 +139,7 @@ describe("composer validation", () => {
             ),
           ).toHaveLength(1);
           expect(errors).not.toContain(
-            "Wait for 1 attachment(s) to finish starting their upload, or remove them.",
+            "Attachments still starting to upload: 1. Wait for them or remove them.",
           );
         }
       }
@@ -154,7 +154,7 @@ describe("composer validation", () => {
           attachments: [attachmentEntry(null, { name: "starting.png", uploadStatus: "creating" })],
         }),
       ),
-    ).toContain("Wait for 1 attachment(s) to finish starting their upload, or remove them.");
+    ).toContain("Attachments still starting to upload: 1. Wait for them or remove them.");
   });
 
   it("rejects media when the destination accepts no asset types", () => {
@@ -196,7 +196,7 @@ describe("composer validation", () => {
     });
     expect(validateSubmission(submission({ drafts: [limited] }))).toEqual([
       "facebook: text exceeds the 3-character limit for this platform.",
-      "facebook: accepts at most 1 attachment(s) per post.",
+      "facebook: attachment limit per post is 1.",
       "facebook: cannot publish more than one attachment per post.",
       "facebook: wait for attachment b.png to finish processing before publishing.",
     ]);
