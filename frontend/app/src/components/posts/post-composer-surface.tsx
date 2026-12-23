@@ -4,6 +4,7 @@ import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { IslandPreview } from "@/components/composer/island-preview";
 import type { WorkspaceView } from "@/lib/navigation";
 import { useI18n } from "@/lib/i18n";
+import { reportFrontendError } from "@/lib/frontend-telemetry";
 import type { PostDrawerSurface } from "./posts-drawer";
 import { ComposerSample } from "./composer-sample";
 
@@ -22,9 +23,17 @@ function ComposerSlot(props: React.ComponentProps<typeof ComposerModule.Composer
   return <Composer {...props} />;
 }
 
+async function preloadComposer() {
+  try {
+    await loadComposer();
+  } catch (error) {
+    reportFrontendError(error, "composer-preload");
+  }
+}
+
 function usePreloadedComposer() {
   useEffect(() => {
-    const preload = () => void loadComposer().catch(() => undefined);
+    const preload = () => void preloadComposer();
     if (!("requestIdleCallback" in window)) {
       const timer = setTimeout(preload, 1_000);
       return () => clearTimeout(timer);
