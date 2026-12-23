@@ -120,13 +120,14 @@ export const PostGridCardView = React.memo(function PostGridCardView({
   return (
     <div ref={attachViewport} className={GRID_VIEWPORT_CLASS}>
       <div className={cn("grid gap-3", gridColumnClass)}>
-        {posts.slice(0, mounted).map((post) => {
+        {posts.slice(0, mounted).map((post, index) => {
           const profile = profiles.get(post.brandProfileId);
           return (
             <PostCard
               key={post.id}
               post={post}
               postId={post.id}
+              belowFirstScreen={index >= CARD_BATCH}
               profileName={profile?.name ?? t("Unknown profile")}
               selected={selectedIds.has(post.id)}
               selecting={selectedIds.size > 0}

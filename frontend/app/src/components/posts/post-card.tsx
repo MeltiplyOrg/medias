@@ -63,6 +63,7 @@ export interface PostCardProps extends PostActionsProps {
   selected: boolean;
   selecting?: boolean;
   selectionDisabled?: boolean;
+  belowFirstScreen?: boolean;
   onToggleSelection: (postId: string, extendRange?: boolean) => void;
   onViewDetails: (postId: string) => void;
 }
@@ -160,6 +161,7 @@ export const PostCard = React.memo(function PostCard({
   selected,
   selecting = false,
   selectionDisabled,
+  belowFirstScreen,
   onToggleSelection,
   ...actions
 }: PostCardProps) {
@@ -178,7 +180,10 @@ export const PostCard = React.memo(function PostCard({
   return (
     <Card
       role="article"
-      className="content-on-screen group/card relative flex min-w-0 cursor-pointer flex-col overflow-hidden border-line hover:border-line-strong data-[selected=true]:border-accent data-[selected=true]:bg-accent-tint"
+      className={cn(
+        "group/card relative flex min-w-0 cursor-pointer flex-col overflow-hidden border-line hover:border-line-strong data-[selected=true]:border-accent data-[selected=true]:bg-accent-tint",
+        belowFirstScreen && "content-on-screen",
+      )}
       data-selected={selected || undefined}
     >
       <div className="flex min-w-0 items-center gap-2 py-2 pl-3 pr-2">

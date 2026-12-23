@@ -28,6 +28,26 @@ function SampleHeading({ label }: { label: string }) {
   );
 }
 
+const SAMPLE_ROWS = [0, 1, 2, 3, 4, 5, 6, 7];
+
+function SamplePostsBody() {
+  const view = new URLSearchParams(window.location.search).get("view");
+  if (view === "calendar") return <span className="mx-4 mb-4 min-h-0 flex-1 bg-muted sm:mx-6" />;
+  if (view === "table")
+    return (
+      <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-4 sm:px-6">
+        {SAMPLE_ROWS.map((row) => (
+          <span key={row} className="h-12 shrink-0 bg-muted" />
+        ))}
+      </div>
+    );
+  return (
+    <div className={cn(GRID_VIEWPORT_CLASS, "overflow-hidden")}>
+      <PostGridSample gridColumnClass={DEFAULT_GRID_COLUMN_CLASS} />
+    </div>
+  );
+}
+
 export function WorkspaceShellSample() {
   const { t } = useI18n();
   const currentView = resolveWorkspaceView(window.location.pathname);
@@ -89,9 +109,7 @@ export function WorkspaceShellSample() {
                 <span className="ml-auto h-control-sm w-24 bg-muted pointer-coarse:h-11" />
                 <span className="h-control-sm w-16 bg-muted pointer-coarse:h-11" />
               </div>
-              <div className={cn(GRID_VIEWPORT_CLASS, "overflow-hidden")}>
-                <PostGridSample gridColumnClass={DEFAULT_GRID_COLUMN_CLASS} />
-              </div>
+              <SamplePostsBody />
             </>
           )}
         </WorkspaceSurface>
