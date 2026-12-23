@@ -171,7 +171,10 @@ export function QueueCalendar({
           <Clock className="size-3.5 text-red" />
           <time dateTime={now.toISOString()}>{clockLabel.format(now)}</time>
         </span>
-        <div className="min-w-0 basis-full text-xs text-ink-3" role="status">
+        <div
+          className="min-w-0 basis-full text-xs text-ink-3 pointer-coarse:min-h-11 pointer-coarse:content-center"
+          role="status"
+        >
           {loading ? (
             t("Loading Posts…")
           ) : next?.queue_membership ? (
