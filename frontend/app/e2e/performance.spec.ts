@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Locator } from "@playwright/test";
 
 import {
   installPerformanceCollector,
@@ -69,13 +69,18 @@ async function waitForPosts(page: Page): Promise<void> {
   });
 }
 
-async function openFirstPostMedia(page: Page): Promise<void> {
+async function findFirstPostMedia(page: Page): Promise<Locator> {
   const entry = page
     .getByRole("article")
     .filter({ has: page.locator("[data-post-media]") })
     .locator("[data-post-details]")
     .first();
   await expect(entry).toBeVisible();
+  await entry.scrollIntoViewIfNeeded();
+  return entry;
+}
+
+async function openPostMedia(page: Page, entry: Locator): Promise<void> {
   await entry.click();
   await expect(page.getByRole("heading", { name: /Attachments/i }).first()).toBeVisible({
     timeout: 10_000,
@@ -183,7 +188,8 @@ test.describe("production publishing journeys", () => {
       `warm Posts exceeded budget: ${JSON.stringify(warm)}`,
     );
 
-    const media = await measureJourney(page, () => openFirstPostMedia(page));
+    const firstMedia = await findFirstPostMedia(page);
+    const media = await measureJourney(page, () => openPostMedia(page, firstMedia));
     await assertJourneyBudget(
       "posts-to-media.json",
       media,
