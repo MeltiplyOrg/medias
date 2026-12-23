@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 
 import { Input } from "@medias/ui/input";
 
@@ -14,6 +14,10 @@ export function DeviceCodeSlots({
   onChange: (value: string) => void;
 }): React.ReactElement {
   const slots = useRef<Array<HTMLInputElement | null>>([]);
+  const filled = useRef(value.length);
+  useLayoutEffect(() => {
+    filled.current = value.length;
+  }, [value]);
   const characters = Array.from(
     { length: DEVICE_USER_CODE_LENGTH },
     (_, index) => value[index] ?? "",
@@ -23,22 +27,27 @@ export function DeviceCodeSlots({
     slots.current[Math.min(DEVICE_USER_CODE_LENGTH - 1, Math.max(0, index))]?.focus();
   };
 
+  const commit = (next: string) => {
+    filled.current = next.length;
+    onChange(next);
+  };
+
   const fillSlots = (code: string) => {
-    onChange(code.slice(0, DEVICE_USER_CODE_LENGTH));
+    commit(code.slice(0, DEVICE_USER_CODE_LENGTH));
     focusSlot(code.length - 1);
   };
 
   const updateSlot = (index: number, raw: string) => {
     const normalized = normalizeDeviceUserCode(raw);
     if (!normalized) {
-      onChange(value.slice(0, index) + value.slice(index + 1));
+      commit(value.slice(0, index) + value.slice(index + 1));
       return;
     }
     if (normalized.length > 1) {
       fillSlots(normalized);
       return;
     }
-    onChange(
+    commit(
       (value.slice(0, index) + normalized + value.slice(index + 1)).slice(
         0,
         DEVICE_USER_CODE_LENGTH,
@@ -66,12 +75,12 @@ export function DeviceCodeSlots({
             value={character}
             onChange={(event) => updateSlot(index, event.target.value)}
             onFocus={() => {
-              if (index > value.length) focusSlot(value.length);
+              if (index > filled.current) focusSlot(filled.current);
             }}
             onKeyDown={(event) => {
               if (event.key === "Backspace" && !character && index > 0) {
                 event.preventDefault();
-                onChange(value.slice(0, index - 1) + value.slice(index));
+                commit(value.slice(0, index - 1) + value.slice(index));
                 focusSlot(index - 1);
               } else if (event.key === "ArrowLeft") {
                 event.preventDefault();
