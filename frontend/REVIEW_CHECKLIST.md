@@ -182,7 +182,7 @@ Open with Create post.
 - [ ] **Validation** · `/posts?previewScenario=validation-error`, then save · `inherits`
   - [ ] Errors are listed together and nothing you typed is lost
 - [ ] **Leaving** · type something, then close or navigate away · `new`
-  - [ ] Offers keep editing, discard, or save draft; click outside closes an empty composer at once
+  - [ ] Closing offers keep editing or discard, navigating away also offers save draft; an empty composer closes at once
 
 ## 4. Analytics
 
