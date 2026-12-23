@@ -515,6 +515,14 @@ describe("analytics view", () => {
     expect(navigate).toHaveBeenCalledWith({ href: "/analytics?metric=likes&range=30d" });
   });
 
+  it("dims the previous numbers and blocks them while a filter loads", () => {
+    state.dashboard = { ...state.dashboard, isPlaceholderData: true };
+    renderView();
+    const results = screen.getByRole("tabpanel").parentElement;
+    expect(results).toHaveAttribute("aria-busy", "true");
+    expect(results).toHaveAttribute("inert");
+  });
+
   it("honors a shared range, metric, and platform from the URL", () => {
     state.searchParams = new URLSearchParams("range=7d&metric=comments&platform=threads");
     state.accounts = {

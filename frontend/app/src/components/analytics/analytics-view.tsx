@@ -42,7 +42,7 @@ import { AnalyticsBreakdownPanel, AnalyticsOverviewPanel } from "./analytics-pan
 
 function AnalyticsBody({ children }: { children: React.ReactNode }) {
   return (
-    <div className="min-h-0 flex-1 overflow-y-auto pb-16" data-lenis-prevent>
+    <div className="relative min-h-0 flex-1 overflow-y-auto pb-16" data-lenis-prevent>
       <div className="flex w-full flex-col gap-3 px-4 pb-8 pt-3 sm:px-6">{children}</div>
     </div>
   );
@@ -315,7 +315,11 @@ export function AnalyticsView(): React.ReactElement {
               showChannelsLink={emptyCopy.showChannelsLink}
             />
           ) : summary ? (
-            <>
+            <div
+              aria-busy={dashboardQuery.isPlaceholderData}
+              inert={dashboardQuery.isPlaceholderData}
+              className="flex min-w-0 flex-col gap-3 transition-opacity aria-busy:opacity-60"
+            >
               {channelDisconnected && (
                 <Alert variant="info">
                   {t(
@@ -374,7 +378,7 @@ export function AnalyticsView(): React.ReactElement {
                   onLoadMore={() => setLimit(nextAnalyticsLimit(limit))}
                 />
               </TabsContent>
-            </>
+            </div>
           ) : null}
         </Tabs>
       </AnalyticsBody>
