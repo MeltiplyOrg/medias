@@ -84,6 +84,24 @@ function resolveOpenAutoFocus(
   return resolveRequestedInitialFocus(requested, content, preferCloseOnAuto);
 }
 
+function focusOnceShown(opener: HTMLElement): void {
+  const cover = opener.closest("[hidden]");
+  if (!cover) return;
+  const stop = () => {
+    observer.disconnect();
+    window.removeEventListener("pointerdown", stop, true);
+    window.removeEventListener("keydown", stop, true);
+  };
+  const observer = new MutationObserver(() => {
+    if (cover.hasAttribute("hidden")) return;
+    stop();
+    opener.focus({ preventScroll: true });
+  });
+  observer.observe(cover, { attributes: true, attributeFilter: ["hidden"] });
+  window.addEventListener("pointerdown", stop, true);
+  window.addEventListener("keydown", stop, true);
+}
+
 function focusCapturedOpener(openerRef: React.RefObject<HTMLElement | null>): HTMLElement | null {
   const opener = openerRef.current;
   if (!opener?.isConnected) {
@@ -95,6 +113,7 @@ function focusCapturedOpener(openerRef: React.RefObject<HTMLElement | null>): HT
     openerRef.current = null;
     return opener;
   }
+  focusOnceShown(opener);
   return null;
 }
 
