@@ -80,6 +80,14 @@ test("release environment carries the deployment mode and rejects malformed valu
   );
 });
 
+test("release environment forwards the Activity Log retention window", () => {
+  expect(
+    mediasStackConfigFromEnv({ MEDIAS_ACTIVITY_LOG_RETENTION_DAYS: " 30 " }).automation
+      .activityLogRetentionDays,
+  ).toBe("30");
+  expect(mediasStackConfigFromEnv({}).automation.activityLogRetentionDays).toBeUndefined();
+});
+
 test("release environment defaults inherit the stack and rejects malformed values", () => {
   const defaults = mediasStackConfigFromEnv({});
   expect(defaults.api.rolloutTraffic).toBeUndefined();

@@ -89,6 +89,9 @@ function runtimeConfigFromEnv(env: NodeJS.ProcessEnv) {
     ...(s3 ? { s3 } : {}),
     reportingForcedOff:
       booleanEnv(env.MEDIAS_REPORTING_FORCED_OFF, "MEDIAS_REPORTING_FORCED_OFF") ?? false,
+    ...(optional(env.MEDIAS_ACTIVITY_LOG_RETENTION_DAYS)
+      ? { activityLogRetentionDays: optional(env.MEDIAS_ACTIVITY_LOG_RETENTION_DAYS) }
+      : {}),
     ...(optional(env.MEDIAS_REPORTING_POSTHOG_HOST)
       ? { reportingPosthogHost: optional(env.MEDIAS_REPORTING_POSTHOG_HOST) }
       : {}),
