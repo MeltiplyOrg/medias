@@ -95,7 +95,7 @@ try {
     if (!request.url().startsWith(origin) && !/^(data|blob):/.test(request.url()))
       external.push(request.url());
   });
-  await page.goto(`${origin}/posts`);
+  await page.goto(`${origin}/posts?view=table`);
   await expect(page.getByRole("heading", { name: "Posts", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Reject optional", exact: true }).click();
   const candidates = await page.evaluate(
@@ -315,7 +315,7 @@ try {
   await page.getByRole("option", { name: "GET listPosts", exact: true }).click();
   await dialog.getByRole("button", { name: "Apply preview", exact: true }).click();
   await expect(
-    page.getByText("No posts found matching the active filters.", { exact: true }),
+    page.getByText("No posts yet", { exact: true }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Create post", exact: true }).first(),
@@ -346,7 +346,7 @@ try {
     else if (scenario === "viewer")
       await expect(page.getByRole("button", { name: "Create post", exact: true })).toHaveCount(0);
     else if (scenario === "publication-failed")
-      await expect(page.getByRole("row").filter({ hasText: "Failed" }).last()).toBeVisible();
+      await expect(page.getByRole("article").filter({ hasText: "Failed" }).last()).toBeVisible();
     else
       await expect(
         page.getByRole("heading", {
@@ -371,7 +371,7 @@ try {
   await page.screenshot({ path: "artifacts/ui-preview/scenario-two-factor.png", fullPage: true });
 
   await page.goto(
-    `${origin}/posts?previewOperation=updatePost&previewStatus=422&previewScenario=validation-error`,
+    `${origin}/posts?view=table&previewOperation=updatePost&previewStatus=422&previewScenario=validation-error`,
   );
   await expect(
     page.getByRole("button", { name: original.default_text, exact: true }).first(),

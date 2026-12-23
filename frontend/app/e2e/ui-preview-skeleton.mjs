@@ -48,7 +48,7 @@ async function measurePostsReveal(browser, origin, { theme, size, reducedMotion 
   await context.addInitScript(gatePostsRead);
   const page = await context.newPage();
   try {
-    await page.goto(`${origin}/posts?medias-theme=${theme}`);
+    await page.goto(`${origin}/posts?view=table&medias-theme=${theme}`);
     await page.locator("main [data-post-row]").first().waitFor({ state: "attached" });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await settle(page);
