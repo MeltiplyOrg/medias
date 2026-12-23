@@ -102,7 +102,6 @@ function useApiKeyList(workspaceId: string | null) {
   }, [page, failed]);
   function refresh(start = 0) {
     restoreFocus.current = true;
-    setPage(undefined);
     setFailed(false);
     setOffset(start);
     setVersion((v) => v + 1);

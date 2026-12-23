@@ -63,6 +63,13 @@ describe("contract-driven UI preview HTTP boundary", () => {
     );
   });
 
+  it("answers operator routes at the root, where the Worker serves them", async () => {
+    const response = await fetch(`${origin}/operator/v1/users/search?q=alpha`);
+    expect(response.status).toBe(200);
+    const body: { users: unknown[] } = await response.json();
+    expect(body.users.length).toBeGreaterThan(0);
+  });
+
   it("returns empty collections without removing the authenticated workspace shell", async () => {
     server.resetHandlers(...createPreviewHandlers({ scenario: "empty" }));
     const session = await fetch(`${origin}/api/auth/get-session`).then((response) =>
@@ -236,6 +243,27 @@ describe("contract-driven UI preview HTTP boundary", () => {
     const response = await fetch(`${origin}/api/v1/unhandled`, { method: "POST" });
     expect(response.status).toBe(501);
     expect((await response.json()).error.code).toBe("preview_unhandled");
+  });
+
+  it("lists an issued API key with the fields its row renders", async () => {
+    const issued: { key: { id: string } } = await fetch(`${origin}/api/v1/api-keys`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Preview review",
+        permissions: ["content:read"],
+        current_password: "example-only",
+        expires_at: "2030-01-01T00:00:00Z",
+      }),
+    }).then((response) => response.json());
+    const listed: { items: { id: string; name: string; permissions: string[] }[] } = await fetch(
+      `${origin}/api/v1/api-keys`,
+    ).then((response) => response.json());
+
+    expect(listed.items.find((item) => item.id === issued.key.id)).toMatchObject({
+      name: "Preview review",
+      permissions: ["content:read"],
+    });
   });
 
   it("removes a deleted sample without losing separately created or unrelated Posts", async () => {

@@ -8,6 +8,23 @@ const pathParameterPattern = /^\/\{([^}]+)\}$/;
 type Collection = { path: string; field: string; envelope: PreviewObject; items: PreviewObject[] };
 type Parameters = Readonly<Record<string, string | readonly string[] | undefined>>;
 
+function createWrapped(
+  collection: Collection,
+  body: unknown,
+  input: PreviewObject,
+): PreviewObject | undefined {
+  if (!Schema.is(previewObjectSchema)(body) || "id" in body) return undefined;
+  for (const [field, value] of Object.entries(body)) {
+    if (!Schema.is(previewObjectSchema)(value) || typeof value.id !== "string") continue;
+    const merged = mergeExample(value, input);
+    if (merged === null || typeof merged !== "object" || Array.isArray(merged)) return undefined;
+    const created = { ...merged, id: crypto.randomUUID() };
+    collection.items.unshift(created);
+    return { ...body, [field]: created };
+  }
+  return undefined;
+}
+
 export function createPreviewState(
   operations: PreviewOperation[],
   assets: Map<string, PreviewObject>,
@@ -129,6 +146,10 @@ export function createPreviewState(
     if (!creating && !item) return { status: 404 };
     const base = creating ? operation.success.body : item;
     if (base === undefined) return undefined;
+    if (creating) {
+      const wrapped = createWrapped(collection, base, input);
+      if (wrapped) return { status: operation.success.status, body: wrapped };
+    }
     const merged = mergeExample(base, input);
     if (merged === null || typeof merged !== "object" || Array.isArray(merged)) return undefined;
     if (creating && "id" in merged) merged.id = crypto.randomUUID();

@@ -111,10 +111,9 @@ async function compileContract(): Promise<PreviewContract> {
           throw new Error(
             `Undocumented preview status ${operation.operationId}: ${response.status}`,
           );
-      const prefix = new URL(server.url, "http://preview.invalid").pathname.replace(
-        trailingSlashPattern,
-        "",
-      );
+      const prefix = path.startsWith("/operator/")
+        ? ""
+        : new URL(server.url, "http://preview.invalid").pathname.replace(trailingSlashPattern, "");
       const examples = [example.success, ...example.errors];
       const responses: PreviewResponse[] = Object.entries(operation.responses)
         .filter(([status]) => httpStatusPattern.test(status))
