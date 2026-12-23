@@ -2,9 +2,9 @@ import { errorMessage } from "@medias/domain";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Alert } from "@medias/ui/alert";
-import { Button } from "@medias/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@medias/ui/tabs";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
+import { LoadError } from "@/components/layout/load-error";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n } from "@/lib/i18n";
@@ -284,23 +284,10 @@ export function AnalyticsView(): React.ReactElement {
           {loading ? (
             <AnalyticsLoadingSkeleton />
           ) : error ? (
-            <Alert variant="destructive" className="flex-col gap-2">
-              <div>
-                <p className="font-medium">{t("Analytics could not be loaded")}</p>
-                <p className="mt-0.5 text-xs">
-                  {errorMessage(error, t("We could not load analytics."))}
-                </p>
-              </div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="self-start"
-                onClick={retry}
-              >
-                {t("Retry")}
-              </Button>
-            </Alert>
+            <LoadError
+              message={errorMessage(error, t("We could not load analytics."))}
+              onRetry={retry}
+            />
           ) : analyticsPlatforms?.length === 0 ? (
             <AnalyticsEmpty
               title={t("No analytics-capable providers are configured.")}

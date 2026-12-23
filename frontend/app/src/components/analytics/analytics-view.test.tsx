@@ -662,8 +662,8 @@ describe("analytics view", () => {
     };
     renderView();
     expect(screen.getByRole("heading", { name: "Analytics" })).toBeInTheDocument();
-    expect(screen.getByText("Analytics could not be loaded")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(screen.getByRole("alert")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     expect(refetch.dashboard).toHaveBeenCalledOnce();
     expect(refetch.posts).toHaveBeenCalledOnce();
   });
@@ -678,7 +678,7 @@ describe("analytics view", () => {
     state.summary = { data: undefined, error: null, isFetching: false, isPending: false };
     state.posts = { data: undefined, error: null, isFetching: false, isPending: false };
     renderView();
-    expect(screen.getByText("Analytics could not be loaded")).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toBeInTheDocument();
     expect(
       screen.queryByText("No analytics-capable Channel is currently connected."),
     ).not.toBeInTheDocument();

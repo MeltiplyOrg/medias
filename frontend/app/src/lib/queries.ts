@@ -863,6 +863,7 @@ export function useQueuesByProfile(scope: SessionScope, brandProfileIds: readonl
       })),
       isPending: results.some((result) => result.isPending),
       error: results.find((result) => result.error)?.error ?? null,
+      refetch: () => Promise.all(results.map((result) => result.refetch())),
     }),
   });
 }

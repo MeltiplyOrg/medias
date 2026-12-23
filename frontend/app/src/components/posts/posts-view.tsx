@@ -3,9 +3,10 @@ import { useState, useCallback, useMemo, useContext, useEffect, useEffectEvent }
 import { useWorkspace } from "@/context/workspace.context";
 import { Button } from "@medias/ui/button";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
+import { LoadError } from "@/components/layout/load-error";
 import { ComposeRequestContext } from "@/components/layout/compose-request-context";
 import { BulkSelectionBar } from "@/components/layout/bulk-selection-bar";
-import { AlertCircle, Trash2, Ban, LayoutGrid, Rows3 } from "lucide-react";
+import { Trash2, Ban, LayoutGrid, Rows3 } from "lucide-react";
 
 import { useSessionScope } from "@/hooks/use-session-scope";
 import {
@@ -896,13 +897,9 @@ export function PostsView({
   return (
     <WorkspaceSurface title={t("Posts")}>
       {queryError && (isCalendarMode || !postsQuery.isFetchNextPageError) && (
-        <Alert variant="destructive" className="items-center">
-          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-          <p className="flex-1">{t("An error has occurred.")}</p>
-          <Button size="sm" variant="outline" onClick={() => void refetchActive()}>
-            {t("Try again")}
-          </Button>
-        </Alert>
+        <div className="px-4 pt-3 sm:px-6">
+          <LoadError onRetry={() => void refetchActive()} />
+        </div>
       )}
 
       <PostsToolbar

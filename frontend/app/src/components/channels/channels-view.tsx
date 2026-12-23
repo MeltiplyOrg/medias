@@ -2,6 +2,7 @@ import { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { PLATFORM_IDS } from "@medias/domain";
 import { IslandConfirm } from "@/components/layout/island-confirm";
+import { LoadError } from "@/components/layout/load-error";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import {
@@ -67,7 +68,7 @@ import {
 import { TopToolbar, TopToolbarSearch, TopToolbarFilters } from "@/components/layout/top-toolbar";
 import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";
 import { IslandAction, PageIsland } from "@/components/layout/page-island";
-import { AlertCircle, Check, Plus, Share2, Unplug, UserPlus } from "lucide-react";
+import { Check, Plus, Share2, Unplug, UserPlus } from "lucide-react";
 import { cn } from "@medias/ui/utils";
 
 const PLATFORM_CATALOG = PLATFORM_IDS.map((id) => ({
@@ -595,25 +596,16 @@ export function ChannelsView() {
         </Alert>
       )}
       {(queryError || connectError) && (
-        <Alert variant="destructive" className="items-center">
-          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-          <p className="flex-1">
-            {connectError
-              ? userFacingErrorMessage(connectError, language)
-              : t("An error has occurred.")}
-          </p>
-          {queryError && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                void Promise.all([platformsQuery.refetch(), capabilitiesQuery.refetch()]);
-              }}
-            >
-              {t("Try again")}
-            </Button>
-          )}
-        </Alert>
+        <div className="px-4 pt-3 sm:px-6">
+          <LoadError
+            message={connectError ? userFacingErrorMessage(connectError, language) : undefined}
+            onRetry={
+              queryError
+                ? () => void Promise.all([platformsQuery.refetch(), capabilitiesQuery.refetch()])
+                : undefined
+            }
+          />
+        </div>
       )}
 
       <Tabs
@@ -629,7 +621,7 @@ export function ChannelsView() {
         >
           <TabsTrigger value="accounts">
             {t("Accounts")}
-            {!isLoading && (
+            {!isLoading && !queryError && (
               <span className="rounded-chip bg-hover-2 px-1 text-(length:--font-size-micro) text-ink-3">
                 <MorphingText value={filteredChannels.length} locale={language} />
               </span>
@@ -726,21 +718,23 @@ export function ChannelsView() {
                   sample={<ChannelRowsSample />}
                 />
               ) : accounts.length === 0 ? (
-                <Empty>
-                  <EmptyIcon>
-                    <Share2 className="size-5" />
-                  </EmptyIcon>
-                  <EmptyTitle>
-                    {selectedBrandProfile
-                      ? `${selectedBrandProfile.name} ${t("has no channels yet")}`
-                      : t("No channels connected yet")}
-                  </EmptyTitle>
-                  {!isAdmin && brandProfiles.length === 0 && (
-                    <p className="mt-2 text-xs text-ink-3">
-                      {t("Ask a workspace admin to create a Brand Profile.")}
-                    </p>
-                  )}
-                </Empty>
+                queryError ? null : (
+                  <Empty>
+                    <EmptyIcon>
+                      <Share2 className="size-5" />
+                    </EmptyIcon>
+                    <EmptyTitle>
+                      {selectedBrandProfile
+                        ? `${selectedBrandProfile.name} ${t("has no channels yet")}`
+                        : t("No channels connected yet")}
+                    </EmptyTitle>
+                    {!isAdmin && brandProfiles.length === 0 && (
+                      <p className="mt-2 text-xs text-ink-3">
+                        {t("Ask a workspace admin to create a Brand Profile.")}
+                      </p>
+                    )}
+                  </Empty>
+                )
               ) : hasActiveFilter && totalMatchingAccounts === 0 ? (
                 <Empty>
                   <EmptyDescription>{t("No accounts match the active filters.")}</EmptyDescription>

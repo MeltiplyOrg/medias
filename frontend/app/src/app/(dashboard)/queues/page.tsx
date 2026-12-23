@@ -30,6 +30,7 @@ import {
   CenterDialogFooter,
 } from "@medias/ui/center-dialog";
 import { IslandConfirm } from "@/components/layout/island-confirm";
+import { LoadError } from "@/components/layout/load-error";
 import { useMediasAuth } from "@/components/auth/auth-provider";
 import { useWorkspace } from "@/context/workspace.context";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
@@ -611,7 +612,10 @@ export default function QueuesPage() {
             </div>
           ) : queuesError ? (
             <div className="p-4 sm:p-6">
-              <Alert variant="destructive">{userFacingErrorMessage(queuesError, language)}</Alert>
+              <LoadError
+                message={userFacingErrorMessage(queuesError, language)}
+                onRetry={() => void (overview ? byProfile.refetch() : plans.refetch())}
+              />
             </div>
           ) : queues.length === 0 ? (
             <div className="p-4 sm:p-6">
