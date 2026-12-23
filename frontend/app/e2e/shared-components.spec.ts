@@ -169,7 +169,7 @@ test("keeps segmented selection keyboard-complete across Posts and Calendar", as
   const gridSurface = page
     .getByRole("article")
     .first()
-    .or(page.getByText("No posts yet", { exact: true }));
+    .or(page.getByRole("heading", { name: /^No posts (yet|match filters)$/ }));
   await expect(gridSurface).toBeVisible();
   await page.screenshot({
     animations: "disabled",
@@ -227,7 +227,7 @@ test.describe("reduced motion segmented travel", () => {
       page
         .getByRole("article")
         .first()
-        .or(page.getByText("No posts yet", { exact: true })),
+        .or(page.getByRole("heading", { name: /^No posts (yet|match filters)$/ })),
     ).toBeVisible();
     await page.screenshot({
       animations: "disabled",
