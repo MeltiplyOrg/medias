@@ -6673,26 +6673,31 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 ================================================================================
-dom-serializer@2.0.0
+dom-serializer@3.2.0
 License: MIT
-Repository: git://github.com/cheeriojs/dom-serializer.git
+Repository: https://github.com/cheeriojs/dom-serializer.git
 --------------------------------------------------------------------------------
 File: LICENSE
 
-License
+Copyright © 2022 The Cheerio contributors
 
-(The MIT License)
-
-Copyright (c) 2014 The cheeriojs contributors
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the 'Software'), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the “Software”), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ================================================================================
 domelementtype@2.3.0
+License: BSD-2-Clause
+Repository: git://github.com/fb55/domelementtype.git
+--------------------------------------------------------------------------------
+File: LICENSE
+
+License text: identical to css-select@6.0.0 (LICENSE).
+
+================================================================================
+domelementtype@3.0.0
 License: BSD-2-Clause
 Repository: git://github.com/fb55/domelementtype.git
 --------------------------------------------------------------------------------
@@ -6710,7 +6715,16 @@ File: LICENSE
 License text: identical to css-select@6.0.0 (LICENSE).
 
 ================================================================================
-domutils@3.2.2
+domhandler@6.0.1
+License: BSD-2-Clause
+Repository: git://github.com/fb55/domhandler.git
+--------------------------------------------------------------------------------
+File: LICENSE
+
+License text: identical to css-select@6.0.0 (LICENSE).
+
+================================================================================
+domutils@4.1.2
 License: BSD-2-Clause
 Repository: git://github.com/fb55/domutils.git
 --------------------------------------------------------------------------------
@@ -6726,24 +6740,6 @@ Repository: lukeed/dset
 File: license
 
 License text: identical to dequal@2.0.3 (license).
-
-================================================================================
-entities@4.5.0
-License: BSD-2-Clause
-Repository: git://github.com/fb55/entities.git
---------------------------------------------------------------------------------
-File: LICENSE
-
-License text: identical to css-select@6.0.0 (LICENSE).
-
-================================================================================
-entities@6.0.1
-License: BSD-2-Clause
-Repository: git://github.com/fb55/entities.git
---------------------------------------------------------------------------------
-File: LICENSE
-
-License text: identical to css-select@6.0.0 (LICENSE).
 
 ================================================================================
 entities@9.0.0
@@ -9640,7 +9636,7 @@ File: license
 License text: identical to nlcst-to-string@4.0.0 (license).
 
 ================================================================================
-parse5@7.3.0
+parse5@8.1.1
 License: MIT
 Repository: git://github.com/inikulin/parse5.git
 Homepage: https://parse5.js.org
@@ -9666,16 +9662,6 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-
-================================================================================
-parse5@8.1.1
-License: MIT
-Repository: git://github.com/inikulin/parse5.git
-Homepage: https://parse5.js.org
---------------------------------------------------------------------------------
-File: LICENSE
-
-License text: identical to parse5@7.3.0 (LICENSE).
 
 ================================================================================
 path-browserify@1.0.1
