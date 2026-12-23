@@ -6,6 +6,7 @@ import { calendarRoutes, distributionRoutes } from "./distributions";
 import { inboxRoutes } from "./inbox";
 import { installationRoutes } from "./installation";
 import { impersonationRoutes } from "./impersonation";
+import { logRoutes } from "./logs";
 import { onboardingRoutes } from "./onboarding";
 import { operatorManagementRoutes } from "./operator-management";
 import type { RouteFamily } from "./operation";
@@ -25,6 +26,7 @@ export const routeFamilies: readonly RouteFamily[] = [
   distributionRoutes,
   calendarRoutes,
   analyticsRoutes,
+  logRoutes,
   inboxRoutes,
   preferencesRoutes,
   queueRoutes,

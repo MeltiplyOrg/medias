@@ -100,6 +100,15 @@ function route(tag: string, operation: QueryOperation | MutationOperation) {
   const noContent = operation.method === "get" ? undefined : operation.alsoNoContent;
   const headers = successHeaders(operation);
   const params = objectShape(operation.params);
+  const successContent =
+    operation.success.content === undefined
+      ? content(operation.success.schema)
+      : Object.fromEntries(
+          Object.entries(operation.success.content).map(([mediaType, schema]) => [
+            mediaType,
+            { schema },
+          ]),
+        );
   return createRoute({
     tags: [tag],
     operationId: operation.operationId,
@@ -119,9 +128,7 @@ function route(tag: string, operation: QueryOperation | MutationOperation) {
       [operation.status]: {
         description: operation.success.description,
         ...(Object.keys(headers).length > 0 ? { headers } : {}),
-        ...(operation.success.schema instanceof z.ZodUndefined
-          ? {}
-          : { content: content(operation.success.schema) }),
+        ...(operation.success.schema instanceof z.ZodUndefined ? {} : { content: successContent }),
       },
       ...(redirect
         ? { [redirect.status]: { description: redirect.description, headers: redirectHeaders } }

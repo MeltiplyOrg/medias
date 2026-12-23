@@ -31,6 +31,7 @@ export function usePermissionLabel() {
     "brand-profile:manage": t("Manage profiles and queues"),
     "brand-profile:read": t("Read profiles"),
     "audit:read": t("Read audit log"),
+    "logs:read": t("Read activity logs"),
     "preferences:manage": t("Manage publishing preferences"),
     "member:read": t("Read members"),
     "member:invite": t("Invite members"),

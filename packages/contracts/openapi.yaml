@@ -81,6 +81,11 @@ tags:
     description: Aggregate and per-distribution metrics.
   - name: Inbox
     description: Synchronized comments and replies.
+  - name: Logs
+    description: |
+      Workspace activity logs, adaptive histograms, distributed trace
+      waterfalls, and bounded streaming exports. Reads require the
+      `logs:read` capability; audit rows additionally require `audit:read`.
 paths:
   /health:
     get:
@@ -4520,6 +4525,267 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /logs:
+    parameters:
+      - $ref: "#/components/parameters/XWorkspaceId"
+    get:
+      tags:
+        - Logs
+      operationId: listActivityLogs
+      summary: List workspace activity logs with keyset pagination
+      description: |
+        Returns enriched Activity Log entries for the active workspace in stable
+        keyset order without deep OFFSET scans. Requires `logs:read`. Audit rows are
+        included only when the caller also has `audit:read`; other callers never see
+        `category=audit` even when explicitly requested. `from` is inclusive, `to`
+        is exclusive, and the window cannot exceed 90 days.
+      parameters:
+        - $ref: "#/components/parameters/LogsFrom"
+        - $ref: "#/components/parameters/LogsTo"
+        - $ref: "#/components/parameters/LogsDays"
+        - $ref: "#/components/parameters/LogsCategory"
+        - $ref: "#/components/parameters/LogsExcludeCategory"
+        - $ref: "#/components/parameters/LogsStatus"
+        - $ref: "#/components/parameters/LogsExcludeStatus"
+        - $ref: "#/components/parameters/LogsPlatform"
+        - $ref: "#/components/parameters/LogsExcludePlatform"
+        - $ref: "#/components/parameters/LogsBrandProfileId"
+        - $ref: "#/components/parameters/LogsPlatformAccountId"
+        - $ref: "#/components/parameters/LogsApiKeyId"
+        - $ref: "#/components/parameters/LogsSource"
+        - $ref: "#/components/parameters/LogsService"
+        - $ref: "#/components/parameters/LogsHttpMethod"
+        - $ref: "#/components/parameters/LogsHttpStatus"
+        - $ref: "#/components/parameters/LogsRoute"
+        - $ref: "#/components/parameters/LogsAction"
+        - $ref: "#/components/parameters/LogsErrorCode"
+        - $ref: "#/components/parameters/LogsHasError"
+        - $ref: "#/components/parameters/LogsTraceId"
+        - $ref: "#/components/parameters/LogsRequestId"
+        - $ref: "#/components/parameters/LogsPostId"
+        - $ref: "#/components/parameters/LogsDistributionId"
+        - $ref: "#/components/parameters/LogsAssetId"
+        - $ref: "#/components/parameters/LogsMinDurationMs"
+        - $ref: "#/components/parameters/LogsSearch"
+        - $ref: "#/components/parameters/LogsSort"
+        - $ref: "#/components/parameters/LogsListLimit"
+        - $ref: "#/components/parameters/LogsCursor"
+        - $ref: "#/components/parameters/LogsAfter"
+        - schema:
+            type: string
+          required: false
+          description: |
+            Brand Profile UUID used when `brand_profile_id` is omitted; `all` or an
+            absent header requests the workspace-wide view.
+          name: X-Brand-Profile-ID
+          in: header
+      responses:
+        "200":
+          description: Activity log entries with enrichment and keyset cursors.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityLogListResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: logs:read
+  /logs/histogram:
+    parameters:
+      - $ref: "#/components/parameters/XWorkspaceId"
+    get:
+      tags:
+        - Logs
+      operationId: getActivityLogHistogram
+      summary: Aggregate activity logs into an adaptive histogram
+      description: |
+        Builds time-bucketed counts and duration summaries for the same filters
+        as the list endpoint. Long windows with rollup-compatible filters aggregate
+        from hourly rollups (`source=rollup`); short windows, zoomed sub-hour
+        buckets, or fine-grained filters read raw rows (`source=raw`). p95 duration
+        is computed on the raw path and null on the rollup path. Requires `logs:read`
+        and hides audit rows without `audit:read`.
+      parameters:
+        - $ref: "#/components/parameters/LogsFrom"
+        - $ref: "#/components/parameters/LogsTo"
+        - $ref: "#/components/parameters/LogsDays"
+        - $ref: "#/components/parameters/LogsCategory"
+        - $ref: "#/components/parameters/LogsExcludeCategory"
+        - $ref: "#/components/parameters/LogsStatus"
+        - $ref: "#/components/parameters/LogsExcludeStatus"
+        - $ref: "#/components/parameters/LogsPlatform"
+        - $ref: "#/components/parameters/LogsExcludePlatform"
+        - $ref: "#/components/parameters/LogsBrandProfileId"
+        - $ref: "#/components/parameters/LogsPlatformAccountId"
+        - $ref: "#/components/parameters/LogsApiKeyId"
+        - $ref: "#/components/parameters/LogsSource"
+        - $ref: "#/components/parameters/LogsService"
+        - $ref: "#/components/parameters/LogsHttpMethod"
+        - $ref: "#/components/parameters/LogsHttpStatus"
+        - $ref: "#/components/parameters/LogsRoute"
+        - $ref: "#/components/parameters/LogsAction"
+        - $ref: "#/components/parameters/LogsErrorCode"
+        - $ref: "#/components/parameters/LogsHasError"
+        - $ref: "#/components/parameters/LogsTraceId"
+        - $ref: "#/components/parameters/LogsRequestId"
+        - $ref: "#/components/parameters/LogsPostId"
+        - $ref: "#/components/parameters/LogsDistributionId"
+        - $ref: "#/components/parameters/LogsAssetId"
+        - $ref: "#/components/parameters/LogsMinDurationMs"
+        - $ref: "#/components/parameters/LogsSearch"
+        - $ref: "#/components/parameters/LogsHistogramBuckets"
+        - schema:
+            type: string
+          required: false
+          description: |
+            Brand Profile UUID used when `brand_profile_id` is omitted; `all` or an
+            absent header requests the workspace-wide view.
+          name: X-Brand-Profile-ID
+          in: header
+      responses:
+        "200":
+          description: Histogram buckets, summary metrics, and the chosen source.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityLogHistogramResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: logs:read
+  /logs/traces/{traceId}:
+    parameters:
+      - $ref: "#/components/parameters/LogsTracePathId"
+      - $ref: "#/components/parameters/XWorkspaceId"
+    get:
+      tags:
+        - Logs
+      operationId: getActivityLogTrace
+      summary: Read the ordered distributed trace waterfall for a trace id
+      description: |
+        Returns up to 200 visible spans for the trace in `occurred_at` order with
+        the same enrichment as the list endpoint. Returns 404 when no visible span
+        exists in the active workspace. Requires `logs:read`; audit spans are only
+        included with `audit:read`.
+      responses:
+        "200":
+          description: Ordered trace spans and derived trace status and timing.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActivityLogTraceResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: logs:read
+  /logs/export:
+    parameters:
+      - $ref: "#/components/parameters/XWorkspaceId"
+    get:
+      tags:
+        - Logs
+      operationId: exportActivityLogs
+      summary: Stream activity log entries as a bounded download
+      description: |
+        Streams filtered entries in keyset chunks as an attachment in `ndjson`
+        (default), `csv`, or `json` format. Sets `Content-Disposition: attachment`,
+        `Cache-Control: private, no-store`, and protects CSV cells from spreadsheet
+        formula prefixes. Requires `logs:read`; export is blocked during operator
+        impersonation and hides audit rows without `audit:read`.
+      parameters:
+        - $ref: "#/components/parameters/LogsFrom"
+        - $ref: "#/components/parameters/LogsTo"
+        - $ref: "#/components/parameters/LogsDays"
+        - $ref: "#/components/parameters/LogsCategory"
+        - $ref: "#/components/parameters/LogsExcludeCategory"
+        - $ref: "#/components/parameters/LogsStatus"
+        - $ref: "#/components/parameters/LogsExcludeStatus"
+        - $ref: "#/components/parameters/LogsPlatform"
+        - $ref: "#/components/parameters/LogsExcludePlatform"
+        - $ref: "#/components/parameters/LogsBrandProfileId"
+        - $ref: "#/components/parameters/LogsPlatformAccountId"
+        - $ref: "#/components/parameters/LogsApiKeyId"
+        - $ref: "#/components/parameters/LogsSource"
+        - $ref: "#/components/parameters/LogsService"
+        - $ref: "#/components/parameters/LogsHttpMethod"
+        - $ref: "#/components/parameters/LogsHttpStatus"
+        - $ref: "#/components/parameters/LogsRoute"
+        - $ref: "#/components/parameters/LogsAction"
+        - $ref: "#/components/parameters/LogsErrorCode"
+        - $ref: "#/components/parameters/LogsHasError"
+        - $ref: "#/components/parameters/LogsTraceId"
+        - $ref: "#/components/parameters/LogsRequestId"
+        - $ref: "#/components/parameters/LogsPostId"
+        - $ref: "#/components/parameters/LogsDistributionId"
+        - $ref: "#/components/parameters/LogsAssetId"
+        - $ref: "#/components/parameters/LogsMinDurationMs"
+        - $ref: "#/components/parameters/LogsSearch"
+        - $ref: "#/components/parameters/LogsSort"
+        - $ref: "#/components/parameters/LogsExportFormat"
+        - $ref: "#/components/parameters/LogsExportLimit"
+        - $ref: "#/components/parameters/LogsCursor"
+        - $ref: "#/components/parameters/LogsAfter"
+        - schema:
+            type: string
+          required: false
+          description: |
+            Brand Profile UUID used when `brand_profile_id` is omitted; `all` or an
+            absent header requests the workspace-wide view.
+          name: X-Brand-Profile-ID
+          in: header
+      responses:
+        "200":
+          description: Streamed activity log export attachment in the requested format.
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: private, no-store
+            Content-Disposition:
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityLogEntry"
+            application/x-ndjson:
+              schema:
+                $ref: "#/components/schemas/ActivityLogEntry"
+            text/csv:
+              schema:
+                type: string
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+      security:
+        - bearerAuth: []
+        - apiKeyBearer: []
+      x-api-key-permission: logs:read
 components:
   securitySchemes:
     bearerAuth:
@@ -4832,6 +5098,388 @@ components:
         format: uuid
       required: true
       name: job_id
+      in: path
+    LogsFrom:
+      schema:
+        type: string
+        format: date-time
+      required: false
+      description: |
+        Start of the query window, inclusive. Defaults to `to` minus `days`.
+      name: from
+      in: query
+    LogsTo:
+      schema:
+        type: string
+        format: date-time
+      required: false
+      description: |
+        End of the query window, exclusive. Defaults to the current time.
+      name: to
+      in: query
+    LogsDays:
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 90
+        default: 7
+      required: false
+      description: |
+        Lookback window in days when `from` is omitted (1 to 90, default 7). The
+        window may never span more than 90 days.
+      name: days
+      in: query
+    LogsCategory:
+      schema:
+        type: array
+        items:
+          type: string
+          enum:
+            - api_request
+            - publishing
+            - media
+            - channel
+            - inbox
+            - analytics
+            - queue
+            - notification
+            - audit
+        minItems: 1
+      required: false
+      description: Comma-separated or repeated activity categories to include.
+      name: category
+      in: query
+    LogsExcludeCategory:
+      schema:
+        type: array
+        items:
+          type: string
+          enum:
+            - api_request
+            - publishing
+            - media
+            - channel
+            - inbox
+            - analytics
+            - queue
+            - notification
+            - audit
+        minItems: 1
+      required: false
+      description: Comma-separated or repeated activity categories to exclude.
+      name: exclude_category
+      in: query
+    LogsStatus:
+      schema:
+        type: array
+        items:
+          type: string
+          enum:
+            - succeeded
+            - failed
+            - running
+            - pending
+            - skipped
+            - retrying
+            - cancelled
+        minItems: 1
+      required: false
+      description: Comma-separated or repeated event statuses to include.
+      name: status
+      in: query
+    LogsExcludeStatus:
+      schema:
+        type: array
+        items:
+          type: string
+          enum:
+            - succeeded
+            - failed
+            - running
+            - pending
+            - skipped
+            - retrying
+            - cancelled
+        minItems: 1
+      required: false
+      description: Comma-separated or repeated event statuses to exclude.
+      name: exclude_status
+      in: query
+    LogsPlatform:
+      schema:
+        type: array
+        items:
+          type: string
+          enum:
+            - tiktok
+            - youtube
+            - instagram
+            - facebook
+            - threads
+        minItems: 1
+      required: false
+      description: Comma-separated or repeated Platforms to include.
+      name: platform
+      in: query
+    LogsExcludePlatform:
+      schema:
+        type: array
+        items:
+          type: string
+          enum:
+            - tiktok
+            - youtube
+            - instagram
+            - facebook
+            - threads
+        minItems: 1
+      required: false
+      description: Comma-separated or repeated Platforms to exclude.
+      name: exclude_platform
+      in: query
+    LogsBrandProfileId:
+      schema:
+        type: string
+      required: false
+      description: |
+        Restricts results to one Brand Profile. `all` explicitly requests the
+        workspace-wide view even when `X-Brand-Profile-ID` is set. When omitted,
+        `X-Brand-Profile-ID` is honored if present; otherwise the workspace-wide
+        view is returned.
+      name: brand_profile_id
+      in: query
+    LogsPlatformAccountId:
+      schema:
+        type: string
+        format: uuid
+      required: false
+      description: Restricts results to one Platform account (Channel).
+      name: platform_account_id
+      in: query
+    LogsApiKeyId:
+      schema:
+        type: string
+        format: uuid
+      required: false
+      description: Restricts results to one API key.
+      name: api_key_id
+      in: query
+    LogsSource:
+      schema:
+        type: array
+        items:
+          type: string
+          enum:
+            - web
+            - api_key
+            - automation
+            - webhook
+            - system
+        minItems: 1
+      required: false
+      description: Comma-separated or repeated event sources to include.
+      name: source
+      in: query
+    LogsService:
+      schema:
+        type: array
+        items:
+          type: string
+          enum:
+            - api
+            - automation
+            - workflow
+            - provider
+            - state
+        minItems: 1
+      required: false
+      description: Comma-separated or repeated services to include.
+      name: service
+      in: query
+    LogsHttpMethod:
+      schema:
+        $ref: "#/components/schemas/ActivityLogHttpMethod"
+      required: false
+      name: http_method
+      in: query
+    LogsHttpStatus:
+      schema:
+        type: string
+        pattern: ^(?:[1-5]\d{2}|[2-5]xx)$
+      required: false
+      description: |
+        Exact HTTP status code (for example `415`) or status class (`2xx`, `3xx`,
+        `4xx`, `5xx`).
+      name: http_status
+      in: query
+    LogsRoute:
+      schema:
+        type: string
+        maxLength: 160
+      required: false
+      description: Route matched exactly or by prefix, for example `/api/v1/posts`.
+      name: route
+      in: query
+    LogsAction:
+      schema:
+        type: string
+        maxLength: 100
+      required: false
+      description: Action matched exactly or by prefix, for example `distribution.publish`.
+      name: action
+      in: query
+    LogsErrorCode:
+      schema:
+        type: string
+        maxLength: 96
+      required: false
+      description: Exact error code.
+      name: error_code
+      in: query
+    LogsHasError:
+      schema:
+        type: boolean
+      required: false
+      description: |
+        When true, returns failed events (`status = failed`); when false, excludes
+        failed events.
+      name: has_error
+      in: query
+    LogsTraceId:
+      schema:
+        type: string
+        maxLength: 128
+      required: false
+      description: Exact distributed trace id.
+      name: trace_id
+      in: query
+    LogsRequestId:
+      schema:
+        type: string
+        maxLength: 128
+      required: false
+      description: Exact request id.
+      name: request_id
+      in: query
+    LogsPostId:
+      schema:
+        type: string
+        format: uuid
+      required: false
+      description: Restricts results to one Post.
+      name: post_id
+      in: query
+    LogsDistributionId:
+      schema:
+        type: string
+        format: uuid
+      required: false
+      description: Restricts results to one Distribution.
+      name: distribution_id
+      in: query
+    LogsAssetId:
+      schema:
+        type: string
+        format: uuid
+      required: false
+      description: Restricts results to one Asset.
+      name: asset_id
+      in: query
+    LogsMinDurationMs:
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 2147483647
+      required: false
+      description: Minimum event duration in milliseconds.
+      name: min_duration_ms
+      in: query
+    LogsSearch:
+      schema:
+        type: string
+        maxLength: 100
+      required: false
+      description: |
+        Case-insensitive substring search across action, route, summary, error code,
+        error message, trace id, and request id.
+      name: q
+      in: query
+    LogsSort:
+      schema:
+        type: string
+        enum:
+          - occurred_at_desc
+          - occurred_at_asc
+          - duration_desc
+        default: occurred_at_desc
+      required: false
+      description: Stable ordering for keyset pagination.
+      name: sort
+      in: query
+    LogsListLimit:
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 50
+      required: false
+      description: Maximum entries per page (1 to 100, default 50).
+      name: limit
+      in: query
+    LogsCursor:
+      schema:
+        type: string
+        maxLength: 1024
+      required: false
+      description: Opaque keyset cursor from a previous response's `next_cursor`. Never an OFFSET.
+      name: cursor
+      in: query
+    LogsAfter:
+      schema:
+        type: string
+        maxLength: 1024
+      required: false
+      description: Opaque incremental cursor from `newest_cursor`. Returns only rows strictly newer.
+      name: after
+      in: query
+    LogsHistogramBuckets:
+      schema:
+        type: integer
+        minimum: 12
+        maximum: 96
+        default: 48
+      required: false
+      description: Target number of histogram buckets (12 to 96, default 48).
+      name: buckets
+      in: query
+    LogsExportFormat:
+      schema:
+        type: string
+        enum:
+          - ndjson
+          - csv
+          - json
+        default: ndjson
+      required: false
+      description: "Export media format: `ndjson` (default), `csv`, or `json`."
+      name: format
+      in: query
+    LogsExportLimit:
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 5000
+        default: 1000
+      required: false
+      description: Maximum entries to export (1 to 5000, default 1000).
+      name: limit
+      in: query
+    LogsTracePathId:
+      schema:
+        type: string
+      required: true
+      description: Distributed trace id to resolve within the active workspace.
+      name: traceId
       in: path
   responses:
     BadRequest:
@@ -10729,6 +11377,7 @@ components:
         - member:read
         - preferences:manage
         - workspace:rename
+        - logs:read
     IssueApiKeyRequest:
       type: object
       properties:
@@ -10741,7 +11390,7 @@ components:
           items:
             $ref: "#/components/schemas/ApiKeyPermission"
           minItems: 1
-          maxItems: 15
+          maxItems: 16
           uniqueItems: true
         expires_at:
           type: string
@@ -10757,3 +11406,434 @@ components:
         - permissions
         - current_password
       additionalProperties: false
+    ActivityLogListResponse:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityLogEntry"
+        next_cursor:
+          type:
+            - string
+            - "null"
+        has_more:
+          type: boolean
+        newest_cursor:
+          type:
+            - string
+            - "null"
+        retention_days:
+          type: integer
+          minimum: 7
+          maximum: 90
+      required:
+        - entries
+        - next_cursor
+        - has_more
+        - newest_cursor
+        - retention_days
+      additionalProperties: false
+    ActivityLogEntry:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        occurred_at:
+          type: string
+          format: date-time
+        trace_id:
+          type: string
+        request_id:
+          type:
+            - string
+            - "null"
+        span_id:
+          type:
+            - string
+            - "null"
+        parent_span_id:
+          type:
+            - string
+            - "null"
+        category:
+          $ref: "#/components/schemas/ActivityLogCategory"
+        action:
+          type: string
+        status:
+          $ref: "#/components/schemas/ActivityLogStatus"
+        source:
+          $ref: "#/components/schemas/ActivityLogSource"
+        service:
+          $ref: "#/components/schemas/ActivityLogService"
+        http_method:
+          $ref: "#/components/schemas/ActivityLogHttpMethod"
+        http_status:
+          type:
+            - integer
+            - "null"
+          minimum: 100
+          maximum: 599
+        route:
+          type:
+            - string
+            - "null"
+        platform:
+          $ref: "#/components/schemas/ActivityLogPlatform"
+        brand_profile:
+          $ref: "#/components/schemas/ActivityLogBrandProfile"
+        channel:
+          $ref: "#/components/schemas/ActivityLogChannel"
+        api_key:
+          $ref: "#/components/schemas/ActivityLogApiKey"
+        actor:
+          $ref: "#/components/schemas/ActivityLogActor"
+        post_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        distribution_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        asset_id:
+          type:
+            - string
+            - "null"
+          format: uuid
+        duration_ms:
+          type:
+            - integer
+            - "null"
+          minimum: 0
+        attempt:
+          type: integer
+          minimum: 1
+        error_code:
+          type:
+            - string
+            - "null"
+        error_message:
+          type:
+            - string
+            - "null"
+        retryable:
+          type:
+            - boolean
+            - "null"
+        summary:
+          type:
+            - string
+            - "null"
+        details:
+          type: object
+          additionalProperties: {}
+        trace_span_count:
+          type: integer
+          minimum: 0
+      required:
+        - id
+        - occurred_at
+        - trace_id
+        - request_id
+        - span_id
+        - parent_span_id
+        - category
+        - action
+        - status
+        - source
+        - service
+        - http_method
+        - http_status
+        - route
+        - platform
+        - brand_profile
+        - channel
+        - api_key
+        - actor
+        - post_id
+        - distribution_id
+        - asset_id
+        - duration_ms
+        - attempt
+        - error_code
+        - error_message
+        - retryable
+        - summary
+        - details
+        - trace_span_count
+      additionalProperties: false
+    ActivityLogCategory:
+      type: string
+      enum:
+        - api_request
+        - publishing
+        - media
+        - channel
+        - inbox
+        - analytics
+        - queue
+        - notification
+        - audit
+    ActivityLogStatus:
+      type: string
+      enum:
+        - succeeded
+        - failed
+        - running
+        - pending
+        - skipped
+        - retrying
+        - cancelled
+    ActivityLogSource:
+      type: string
+      enum:
+        - web
+        - api_key
+        - automation
+        - webhook
+        - system
+    ActivityLogService:
+      type: string
+      enum:
+        - api
+        - automation
+        - workflow
+        - provider
+        - state
+    ActivityLogHttpMethod:
+      type:
+        - string
+        - "null"
+      enum:
+        - GET
+        - HEAD
+        - POST
+        - PUT
+        - PATCH
+        - DELETE
+        - OPTIONS
+        - null
+    ActivityLogPlatform:
+      type:
+        - string
+        - "null"
+      enum:
+        - tiktok
+        - youtube
+        - instagram
+        - facebook
+        - threads
+        - null
+    ActivityLogBrandProfile:
+      type:
+        - object
+        - "null"
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        color:
+          $ref: "#/components/schemas/BrandProfileColor"
+      required:
+        - id
+        - name
+        - color
+      additionalProperties: false
+    ActivityLogChannel:
+      type:
+        - object
+        - "null"
+      properties:
+        id:
+          type: string
+          format: uuid
+        display_name:
+          type:
+            - string
+            - "null"
+        username:
+          type:
+            - string
+            - "null"
+        platform:
+          $ref: "#/components/schemas/Platform"
+      required:
+        - id
+        - display_name
+        - username
+        - platform
+      additionalProperties: false
+    ActivityLogApiKey:
+      type:
+        - object
+        - "null"
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+        - id
+        - name
+      additionalProperties: false
+    ActivityLogActor:
+      type:
+        - object
+        - "null"
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        display_name:
+          type:
+            - string
+            - "null"
+      required:
+        - id
+        - email
+        - display_name
+      additionalProperties: false
+    ActivityLogHistogramResponse:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date-time
+        to:
+          type: string
+          format: date-time
+        bucket_seconds:
+          type: integer
+          minimum: 1
+        source:
+          type: string
+          enum:
+            - rollup
+            - raw
+        summary:
+          $ref: "#/components/schemas/ActivityLogSummary"
+        buckets:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityLogBucket"
+      required:
+        - from
+        - to
+        - bucket_seconds
+        - source
+        - summary
+        - buckets
+      additionalProperties: false
+    ActivityLogSummary:
+      type: object
+      properties:
+        total_events:
+          type: integer
+          minimum: 0
+        error_count:
+          type: integer
+          minimum: 0
+        error_rate:
+          type: number
+          minimum: 0
+          maximum: 1
+        avg_duration_ms:
+          type: number
+          minimum: 0
+        max_duration_ms:
+          type: integer
+          minimum: 0
+        p95_duration_ms:
+          type:
+            - number
+            - "null"
+          minimum: 0
+      required:
+        - total_events
+        - error_count
+        - error_rate
+        - avg_duration_ms
+        - max_duration_ms
+        - p95_duration_ms
+      additionalProperties: false
+    ActivityLogBucket:
+      type: object
+      properties:
+        start:
+          type: string
+          format: date-time
+        end:
+          type: string
+          format: date-time
+        total:
+          type: integer
+          minimum: 0
+        succeeded:
+          type: integer
+          minimum: 0
+        failed:
+          type: integer
+          minimum: 0
+        other:
+          type: integer
+          minimum: 0
+      required:
+        - start
+        - end
+        - total
+        - succeeded
+        - failed
+        - other
+      additionalProperties: false
+    ActivityLogTraceResponse:
+      type: object
+      properties:
+        trace_id:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        finished_at:
+          type: string
+          format: date-time
+        total_duration_ms:
+          type: integer
+          minimum: 0
+        span_count:
+          type: integer
+          minimum: 0
+        status:
+          $ref: "#/components/schemas/ActivityLogTraceStatus"
+        truncated:
+          type: boolean
+        spans:
+          type: array
+          items:
+            $ref: "#/components/schemas/ActivityLogEntry"
+      required:
+        - trace_id
+        - started_at
+        - finished_at
+        - total_duration_ms
+        - span_count
+        - status
+        - truncated
+        - spans
+      additionalProperties: false
+    ActivityLogTraceStatus:
+      type: string
+      enum:
+        - succeeded
+        - failed
+        - running
+        - retrying
