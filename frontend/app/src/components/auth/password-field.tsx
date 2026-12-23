@@ -8,6 +8,7 @@ interface PasswordFieldProps {
   autoComplete: string;
   disabled: boolean;
   error?: string | null;
+  hint?: string;
   id: string;
   label: string;
   maxLength?: number;
@@ -22,6 +23,7 @@ export function PasswordField({
   autoComplete,
   disabled,
   error,
+  hint,
   id,
   label,
   maxLength,
@@ -34,6 +36,7 @@ export function PasswordField({
   const { t } = useI18n();
   const [visible, setVisible] = useState(false);
   const errorId = error ? `${id}-error` : undefined;
+  const hintId = hint ? `${id}-hint` : undefined;
   return (
     <div className="space-y-2">
       <label htmlFor={id} className="text-sm font-medium text-ink">
@@ -52,7 +55,7 @@ export function PasswordField({
           onInvalid={onInvalid}
           disabled={disabled}
           aria-invalid={error ? true : undefined}
-          aria-describedby={errorId}
+          aria-describedby={[hintId, errorId].filter(Boolean).join(" ") || undefined}
           className="pr-11"
         />
         <Button
@@ -73,6 +76,11 @@ export function PasswordField({
           )}
         </Button>
       </div>
+      {hint && (
+        <p id={hintId} className="text-xs leading-relaxed text-ink-3">
+          {hint}
+        </p>
+      )}
       {error && (
         <p id={errorId} className="text-xs text-red">
           {error}

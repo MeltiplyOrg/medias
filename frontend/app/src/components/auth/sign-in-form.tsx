@@ -7,7 +7,7 @@ import { QueryClientContext } from "@tanstack/react-query";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import { StandalonePanel } from "@medias/ui/standalone-page";
 import { Button } from "@medias/ui/button";
-import { Input } from "@medias/ui/input";
+import { AuthField } from "@/components/auth/auth-field";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { SignInSample } from "./sign-in-sample";
 import { Alert } from "@medias/ui/alert";
@@ -15,6 +15,7 @@ import { AuthRequestError, authClient, type DeploymentMode } from "@/lib/auth-cl
 import { clearQueryCacheForCredentialTransition } from "@/lib/auth-session";
 import { localDevOwnerSignIn } from "@/lib/dev-sign-in";
 import { isDevMode } from "@/lib/env";
+import { PasswordField } from "@/components/auth/password-field";
 import { useI18n } from "@/lib/i18n";
 import {
   clearSetupDraft,
@@ -498,123 +499,91 @@ export function SignInForm(props: SignInFormProps): React.ReactElement {
             aria-describedby={error ? "auth-error" : undefined}
           >
             {(mode === "setup" || mode === "signup") && (
-              <div className="space-y-2">
-                <label htmlFor="auth-name" className="text-sm font-medium text-ink">
-                  {t("Your name")}
-                </label>
-                <Input
-                  id="auth-name"
-                  autoComplete="name"
-                  required
-                  maxLength={100}
-                  value={name}
-                  onChange={(event) => setName(event.target.value)}
-                  disabled={busy}
-                />
-              </div>
+              <AuthField
+                id="auth-name"
+                label={t("Your name")}
+                autoComplete="name"
+                required
+                maxLength={100}
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                disabled={busy}
+              />
             )}
             {(mode === "setup" ||
               mode === "signup" ||
               mode === "signin" ||
               mode === "recovery") && (
-              <div className="space-y-2">
-                <label htmlFor="auth-email" className="text-sm font-medium text-ink">
-                  {t("Email address")}
-                </label>
-                <Input
-                  id="auth-email"
-                  type="email"
-                  autoComplete="username"
-                  required
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  disabled={busy}
-                />
-              </div>
+              <AuthField
+                id="auth-email"
+                label={t("Email address")}
+                type="email"
+                autoComplete="username"
+                required
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                disabled={busy}
+              />
             )}
             {(mode === "setup" || mode === "signup" || mode === "signin" || mode === "reset") && (
-              <div className="space-y-2">
-                <label htmlFor="auth-password" className="text-sm font-medium text-ink">
-                  {t("Password")}
-                </label>
-                <Input
-                  id="auth-password"
-                  type="password"
-                  autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                  minLength={mode === "signin" ? undefined : 8}
-                  maxLength={128}
-                  required
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  disabled={busy}
-                />
-                {mode !== "signin" && (
-                  <p className="text-xs text-ink-3">
-                    {t("8–128 characters. Passphrases and password managers welcome.")}
-                  </p>
+              <PasswordField
+                id="auth-password"
+                label={t("Password")}
+                autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                minLength={mode === "signin" ? undefined : 8}
+                maxLength={128}
+                required
+                value={password}
+                onChange={setPassword}
+                disabled={busy}
+                hint={
+                  mode === "signin"
+                    ? undefined
+                    : t("8–128 characters. Passphrases and password managers welcome.")
+                }
+              />
+            )}
+            {mode === "setup" && (
+              <AuthField
+                id="auth-workspace"
+                label={t("Workspace name")}
+                autoComplete="organization"
+                required
+                maxLength={200}
+                value={workspaceNameValue}
+                onChange={(event) => setWorkspaceName(event.target.value)}
+                disabled={busy}
+                hint={t(
+                  "Every member shares this Workspace, and you can rename it later in Settings.",
                 )}
-              </div>
+              />
             )}
             {mode === "setup" && (
-              <div className="space-y-2">
-                <label htmlFor="auth-workspace" className="text-sm font-medium text-ink">
-                  {t("Workspace name")}
-                </label>
-                <Input
-                  id="auth-workspace"
-                  autoComplete="organization"
-                  required
-                  maxLength={200}
-                  value={workspaceNameValue}
-                  onChange={(event) => setWorkspaceName(event.target.value)}
-                  disabled={busy}
-                  aria-describedby="workspace-help"
-                />
-                <p id="workspace-help" className="text-xs leading-relaxed text-ink-3">
-                  {t(
-                    "Every member shares this Workspace, and you can rename it later in Settings.",
-                  )}
-                </p>
-              </div>
-            )}
-            {mode === "setup" && (
-              <div className="space-y-2">
-                <label htmlFor="auth-setup" className="text-sm font-medium text-ink">
-                  {t("Setup secret")}
-                </label>
-                <Input
-                  id="auth-setup"
-                  type="password"
-                  autoComplete="off"
-                  required
-                  minLength={32}
-                  value={setupSecret}
-                  onChange={(event) => setSetupSecret(event.target.value)}
-                  disabled={busy}
-                  aria-describedby="setup-help"
-                />
-                <p id="setup-help" className="text-xs leading-relaxed text-ink-3">
-                  {t(
-                    "Use AUTH_SETUP_SECRET from your private deployment environment. It is not your account password.",
-                  )}
-                </p>
-              </div>
+              <PasswordField
+                id="auth-setup"
+                label={t("Setup secret")}
+                autoComplete="off"
+                required
+                minLength={32}
+                value={setupSecret}
+                onChange={setSetupSecret}
+                disabled={busy}
+                hint={t(
+                  "Use AUTH_SETUP_SECRET from your private deployment environment. It is not your account password.",
+                )}
+              />
             )}
             {mode === "factor" && (
-              <div className="space-y-2">
-                <label htmlFor="auth-code" className="text-sm font-medium text-ink">
-                  {backup ? t("Backup code") : t("Authenticator code")}
-                </label>
-                <Input
-                  id="auth-code"
-                  autoComplete="one-time-code"
-                  inputMode={backup ? "text" : "numeric"}
-                  required
-                  value={code}
-                  onChange={(event) => setCode(event.target.value)}
-                  disabled={busy}
-                />
-              </div>
+              <AuthField
+                id="auth-code"
+                label={backup ? t("Backup code") : t("Authenticator code")}
+                autoComplete="one-time-code"
+                inputMode={backup ? "text" : "numeric"}
+                required
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                disabled={busy}
+              />
             )}
             <Button
               type="submit"

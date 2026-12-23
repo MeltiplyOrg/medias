@@ -7,6 +7,7 @@ import { IslandConfirm } from "@/components/layout/island-confirm";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { workspaceRoleLabel } from "@/lib/format";
+import { PasswordField } from "@/components/auth/password-field";
 import { useI18n } from "@/lib/i18n";
 import {
   clearWorkspaceNameDraft,
@@ -869,18 +870,14 @@ export default function SettingsPage(): React.ReactElement {
                 </SelectContent>
               </Select>
             </div>
-            <div className="space-y-2">
-              <label htmlFor="transfer-password" className="text-sm font-medium text-ink">
-                {t("Your password")}
-              </label>
-              <Input
-                id="transfer-password"
-                type="password"
-                autoComplete="current-password"
-                value={transferPassword}
-                onChange={(event) => setTransferPassword(event.target.value)}
-              />
-            </div>
+            <PasswordField
+              id="transfer-password"
+              label={t("Your password")}
+              autoComplete="current-password"
+              disabled={transferOwner.isPending}
+              value={transferPassword}
+              onChange={setTransferPassword}
+            />
           </CenterDialogBody>
           <CenterDialogFooter>
             <Button type="button" variant="ghost" onClick={() => setTransferOpen(false)}>

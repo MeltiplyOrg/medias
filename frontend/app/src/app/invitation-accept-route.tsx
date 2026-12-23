@@ -2,8 +2,8 @@ import { errorMessage } from "@medias/domain";
 import { QueryClientContext } from "@tanstack/react-query";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useSearchParamsState } from "@/lib/navigation";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, MailCheck, ShieldCheck } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { ArrowRight, ShieldCheck } from "lucide-react";
 
 import { AuthBoundary } from "@/components/auth/auth-boundary";
 import { handoffWorkspaceSelection, useMediasAuth } from "@/components/auth/auth-provider";
@@ -14,10 +14,10 @@ import { useAcceptWorkspaceInvitation } from "@/lib/queries";
 import { authClient } from "@/lib/auth-client";
 import { clearQueryCacheForCredentialTransition } from "@/lib/auth-session";
 import { workspaceRoleLabel } from "@/lib/format";
+import { InvitationSignUp } from "@/components/auth/invitation-sign-up";
 import { useI18n } from "@/lib/i18n";
 import { apiErrorCode, userFacingErrorMessage } from "@/lib/frontend-errors";
 import { Button } from "@medias/ui/button";
-import { Input } from "@medias/ui/input";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { InvitationSample } from "@/components/auth/invitation-sample";
 import { Alert } from "@medias/ui/alert";
@@ -190,79 +190,24 @@ function InvitationAcceptance(): React.ReactElement {
                 )}
               </div>
             ) : (
-              <form onSubmit={(event) => void submit(event)} className="space-y-4" aria-busy={busy}>
+              <InvitationSignUp
+                busy={busy}
+                disabled={busy || Boolean(notice)}
+                email={preview.data.email}
+                name={name}
+                onName={setName}
+                onPassword={setPassword}
+                onSubmit={(event) => void submit(event)}
+                password={password}
+                signInTo={redirect}
+              >
                 {error && <Alert variant="destructive">{error}</Alert>}
                 {notice && (
                   <p role="status" className="text-sm leading-relaxed text-ink-2">
                     {notice}
                   </p>
                 )}
-                <div className="space-y-2">
-                  <label htmlFor="invite-name" className="text-sm font-medium text-ink">
-                    {t("Your name")}
-                  </label>
-                  <Input
-                    id="invite-name"
-                    autoComplete="name"
-                    maxLength={100}
-                    required
-                    value={name}
-                    onChange={(event) => setName(event.target.value)}
-                    disabled={busy || Boolean(notice)}
-                  />
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="invite-email" className="text-sm font-medium text-ink">
-                    {t("Email address")}
-                  </label>
-                  <Input
-                    id="invite-email"
-                    type="email"
-                    autoComplete="username"
-                    readOnly
-                    value={preview.data.email}
-                    aria-describedby="invite-email-help"
-                  />
-                  <p id="invite-email-help" className="text-xs text-ink-3">
-                    {t("The invitation is locked to this email address.")}
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  <label htmlFor="invite-password" className="text-sm font-medium text-ink">
-                    {t("Password")}
-                  </label>
-                  <Input
-                    id="invite-password"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    maxLength={128}
-                    required
-                    value={password}
-                    onChange={(event) => setPassword(event.target.value)}
-                    disabled={busy || Boolean(notice)}
-                  />
-                  <p className="text-xs text-ink-3">
-                    {t("8–128 characters. Passphrases and password managers welcome.")}
-                  </p>
-                </div>
-                <Button type="submit" className="w-full" disabled={busy || Boolean(notice)}>
-                  {busy ? t("Please wait…") : t("Create account")}
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Button>
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-ink-3">
-                    <MailCheck className="size-3.5" aria-hidden="true" />
-                    {t("Email verification is required before joining.")}
-                  </span>
-                  <Link
-                    className="font-medium text-ink underline-offset-4 hover:underline"
-                    to={redirect}
-                  >
-                    {t("I already have an account")}
-                  </Link>
-                </div>
-              </form>
+              </InvitationSignUp>
             )}
           </>
         )}

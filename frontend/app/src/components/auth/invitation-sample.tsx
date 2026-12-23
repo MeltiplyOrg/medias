@@ -1,19 +1,12 @@
-import { ArrowRight, MailCheck, ShieldCheck } from "lucide-react";
-import { Button } from "@medias/ui/button";
-import { Input } from "@medias/ui/input";
+import { ShieldCheck } from "lucide-react";
+import { InvitationSignUp } from "@/components/auth/invitation-sign-up";
 import { workspaceRoleLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
+const ignore = () => undefined;
+
 export function InvitationSample({ signedIn }: { signedIn: boolean }) {
   const { t } = useI18n();
-  const fields = [
-    { label: t("Your name"), help: null },
-    { label: t("Email address"), help: t("The invitation is locked to this email address.") },
-    {
-      label: t("Password"),
-      help: t("8–128 characters. Passphrases and password managers welcome."),
-    },
-  ];
   return (
     <div className="space-y-6">
       <div className="space-y-2">
@@ -34,26 +27,17 @@ export function InvitationSample({ signedIn }: { signedIn: boolean }) {
       {signedIn ? (
         <p className="text-sm">{t("Accepting your invitation…")}</p>
       ) : (
-        <div className="space-y-4">
-          {fields.map(({ label, help }) => (
-            <div key={label} className="space-y-2">
-              <span className="text-sm font-medium">{label}</span>
-              <Input readOnly />
-              {help && <p className="text-xs">{help}</p>}
-            </div>
-          ))}
-          <Button className="w-full">
-            {t("Create account")}
-            <ArrowRight className="size-4" />
-          </Button>
-          <div className="flex items-center justify-between gap-2 text-xs">
-            <span className="inline-flex items-center gap-1.5">
-              <MailCheck className="size-3.5" />
-              {t("Email verification is required before joining.")}
-            </span>
-            <span className="font-medium">{t("I already have an account")}</span>
-          </div>
-        </div>
+        <InvitationSignUp
+          busy={false}
+          disabled={false}
+          email="creator@example.com"
+          name=""
+          onName={ignore}
+          onPassword={ignore}
+          onSubmit={ignore}
+          password=""
+          signInTo="/sign-in"
+        />
       )}
     </div>
   );
