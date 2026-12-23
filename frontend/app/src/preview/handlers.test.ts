@@ -2,6 +2,7 @@ import type { Post } from "@medias/domain";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
 import { setupServer } from "msw/node";
 import type { InstallationRuntimeStatus } from "@/lib/api";
+import { LOGS_PREVIEW_ENTRY_IDS, LOGS_PREVIEW_TRACE_IDS } from "@/mocks/logs-fixtures";
 import { createPreviewHandlers } from "./handlers";
 
 const origin = "http://localhost:3000";
@@ -406,5 +407,55 @@ describe("contract-driven UI preview HTTP boundary", () => {
       expect(distribution).toBeDefined();
       expect(distribution?.scheduled_at).toBe(event.scheduled_at);
     }
+  });
+
+  it("serves rich Activity Logs fixtures, traces, histogram, export, and role scenarios", async () => {
+    const list: {
+      entries: { id: string; http_status: number | null; category: string }[];
+    } = await fetch(`${origin}/api/v1/logs?brand_profile_id=all&limit=100&days=7`).then(
+      (response) => response.json(),
+    );
+    expect(list.entries.length).toBeGreaterThan(20);
+    expect(
+      list.entries.some((entry) => entry.id === LOGS_PREVIEW_ENTRY_IDS.failedTikTokProvider),
+    ).toBe(true);
+    expect(list.entries.some((entry) => entry.http_status === 415)).toBe(true);
+    expect(list.entries.some((entry) => entry.category === "channel")).toBe(true);
+    expect(list.entries.some((entry) => entry.category === "audit")).toBe(true);
+
+    const trace = await fetch(
+      `${origin}/api/v1/logs/traces/${LOGS_PREVIEW_TRACE_IDS.failedTikTok}`,
+    );
+    expect(trace.status).toBe(200);
+    const traceBody: { span_count: number; status: string } = await trace.json();
+    expect(traceBody.span_count).toBe(4);
+    expect(traceBody.status).toBe("failed");
+
+    const histogram: { buckets: unknown[]; summary: { total_events: number } } = await fetch(
+      `${origin}/api/v1/logs/histogram?brand_profile_id=all&days=7&buckets=24`,
+    ).then((response) => response.json());
+    expect(histogram.buckets).toHaveLength(24);
+    expect(histogram.summary.total_events).toBeGreaterThan(20);
+
+    const csv = await fetch(`${origin}/api/v1/logs/export?brand_profile_id=all&format=csv&limit=5`);
+    expect(csv.status).toBe(200);
+    expect(csv.headers.get("Content-Type")).toContain("text/csv");
+    expect(csv.headers.get("Content-Disposition")).toContain("attachment");
+    expect((await csv.text()).trimEnd().split("\n")).toHaveLength(6);
+
+    server.resetHandlers(...createPreviewHandlers({ scenario: "empty" }));
+    const emptyList = await fetch(`${origin}/api/v1/logs?brand_profile_id=all`);
+    expect(emptyList.status).toBe(200);
+    const emptyBody: { entries: unknown[] } = await emptyList.json();
+    expect(emptyBody.entries).toEqual([]);
+
+    server.resetHandlers(...createPreviewHandlers({ scenario: "editor" }));
+    const editorList = await fetch(`${origin}/api/v1/logs?brand_profile_id=all&limit=100`);
+    const editorBody: { entries: { category: string }[] } = await editorList.json();
+    expect(editorBody.entries.some((entry) => entry.category === "audit")).toBe(false);
+
+    server.resetHandlers(...createPreviewHandlers({ scenario: "viewer" }));
+    const viewer = await fetch(`${origin}/api/v1/logs?brand_profile_id=all`);
+    expect(viewer.status).toBe(403);
   });
 });

@@ -22,6 +22,8 @@ const workspace = vi.hoisted(() => ({
     isLoading: false,
     setSelectedBrandProfileId: vi.fn(),
     logout: vi.fn(),
+    canReadLogs: true,
+    canReadAudit: true,
   },
 }));
 
@@ -273,6 +275,29 @@ describe("workspace search shortcut", () => {
 
     await waitFor(() => expect(document.title).toBe("Analytics — Medias"));
     expect(screen.getByRole("main", { name: "Analytics" })).toHaveFocus();
+  });
+
+  it("includes Logs in quick jump when permitted and hides it without logs:read", async () => {
+    const { onNavigate, trigger } = renderShell();
+    fireEvent.click(trigger);
+    const input = await screen.findByRole("combobox", {
+      name: "Search pages and Brand Profiles",
+    });
+    fireEvent.change(input, { target: { value: "Logs" } });
+    fireEvent.click(screen.getByRole("option", { name: "Logs" }));
+    expect(onNavigate).toHaveBeenCalledWith("logs", undefined);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+    cleanup();
+    workspace.value.canReadLogs = false;
+    renderShell();
+    fireEvent.click(screen.getByRole("button", { name: "Search and jump to" }));
+    const hiddenInput = await screen.findByRole("combobox", {
+      name: "Search pages and Brand Profiles",
+    });
+    fireEvent.change(hiddenInput, { target: { value: "Logs" } });
+    expect(screen.queryByRole("option", { name: "Logs" })).not.toBeInTheDocument();
+    workspace.value.canReadLogs = true;
   });
 
   it("selects a Brand Profile, dismisses, and keeps the shortcut working", async () => {

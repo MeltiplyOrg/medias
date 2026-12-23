@@ -1,11 +1,11 @@
 import { useCallback, useMemo, type ComponentType } from "react";
-import { CalendarClock, ChartColumn, PenSquare, Settings, Share2 } from "lucide-react";
+import { CalendarClock, ChartColumn, PenSquare, ScrollText, Settings, Share2 } from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
 
 const leadingSlashPattern = /^\//;
 
-export type WorkspaceView = "posts" | "analytics" | "channels" | "queues" | "settings";
+export type WorkspaceView = "posts" | "analytics" | "logs" | "channels" | "queues" | "settings";
 
 export type WorkspaceNavPlacement = "primary" | "utility";
 
@@ -26,6 +26,7 @@ export const WORKSPACE_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     icon: ChartColumn,
     placement: "primary",
   },
+  { id: "logs", path: "/logs", label: "Logs", icon: ScrollText, placement: "primary" },
   { id: "channels", path: "/channels", label: "Channels", icon: Share2, placement: "primary" },
   { id: "queues", path: "/queues", label: "Queues", icon: CalendarClock, placement: "primary" },
   { id: "settings", path: "/settings", label: "Settings", icon: Settings, placement: "utility" },

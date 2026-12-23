@@ -24,9 +24,11 @@ import {
 } from "./effect";
 import { mutationFingerprint, useMutationKeyTracker } from "./mutation-idempotency";
 import { analyticsRangeWindow } from "./analytics-range";
-import { ApiError, getInvitationPreview } from "./api";
+import { ApiError, getInvitationPreview, listApiKeys } from "./api";
 import { pollingInterval, privateCacheRetentionMs, referenceFreshnessMs } from "./query-defaults";
 import type {
+  ActivityLogHistogramQueryParams,
+  ActivityLogQueryParams,
   AnalyticsRangePreset,
   AnalyticsPostScopeParams,
   AnalyticsScopeParams,
@@ -129,6 +131,16 @@ export const queryKeys = {
     params === undefined
       ? (["analytics", "posts"] as const)
       : (["analytics", "posts", normalizeParams(params)] as const),
+  activityLogs: (params?: ActivityLogQueryParams) =>
+    params === undefined
+      ? (["activity-logs", "list"] as const)
+      : (["activity-logs", "list", normalizeParams(params)] as const),
+  activityLogHistogram: (params?: ActivityLogHistogramQueryParams) =>
+    params === undefined
+      ? (["activity-logs", "histogram"] as const)
+      : (["activity-logs", "histogram", normalizeParams(params)] as const),
+  activityLogTrace: (traceId: string) => ["activity-logs", "trace", traceId] as const,
+  apiKeyOptions: () => ["api-keys", "options"] as const,
 };
 
 function runApiQuery<A>(
@@ -1699,4 +1711,75 @@ export function useSubmitReportingFeedback(scope: SessionScope) {
       api.submitReportingFeedback({ discovery_source: input.discoverySource }, { idempotencyKey }),
     mutationInvalidations.reportingFeedback,
   );
+}
+
+export function useActivityLogs(
+  scope: SessionScope,
+  params: ActivityLogQueryParams,
+  enabled = true,
+) {
+  return useInfiniteQuery({
+    queryKey: queryKeys.activityLogs(params),
+    initialPageParam: undefined as string | undefined,
+    queryFn: ({ pageParam, signal }) =>
+      runApiQuery(
+        scope,
+        (api) =>
+          api.listActivityLogs({
+            ...params,
+            ...(pageParam === undefined ? {} : { cursor: pageParam }),
+          }),
+        signal,
+      ),
+    getNextPageParam: (lastPage) =>
+      lastPage.has_more && lastPage.next_cursor ? lastPage.next_cursor : undefined,
+    enabled: scope.isSignedIn && enabled,
+    gcTime: privateCacheRetentionMs,
+    staleTime: 15_000,
+  });
+}
+
+export function useActivityLogHistogram(
+  scope: SessionScope,
+  params: ActivityLogHistogramQueryParams,
+  enabled = true,
+) {
+  return useQuery({
+    queryKey: queryKeys.activityLogHistogram(params),
+    queryFn: ({ signal }) =>
+      runApiQuery(scope, (api) => api.getActivityLogHistogram(params), signal),
+    enabled: scope.isSignedIn && enabled,
+    placeholderData: keepPreviousData,
+    gcTime: privateCacheRetentionMs,
+    staleTime: 15_000,
+  });
+}
+
+export function useActivityLogTrace(scope: SessionScope, traceId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.activityLogTrace(traceId ?? ""),
+    queryFn:
+      traceId === null
+        ? skipToken
+        : ({ signal }) => runApiQuery(scope, (api) => api.getActivityLogTrace(traceId), signal),
+    enabled: scope.isSignedIn && enabled && traceId !== null,
+    gcTime: privateCacheRetentionMs,
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+function apiKeyOptionsQueryOptions(scope: SessionScope, enabled = true) {
+  return queryOptions({
+    queryKey: queryKeys.apiKeyOptions(),
+    queryFn: ({ signal }) => runQueryEffect(listApiKeys(scope.workspaceId, 0), { signal }),
+    select: (page) => page.items.map((item) => ({ id: item.id, name: item.name })),
+    enabled: scope.isSignedIn && enabled,
+    staleTime: referenceFreshnessMs,
+    gcTime: privateCacheRetentionMs,
+  });
+}
+
+export function useLogApiKeys(scope: SessionScope, enabled = true) {
+  return useQuery(apiKeyOptionsQueryOptions(scope, enabled));
 }

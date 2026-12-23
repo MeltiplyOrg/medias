@@ -1,0 +1,3 @@
+# The /logs page and its components are source code, not runtime output.
+!/src/components/logs/
+!/src/app/(dashboard)/logs/
