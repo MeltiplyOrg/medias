@@ -502,11 +502,8 @@ describe("Channels table contract", () => {
     renderChannels();
 
     expect(screen.getByText("No channels connected yet")).toBeVisible();
-    const search = screen.getByLabelText("Search accounts");
-    expect(search).toBeVisible();
-    fireEvent.change(search, { target: { value: "nothing connected" } });
-    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
-    expect(search).toHaveValue("");
+    expect(screen.queryByLabelText("Search accounts")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Filter" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Create Brand Profile" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Add account" })).not.toBeInTheDocument();
 
@@ -1348,6 +1345,17 @@ describe("Posts surfaces", () => {
     expect(screen.getAllByRole("article")).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "Previous page" })).not.toBeInTheDocument();
     expect(queryResults.posts.fetchNextPage).not.toHaveBeenCalled();
+  });
+
+  it("drops search and filter only when there are no posts at all", () => {
+    render(
+      <TestMemoryRouter>
+        <PostsView initialViewMode="grid" />
+      </TestMemoryRouter>,
+    );
+    expect(screen.getByText("No posts yet")).toBeVisible();
+    expect(screen.queryByRole("textbox", { name: "Search posts..." })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Filter & Sort" })).not.toBeInTheDocument();
   });
 
   it("fans a calendar date out without metric tiles", () => {

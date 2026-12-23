@@ -45,6 +45,7 @@ const STATUS_OPTIONS = ["scheduled", "published", "draft", "failed"] as const;
 const GROUP_OPTIONS = ["none", "status", "profile"] as const;
 
 export interface PostsToolbarProps {
+  searchable: boolean;
   searchQuery: string;
   onSearchChange: (query: string) => void;
   viewMode: PostCollectionMode;
@@ -118,6 +119,7 @@ function PostViewMenu({
 }
 
 export const PostsToolbar = React.memo(function PostsToolbar({
+  searchable,
   searchQuery,
   onSearchChange,
   viewMode,
@@ -176,161 +178,167 @@ export const PostsToolbar = React.memo(function PostsToolbar({
   return (
     <>
       <TopToolbar className="max-sm:py-1.5">
-        <TopToolbarSearch
-          key="search"
-          value={searchQuery}
-          onChange={onSearchChange}
-          placeholder={t("Search posts...")}
-        />
-        <TopToolbarFilters
-          key="filters"
-          label={viewMode === "grid" ? t("Filter & Sort") : t("Filter")}
-          className="ml-auto"
-          activeCount={activeCount}
-          onClearAll={reset}
-          options={
-            <>
-              {viewMode === "grid" && (
-                <TopToolbarOption label={t("Sort")}>
-                  <SegmentedControl
-                    options={SORT_OPTIONS}
-                    value={sortKey === "date-asc" ? "date-asc" : "date-desc"}
-                    onChange={(key) => onSortChange(key)}
-                    label={t("Sort")}
-                    renderOption={(key) => (key === "date-desc" ? t("Newest") : t("Oldest"))}
-                  />
-                </TopToolbarOption>
-              )}
-              {viewMode === "table" && (
-                <TopToolbarOption label={t("Group")}>
-                  <SegmentedControl
-                    options={GROUP_OPTIONS}
-                    value={groupBy}
-                    onChange={onGroupByChange}
-                    label={t("Group")}
-                    renderOption={(group) =>
-                      group === "status"
-                        ? t("Status")
-                        : group === "profile"
-                          ? t("Brand Profile")
-                          : t("None")
-                    }
-                  />
-                </TopToolbarOption>
-              )}
-              {viewMode === "table" && (
-                <TopToolbarOption label={t("Columns")}>
-                  <TopToolbarChecklist
-                    options={columnOptions.map((column) => ({
-                      value: column.id,
-                      label: column.label,
-                    }))}
-                    selected={(column) => !hiddenColumns.has(column)}
-                    onToggle={onToggleColumn}
-                  />
-                </TopToolbarOption>
-              )}
-              {viewMode === "grid" && (
-                <TopToolbarOption label={t("Columns")}>
-                  <div className="flex items-center gap-1 text-xs tabular-nums">
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="size-6.5"
-                      aria-label={t("Decrease grid columns")}
-                      disabled={columns <= GRID_COLUMN_MIN}
-                      onClick={() =>
-                        onColumnsChange((count) => Math.max(GRID_COLUMN_MIN, count - 1))
-                      }
-                    >
-                      <Minus className="size-3" />
-                    </Button>
-                    <span className="w-5 text-center">
-                      <MorphingText value={columns} locale={language} />
-                    </span>
-                    <Button
-                      variant="outline"
-                      size="icon"
-                      className="size-6.5"
-                      aria-label={t("Increase grid columns")}
-                      disabled={columns >= GRID_COLUMN_MAX}
-                      onClick={() =>
-                        onColumnsChange((count) => Math.min(GRID_COLUMN_MAX, count + 1))
-                      }
-                    >
-                      <Plus className="size-3" />
-                    </Button>
-                  </div>
-                </TopToolbarOption>
-              )}
-            </>
-          }
-          fields={[
-            {
-              id: "platform",
-              label: t("Platform"),
-              control: (
-                <PlatformFilterSelect
-                  value={platformFilter}
-                  onValueChange={onPlatformChange}
-                  trigger={<TopToolbarButton label={platformLabel} className="w-full" />}
-                />
-              ),
-            },
-            {
-              id: "profile",
-              label: t("Brand Profile"),
-              control: (
-                <BrandProfileFilterSelect
-                  value={profileFilter}
-                  onValueChange={onProfileChange}
-                  brandProfiles={brandProfiles}
-                  unresolvedProfileIds={unresolvedProfileIds}
+        {searchable ? (
+          <>
+            <TopToolbarSearch
+              key="search"
+              value={searchQuery}
+              onChange={onSearchChange}
+              placeholder={t("Search posts...")}
+            />
+            <TopToolbarFilters
+              key="filters"
+              label={viewMode === "grid" ? t("Filter & Sort") : t("Filter")}
+              className="ml-auto"
+              activeCount={activeCount}
+              onClearAll={reset}
+              options={
+                <>
+                  {viewMode === "grid" && (
+                    <TopToolbarOption label={t("Sort")}>
+                      <SegmentedControl
+                        options={SORT_OPTIONS}
+                        value={sortKey === "date-asc" ? "date-asc" : "date-desc"}
+                        onChange={(key) => onSortChange(key)}
+                        label={t("Sort")}
+                        renderOption={(key) => (key === "date-desc" ? t("Newest") : t("Oldest"))}
+                      />
+                    </TopToolbarOption>
+                  )}
+                  {viewMode === "table" && (
+                    <TopToolbarOption label={t("Group")}>
+                      <SegmentedControl
+                        options={GROUP_OPTIONS}
+                        value={groupBy}
+                        onChange={onGroupByChange}
+                        label={t("Group")}
+                        renderOption={(group) =>
+                          group === "status"
+                            ? t("Status")
+                            : group === "profile"
+                              ? t("Brand Profile")
+                              : t("None")
+                        }
+                      />
+                    </TopToolbarOption>
+                  )}
+                  {viewMode === "table" && (
+                    <TopToolbarOption label={t("Columns")}>
+                      <TopToolbarChecklist
+                        options={columnOptions.map((column) => ({
+                          value: column.id,
+                          label: column.label,
+                        }))}
+                        selected={(column) => !hiddenColumns.has(column)}
+                        onToggle={onToggleColumn}
+                      />
+                    </TopToolbarOption>
+                  )}
+                  {viewMode === "grid" && (
+                    <TopToolbarOption label={t("Columns")}>
+                      <div className="flex items-center gap-1 text-xs tabular-nums">
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="size-6.5"
+                          aria-label={t("Decrease grid columns")}
+                          disabled={columns <= GRID_COLUMN_MIN}
+                          onClick={() =>
+                            onColumnsChange((count) => Math.max(GRID_COLUMN_MIN, count - 1))
+                          }
+                        >
+                          <Minus className="size-3" />
+                        </Button>
+                        <span className="w-5 text-center">
+                          <MorphingText value={columns} locale={language} />
+                        </span>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="size-6.5"
+                          aria-label={t("Increase grid columns")}
+                          disabled={columns >= GRID_COLUMN_MAX}
+                          onClick={() =>
+                            onColumnsChange((count) => Math.min(GRID_COLUMN_MAX, count + 1))
+                          }
+                        >
+                          <Plus className="size-3" />
+                        </Button>
+                      </div>
+                    </TopToolbarOption>
+                  )}
+                </>
+              }
+              fields={[
+                {
+                  id: "platform",
+                  label: t("Platform"),
+                  control: (
+                    <PlatformFilterSelect
+                      value={platformFilter}
+                      onValueChange={onPlatformChange}
+                      trigger={<TopToolbarButton label={platformLabel} className="w-full" />}
+                    />
+                  ),
+                },
+                {
+                  id: "profile",
+                  label: t("Brand Profile"),
+                  control: (
+                    <BrandProfileFilterSelect
+                      value={profileFilter}
+                      onValueChange={onProfileChange}
+                      brandProfiles={brandProfiles}
+                      unresolvedProfileIds={unresolvedProfileIds}
 
-                  trigger={<TopToolbarButton label={profileLabel} className="w-full" />}
-                />
-              ),
-            },
-            {
-              id: "status",
-              label: t("Post status"),
-              control: (
-                <TopToolbarChecklist
-                  options={STATUS_OPTIONS.map((status) => ({
-                    value: status,
-                    label: tStatus(status),
-                  }))}
-                  selected={(status) => statusFilter.includes(status)}
-                  onToggle={(status) =>
-                    onStatusChange(
-                      statusFilter.includes(status)
-                        ? statusFilter.filter((value) => value !== status)
-                        : [...statusFilter, status],
-                    )
-                  }
-                />
-              ),
-            },
-            {
-              id: "date",
-              label: t("Publish date"),
-              control: (
-                <FilterSelect
-                  value={dateFilter}
-                  onValueChange={onDateChange}
-                  aggregateOption={{ value: "all", label: t("All dates") }}
-                  options={[
-                    { value: "today", label: t("Today") },
-                    { value: "next7", label: t("Next 7 days") },
-                    { value: "past30", label: t("Past 30 days") },
-                  ]}
-                  ariaLabel={t("Publish date")}
-                  trigger={<TopToolbarButton label={dateLabel} className="w-full" />}
-                />
-              ),
-            },
-          ]}
-        />
+                      trigger={<TopToolbarButton label={profileLabel} className="w-full" />}
+                    />
+                  ),
+                },
+                {
+                  id: "status",
+                  label: t("Post status"),
+                  control: (
+                    <TopToolbarChecklist
+                      options={STATUS_OPTIONS.map((status) => ({
+                        value: status,
+                        label: tStatus(status),
+                      }))}
+                      selected={(status) => statusFilter.includes(status)}
+                      onToggle={(status) =>
+                        onStatusChange(
+                          statusFilter.includes(status)
+                            ? statusFilter.filter((value) => value !== status)
+                            : [...statusFilter, status],
+                        )
+                      }
+                    />
+                  ),
+                },
+                {
+                  id: "date",
+                  label: t("Publish date"),
+                  control: (
+                    <FilterSelect
+                      value={dateFilter}
+                      onValueChange={onDateChange}
+                      aggregateOption={{ value: "all", label: t("All dates") }}
+                      options={[
+                        { value: "today", label: t("Today") },
+                        { value: "next7", label: t("Next 7 days") },
+                        { value: "past30", label: t("Past 30 days") },
+                      ]}
+                      ariaLabel={t("Publish date")}
+                      trigger={<TopToolbarButton label={dateLabel} className="w-full" />}
+                    />
+                  ),
+                },
+              ]}
+            />
+          </>
+        ) : (
+          <span className="ml-auto" />
+        )}
         <PostViewMenu key="view" value={viewMode} onChange={onViewModeChange} />
       </TopToolbar>
     </>

@@ -658,6 +658,13 @@ export function PostsView({
     setDateFilter("all");
     setSearchQuery("");
   };
+  const nothingToSearch =
+    !isCalendarMode &&
+    !filtered &&
+    !isLoading &&
+    !queryError &&
+    !postsQuery.isPlaceholderData &&
+    posts.length === 0;
   const emptyState = !queryError && (
     <PostsEmpty
       icon={viewMode === "table" ? Rows3 : LayoutGrid}
@@ -903,6 +910,7 @@ export function PostsView({
       )}
 
       <PostsToolbar
+        searchable={!nothingToSearch}
         searchQuery={searchQuery}
         onSearchChange={setSearchQuery}
         viewMode={viewMode}

@@ -637,75 +637,77 @@ export function ChannelsView() {
           </TabsTrigger>
         </TabsList>
         <TabsContent value="accounts" className="mt-0 flex min-h-0 flex-1 flex-col">
-          <TopToolbar className="border-0 pb-3 pt-3.5">
-            <TopToolbarSearch
-              id="account-search"
-              ariaLabel={t("Search accounts")}
-              placeholder={t("Search accounts…")}
-              value={accountQuery}
-              onChange={setAccountQuery}
-            />
-            <TopToolbarFilters
-              activeCount={
-                Number(selectedPlatforms.length > 0) +
-                Number(selectedBrandProfileId !== null) +
-                Number(statusFilter !== "all")
-              }
-              onClearAll={() => {
-                setSelectedPlatforms([]);
-                setSelectedBrandProfileId(null);
-                setStatusFilter("all");
-              }}
-              fields={[
-                {
-                  id: "platform",
-                  label: t("Platform"),
-                  control: (
-                    <PlatformFilterSelect
-                      value={selectedPlatforms}
-                      onValueChange={setSelectedPlatforms}
-                      trigger={<TopToolbarButton label={platformFilterText} className="w-full" />}
-                    />
-                  ),
-                },
-                {
-                  id: "status",
-                  label: t("Connection status"),
-                  control: (
-                    <FilterSelect
-                      value={statusFilter}
-                      onValueChange={(value) =>
-                        setStatusFilter(
-                          CONNECTION_FILTER_OPTIONS.find((option) => option === value) ?? "all",
-                        )
-                      }
-                      aggregateOption={{ value: "all", label: t("All statuses") }}
-                      options={CONNECTION_STATUSES.map((status) => ({
-                        value: status,
-                        label: tStatus(status),
-                      }))}
-                      ariaLabel={t("Connection status")}
-                      trigger={<TopToolbarButton label={statusFilterLabel} className="w-full" />}
-                    />
-                  ),
-                },
-                {
-                  id: "profile",
-                  label: t("Brand Profile"),
-                  control: (
-                    <BrandProfileSelect
-                      value={selectedBrandProfileId ?? "all"}
-                      onValueChange={(id) => setSelectedBrandProfileId(id === "all" ? null : id)}
-                      brandProfiles={brandProfiles}
-                      unresolvedProfileIds={accountProfileIds}
-                      label={t("Brand Profile")}
-                      trigger={<TopToolbarButton label={profileFilterLabel} className="w-full" />}
-                    />
-                  ),
-                },
-              ]}
-            />
-          </TopToolbar>
+          {(isLoading || queryError || accounts.length > 0) && (
+            <TopToolbar className="border-0 pb-3 pt-3.5">
+              <TopToolbarSearch
+                id="account-search"
+                ariaLabel={t("Search accounts")}
+                placeholder={t("Search accounts…")}
+                value={accountQuery}
+                onChange={setAccountQuery}
+              />
+              <TopToolbarFilters
+                activeCount={
+                  Number(selectedPlatforms.length > 0) +
+                  Number(selectedBrandProfileId !== null) +
+                  Number(statusFilter !== "all")
+                }
+                onClearAll={() => {
+                  setSelectedPlatforms([]);
+                  setSelectedBrandProfileId(null);
+                  setStatusFilter("all");
+                }}
+                fields={[
+                  {
+                    id: "platform",
+                    label: t("Platform"),
+                    control: (
+                      <PlatformFilterSelect
+                        value={selectedPlatforms}
+                        onValueChange={setSelectedPlatforms}
+                        trigger={<TopToolbarButton label={platformFilterText} className="w-full" />}
+                      />
+                    ),
+                  },
+                  {
+                    id: "status",
+                    label: t("Connection status"),
+                    control: (
+                      <FilterSelect
+                        value={statusFilter}
+                        onValueChange={(value) =>
+                          setStatusFilter(
+                            CONNECTION_FILTER_OPTIONS.find((option) => option === value) ?? "all",
+                          )
+                        }
+                        aggregateOption={{ value: "all", label: t("All statuses") }}
+                        options={CONNECTION_STATUSES.map((status) => ({
+                          value: status,
+                          label: tStatus(status),
+                        }))}
+                        ariaLabel={t("Connection status")}
+                        trigger={<TopToolbarButton label={statusFilterLabel} className="w-full" />}
+                      />
+                    ),
+                  },
+                  {
+                    id: "profile",
+                    label: t("Brand Profile"),
+                    control: (
+                      <BrandProfileSelect
+                        value={selectedBrandProfileId ?? "all"}
+                        onValueChange={(id) => setSelectedBrandProfileId(id === "all" ? null : id)}
+                        brandProfiles={brandProfiles}
+                        unresolvedProfileIds={accountProfileIds}
+                        label={t("Brand Profile")}
+                        trigger={<TopToolbarButton label={profileFilterLabel} className="w-full" />}
+                      />
+                    ),
+                  },
+                ]}
+              />
+            </TopToolbar>
+          )}
           <div
             ref={accountsScrollRef}
             className={cn("min-h-0 flex-1 overflow-auto px-4 pb-16 sm:px-6")}
