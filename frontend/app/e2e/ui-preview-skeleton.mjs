@@ -291,13 +291,13 @@ const devBoxSurfaces = [
     path: "/channels",
     label: "Loading…",
     loaded: (page) => page.getByText("Alpha Channel", { exact: true }).first(),
-    heightDelta: [240, 270],
+    heightDelta: [0, 0],
   },
   {
     path: "/analytics",
     label: "Loading analytics…",
     loaded: (page) => page.getByRole("heading", { name: "Engagement rate" }),
-    heightDelta: [-20, 60],
+    heightDelta: [-20, 20],
   },
 ];
 

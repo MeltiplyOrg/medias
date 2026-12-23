@@ -1,11 +1,9 @@
 import { errorMessage } from "@medias/domain";
 import { useEffect, useMemo, useState } from "react";
-import { Info, TriangleAlert } from "lucide-react";
 import { useNavigate } from "@tanstack/react-router";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@medias/ui/tabs";
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
 import { useWorkspace } from "@/context/workspace.context";
 import { useSessionScope } from "@/hooks/use-session-scope";
@@ -30,6 +28,7 @@ import {
   resolveAnalyticsEmptyState,
 } from "./analytics-helpers";
 import { AnalyticsEmpty } from "./analytics-empty";
+import { AnalyticsMeasuredAsOf } from "./analytics-measured-as-of";
 import { AnalyticsFilters, analyticsRangeLabel } from "./analytics-toolbar";
 import { AnalyticsRangeDock } from "./analytics-range-dock";
 import { AnalyticsLoadingSkeleton } from "./analytics-loading-skeleton";
@@ -270,42 +269,13 @@ export function AnalyticsView(): React.ReactElement {
                 </TabsList>
               )}
               <div className="ml-auto flex min-w-0 items-center gap-1 text-xs text-ink-3">
-                {viewable && summary && (
-                  <>
-                    <p className="min-w-0 text-right">
-                      {t("Published {range} · measured as of {end}", {
-                        end: formatAnalyticsTimestamp(summary.range.end, language),
-                        range: rangeLabel,
-                      })}
-                    </p>
-                    <TooltipProvider>
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="size-6"
-                            aria-label={t("About these numbers")}
-                          >
-                            {stale ? (
-                              <TriangleAlert className="size-3.5 text-orange" />
-                            ) : (
-                              <Info className="size-3.5" />
-                            )}
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                          <p>
-                            {t(
-                              "Metrics are cumulative snapshots for posts published in this range, not activity during it.",
-                            )}
-                          </p>
-                          {lastSyncLabel !== null && <p className="mt-1">{lastSyncLabel}</p>}
-                        </TooltipContent>
-                      </Tooltip>
-                    </TooltipProvider>
-                  </>
+                {viewable && (summary || loading) && (
+                  <AnalyticsMeasuredAsOf
+                    end={summary?.range.end}
+                    rangeLabel={rangeLabel}
+                    stale={stale}
+                    lastSyncLabel={lastSyncLabel}
+                  />
                 )}
                 {filters}
               </div>

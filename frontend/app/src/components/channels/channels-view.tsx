@@ -163,7 +163,7 @@ function ChannelRowsSample() {
   return (
     <div>
       <div className="h-10 border-b border-line-soft" />
-      {[0, 1, 2, 3, 4, 5].map((key) => (
+      {Array.from({ length: 16 }, (_, key) => (
         <div key={key} className="flex h-16 items-center gap-2.5 border-b border-line-soft px-2">
           <span className="mr-4 size-4 shrink-0 rounded-chip bg-muted" />
           <span className="size-8 shrink-0 rounded-full bg-muted" />
@@ -740,9 +740,13 @@ export function ChannelsView() {
             ref={accountsScrollRef}
             className={cn("min-h-0 flex-1 overflow-auto px-4 pb-16 sm:px-6")}
           >
-            <div>
+            <div className={cn("flex flex-col", isLoading ? "h-full" : "min-h-full")}>
               {isLoading ? (
-                <MeasuredSkeleton label={t("Loading…")} sample={<ChannelRowsSample />} />
+                <MeasuredSkeleton
+                  layout="fill"
+                  label={t("Loading…")}
+                  sample={<ChannelRowsSample />}
+                />
               ) : accounts.length === 0 ? (
                 <Empty>
                   <EmptyIcon>
