@@ -131,6 +131,23 @@ const repeatedSlots: PreviewResponse = {
   },
 };
 
+export function activeInstallation(
+  workspaces: PreviewObject[],
+  { operationId, success }: PreviewOperation,
+  request: Request,
+): PreviewResponse | undefined {
+  const { body } = success;
+  if (operationId !== "getInstallation" || !isObject(body) || !isObject(body.workspace))
+    return undefined;
+  const requested = request.headers.get("X-Workspace-ID");
+  const active = workspaces.find((item) => item.id === requested) ?? workspaces[0];
+  if (!active) return undefined;
+  const workspace = Object.fromEntries(
+    Object.entries(body.workspace).map(([key, value]) => [key, active[key] ?? value]),
+  );
+  return { status: success.status, body: { ...body, workspace } };
+}
+
 export function publishingMutation(
   collections: Collections,
   { operationId }: PreviewOperation,

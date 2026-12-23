@@ -136,4 +136,15 @@ describe("preview publishing mutations", () => {
     expect(await response.json()).toMatchObject({ error: { message: "Slots must be unique." } });
     expect((await read<{ items: unknown[] }>("/queues")).items).toHaveLength(items.length);
   });
+
+  it("renames the Workspace the installation settings are showing", async () => {
+    const { workspaces } = await read<{ workspaces: { id: string }[] }>("/workspaces");
+    const [first] = workspaces;
+    const current = async () =>
+      (await read<{ workspace: { id: string; name: string } }>("/installation")).workspace;
+    expect((await current()).id).toBe(first?.id);
+    const response = await send("PATCH", `/workspaces/${first?.id}`, { name: "Renamed Studio" });
+    expect(response.ok).toBe(true);
+    expect((await current()).name).toBe("Renamed Studio");
+  });
 });

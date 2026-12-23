@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { previewObjectSchema } from "./contract-types";
 import type { PreviewObject, PreviewOperation, PreviewResponse } from "./contract-types";
-import { inQueue, publishingMutation } from "./mutations";
+import { activeInstallation, inQueue, publishingMutation } from "./mutations";
 import { mergeExample } from "./values";
 import { createWrapped } from "./wrapped";
 
@@ -120,13 +120,17 @@ export function createPreviewState(
     ]),
   );
 
+  const workspaces = owners.get("updateWorkspace")?.items ?? [];
+
   function respond(
     operation: PreviewOperation,
     request: Request,
     params: Parameters,
     input: PreviewObject,
   ): PreviewResponse | undefined {
-    const mutated = publishingMutation(collections, operation, params, input);
+    const mutated =
+      activeInstallation(workspaces, operation, request) ??
+      publishingMutation(collections, operation, params, input);
     if (mutated) return mutated;
     const collection = owners.get(operation.operationId);
     if (!collection) return undefined;
