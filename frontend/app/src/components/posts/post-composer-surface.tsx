@@ -1,4 +1,5 @@
-import { lazy, Suspense, useMemo } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import type * as ComposerModule from "@/components/composer/composer";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { IslandPreview } from "@/components/composer/island-preview";
 import type { WorkspaceView } from "@/lib/navigation";
@@ -6,10 +7,32 @@ import { useI18n } from "@/lib/i18n";
 import type { PostDrawerSurface } from "./posts-drawer";
 import { ComposerSample } from "./composer-sample";
 
-const Composer = lazy(async () => {
+let loadedComposer: typeof ComposerModule.Composer | null = null;
+
+async function loadComposer() {
   const { Composer } = await import("@/components/composer/composer");
+  loadedComposer = Composer;
   return { default: Composer };
-});
+}
+
+const LazyComposer = lazy(loadComposer);
+
+function ComposerSlot(props: React.ComponentProps<typeof ComposerModule.Composer>) {
+  const [Composer] = useState(() => loadedComposer ?? LazyComposer);
+  return <Composer {...props} />;
+}
+
+function usePreloadedComposer() {
+  useEffect(() => {
+    const preload = () => void loadComposer().catch(() => undefined);
+    if (!("requestIdleCallback" in window)) {
+      const timer = setTimeout(preload, 1_000);
+      return () => clearTimeout(timer);
+    }
+    const idle = window.requestIdleCallback(preload);
+    return () => window.cancelIdleCallback(idle);
+  }, []);
+}
 
 export interface PostComposerSurfaceProps {
   open: boolean;
@@ -31,6 +54,7 @@ export function usePostComposerSurface({
   onNavigate,
 }: PostComposerSurfaceProps): PostDrawerSurface {
   const { t } = useI18n();
+  usePreloadedComposer();
 
   return useMemo(
     () => ({
@@ -52,7 +76,7 @@ export function usePostComposerSurface({
             </>
           }
         >
-          <Composer
+          <ComposerSlot
             key={sessionKey}
             initialPostId={initialPostId}
             initialDate={initialDate}
