@@ -631,7 +631,7 @@ export function ChannelsView() {
             {t("Accounts")}
             {!isLoading && (
               <span className="rounded-chip bg-hover-2 px-1 text-(length:--font-size-micro) text-ink-3">
-                <MorphingText value={accounts.length} locale={language} />
+                <MorphingText value={filteredChannels.length} locale={language} />
               </span>
             )}
           </TabsTrigger>

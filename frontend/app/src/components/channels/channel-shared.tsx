@@ -111,6 +111,7 @@ export interface ChannelHealthControlProps {
   onReconnect?: (account: PlatformAccount) => void;
 }
 
+const BLOCKED_STATUSES = new Set(["expired", "reconnect_required", "revoked"]);
 export function ChannelHealthControl({
   account,
   statusReason = null,
@@ -120,16 +121,16 @@ export function ChannelHealthControl({
 }: ChannelHealthControlProps): React.ReactElement {
   const { t, tStatus } = useI18n();
   const healthy = account.connection_status === "connected" && !statusReason;
+  const blockedTone = BLOCKED_STATUSES.has(account.connection_status)
+    ? "text-red hover:text-red"
+    : "text-orange hover:text-orange";
   const healthDescription = statusReason || tStatus(account.connection_status);
   const statusControl = (
     <Button
       type="button"
       variant="ghost"
       size="icon"
-      className={cn(
-        channelActionClass,
-        healthy ? "text-green hover:text-green" : "text-orange hover:text-orange",
-      )}
+      className={cn(channelActionClass, healthy ? "text-green hover:text-green" : blockedTone)}
       aria-label={healthDescription}
     >
       {healthy ? <Check aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
