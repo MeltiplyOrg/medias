@@ -317,12 +317,14 @@ Open with Create post.
 - [ ] **Device approval** · `/device` · `new`
   - [ ] Typing advances through the boxes, Backspace goes back, arrows move, paste fills all
   - [ ] Review lists permissions; Approve and Deny each end on a clear screen
+  - [ ] The card widens in one step when the request appears: text never re-wraps mid-way, no scrollbar flashes
 - [ ] **Impersonate, expired link** · `/impersonate` · `inherits`
   - [ ] Says how to start again
 - [ ] **App 404** · `/nothing-here` · `inherits`
   - [ ] One way back
 - [ ] **Boot** · hard reload any page · `inherits`
   - [ ] No white flash; the skeleton becomes the page without jumping
+  - [ ] First visit: headings and buttons do not change shape as the font arrives
 
 ## 9. Operator console
 
