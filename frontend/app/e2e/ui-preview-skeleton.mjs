@@ -297,7 +297,7 @@ const devBoxSurfaces = [
     path: "/analytics",
     label: "Loading analytics…",
     loaded: (page) => page.getByRole("heading", { name: "Engagement rate" }),
-    heightDelta: [180, 200],
+    heightDelta: [-20, 60],
   },
 ];
 

@@ -13,6 +13,7 @@ export function AnalyticsLoadingSkeleton() {
       sample={
         <>
           <MetricCards
+            followers={{ current: 1024, gain: 8 }}
             totals={{
               views: 2048,
               likes: 128,
@@ -25,15 +26,15 @@ export function AnalyticsLoadingSkeleton() {
             }}
           />
           <div className="grid gap-3 xl:grid-cols-3">
-            <Card className="h-80 xl:col-span-2">
+            <Card className="h-80 xl:col-span-2 xl:h-96">
               <CardHeader className="p-4">
                 <CardTitle>{t("Analytics")}</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0">
-                <div className="h-56 rounded-control bg-muted" />
+                <div className="h-56 rounded-control bg-muted xl:h-72" />
               </CardContent>
             </Card>
-            <Card className="h-80">
+            <Card className="h-96">
               <CardHeader className="p-4">
                 <CardTitle>{t("Analytics")}</CardTitle>
               </CardHeader>
@@ -41,7 +42,7 @@ export function AnalyticsLoadingSkeleton() {
           </div>
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {SAMPLE_CARDS.map((card) => (
-              <Card key={card} className="h-56">
+              <Card key={card} className="h-56 xl:h-76">
                 <CardHeader className="p-4">
                   <CardTitle>{t("Analytics")}</CardTitle>
                 </CardHeader>
