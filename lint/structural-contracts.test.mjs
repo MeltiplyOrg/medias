@@ -227,13 +227,11 @@ test("cookie notice rendering consumes injected copy for every user-facing strin
 
 test("edge panels slide in solid instead of fading over the page", () => {
   const css = readFileSync(join(repositoryRoot, "frontend/shared/motion.css"), "utf8");
-  const frames = [
-    ...css.matchAll(
-      /@keyframes ((?:side-dialog|navigation-panel)-(?:enter|exit|in|out)) \{([\s\S]*?)\n\}/g,
-    ),
-  ];
-  assert.equal(frames.length, 4);
-  for (const [, name, body] of frames) assert.doesNotMatch(body, /opacity/, name);
+  const panels = [
+    ...css.matchAll(/(\[data-(?:side-dialog|navigation-panel)\](?:\[[\w-]+\])?[^{}]*)\{([^}]*)\}/g),
+  ].filter(([, selector]) => !selector.includes("nth-child") && !selector.includes("body"));
+  assert.ok(panels.length >= 4);
+  for (const [, selector, body] of panels) assert.doesNotMatch(body, /opacity/, selector.trim());
 });
 
 test("an outgoing tab panel leaves at once instead of stacking under the next one", () => {
