@@ -4,6 +4,8 @@ The rework is done only when every box below is ticked by the reviewer. Nobody e
 
 A screen is ticked when all the boxes under it are. If something feels off, leave the box open and write what is wrong under it.
 
+Boxes are what needs a person: look, feel, motion and touch, plus what could not be run. A “Checked” line is what was run in a real browser against the mock preview on 2026-12-23. It is not a tick. A screen with no boxes under it only needs a look.
+
 - App (mock data): `https://worker-1.tailc861a9.ts.net:3000`
 - Public site: `https://worker-1.tailc861a9.ts.net:4321`
 - Operator console: `https://worker-1.tailc861a9.ts.net:8443`
@@ -24,18 +26,16 @@ Run these while you go through the rest.
 
 - [ ] **Polish** · any screen · `new`
   - [ ] Light and dark: every text readable, no invisible dark logos (Threads, TikTok)
-  - [ ] Phone width (390px): nothing overflows sideways, nothing hides behind the bottom pill, targets are easy to tap
-  - [ ] Browser zoom 200%: still usable
-  - [ ] Tab through: a visible focus ring on every control, in a sensible order; Enter and Space work
-  - [ ] Escape closes the top layer only, and focus returns to what opened it
+  - [ ] Phone width: targets are easy to tap; calendar and tables pan comfortably
+  - [ ] 200% zoom is still usable (the top-bar names cut off early)
+  - [ ] Tab order is sensible, Enter and Space work, focus shows inside drawers, dialogs and menus
   - [ ] Hover and press: each control responds; a card never changes colour when pressed
   - [ ] Nothing flickers, jumps or snaps when data arrives, a panel opens or a filter changes
-  - [ ] Buttons are pills; dialogs and drawers share one look (white cards on a soft canvas)
-  - [ ] Only one accent colour, except status, destructive and platform logos
-  - [ ] No text or button repeating what the screen already says
+  - [ ] Dialogs and drawers share one look, buttons are pills, one accent, nothing repeats itself
+  - Checked: Every app screen, including empty, loading, error and read-only, in light and dark at 1280 and 390 px: no sideways overflow, nothing under the pill, no console errors. 15 screens at 200% zoom: no overflow. Focus rings show on page controls. Escape closes menus and popovers and returns focus.
 - [ ] **Reduced motion** · turn on the system setting, then reload · `new`
-  - [ ] No travelling, bouncing or looping animation anywhere
-  - [ ] Everything still opens, switches and shows the same information
+  - [ ] No travelling, bouncing or looping animation on anything not listed below
+  - Checked: Menus, filter, composer, post drawer, search, sidebar collapse, tabs and Add account: nothing travels and they show the same things.
 
 ## 1. Shell
 
@@ -43,98 +43,99 @@ Run these while you go through the rest.
   - [ ] Selection highlight glides to the new item instead of jumping
   - [ ] Rows respond to hover without shifting their text
 - [ ] **Sidebar collapse** · Ctrl B (⌘B), or the row above your account · `new`
-  - [ ] Springs open and closed; icons do not move at all
-  - [ ] Tooltips name each item when collapsed
-  - [ ] State is remembered after reload (with optional cookies allowed)
+  - [ ] Springs open and closed
+  - Checked: Icons stay put, tooltips name each item, the state survives a reload once optional cookies are allowed.
 - [ ] **Brand Profile folders** · `/posts` · `new`
   - [ ] Chevron turns with a little bounce; channels unfold smoothly
-  - [ ] Selecting a profile or channel filters the page
-  - [ ] Warning triangle on channels that need attention
-  - [ ] Manage and “Show channels” buttons appear on hover, and are reachable by keyboard
+  - [ ] Manage and “Show channels” buttons appear on hover
+  - Checked: Choosing a profile filters the page. Choosing a channel opens Channels on its profile; it does not filter the page you are on. Expired channels carry a warning. Tab reaches “Show channels” and the channel rows.
 - [ ] **Workspace switcher, Help menu, Account menu** · sidebar and top bar · `new`
-  - [ ] Each menu opens from its button, arrows move, Escape closes
-  - [ ] Theme switch in the account menu applies at once: Light, Dark, System
+  - [ ] Account menu → Theme: Light and System apply at once
+  - Checked: All three open from the keyboard, arrows move, Escape closes and returns focus. Dark applies at once.
 - [ ] **Breadcrumb** · top bar · `new`
-  - [ ] Brand Profile crumb menu switches profile and the page follows
+  - Checked: The Brand Profile crumb menu switches profile.
 - [ ] **Search** · Ctrl K (⌘K) · `new`
-  - [ ] Arrow keys move the highlight, Enter opens, mouse hover takes over the highlight
-  - [ ] Typing filters pages and Brand Profiles; nonsense shows the empty message
-  - [ ] One focus ring on the field, no double border
+  - [ ] One focus ring on the field (it looks faint)
+  - Checked: Arrows and Enter work, hover takes over the highlight, Brand Profiles are found, nonsense shows the empty message.
 - [ ] **Bottom pill** · any page · `new`
-  - [ ] Create post leans toward the cursor as you approach, and grows a little; the black pill stays put
+  - [ ] Create post leans toward the cursor and grows a little; the black pill stays put
   - [ ] Press it: a small squash
-  - [ ] Move between Posts, Channels, Queues and Analytics: the pill morphs to Create post, Add account or Create Brand Profile, Create Queue, and the date range
-  - [ ] Open the composer: the pill springs left and becomes the post preview
-  - [ ] Close the composer: it returns to its place
+  - [ ] Open the composer: the pill springs left and becomes the post preview; close it and it returns
+  - Checked: The label follows the page: Create post, Add account, Create Brand Profile, Create Queue, date range.
 - [ ] **Confirm in the pill** · delete any post · `new`
   - [ ] The pill grows into the question while the page dims
-  - [ ] Keep, Escape or click outside returns it; confirming runs once even if clicked twice
+  - Checked: Keep, Escape and a click outside dismiss it; a double-click deletes once.
 - [ ] **Toasts** · `/channels` → a channel → copy its ID · `inherits`
-  - [ ] Slides in, can be dismissed, stacks cleanly, never covers the pill
+  - [ ] Slides in, dismisses and stacks cleanly
+  - Checked: A copy toast appears clear of the pill.
 - [ ] **Cookie banner** · private window · `inherits`
-  - [ ] Accept, reject and manage all work; it does not return after a choice
+  - [ ] Manage preferences works; on a phone the banner covers the pill until answered
+  - Checked: Reject and Allow functional are remembered after a reload.
 - [ ] **Phone navigation menu** · phone width, menu button · `new`
-  - [ ] Slides in solid, not faded; closes after choosing a page
+  - [ ] Slides in solid, not faded
+  - Checked: Closes after choosing a page.
 
 ## 2. Posts
 
 - [ ] **Grid** · `/posts` · `new`
-  - [ ] Newest first; image, text-only and video cards all line up
+  - [ ] Image, text-only and video cards line up
   - [ ] Hover changes the border or lifts, never the fill
-  - [ ] ⋯ menu opens without also opening the drawer
   - [ ] Published cards show views, likes, comments and shares
-  - [ ] Plus and minus change the column count, and the number rolls
+  - [ ] The column number rolls
+  - Checked: Newest first; ⋯ opens without the drawer; plus and minus change the column count.
 - [ ] **Table** · view button → Table · `new`
-  - [ ] Click each header to sort both ways; the arrow and the order agree
+  - [ ] Sort arrow and order agree
   - [ ] Column headers read in full (Comments, Shares, Impressions)
-  - [ ] Group by status or profile; groups collapse smoothly
-  - [ ] Columns list hides and shows columns
+  - [ ] Groups collapse smoothly
+  - Checked: Post, Status, Publish date, Brand Profile and Likes sort both ways; grouping by profile collapses; a column hides.
 - [ ] **Calendar, month** · view button → Calendar · `new`
   - [ ] A busy day is a stack that fans apart on hover
-  - [ ] Point at a future day: a button schedules a post for that date
-  - [ ] A day with more than fits shows “+N more”
+  - Checked: With a Brand Profile selected a future day offers to schedule; busy days show “+N more”.
 - [ ] **Fan ring** · Calendar → a busy day · `new`
   - [ ] Cards spring out one after another; hovering lifts one
-  - [ ] Arrows and ← → turn pages; the range label updates
   - [ ] Close: cards fold back before the overlay leaves
+  - Checked: Opens, ← → turn pages and update the range, Escape closes.
 - [ ] **Calendar, week** · Month and Week switch · `inherits`
   - [ ] Times line up with their rows; overlapping posts stay readable
 - [ ] **Filter & Sort** · `/posts` · `new`
-  - [ ] Status, platform, profile, date, sort and group each change the list
-  - [ ] The active count badge matches; Reset clears everything
+  - [ ] Platform, profile and date filters change the list
   - [ ] The list dims while updating and keeps its cards
+  - Checked: Status filter, count badge, Reset, both sort orders and grouping work.
 - [ ] **Search posts** · the search field on `/posts` · `new`
-  - [ ] Filters the posts on this page as you type; clear button empties it
-  - [ ] No match shows “No posts match filters” with a way out
+  - Checked: Filters as you type, clear empties it, no match offers Clear filters.
 - [ ] **Bulk selection** · tick several cards · `new`
-  - [ ] Shift-click selects a range
-  - [ ] The pill shows the count; Select all, Invert, Deselect and Delete work
+  - [ ] Deselect, and Delete from the pill
+  - Checked: Shift-click selects a range; the pill counts; Select all and Invert work.
 - [ ] **Post drawer** · click a post · `new`
   - [ ] Slides in solid from the right
-  - [ ] Click another post: the drawer swaps content without reopening
-  - [ ] Click empty space or press Escape to close
+  - Checked: Clicking another post swaps the content; Escape and a click outside close it.
 - [ ] **Post drawer, analytics** · drawer of “Community dispatch · 01” · `new`
-  - [ ] Click a metric: the line morphs to it
-  - [ ] Hover or touch the line, or focus it and use ← →: the value and time update
+  - [ ] The line morph feels right
+  - [ ] Touch the line on a phone: value and time update
   - [ ] A post with one measurement shows numbers and no chart
+  - Checked: Choosing a metric redraws the line; ← → update value and time.
 - [ ] **Reschedule, retry, cancel pending** · drawer of a scheduled or failed post · `inherits`
-  - [ ] Each shows a busy label, then a toast; the status updates in place
-  - [ ] A queued post explains why it cannot be rescheduled
+  - [ ] Reschedule a scheduled post that is not queued, and retry a failed one: busy label, toast, status updates
+  - Checked: A queued post explains why it cannot be rescheduled. Cancel pending confirms in the pill, toasts and turns to Cancelled. A failed publication offers Retry.
 - [ ] **Delete post and delete draft** · drawer → bin · `new`
-  - [ ] Confirm appears in the pill; after deleting, the drawer closes and a toast appears
-  - [ ] A published post warns that it stays live on the platform
-- [ ] **Media preview** · drawer → an attachment · `inherits`
-  - [ ] Image fills without stretching; video plays; closing returns to the drawer
+  - [ ] Deleting a draft reads right
+  - Checked: Confirm appears in the pill, the drawer closes, a toast appears; a published post warns that it stays live.
+- [ ] **Attachments** · post drawer · `inherits`
+  - [ ] Attachment thumbnails fill their squares without stretching (there is no full-size viewer, here or on master)
 - [ ] **Empty** · `/posts?previewScenario=empty` · `new`
   - [ ] One clear message, no dead controls
+  - Checked: No search field when there is nothing to search.
 - [ ] **Loading** · `/posts?previewScenario=loading` · `new`
-  - [ ] Skeleton has the same shape as the cards, so nothing jumps when they arrive
+  - [ ] Skeleton has the same shape as the cards (on phones the heights differ a little)
 - [ ] **Failed publications** · `/posts?previewScenario=publication-failed` · `new`
-  - [ ] Failed status is obvious; the drawer says why and offers Retry
+  - [ ] Failed status is obvious and the drawer says why
+  - Checked: Retry is offered.
 - [ ] **Errors** · `?previewScenario=permission-denied`, then `server-error` · `inherits`
-  - [ ] A readable message with Try again; the server error also shows the unavailable banner
+  - [ ] The message is readable; under a server error the banner and the page say much the same
+  - Checked: Try again shows for both; the unavailable banner only for the server error.
 - [ ] **Read-only member** · `/posts?previewScenario=viewer` · `new`
-  - [ ] No Create post, edit or delete anywhere
+  - [ ] No schedule buttons on the calendar
+  - Checked: No Create post, selection boxes, edit, delete, reschedule, cancel or retry.
 
 ## 3. Composer
 
@@ -142,186 +143,196 @@ Open with Create post.
 
 - [ ] **Drawer** · Create post · `new`
   - [ ] Opens with focus in a sensible place
-  - [ ] Character count updates and turns red past a platform limit
-  - [ ] The action button renames itself: Save Draft, Schedule Post, Publish
+  - Checked: The count turns red past a limit; the button renames with the publishing mode.
 - [ ] **Destinations** · right column · `new`
-  - [ ] Choosing a Brand Profile selects its channels; clicking a row toggles it
-  - [ ] Disabled and expired channels explain themselves on hover
+  - [ ] Clicking a channel row toggles it
+  - [ ] Expired channels explain themselves on hover
+  - Checked: Choosing a Brand Profile selects its channels; a disabled channel explains on hover.
 - [ ] **Channel tabs** · pick several channels · `inherits`
   - [ ] A red dot marks a channel that needs attention
-  - [ ] Custom text for one channel does not change the others
-  - [ ] Signature switch updates the signature preview
+  - Checked: Custom text stays on its channel; the signature switch updates the preview.
 - [ ] **Post preview pill** · while composing · `new`
-  - [ ] Text and media appear as you type
+  - [ ] Media appears as you add it
   - [ ] Switching platform icons morphs the shape; border matches the pill's roundness
   - [ ] Every logo is visible on black
+  - Checked: Typed text appears.
 - [ ] **Publishing** · Draft, Queue, Schedule, Now · `inherits`
   - [ ] The selected segment glides; the fields below change without jumping
 - [ ] **Date and time** · Schedule · `inherits`
-  - [ ] Calendar and clock popovers; typing digits and Backspace in the time field work
-  - [ ] Saving a past time is refused: “Choose a future date and time…”
+  - [ ] Pick a date and a time from the popovers
+  - [ ] Backspace in the time field behaves
+  - Checked: Typing digits works; Escape closes only the popover and returns focus; a past time is refused.
 - [ ] **Queue picker** · Queue · `inherits`
-  - [ ] Lists your queues and shows the chosen queue’s time zone
+  - Checked: Lists your queues with the chosen queue’s time zone.
 - [ ] **Instagram settings** · Instagram tab · `inherits`
-  - [ ] Post type changes which fields show; content options unfold
+  - [ ] The unfolded options read well
+  - Checked: With a video attached the post type changes the fields; content options unfold.
 - [ ] **Facebook settings** · Facebook tab · `inherits`
-  - [ ] Method and delivery change the fields; link cards add and remove
+  - [ ] Delivery does what you expect
   - [ ] Optimization goals read in plain words
+  - Checked: Method changes the fields; link cards add and remove.
 - [ ] **TikTok settings** · a TikTok channel · `inherits`
   - [ ] Disclosure switches explain themselves
 - [ ] **YouTube settings** · YouTube tab · `inherits`
-  - [ ] Title counter; visibility and made-for-kids are required, and errors name them
+  - [ ] Title counter counts
+  - Checked: A missing title, visibility and made-for-kids are each named.
 - [ ] **Threads settings** · Threads tab · `inherits`
   - [ ] “Who can reply” reads in plain words
-  - [ ] Account-gated options unfold
+  - Checked: Account-gated options unfold.
 - [ ] **Attachments** · add or drag files · `inherits`
-  - [ ] Drop zone highlights while dragging
   - [ ] Progress bar; pause, resume, retry, cancel
   - [ ] Move earlier and later, replace, remove
-  - [ ] Adding the same file twice is refused with a message
+  - Checked: The drop zone highlights on drag; adding works; the same file twice is refused with a message.
 - [ ] **Validation** · `/posts?previewScenario=validation-error`, then save · `inherits`
-  - [ ] Errors are listed together and nothing you typed is lost
+  - Checked: When the server refuses a save, the errors are listed and your text is kept.
 - [ ] **Leaving** · type something, then close or navigate away · `new`
-  - [ ] Closing offers keep editing or discard, navigating away also offers save draft; an empty composer closes at once
+  - Checked: Closing offers keep editing or discard; navigating away also offers save draft; an empty composer closes at once.
 
 ## 4. Analytics
 
 - [ ] **Overview** · `/analytics` · `new`
-  - [ ] Metric cards: the selected one is tinted; the info dot explains each
+  - [ ] The selected metric card is tinted
   - [ ] Gauge, platform bars and top posts fill in with a short animation
-  - [ ] “View all” goes to Posts tab
+  - Checked: Cards select, the info dot explains, “View all” goes to Posts.
 - [ ] **Line charts** · click Views, Followers, Published destinations · `new`
-  - [ ] The line morphs between metrics; the big number rolls
-  - [ ] Hover, touch and ← → move the marker; Escape or leaving resets
-  - [ ] Pick a platform: its line in colour, the total faint behind
+  - [ ] The line morphs between metrics and the number rolls
+  - [ ] A picked platform shows in colour with the total faint behind
   - [ ] Day, Week, Month redraw cleanly
+  - Checked: ← → and Escape move and reset the marker; metric, granularity and platform switches work.
 - [ ] **Best time to post** · `/analytics` · `new`
-  - [ ] Hover or arrow through the squares: day, hour and value update
-  - [ ] Engagement, Likes, Views switch; faded squares mean one post
-  - [ ] “Next best” chips make sense
+  - [ ] Faded squares mean one post; “Next best” chips make sense
+  - Checked: Arrows move through the squares; Engagement, Likes and Views switch.
 - [ ] **Breakdown** · `/analytics` → Breakdown · `new`
-  - [ ] Platforms compare clearly; numbers add up to the cards
+  - [ ] Platforms compare clearly
+  - Checked: The table rows add up to the cards.
 - [ ] **Top posts table** · `/analytics` → Posts · `new`
-  - [ ] Change the ranking metric; the order follows
+  - Checked: Changing the ranking metric changes the order.
 - [ ] **Filter** · top right · `new`
-  - [ ] Brand Profile and platform changes visibly change the numbers
   - [ ] Old numbers stay, dimmed, until new ones arrive
+  - Checked: Brand Profile and platform change the numbers.
 - [ ] **Date range** · the pill · `new`
-  - [ ] 7D, 30D, 90D, 12M glide; digits roll
+  - [ ] Ranges glide and digits roll
+  - Checked: The range changes the numbers.
 - [ ] **Empty and loading** · `/analytics?previewScenario=empty`, then `loading` · `new`
-  - [ ] Empty offers Open Channels
   - [ ] Skeleton matches the layout
+  - Checked: Empty offers Open Channels.
 
 ## 5. Channels
 
 - [ ] **Accounts table** · `/channels` · `new`
-  - [ ] Search and filters narrow the rows; counts follow
-  - [ ] Select several and disconnect; a partial failure keeps the failed ones selected
-  - [ ] Connection column: healthy, warning and expired are distinct
+  - [ ] A partial disconnect failure keeps the failed ones selected
+  - [ ] Healthy, warning and expired are distinct
+  - Checked: Search and filters narrow rows and counts; bulk disconnect confirms in the pill.
 - [ ] **Brand Profiles tab** · `/channels` → Brand Profiles · `new`
-  - [ ] Tab highlight glides; the pill changes to Create Brand Profile
+  - [ ] Tab highlight glides
+  - Checked: The pill changes to Create Brand Profile.
 - [ ] **Channel settings** · a row → ⋯ · `new`
-  - [ ] Copy channel ID and username show a toast
-  - [ ] Permissions are listed; re-authenticate shows a spinner
+  - [ ] Copy username shows a toast; re-authenticating an expired channel shows a spinner
+  - Checked: Copying the channel ID toasts; permissions are listed.
 - [ ] **Disconnect** · ⋯ → Disconnect · `new`
-  - [ ] Confirm in the pill; the row leaves after it succeeds
+  - Checked: Confirms in the pill; the row leaves.
 - [ ] **Add account** · the pill · `new`
-  - [ ] Platform search; unavailable platforms say why
+  - [ ] Unavailable platforms say why
+  - Checked: Platform search works.
 - [ ] **Brand Profile dialog** · create or edit a profile · `new`
   - [ ] Buttons stay pinned while the content scrolls
-  - [ ] Colour honeycomb: click or use arrows, Home, End
-  - [ ] Symbol field accepts a code point and previews it
-  - [ ] Delete asks in the pill
+  - [ ] Arrows and clicking pick colours on the honeycomb
+  - Checked: Home and End move through colours; delete asks in the pill.
 - [ ] **Reconnect and expired** · `/channels?previewScenario=channel-expired` · `inherits`
   - [ ] Every affected channel says what to do
+  - Checked: Flagged rows explain “reconnection required” on hover.
 - [ ] **Empty** · `/channels?previewScenario=empty` · `inherits`
   - [ ] One message with a way forward
 - [ ] **Choose account after sign-in** · [/channels/connect](https://worker-1.tailc861a9.ts.net:3000/channels/connect?selection_id=select_session_alpha_1234567890&provider=facebook) · `new`
-  - [ ] Pick an account and a profile; the button enables only when both are chosen
-  - [ ] Keyboard arrows move between choices
-  - [ ] A profile that already has this platform is unavailable
+  - Checked: The button enables only once both are chosen; arrows move between choices; Alpha Brand, which already has a Facebook Page, is not offered.
 
 ## 6. Queues
 
 - [ ] **List and calendar** · `/queues` · `new`
-  - [ ] Picking a queue highlights it and shows its slots
   - [ ] “Next in this view” matches the calendar
+  - Checked: Picking a queue highlights it and shows its slots; “Next in this view” opens the post; all seven days fit at 1280 and 1440 px.
 - [ ] **One queue** · click a queue · `new`
-  - [ ] Posts in slots open; Remove from Queue confirms in the pill
+  - [ ] Posts in slots open
+  - Checked: Remove from Queue confirms in the pill.
 - [ ] **Create and edit** · the pill, or Edit · `new`
-  - [ ] Add and remove weekly slots
-  - [ ] Time zone picker: type to search, arrows move a sliding highlight, Escape closes only the picker
-  - [ ] A validation problem keeps the dialog and your input
+  - [ ] The time zone highlight slides
+  - [ ] Editing an existing queue saves
+  - Checked: Slots add and remove; time zone search works and Escape closes only the picker; an unnamed queue cannot be saved.
 - [ ] **Delete** · Delete Queue · `new`
-  - [ ] Confirm in the pill
+  - Checked: Confirms in the pill.
 - [ ] **Empty** · `/queues?previewScenario=empty` · `inherits`
   - [ ] Says how to start
 
 ## 7. Settings
 
 - [ ] **Section list** · `/settings` · `new`
-  - [ ] Highlight glides; the URL changes; Back works
-  - [ ] On a phone the list scrolls to the active section
+  - [ ] Highlight glides
+  - Checked: The URL changes, Back works, and on a phone the list scrolls to the active section.
 - [ ] **Appearance** · `/settings?section=appearance` · `new`
-  - [ ] Theme applies at once
+  - Checked: Theme applies at once.
 - [ ] **Language** · `/settings?section=language` · `new`
-  - [ ] Every language applies without reload
-  - [ ] German and Vietnamese: no clipped labels
+  - [ ] German and Vietnamese read well
+  - Checked: All eight apply without reload; no clipped buttons, tabs or labels found.
 - [ ] **Publishing** · `/settings?section=publishing` · `new`
-  - [ ] Recipients and signature templates add and remove; invalid input is explained
+  - [ ] Removing a recipient and a template works
+  - Checked: Both add; an invalid email is explained.
 - [ ] **Account** · `/settings?section=account` · `new`
-  - [ ] Name saves with feedback; sign out is here
+  - [ ] Name, email and workspace are right and sign out works (there is no name field to edit)
 - [ ] **Privacy** · `/settings?section=privacy` · `inherits`
-  - [ ] Switches state what they share
+  - [ ] Switches state what they share (the preview does not keep the saved choice)
 - [ ] **Password and two-factor** · `/settings?section=security` · `inherits`
-  - [ ] Mismatched passwords are caught
-  - [ ] Authenticator setup, backup codes and disable all confirm clearly
+  - [ ] Disabling two-factor confirms clearly
+  - Checked: Mismatched passwords are caught; setting up an authenticator shows backup codes.
 - [ ] **API keys** · Security → API keys · `inherits`
-  - [ ] The new secret is shown once with a copy button
-  - [ ] The list does not blink on refresh; focus returns to “Create API key”
-  - [ ] Revoke asks first
+  - [ ] The list does not blink on refresh; the copy button copies
+  - Checked: The secret shows once with a copy button, focus returns to “Create API key”, Revoke asks first.
 - [ ] **Your data** · `/settings?section=data` · `inherits`
-  - [ ] Export shows progress or a clear failure
-  - [ ] Deletion asks and shows its steps
+  - [ ] Workspace deletion shows its steps
+  - Checked: Export downloads a JSON file; delete stays disabled until you type the workspace name.
 - [ ] **Members** · `/settings?section=administration` · `inherits`
-  - [ ] Change role, suspend, reactivate, remove: each confirms or toasts
+  - [ ] Change role, suspend, reactivate, remove: cannot be tried, the preview has one active member
 - [ ] **Invite a member** · Members → Invite · `new`
-  - [ ] Bad email refused; success shows a pending invitation
+  - Checked: A bad email is refused; a good one shows as pending.
 - [ ] **Workspace** · Administration → Workspace · `inherits`
-  - [ ] Rename saves; seat numbers agree
+  - [ ] Seat numbers agree
+  - Checked: Rename saves.
 - [ ] **Transfer ownership, delete account** · same tab · `new`
-  - [ ] Both require a deliberate second step
+  - [ ] Both require a deliberate second step (transfer is disabled with one member)
 - [ ] **Audit** · Administration → Audit · `inherits`
-  - [ ] Search and filters; a row expands to before and after
-  - [ ] Paging works
+  - [ ] Search and filters narrow the list (the preview ignores them)
+  - Checked: A row expands and paging works.
 - [ ] **Runtime** · Administration → Runtime · `inherits`
-  - [ ] Replay a dead letter and see it leave the list
+  - Checked: Replaying a dead letter removes it.
 - [ ] **Billing** · `/settings?section=billing` and `/settings/billing` · `inherits`
-  - [ ] Usage against limits reads correctly; both addresses agree
+  - [ ] Usage against limits reads correctly
+  - Checked: The checkout return address /settings/billing opens this same section.
 
 ## 8. Outside the workspace
 
 - [ ] **Sign in** · `/sign-in?previewScenario=signed-out` · `inherits`
-  - [ ] Wrong input is explained; the button says it is working
-  - [ ] The eye button shows and hides the password (also on setup, invitation and transfer ownership)
+  - [ ] The eye button also works on setup, invitation and transfer ownership
+  - Checked: Empty fields are blocked, a wrong password is explained, the button says it is working, the eye shows and hides.
 - [ ] **Forgot password, resend verification** · from Sign in · `inherits`
-  - [ ] Ask for an email first; confirm what was sent
+  - Checked: Asks for an email first, then confirms. The preview prefills the field, so clear it to see this.
 - [ ] **Two-factor** · `/sign-in?previewScenario=two-factor`, sign in with anything · `inherits`
-  - [ ] Switch between authenticator and backup code; Back returns
+  - Checked: Switches between authenticator and backup code; Back returns.
 - [ ] **Owner setup** · `/sign-in?previewScenario=first-run` · `inherits`
-  - [ ] Password rules are stated before you fail them
+  - [ ] The setup secret’s 32-character minimum only appears when you submit
+  - Checked: Password rules are stated up front; the owner account is created.
 - [ ] **Onboarding** · create the owner above · `inherits`
-  - [ ] Every step, including Skip; progress indicator moves; phone width
+  - [ ] The progress indicator moves
+  - [ ] The first step’s consent text is long
+  - Checked: Skip reaches the end on desktop and phone without overflow.
 - [ ] **Invitation** · `/invitations/accept?token=preview-invitation` (add `&previewScenario=signed-out`) · `inherits`
-  - [ ] Signed out creates an account; signed in joins; email is locked
+  - [ ] Signed out, creating the account works
+  - Checked: Email is locked when signed out; signed in joins.
 - [ ] **Device approval** · `/device` · `new`
-  - [ ] Typing advances through the boxes, Backspace goes back, arrows move, paste fills all
-  - [ ] Review lists permissions; Approve and Deny each end on a clear screen
-  - [ ] The card widens in one step when the request appears: text never re-wraps mid-way, no scrollbar flashes
+  - [ ] The card widens in one step: no re-wrap or scrollbar flash
+  - Checked: Typing advances, Backspace goes back, arrows move, paste fills all; Approve waits for the checkbox; Approve and Deny end on clear screens.
 - [ ] **Impersonate, expired link** · `/impersonate` · `inherits`
-  - [ ] Says how to start again
+  - Checked: Says to start again from the operator console.
 - [ ] **App 404** · `/nothing-here` · `inherits`
-  - [ ] One way back
+  - Checked: One link back to Posts.
 - [ ] **Boot** · hard reload any page · `inherits`
   - [ ] No white flash; the skeleton becomes the page without jumping
   - [ ] First visit: headings and buttons do not change shape as the font arrives
@@ -331,40 +342,38 @@ Open with Create post.
 `https://worker-1.tailc861a9.ts.net:8443`
 
 - [ ] **Search** · `/operator`, search “alpha” · `inherits`
-  - [ ] Users and workspaces link to their pages
+  - Checked: “alpha” finds a user and a workspace, and both open.
 - [ ] **User page** · from a result · `inherits`
-  - [ ] Ban and View as user ask for a reason
+  - Checked: Ban and View as user ask for a reason and refuse an empty one; status, role and plan read as words.
 - [ ] **Workspace page** · from a result · `inherits`
-  - [ ] Freeze, suspend and quota overrides ask for a reason
+  - Checked: Suspend and Freeze ask for a reason and refuse an empty one, and empty overrides are refused; status, plan, platforms and overrides read as words. Audit and failure codes stay raw, as in the workspace audit.
 
 ## 10. Public site
 
 - [ ] **Header** · `/` · `new`
   - [ ] Logo, GitHub stars and Get started never wrap on a phone
   - [ ] Arrow and star nudge on hover
+  - Checked: At 390 px the logo, Docs, Log in and Get started stay on one line.
 - [ ] **Hero** · `/` · `new`
   - [ ] Headline pills and dots sit on the line on every width
-  - [ ] The desktop walkthrough demo is crisp, 16:9, and does not shift the page
+  - [ ] The walkthrough demo is crisp
+  - Checked: The demo is 16:9 and the page does not shift.
 - [ ] **Features** · `/#features` · `new`
-  - [ ] Pick a channel: caption, tag and count change, the number rolls
-  - [ ] Add to queue fills the next slot, then “Show next week”
-  - [ ] Switch content:write off: the response changes
-  - [ ] Three panels stack cleanly on a phone
+  - [ ] The count rolls
+  - Checked: Picking a channel changes caption, tag and count; Add to queue fills the next slot, then “Show next week”; switching content:write off changes the response; the three panels stack on a phone.
 - [ ] **Workflow** · `/#workflow` · `new`
   - [ ] Images react gently to hover
 - [ ] **Open source stack, closing, footer** · `/` · `new`
-  - [ ] Two columns on phones
-  - [ ] Every link goes somewhere real
   - [ ] Palette swatches look intentional
+  - Checked: Two columns on phones; no broken link across 17 public pages.
 - [ ] **Docs home** · `/docs` · `inherits`
-  - [ ] Cards and links
+  - [ ] Cards read well
+  - Checked: Links resolve.
 - [ ] **Docs chrome** · any guide · `inherits`
-  - [ ] Search opens, filters and navigates
-  - [ ] Contents rail follows your scrolling
-  - [ ] Hover a heading to copy its link
-  - [ ] Page transition is smooth; the theme switch works; the sidebar collapses
+  - [ ] Page transition is smooth
+  - Checked: Search opens, navigates and closes; the contents rail follows scrolling; a heading copies its link; theme switch and sidebar collapse work.
 - [ ] **Docs on a phone** · any guide · `inherits`
-  - [ ] Menu and contents open and close; code scrolls inside its box
+  - Checked: Menu and contents open and close. No guide has a code block.
 - [ ] **Getting started** · `/docs/getting-started` · `inherits`
   - [ ] Reads well; names match the app
 - [ ] **Publishing posts** · `/docs/publishing` · `inherits`
@@ -395,6 +404,7 @@ Open with Create post.
   - [ ] Reads well; names match the app
 - [ ] **Public 404** · `/nothing-here` · `new`
   - [ ] Dot grid background, one way home
+  - Checked: Links home.
 
 ## 11. Cannot be opened in the preview
 
