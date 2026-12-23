@@ -212,8 +212,7 @@ function DayEntries(props: CalendarDayProps) {
 }
 
 export function CalendarDay(props: CalendarDayProps) {
-  const { cell, mode, now, posts, slots, isLoading, canSchedule, fullDate } = props;
-  const { t } = useI18n();
+  const { cell, mode, now, posts, isLoading, canSchedule, fullDate } = props;
   const opensDate = Boolean(props.onCellClick) || posts.length > 0;
   return (
     <div
@@ -233,11 +232,6 @@ export function CalendarDay(props: CalendarDayProps) {
         {canSchedule && <ScheduleDayButton {...props} />}
       </div>
       <div className={calendarEntriesClass(mode, Boolean(now))}>
-        {now && mode === "month" && !isLoading && slots.length > 0 && (
-          <p className="px-1 text-(length:--font-size-micro) text-ink-3">
-            {t("{filled} filled · {empty} unfilled", { ...countSlots(slots) })}
-          </p>
-        )}
         {!isLoading && <DayEntries {...props} />}
       </div>
     </div>

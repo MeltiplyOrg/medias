@@ -162,7 +162,7 @@ export function CalendarMonthGrid({
       <div
         className={cn(
           "flex flex-1 flex-col",
-          timeline ? "min-w-0 sm:min-h-160 sm:min-w-196" : "min-h-160 min-w-196",
+          timeline ? "min-w-0 sm:min-h-160 sm:min-w-168" : "min-h-160 min-w-196",
         )}
       >
         {mode === "month" && <WeekdayHeader days={weekDays} format={formats.weekday} />}

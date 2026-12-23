@@ -153,7 +153,7 @@ export function CalendarTimeGrid({
       className="min-h-0 flex-1 overflow-auto overscroll-contain pb-16"
       aria-busy={isLoading}
     >
-      <div className="min-w-196">
+      <div className="min-w-168">
         <div className="sticky top-0 z-30 flex border-b border-line bg-surface">
           <div className="sticky left-0 z-40 w-14 shrink-0 border-r border-line bg-surface" />
           {days.map((day) => {
