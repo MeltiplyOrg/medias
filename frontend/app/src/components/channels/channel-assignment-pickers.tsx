@@ -79,6 +79,27 @@ function PickerHeading({
   );
 }
 
+function ChoiceList({
+  legend,
+  disabled,
+  children,
+}: {
+  legend: string;
+  disabled: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <fieldset
+      disabled={disabled}
+      data-lenis-prevent
+      className="-m-1 max-h-64 min-w-0 space-y-2 overflow-y-auto overscroll-contain p-1"
+    >
+      <legend className="sr-only">{legend}</legend>
+      {children}
+    </fieldset>
+  );
+}
+
 function AccountSkeleton() {
   const { t } = useI18n();
   return (
@@ -131,12 +152,7 @@ function AccountChoices({
 }) {
   const { t } = useI18n();
   return (
-    <fieldset
-      disabled={disabled}
-      data-lenis-prevent
-      className="-m-1 max-h-64 min-w-0 space-y-2 overflow-y-auto overscroll-contain p-1"
-    >
-      <legend className="sr-only">{t("Choose an account")}</legend>
+    <ChoiceList legend={t("Choose an account")} disabled={disabled}>
       {accounts.map((account) => (
         <ChoiceRow
           key={account.id}
@@ -159,7 +175,7 @@ function AccountChoices({
           />
         </ChoiceRow>
       ))}
-    </fieldset>
+    </ChoiceList>
   );
 }
 
@@ -270,12 +286,7 @@ function ProfileChoices({
 }) {
   const { t } = useI18n();
   return (
-    <fieldset
-      disabled={disabled}
-      data-lenis-prevent
-      className="-m-1 max-h-64 min-w-0 space-y-2 overflow-y-auto overscroll-contain p-1"
-    >
-      <legend className="sr-only">{t("Brand Profile")}</legend>
+    <ChoiceList legend={t("Brand Profile")} disabled={disabled}>
       {profiles.map((profile) => (
         <ChoiceRow
           key={profile.id}
@@ -300,7 +311,7 @@ function ProfileChoices({
           </div>
         </ChoiceRow>
       ))}
-    </fieldset>
+    </ChoiceList>
   );
 }
 

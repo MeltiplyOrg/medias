@@ -45,6 +45,7 @@ export function PostMetrics({
 }) {
   const { language } = useI18n();
   const labels = useMetricLabels();
+  const chartable = new Set(charted);
   return (
     <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
       {metrics.map(({ id, value }) => {
@@ -60,7 +61,7 @@ export function PostMetrics({
             </span>
           </>
         );
-        return onSelect && charted?.includes(id) ? (
+        return onSelect && chartable.has(id) ? (
           <Button
             key={id}
             type="button"

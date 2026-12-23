@@ -314,9 +314,7 @@ try {
   await dialog.getByRole("combobox", { name: "Preview operation", exact: true }).click();
   await page.getByRole("option", { name: "GET listPosts", exact: true }).click();
   await dialog.getByRole("button", { name: "Apply preview", exact: true }).click();
-  await expect(
-    page.getByText("No posts yet", { exact: true }),
-  ).toBeVisible();
+  await expect(page.getByText("No posts yet", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Create post", exact: true }).first(),
   ).toBeVisible();

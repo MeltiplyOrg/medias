@@ -2,12 +2,8 @@ import { Schema } from "effect";
 import { previewObjectSchema, type PreviewObject, type PreviewValue } from "./contract-types";
 import { mergeExample } from "./values";
 
-const matchesObject = Schema.is(previewObjectSchema);
+const isObject: (value: PreviewValue) => value is PreviewObject = Schema.is(previewObjectSchema);
 const isIdentified = Schema.is(Schema.Struct({ id: Schema.String }));
-
-function isObject(value: PreviewValue): value is PreviewObject {
-  return matchesObject(value);
-}
 
 export function createWrapped(
   items: PreviewObject[],
