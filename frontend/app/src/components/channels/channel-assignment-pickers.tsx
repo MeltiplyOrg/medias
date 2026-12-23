@@ -79,6 +79,90 @@ function PickerHeading({
   );
 }
 
+function AccountSkeleton() {
+  const { t } = useI18n();
+  return (
+    <MeasuredSkeleton
+      label={t("Loading authorized accounts…")}
+      sample={
+        <div className="flex items-center gap-3 rounded-card border border-line-soft p-3">
+          <span className="size-10 shrink-0 rounded-full bg-muted" />
+          <div className="flex-1 space-y-2">
+            <span className="block h-4 w-3/4 rounded-chip bg-muted" />
+            <span className="block h-3 w-1/2 rounded-chip bg-muted" />
+          </div>
+        </div>
+      }
+    />
+  );
+}
+
+function AccountError({ error, unavailable }: { error: Error; unavailable: boolean }) {
+  const { t } = useI18n();
+  return (
+    <Alert variant="destructive">
+      <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+      <div className="space-y-1">
+        <p className="font-semibold">{t("Unable to load authorized accounts")}</p>
+        <p className="text-xs">
+          {unavailable
+            ? t(
+                "The connection setup expired or is no longer available. Start connecting the Channel again.",
+              )
+            : errorMessage(error, t("The assignment ticket has expired or could not be found."))}
+        </p>
+      </div>
+    </Alert>
+  );
+}
+
+function AccountChoices({
+  selectionId,
+  accounts,
+  selectedId,
+  disabled,
+  onSelect,
+}: {
+  selectionId: string;
+  accounts: readonly OAuthSelectionAccount[];
+  selectedId: string | null;
+  disabled: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <fieldset
+      disabled={disabled}
+      data-lenis-prevent
+      className="-m-1 max-h-64 min-w-0 space-y-2 overflow-y-auto overscroll-contain p-1"
+    >
+      <legend className="sr-only">{t("Choose an account")}</legend>
+      {accounts.map((account) => (
+        <ChoiceRow
+          key={account.id}
+          name={`channel-account-${selectionId}`}
+          value={account.id}
+          checked={selectedId === account.id}
+          onSelect={() => onSelect(account.id)}
+        >
+          <AvatarGenerated
+            seed={account.display_name ?? account.username ?? account.id}
+            imageSrc={account.avatar_url}
+            label={account.display_name ?? account.username ?? ""}
+            className="size-10 shrink-0 border border-line"
+          />
+          <ChannelIdentityLines
+            inlineMetadata
+            name={account.display_name ?? t("Unnamed account")}
+            usernameLabel={formatUsername(account.username) ?? undefined}
+            idLabel={t("ID: {id}", { id: account.id })}
+          />
+        </ChoiceRow>
+      ))}
+    </fieldset>
+  );
+}
+
 export function AccountPicker({
   selectionId,
   accounts,
@@ -122,35 +206,9 @@ export function AccountPicker({
         }
       />
       {loading ? (
-        <MeasuredSkeleton
-          label={t("Loading authorized accounts…")}
-          sample={
-            <div className="flex items-center gap-3 rounded-card border border-line-soft p-3">
-              <span className="size-10 shrink-0 rounded-full bg-muted" />
-              <div className="flex-1 space-y-2">
-                <span className="block h-4 w-3/4 rounded-chip bg-muted" />
-                <span className="block h-3 w-1/2 rounded-chip bg-muted" />
-              </div>
-            </div>
-          }
-        />
+        <AccountSkeleton />
       ) : error ? (
-        <Alert variant="destructive">
-          <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
-          <div className="space-y-1">
-            <p className="font-semibold">{t("Unable to load authorized accounts")}</p>
-            <p className="text-xs">
-              {unavailable
-                ? t(
-                    "The connection setup expired or is no longer available. Start connecting the Channel again.",
-                  )
-                : errorMessage(
-                    error,
-                    t("The assignment ticket has expired or could not be found."),
-                  )}
-            </p>
-          </div>
-        </Alert>
+        <AccountError error={error} unavailable={unavailable} />
       ) : accounts.length === 0 ? (
         <div className="rounded-card border border-line-soft bg-page p-4 text-center">
           <p className="text-sm font-semibold text-ink">{t("No eligible accounts found")}</p>
@@ -161,37 +219,88 @@ export function AccountPicker({
           </p>
         </div>
       ) : (
-        <fieldset
+        <AccountChoices
+          selectionId={selectionId}
+          accounts={accounts}
+          selectedId={selectedId}
           disabled={disabled}
-          data-lenis-prevent
-          className="-m-1 max-h-64 min-w-0 space-y-2 overflow-y-auto overscroll-contain p-1"
-        >
-          <legend className="sr-only">{t("Choose an account")}</legend>
-          {accounts.map((account) => (
-            <ChoiceRow
-              key={account.id}
-              name={`channel-account-${selectionId}`}
-              value={account.id}
-              checked={selectedId === account.id}
-              onSelect={() => onSelect(account.id)}
-            >
-              <AvatarGenerated
-                seed={account.display_name ?? account.username ?? account.id}
-                imageSrc={account.avatar_url}
-                label={account.display_name ?? account.username ?? ""}
-                className="size-10 shrink-0 border border-line"
-              />
-              <ChannelIdentityLines
-                inlineMetadata
-                name={account.display_name ?? t("Unnamed account")}
-                usernameLabel={formatUsername(account.username) ?? undefined}
-                idLabel={t("ID: {id}", { id: account.id })}
-              />
-            </ChoiceRow>
-          ))}
-        </fieldset>
+          onSelect={onSelect}
+        />
       )}
     </div>
+  );
+}
+
+function ProfileSkeleton() {
+  const { t } = useI18n();
+  return (
+    <MeasuredSkeleton
+      label={t("Loading Brand Profiles…")}
+      sample={
+        <div className="space-y-2">
+          {[0, 1].map((key) => (
+            <div
+              key={key}
+              className="flex h-14 items-center gap-3 rounded-card border border-line-soft px-3"
+            >
+              <span className="size-2.5 rounded-full bg-muted" />
+              <span className="h-3.5 w-40 max-w-full rounded-chip bg-muted" />
+            </div>
+          ))}
+        </div>
+      }
+    />
+  );
+}
+
+function ProfileChoices({
+  selectionId,
+  profiles,
+  selectedId,
+  disabled,
+  canReconnect,
+  onSelect,
+}: {
+  selectionId: string;
+  profiles: readonly BrandProfile[];
+  selectedId: string | null;
+  disabled: boolean;
+  canReconnect: (profileId: string) => boolean;
+  onSelect: (id: string) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <fieldset
+      disabled={disabled}
+      data-lenis-prevent
+      className="-m-1 max-h-64 min-w-0 space-y-2 overflow-y-auto overscroll-contain p-1"
+    >
+      <legend className="sr-only">{t("Brand Profile")}</legend>
+      {profiles.map((profile) => (
+        <ChoiceRow
+          key={profile.id}
+          name={`channel-profile-${selectionId}`}
+          value={profile.id}
+          checked={selectedId === profile.id}
+          disabled={disabled}
+          onSelect={() => onSelect(profile.id)}
+        >
+          <span
+            className={cn(
+              "size-2.5 shrink-0 rounded-full border border-line shadow-hairline",
+              brandProfileColorClass(profile.color),
+            )}
+            aria-hidden="true"
+          />
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-ink">{profile.name}</p>
+            {canReconnect(profile.id) ? (
+              <p className="text-xs text-ink-3">{t("Reconnect this Channel")}</p>
+            ) : null}
+          </div>
+        </ChoiceRow>
+      ))}
+    </fieldset>
   );
 }
 
@@ -244,59 +353,21 @@ export function ProfilePicker({
         </Alert>
       ) : null}
       {loading ? (
-        <MeasuredSkeleton
-          label={t("Loading Brand Profiles…")}
-          sample={
-            <div className="space-y-2">
-              {[0, 1].map((key) => (
-                <div
-                  key={key}
-                  className="flex h-14 items-center gap-3 rounded-card border border-line-soft px-3"
-                >
-                  <span className="size-2.5 rounded-full bg-muted" />
-                  <span className="h-3.5 w-40 max-w-full rounded-chip bg-muted" />
-                </div>
-              ))}
-            </div>
-          }
-        />
+        <ProfileSkeleton />
       ) : brandProfiles.length === 0 ? (
         <Alert variant="destructive">
           <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
           <p className="text-xs">{t("Create a Brand Profile before assigning this Channel.")}</p>
         </Alert>
       ) : eligibleProfiles.length === 0 ? null : (
-        <fieldset
+        <ProfileChoices
+          selectionId={selectionId}
+          profiles={eligibleProfiles}
+          selectedId={selectedId}
           disabled={disabled}
-          data-lenis-prevent
-          className="-m-1 max-h-64 min-w-0 space-y-2 overflow-y-auto overscroll-contain p-1"
-        >
-          <legend className="sr-only">{t("Brand Profile")}</legend>
-          {eligibleProfiles.map((profile) => (
-            <ChoiceRow
-              key={profile.id}
-              name={`channel-profile-${selectionId}`}
-              value={profile.id}
-              checked={selectedId === profile.id}
-              disabled={disabled}
-              onSelect={() => onSelect(profile.id)}
-            >
-              <span
-                className={cn(
-                  "size-2.5 shrink-0 rounded-full border border-line shadow-hairline",
-                  brandProfileColorClass(profile.color),
-                )}
-                aria-hidden="true"
-              />
-              <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-ink">{profile.name}</p>
-                {canReconnect(profile.id) ? (
-                  <p className="text-xs text-ink-3">{t("Reconnect this Channel")}</p>
-                ) : null}
-              </div>
-            </ChoiceRow>
-          ))}
-        </fieldset>
+          canReconnect={canReconnect}
+          onSelect={onSelect}
+        />
       )}
     </div>
   );

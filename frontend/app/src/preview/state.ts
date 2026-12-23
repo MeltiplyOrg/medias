@@ -2,27 +2,50 @@ import { Schema } from "effect";
 import { previewObjectSchema } from "./contract-types";
 import type { PreviewObject, PreviewOperation, PreviewResponse } from "./contract-types";
 import { mergeExample } from "./values";
+import { createWrapped } from "./wrapped";
 
 const pathParameterPattern = /^\/\{([^}]+)\}$/;
 
 type Collection = { path: string; field: string; envelope: PreviewObject; items: PreviewObject[] };
 type Parameters = Readonly<Record<string, string | readonly string[] | undefined>>;
 
-function createWrapped(
+function listResponse(
   collection: Collection,
-  body: unknown,
-  input: PreviewObject,
-): PreviewObject | undefined {
-  if (!Schema.is(previewObjectSchema)(body) || "id" in body) return undefined;
-  for (const [field, value] of Object.entries(body)) {
-    if (!Schema.is(previewObjectSchema)(value) || typeof value.id !== "string") continue;
-    const merged = mergeExample(value, input);
-    if (merged === null || typeof merged !== "object" || Array.isArray(merged)) return undefined;
-    const created = { ...merged, id: crypto.randomUUID() };
-    collection.items.unshift(created);
-    return { ...body, [field]: created };
-  }
-  return undefined;
+  operation: PreviewOperation,
+  request: Request,
+  params: Parameters,
+): PreviewResponse {
+  const query = new URL(request.url).searchParams;
+  const filtered = collection.items.filter(
+    (item) =>
+      ["brand_profile_id", "post_id", "platform_account_id", "status"].every(
+        (key) => !query.has(key) || item[key] === query.get(key),
+      ) &&
+      Object.entries(params).every(
+        ([key, value]) => !Object.hasOwn(item, key) || item[key] === value,
+      ),
+  );
+  const limit = Math.min(
+    100,
+    Math.max(
+      1,
+      Number(query.get("limit")) ||
+        (typeof collection.envelope.limit === "number" ? collection.envelope.limit : 60),
+    ),
+  );
+  const offset = Math.max(0, Number(query.get("offset")) || 0);
+  return {
+    status: operation.success.status,
+    body: {
+      ...collection.envelope,
+      [collection.field]: Object.hasOwn(collection.envelope, "limit")
+        ? filtered.slice(offset, offset + limit)
+        : filtered,
+      ...(Object.hasOwn(collection.envelope, "has_more")
+        ? { has_more: offset + limit < filtered.length, limit, offset }
+        : {}),
+    },
+  };
 }
 
 export function createPreviewState(
@@ -94,39 +117,8 @@ export function createPreviewState(
     const parameter = pathParameterPattern.exec(suffix)?.[1];
     const id = parameter ? params[parameter] : undefined;
     const item = collection.items.find((item) => item.id === id || item.user_id === id);
-    if (operation.method === "get" && suffix === "") {
-      const query = new URL(request.url).searchParams;
-      const filtered = collection.items.filter(
-        (item) =>
-          ["brand_profile_id", "post_id", "platform_account_id", "status"].every(
-            (key) => !query.has(key) || item[key] === query.get(key),
-          ) &&
-          Object.entries(params).every(
-            ([key, value]) => !Object.hasOwn(item, key) || item[key] === value,
-          ),
-      );
-      const limit = Math.min(
-        100,
-        Math.max(
-          1,
-          Number(query.get("limit")) ||
-            (typeof collection.envelope.limit === "number" ? collection.envelope.limit : 60),
-        ),
-      );
-      const offset = Math.max(0, Number(query.get("offset")) || 0);
-      return {
-        status: operation.success.status,
-        body: {
-          ...collection.envelope,
-          [collection.field]: Object.hasOwn(collection.envelope, "limit")
-            ? filtered.slice(offset, offset + limit)
-            : filtered,
-          ...(Object.hasOwn(collection.envelope, "has_more")
-            ? { has_more: offset + limit < filtered.length, limit, offset }
-            : {}),
-        },
-      };
-    }
+    if (operation.method === "get" && suffix === "")
+      return listResponse(collection, operation, request, params);
     if (operation.method === "get" && parameter)
       return item ? { status: operation.success.status, body: item } : { status: 404 };
     if (operation.method === "delete" && parameter) {
@@ -147,7 +139,7 @@ export function createPreviewState(
     const base = creating ? operation.success.body : item;
     if (base === undefined) return undefined;
     if (creating) {
-      const wrapped = createWrapped(collection, base, input);
+      const wrapped = createWrapped(collection.items, base, input);
       if (wrapped) return { status: operation.success.status, body: wrapped };
     }
     const merged = mergeExample(base, input);
