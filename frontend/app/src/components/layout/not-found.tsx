@@ -21,10 +21,7 @@ export function NotFoundPage(): React.ReactElement {
 
   return (
     <StandalonePage>
-      <StandalonePanel
-        title={title}
-        description={t("This page does not exist. Check the link or return to Posts.")}
-      >
+      <StandalonePanel title={title} description={t("This page does not exist.")}>
         <Button asChild size="lg" className="w-full">
           <Link to="/posts">{t("Go to Posts")}</Link>
         </Button>

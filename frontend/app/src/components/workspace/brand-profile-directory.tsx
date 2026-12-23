@@ -24,9 +24,7 @@ export function BrandProfileDirectory({
     return (
       <Empty className="border-0">
         <EmptyDescription>
-          {t(
-            "No Brand Profiles yet. Ask a workspace admin to create one, or use Create Brand Profile if you are an admin.",
-          )}
+          {t("No Brand Profiles yet. Ask a workspace admin to create one.")}
         </EmptyDescription>
       </Empty>
     );

@@ -80,9 +80,7 @@ function LanguageSection() {
   return (
     <SectionCard
       title={t("Interface language")}
-      description={t(
-        "Language changes apply immediately. Saving your preference across visits requires functional cookie consent.",
-      )}
+      description={t("Saving your preference across visits requires functional cookie consent.")}
     >
       <SegmentedControl
         options={LANGUAGE_CODES}
@@ -127,9 +125,7 @@ function AppearanceSection() {
   return (
     <SectionCard
       title={t("Theme")}
-      description={t(
-        "Theme changes apply immediately. Saving your preference across visits requires functional cookie consent.",
-      )}
+      description={t("Saving your preference across visits requires functional cookie consent.")}
     >
       <div className="grid gap-3 sm:grid-cols-3">
         {(["light", "dark", "system"] as const).map((theme) => {

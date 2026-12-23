@@ -224,9 +224,7 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
         />
         {!isLoading && posts.length === 0 && (
           <p className="border-b border-line px-4 py-2 text-xs text-ink-3 sm:px-6">
-            {t(
-              "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.",
-            )}
+            {t("Unscheduled drafts remain in Table and Grid.")}
           </p>
         )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">

@@ -47,8 +47,7 @@ describe("attachment phase", () => {
     expect(attachmentPhase(offline, translate)).toEqual({
       failed: false,
       label: "Offline",
-      message:
-        "Connection lost. The upload resumes when you are back online; you can also pause or remove it.",
+      message: "Connection lost. The upload resumes when you are back online.",
       ready: false,
     });
   });

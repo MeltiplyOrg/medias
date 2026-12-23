@@ -48,7 +48,6 @@ import { useLatchedValue } from "@medias/ui/use-latched-value";
 import {
   CenterDialog,
   CenterDialogContent,
-  CenterDialogDescription,
   CenterDialogHeader,
   CenterDialogTitle,
 } from "@medias/ui/center-dialog";
@@ -71,32 +70,9 @@ import { IslandAction, PageIsland } from "@/components/layout/page-island";
 import { AlertCircle, Check, Plus, Share2, Unplug, UserPlus } from "lucide-react";
 import { cn } from "@medias/ui/utils";
 
-interface PlatformPresentation {
-  description: string;
-}
-
-const PLATFORM_PRESENTATION: Record<Platform, PlatformPresentation> = {
-  instagram: {
-    description: "Feed posts, Reels, and carousels",
-  },
-  facebook: {
-    description: "Facebook Pages and community groups",
-  },
-  youtube: {
-    description: "Long-form videos and YouTube Shorts",
-  },
-  tiktok: {
-    description: "Short-form videos with custom sound and caption settings",
-  },
-  threads: {
-    description: "Text threads, single photos, and link posts",
-  },
-};
-
 const PLATFORM_CATALOG = PLATFORM_IDS.map((id) => ({
   id,
   name: platformDisplayName(id),
-  ...PLATFORM_PRESENTATION[id],
 }));
 
 const CONNECTION_FILTER_OPTIONS: readonly ("all" | ConnectionStatus)[] = [
@@ -224,7 +200,6 @@ export function ChannelsView() {
     );
     if (oauthOutcome === "connected") {
       toast(oauthMessage, {
-        description: t("The Channel is ready to publish and schedule."),
         variant: "success",
       });
     }
@@ -336,11 +311,7 @@ export function ChannelsView() {
 
   const normalizedSearch = search.trim().toLowerCase();
   const filteredPlatforms = normalizedSearch
-    ? PLATFORM_CATALOG.filter(
-        (p) =>
-          p.name.toLowerCase().includes(normalizedSearch) ||
-          p.description.toLowerCase().includes(normalizedSearch),
-      )
+    ? PLATFORM_CATALOG.filter((p) => p.name.toLowerCase().includes(normalizedSearch))
     : PLATFORM_CATALOG;
 
   const platformChannelSummary = useMemo(() => {
@@ -764,16 +735,9 @@ export function ChannelsView() {
                       ? `${selectedBrandProfile.name} ${t("has no channels yet")}`
                       : t("No channels connected yet")}
                   </EmptyTitle>
-                  <EmptyDescription>
-                    {t(
-                      "Connect your social accounts to start publishing and scheduling across platforms.",
-                    )}
-                  </EmptyDescription>
-                  {brandProfiles.length === 0 && (
+                  {!isAdmin && brandProfiles.length === 0 && (
                     <p className="mt-2 text-xs text-ink-3">
-                      {isAdmin
-                        ? t("Create a Brand Profile before connecting accounts.")
-                        : t("Ask a workspace admin to create a Brand Profile.")}
+                      {t("Ask a workspace admin to create a Brand Profile.")}
                     </p>
                   )}
                 </Empty>
@@ -837,11 +801,6 @@ export function ChannelsView() {
         <CenterDialogContent closeLabel={t("Close")} className="max-w-xl">
           <CenterDialogHeader>
             <CenterDialogTitle>{t("Connect social account")}</CenterDialogTitle>
-            <CenterDialogDescription>
-              {t(
-                "Choose a provider to authorize. After authorization, choose which Brand Profile owns the connected Channel.",
-              )}
-            </CenterDialogDescription>
           </CenterDialogHeader>
 
           <div className="min-w-0 space-y-4 py-2">
@@ -887,9 +846,6 @@ export function ChannelsView() {
                           <div className="min-w-0">
                             <p className="text-(length:--font-size-ui) font-semibold text-ink">
                               {platform.name}
-                            </p>
-                            <p className="mt-0.5 max-w-sm truncate text-xs text-ink-2">
-                              {platform.description}
                             </p>
                           </div>
                         </div>

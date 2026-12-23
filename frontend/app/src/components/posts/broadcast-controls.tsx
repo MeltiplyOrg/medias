@@ -61,7 +61,7 @@ export function BroadcastControls({ distributionId }: { distributionId: string }
       <h4 className="text-xs font-semibold text-ink">{t("Live broadcast")}</h4>
       <p className="text-xs text-ink-3">
         {t(
-          "Use these credentials in your external encoder. Treat the stream URL and key as secrets; anyone holding them can broadcast to this Channel.",
+          "Treat the stream URL and key as secrets; anyone holding them can broadcast to this Channel.",
         )}
       </p>
       <div className="flex flex-wrap gap-2">

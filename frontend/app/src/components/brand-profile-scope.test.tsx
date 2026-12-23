@@ -509,7 +509,6 @@ describe("Channels table contract", () => {
     expect(search).toHaveValue("");
     expect(screen.getByRole("button", { name: "Create Brand Profile" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Add account" })).not.toBeInTheDocument();
-    expect(screen.getByText("Create a Brand Profile before connecting accounts.")).toBeVisible();
 
     fireEvent.click(screen.getByRole("button", { name: "Create Brand Profile" }));
 
@@ -1114,11 +1113,7 @@ describe("Posts surfaces", () => {
       </TestMemoryRouter>,
     );
 
-    expect(
-      screen.getByText(
-        "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Unscheduled drafts remain in Table and Grid.")).toBeInTheDocument();
   });
 
   it("deletes selected posts with their owning profiles and retains partial failures", async () => {

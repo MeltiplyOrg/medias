@@ -58,7 +58,7 @@ describe("queue path links", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Queue link not recognized" })).toBeInTheDocument();
-    expect(screen.getByText(/queue_id query parameter/)).toBeInTheDocument();
+    expect(screen.getByText("Queue link not recognized")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Open Queues" })).toHaveAttribute("href", "/queues");
   });
 });

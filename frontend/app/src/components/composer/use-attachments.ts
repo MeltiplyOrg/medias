@@ -146,7 +146,7 @@ function dedupeFiles(
     const message = t("{name} is already attached. The duplicate was not added.", {
       name: duplicate.name,
     });
-    toast(message, { description: message, variant: "warning" });
+    toast(message, { variant: "warning" });
   }
   return partition.unique;
 }
@@ -232,7 +232,7 @@ function useFileUploads(store: AttachmentStore, owner: AttachmentOwner) {
       const message = t(
         "Attachment removed. Unused media is queued for deletion when this draft is saved.",
       );
-      toast(message, { description: message, variant: "info" });
+      toast(message, { variant: "info" });
     }
     markDirty();
   };

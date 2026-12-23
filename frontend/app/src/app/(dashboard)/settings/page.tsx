@@ -644,9 +644,6 @@ export default function SettingsPage(): React.ReactElement {
             {isInstallationOwner && (
               <SectionCard
                 title={t("Installation ownership")}
-                description={t(
-                  "Transfer ownership to an active Workspace Admin after confirming your password.",
-                )}
                 actions={
                   <Button
                     type="button"
@@ -670,9 +667,6 @@ export default function SettingsPage(): React.ReactElement {
         </TabsContent>
 
         <TabsContent value="audit" className="mt-0 flex min-h-0 flex-1 flex-col gap-3 pb-16">
-          <p className="text-sm text-ink-2">
-            {t("Administrative actions are recorded with the actor, target, and request id.")}
-          </p>
           <AuditLogTable
             entries={auditQuery.data?.entries ?? []}
             filters={auditFilters}
@@ -786,7 +780,6 @@ export default function SettingsPage(): React.ReactElement {
               onSuccess: () => {
                 setRemoveTarget(null);
                 toast(t("Member removed"), {
-                  description: t("The Workspace membership was removed."),
                   variant: "success",
                 });
               },
@@ -822,7 +815,6 @@ export default function SettingsPage(): React.ReactElement {
               onSuccess: () => {
                 setDeleteTarget(null);
                 toast(t("Account deleted"), {
-                  description: t("The membership and credentials were removed."),
                   variant: "success",
                 });
               },

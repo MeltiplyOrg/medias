@@ -69,9 +69,7 @@ function ThemeChoice() {
       </DropdownMenuRadioGroup>
       {functionalConsent !== true && (
         <p className="mx-2 mb-2 text-xs leading-relaxed text-ink-3">
-          {t(
-            "Theme changes apply immediately. Saving your preference across visits requires functional cookie consent.",
-          )}
+          {t("Saving your preference across visits requires functional cookie consent.")}
         </p>
       )}
     </>

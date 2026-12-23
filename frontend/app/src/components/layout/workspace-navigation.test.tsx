@@ -257,7 +257,7 @@ describe("workspace navigation selection", () => {
 
     expect(
       within(menu).getByText(
-        "Theme changes apply immediately. Saving your preference across visits requires functional cookie consent.",
+        "Saving your preference across visits requires functional cookie consent.",
       ),
     ).toBeInTheDocument();
   });
@@ -271,7 +271,7 @@ describe("workspace navigation selection", () => {
 
     expect(
       within(menu).queryByText(
-        "Theme changes apply immediately. Saving your preference across visits requires functional cookie consent.",
+        "Saving your preference across visits requires functional cookie consent.",
       ),
     ).not.toBeInTheDocument();
   });

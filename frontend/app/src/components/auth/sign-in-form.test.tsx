@@ -92,9 +92,6 @@ describe("SignInForm development prefill", () => {
     expect(screen.getByLabelText("Password")).toHaveValue("");
     expect(screen.getByLabelText("Setup secret")).toBeInTheDocument();
     expect(screen.getByLabelText("Workspace name")).toBeInTheDocument();
-    expect(
-      screen.getByText("Self-hosted. Your workspace for you and the people you invite."),
-    ).toBeInTheDocument();
   });
 });
 
@@ -165,10 +162,6 @@ describe("SignInForm cloud mode", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
     });
-    expect(screen.getByText("Sign in to continue to your workspace.")).toBeInTheDocument();
-    expect(
-      screen.getByText("Your own workspace, ready after you verify your email."),
-    ).toBeInTheDocument();
     expect(screen.queryByLabelText("Setup secret")).toBeNull();
     expect(screen.queryByText(/Self-hosted\./)).toBeNull();
 
@@ -178,9 +171,7 @@ describe("SignInForm cloud mode", () => {
       expect(screen.getByRole("heading", { name: "Create your account." })).toBeInTheDocument();
     });
     expect(
-      screen.getByText(
-        "Create your personal workspace. We’ll send a verification link to your email address.",
-      ),
+      screen.getByText("We’ll send a verification link to your email address."),
     ).toBeInTheDocument();
     expect(screen.getByLabelText("Your name")).toBeInTheDocument();
     expect(screen.queryByLabelText("Setup secret")).toBeNull();
@@ -212,11 +203,7 @@ describe("SignInForm cloud mode", () => {
       callbackURL: expect.stringContaining("/sign-in?verified=1"),
     });
     expect(capture.signUpSetupSecret).toBeNull();
-    expect(
-      screen.getByText(
-        "We sent a verification link to ada@example.com. Open it to activate your account, then sign in.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("We sent a verification link to ada@example.com.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Resend verification" }));
 
@@ -296,7 +283,7 @@ describe("SignInForm cloud mode", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
     });
-    expect(screen.getByText("Email verified. Sign in to continue.")).toBeInTheDocument();
+    expect(screen.getByText("Email verified.")).toBeInTheDocument();
   });
 
   async function submitSignIn() {

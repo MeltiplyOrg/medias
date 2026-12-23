@@ -202,7 +202,6 @@ export function analyticsEmptyStateCopy(
   if (emptyState === "no-posts") {
     if (!disconnected) {
       return {
-        description: t("Choose another range or publish a Post to build this cohort."),
         showChannelsLink: false,
         title: t("No published posts in this range."),
       };
@@ -210,7 +209,7 @@ export function analyticsEmptyStateCopy(
     if (state.historicalPosts === true) {
       return {
         description: t(
-          "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.",
+          "Try a longer range, or reconnect an analytics-capable Channel to resume syncing.",
         ),
         showChannelsLink: true,
         title: t("No published posts in this range."),
@@ -219,25 +218,20 @@ export function analyticsEmptyStateCopy(
     if (state.historicalPosts === false) {
       return {
         description: t(
-          "Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.",
+          "Historical metrics remain visible here if a Channel is disconnected later.",
         ),
         showChannelsLink: true,
         title: t("No analytics data yet."),
       };
     }
     return {
-      description: t(
-        "Try a longer range, or open Channels to connect an analytics-capable Channel.",
-      ),
+      description: t("Try a longer range, or connect an analytics-capable Channel."),
       showChannelsLink: true,
       title: t("No published posts in this range."),
     };
   }
   if (emptyState === "all-unsupported") {
     return {
-      description: t(
-        "The published destinations in this range do not report analytics yet. Publish from a platform whose Provider reports analytics, or choose another range.",
-      ),
       showChannelsLink: disconnected,
       title: t("No analytics-capable published destinations in this range."),
     };
@@ -247,9 +241,7 @@ export function analyticsEmptyStateCopy(
       ? t(
           "No analytics-capable Channel is currently connected. Reconnect one to sync the published posts in this range.",
         )
-      : t(
-          "Stored metrics will appear after the next scheduled sync. If they remain empty, reconnect the channel to grant its analytics scope.",
-        ),
+      : t("If metrics remain empty, reconnect the channel to grant its analytics scope."),
     showChannelsLink: disconnected,
     title: disconnected
       ? t("Analytics are not syncing.")

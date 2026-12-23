@@ -40,7 +40,6 @@ function DestinationColumn({ model, guard }: { model: ComposerModel; guard: Leav
       />
       <PublishingSection
         schedule={schedule}
-        channelCount={targets.selectedChannels.length}
         profileCount={targets.selectedProfileIds.length}
         membership={identity.postQuery.data?.queue_membership}
         markDirty={status.markDirty}

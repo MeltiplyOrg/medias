@@ -17,7 +17,7 @@ export interface ToastAction {
 }
 
 export interface ToastOptions {
-  description: string;
+  description?: string;
   variant?: ToastVariant;
   action?: ToastAction;
   progress?: number;

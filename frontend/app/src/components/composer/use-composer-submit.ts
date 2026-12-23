@@ -103,14 +103,14 @@ async function deleteRemovedAssets(
     const message = t("{count} removed asset(s) are still used by another post and were kept.", {
       count: inUse,
     });
-    toast(message, { description: message, variant: "info" });
+    toast(message, { variant: "info" });
   }
   if (failed > 0) {
     const message = t(
       "{count} removed asset(s) could not be deleted now; unused media is reclaimed automatically.",
       { count: failed },
     );
-    toast(message, { description: message, variant: "warning" });
+    toast(message, { variant: "warning" });
   }
 }
 

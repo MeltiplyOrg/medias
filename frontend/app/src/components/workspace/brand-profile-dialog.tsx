@@ -6,7 +6,6 @@ import {
   CenterDialog,
   CenterDialogBody,
   CenterDialogContent,
-  CenterDialogDescription,
   CenterDialogFooter,
   CenterDialogHeader,
   CenterDialogTitle,
@@ -189,11 +188,6 @@ function BrandProfileDialogForm({
         <CenterDialogTitle>
           {isEditing ? t("Update Brand Profile") : t("Create Brand Profile")}
         </CenterDialogTitle>
-        <CenterDialogDescription>
-          {t(
-            "Name, describe, and color-label the ownership scope for channels, assets, and posts.",
-          )}
-        </CenterDialogDescription>
       </CenterDialogHeader>
 
       <CenterDialogBody>
@@ -234,7 +228,7 @@ function BrandProfileDialogForm({
             id="brand-profile-dialog-description"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            placeholder={t("Optional context for this profile")}
+            placeholder={t("Optional")}
             aria-describedby="brand-profile-dialog-description-count brand-profile-dialog-description-error"
             aria-invalid={descriptionError !== null}
             className="h-9 rounded-control border-line bg-page text-sm text-ink"

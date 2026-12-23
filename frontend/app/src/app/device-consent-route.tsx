@@ -134,22 +134,20 @@ function outcomeCopy(t: Translate, outcome: Outcome): OutcomeCopy {
       return {
         heading: t("medias-cli is approved"),
         intro: t(
-          "Return to your terminal to finish signing in. medias-cli receives its own session with your current Workspace access. Signing out of the CLI will not sign out this browser.",
+          "medias-cli receives its own session with your current Workspace access. Signing out of the CLI will not sign out this browser.",
         ),
       };
     case "denied":
       return {
         heading: t("Access denied"),
         intro: t(
-          "medias-cli was not granted access. You can close this page, or run medias-cli auth login again from your terminal.",
+          "medias-cli was not granted access. Run medias-cli auth login again from your terminal.",
         ),
       };
     case "already-approved":
       return {
         heading: t("This request was already approved"),
-        intro: t(
-          "No further action is needed. Run medias-cli auth login if you meant to start a new request.",
-        ),
+        intro: t("Run medias-cli auth login if you meant to start a new request."),
       };
     case "already-denied":
       return {

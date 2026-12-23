@@ -152,12 +152,10 @@ function ChannelAssignmentContent({ selectionId, onClose, onSuccess }: ChannelAs
       title={
         platformName ? t("Connect {platform}", { platform: platformName }) : t("Connect a Channel")
       }
-      description={t("Choose the Channel and the Brand Profile that should own it.")}
     >
       <AccountPicker
         selectionId={selectionId}
         accounts={selection?.accounts ?? []}
-        platformName={platformName}
         selectedId={effectiveAccountId}
         loading={selectionQuery.isLoading}
         error={selectionQuery.error}

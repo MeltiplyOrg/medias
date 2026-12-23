@@ -10,9 +10,7 @@ export function LeaveDialog({ guard }: { guard: LeaveGuard }) {
     <IslandConfirm
       open={guard.isOpen}
       title={t("Save this Post before leaving?")}
-      description={t(
-        "This composition has unsaved changes. Save it as a draft before leaving, discard it, or keep editing.",
-      )}
+      description={t("This composition has unsaved changes.")}
       cancelLabel={t("Keep editing")}
       confirmLabel={t("Discard and continue")}
       extraAction={{

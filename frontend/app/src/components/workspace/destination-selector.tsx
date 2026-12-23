@@ -121,11 +121,11 @@ export function DestinationSelector({
 
         {displayedChannels.length === 0 ? (
           <div className="flex flex-col items-center gap-2.5 rounded-control border border-dashed border-line px-3 py-4 text-center">
-            <p className="text-(length:--font-size-ui) text-ink-3">
-              {selectedProfileIds.length === 0
-                ? t("Choose Brand Profiles to see their channels.")
-                : t("No social channels connected for the selected profiles.")}
-            </p>
+            {selectedProfileIds.length > 0 && (
+              <p className="text-(length:--font-size-ui) text-ink-3">
+                {t("No social channels connected for the selected profiles.")}
+              </p>
+            )}
             <Button
               type="button"
               variant="outline"

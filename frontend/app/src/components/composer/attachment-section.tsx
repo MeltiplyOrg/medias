@@ -55,13 +55,9 @@ function AttachmentGrid({
 }
 
 function EmptyAttachmentState(): React.ReactElement {
-  const { t } = useI18n();
   return (
     <div className="flex flex-col items-center gap-2 py-5 text-center">
       <ImageIcon className="size-4 text-ink-3" aria-hidden="true" />
-      <p className="text-(length:--font-size-micro) text-ink-3">
-        {t("Drag images or videos here, or use Add Media. Attachments keep their order.")}
-      </p>
     </div>
   );
 }
@@ -108,7 +104,7 @@ export function AttachmentSection(props: AttachmentSectionProps) {
   };
   const rejectMedia = () => {
     if (!props.mediaRejection) return false;
-    toast(props.mediaRejection, { description: props.mediaRejection, variant: "error" });
+    toast(props.mediaRejection, { variant: "error" });
     return true;
   };
   const handleFilesSelected = (event: React.ChangeEvent<HTMLInputElement>) => {

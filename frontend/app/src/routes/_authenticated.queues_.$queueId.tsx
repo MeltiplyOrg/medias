@@ -12,9 +12,6 @@ export function QueuePathNotFound() {
     <div className="mx-auto w-full max-w-2xl p-4 sm:p-6">
       <Alert>
         <h1 className="font-medium">{t("Queue link not recognized")}</h1>
-        <p className="mt-1 text-sm text-ink-2">
-          {t("Queue links use the Queues page with a queue_id query parameter.")}
-        </p>
         <Button asChild variant="outline" className="mt-3">
           <Link to="/queues">{t("Open Queues")}</Link>
         </Button>

@@ -471,12 +471,12 @@ test("analytics filtering preserves history and reports URL normalization visibl
   );
   assert.match(
     source,
-    /Connect an analytics-capable Channel to start collecting metrics/,
+    /Historical metrics remain visible here if a Channel is disconnected later/,
     "a never-connected workspace must keep distinct first-use analytics copy",
   );
   assert.match(
     source,
-    /Try a longer range, or open Channels to reconnect an analytics-capable Channel/,
+    /Try a longer range, or reconnect an analytics-capable Channel/,
     "a disconnected workspace with out-of-range posts must not be told it has no analytics data",
   );
   assert.match(

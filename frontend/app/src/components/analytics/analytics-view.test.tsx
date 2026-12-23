@@ -378,7 +378,7 @@ describe("analytics view", () => {
     expect(screen.getByText("No analytics data yet.")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Connect an analytics-capable Channel to start collecting metrics. Historical metrics remain visible here if a Channel is disconnected later.",
+        "Historical metrics remain visible here if a Channel is disconnected later.",
       ),
     ).toBeInTheDocument();
   });
@@ -400,7 +400,7 @@ describe("analytics view", () => {
     expect(screen.getByText("No published posts in this range.")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Try a longer range, or open Channels to reconnect an analytics-capable Channel and resume syncing.",
+        "Try a longer range, or reconnect an analytics-capable Channel to resume syncing.",
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText("No analytics data yet.")).not.toBeInTheDocument();

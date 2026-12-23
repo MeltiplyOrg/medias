@@ -93,11 +93,7 @@ export function ComposerActionBar({
       onClick={onSubmit}
       disabled={disabled}
       className="h-8 shrink-0 gap-1.5"
-      title={
-        publishMode === "draft"
-          ? t("Saves this post's text, attachments, and channel settings without publishing")
-          : providerError
-      }
+      title={publishMode === "draft" ? undefined : providerError}
     >
       {isSubmitting ? (
         <Loader2 className="size-3.5 animate-spin" />

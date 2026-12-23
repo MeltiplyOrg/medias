@@ -132,11 +132,7 @@ function RevisionConflictAlert({ state }: { state: ComposerState }) {
         <AlertCircle className="size-4 shrink-0" />
         {t("This post changed since you opened it.")}
       </div>
-      <p>
-        {t(
-          "Your current edits are still here. Keep editing to preserve them while you copy or reconcile changes, or reload the latest version and discard your unsaved edits.",
-        )}
-      </p>
+      <p>{t("Your current edits are still here.")}</p>
       <div className="flex flex-wrap gap-2 self-end">
         <Button
           type="button"

@@ -106,9 +106,7 @@ export function attachmentPhase(attachment: AttachmentEntry, t: Translate): Atta
   if (uploadStatus === "offline")
     return pendingPhase(
       t("Offline"),
-      t(
-        "Connection lost. The upload resumes when you are back online; you can also pause or remove it.",
-      ),
+      t("Connection lost. The upload resumes when you are back online."),
     );
   if (uploadStatus === "creating") return pendingPhase(t("Preparing"));
   if (uploadStatus === "uploading") return pendingPhase(t("Uploading"));

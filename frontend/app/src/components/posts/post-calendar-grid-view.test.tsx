@@ -100,11 +100,7 @@ describe("Posts calendar empty state", () => {
   it("explains that unscheduled drafts are outside the calendar in Month and Week", () => {
     renderDay({ posts: [], timeline: undefined });
 
-    expect(
-      screen.getByText(
-        "No posts match this calendar view. Posts appear here only after they are scheduled or published; unscheduled drafts remain in Table and Grid.",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Unscheduled drafts remain in Table and Grid.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("radio", { name: "Week" }));
     expect(screen.getAllByText("Nothing scheduled").length).toBeGreaterThan(0);

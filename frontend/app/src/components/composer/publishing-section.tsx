@@ -29,28 +29,14 @@ function publishModeOption(mode: PublishMode, t: Translate): string {
   }
 }
 
-function publishModeHint(mode: PublishMode, count: number, t: Translate): string {
-  if (mode === "draft")
-    return t("Saves this post's text, attachments, and channel settings without publishing");
-  if (mode === "queue")
-    return t(
-      "Assigns the next free future slot without changing your content or Channel settings.",
-    );
-  return mode === "schedule"
-    ? t("Queues this post to {count} channel(s) at the selected time.", { count })
-    : t("Queues this post to {count} channel(s) right away.", { count });
-}
-
 export function PublishingSection({
   schedule,
-  channelCount,
   profileCount,
   membership,
   markDirty,
   onManageQueues,
 }: {
   schedule: ComposerSchedule;
-  channelCount: number;
   profileCount: number;
   membership: Post["queue_membership"] | undefined;
   markDirty: () => void;
@@ -101,9 +87,13 @@ export function PublishingSection({
         />
       )}
 
-      <p className="text-(length:--font-size-micro) text-ink-3">
-        {publishModeHint(publishMode, channelCount, t)}
-      </p>
+      {publishMode === "queue" && (
+        <p className="text-(length:--font-size-micro) text-ink-3">
+          {t(
+            "Assigns the next free future slot without changing your content or Channel settings.",
+          )}
+        </p>
+      )}
     </ComposerSection>
   );
 }

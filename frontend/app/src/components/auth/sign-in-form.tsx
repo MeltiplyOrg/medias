@@ -4,7 +4,7 @@ import { useSearchParamsState } from "@/lib/navigation";
 import type { SignInSearch } from "@/lib/sign-in-search";
 import { useNavigate } from "@tanstack/react-router";
 import { QueryClientContext } from "@tanstack/react-query";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { StandalonePanel } from "@medias/ui/standalone-page";
 import { Button } from "@medias/ui/button";
 import { AuthField } from "@/components/auth/auth-field";
@@ -79,7 +79,7 @@ function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignIn
   const [backup, setBackup] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(() =>
-    search.verified === true && !linkError ? t("Email verified. Sign in to continue.") : null,
+    search.verified === true && !linkError ? t("Email verified.") : null,
   );
   const [busy, setBusy] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -277,7 +277,7 @@ function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignIn
         await authClient.resetPassword({ token: resetToken, newPassword: password });
         setPassword("");
         setMode("signin");
-        setNotice(t("Password updated. Sign in again with your new password."));
+        setNotice(t("Password updated."));
       } else if (mode === "factor") {
         await authClient.verifySecondFactor(code.trim(), backup);
         setCode("");
@@ -432,28 +432,15 @@ export function SignInForm(props: SignInFormProps): React.ReactElement {
         titleRef={headingRef}
         title={heading}
         description={
-          mode === "setup"
-            ? t(
-                "Create the first account for this installation. You’ll need the setup secret from your deployment configuration.",
-              )
-            : mode === "signup"
-              ? t(
-                  "Create your personal workspace. We’ll send a verification link to your email address.",
-                )
-              : mode === "verify"
+          mode === "signup"
+            ? t("We’ll send a verification link to your email address.")
+            : mode === "verify"
+              ? t("We sent a verification link to {email}.", { email: email.trim() })
+              : mode === "reset"
                 ? t(
-                    "We sent a verification link to {email}. Open it to activate your account, then sign in.",
-                    { email: email.trim() },
+                    "Use a unique password or a long passphrase. All previous sessions will be signed out.",
                   )
-                : mode === "factor"
-                  ? t("Enter a code from your authenticator, or use a saved backup code.")
-                  : mode === "recovery"
-                    ? t("We’ll send a reset link to your email address.")
-                    : mode === "reset"
-                      ? t(
-                          "Use a unique password or a long passphrase. All previous sessions will be signed out.",
-                        )
-                      : t("Sign in to continue to your workspace.")
+                : undefined
         }
       >
         {error && (
@@ -669,12 +656,6 @@ export function SignInForm(props: SignInFormProps): React.ReactElement {
           </form>
         )}
       </StandalonePanel>
-      <p className="max-w-xs text-center text-xs leading-relaxed text-ink-3 text-balance">
-        <ShieldCheck className="mr-1.5 inline size-3.5 align-text-bottom" aria-hidden="true" />
-        {isCloud
-          ? t("Your own workspace, ready after you verify your email.")
-          : t("Self-hosted. Your workspace for you and the people you invite.")}
-      </p>
     </div>
   );
 }

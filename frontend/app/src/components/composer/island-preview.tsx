@@ -106,7 +106,7 @@ function PreviewPanel({
       </DynamicIslandSwap>
       {!draft && (
         <p className="px-1 pt-2 text-(length:--font-size-micro) text-island-ink/60">
-          {t("Select a channel to see its layout.")}
+          {t("No channel selected")}
         </p>
       )}
     </>

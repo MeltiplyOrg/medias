@@ -10,7 +10,7 @@ export function AnalyticsEmpty({
   showChannelsLink = false,
 }: {
   title: string;
-  description: string;
+  description?: string;
   showChannelsLink?: boolean;
 }) {
   const { t } = useI18n();
@@ -20,7 +20,7 @@ export function AnalyticsEmpty({
         <BarChart3 className="size-5" />
       </EmptyIcon>
       <EmptyTitle>{title}</EmptyTitle>
-      <EmptyDescription>{description}</EmptyDescription>
+      {description && <EmptyDescription>{description}</EmptyDescription>}
       {showChannelsLink && (
         <Button asChild variant="outline" size="sm" className="mt-4">
           <Link to="/channels">{t("Open Channels")}</Link>

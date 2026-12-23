@@ -168,10 +168,7 @@ export function SideDialog({
                   <X className="size-4" aria-hidden="true" />
                 </DialogClosePrimitive>
               </TooltipTrigger>
-              <TooltipContent>
-                {closeLabel}
-                <kbd className="ml-2 text-tooltip-muted">Esc</kbd>
-              </TooltipContent>
+              <TooltipContent>{closeLabel}</TooltipContent>
             </Tooltip>
           </header>
         </TooltipProvider>

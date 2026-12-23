@@ -323,12 +323,8 @@ export function OnboardingWizard({
         title={step === "improvement" ? t("Help improve Medias") : t("You're ready")}
         description={
           step === "improvement"
-            ? t(
-                "Both reports are off unless you turn one on. Nothing is sent until you save an enabled choice, and you can change it in Settings.",
-              )
-            : t(
-                "Connect a Channel, invite a teammate, or enter the Workspace now. Neither setup step is required.",
-              )
+            ? t("Nothing is sent until you save an enabled choice.")
+            : t("Neither setup step is required.")
         }
       >
         {error && <Alert variant="destructive">{error}</Alert>}

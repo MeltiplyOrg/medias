@@ -272,11 +272,11 @@ export function CreateKey({
       <CenterDialogContent closeLabel={t("Close")}>
         <CenterDialogHeader>
           <CenterDialogTitle>{t("Create API key")}</CenterDialogTitle>
-          <CenterDialogDescription>
-            {state.secret
-              ? t("Copy this key now. You cannot view it again.")
-              : t("Only grant the permissions your automation needs.")}
-          </CenterDialogDescription>
+          {state.secret && (
+            <CenterDialogDescription>
+              {t("Copy this key now. You cannot view it again.")}
+            </CenterDialogDescription>
+          )}
         </CenterDialogHeader>
         {navigationBlocked && state.guardDeparture && (
           <Alert variant="warning" role="status">

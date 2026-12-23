@@ -601,9 +601,7 @@ export default function QueuesPage() {
           ) : withoutProfile ? (
             <div className="p-4 sm:p-6">
               <Alert>
-                {t(
-                  "No Brand Profiles yet. Ask a workspace admin to create one, or use Create Brand Profile if you are an admin.",
-                )}
+                {t("No Brand Profiles yet. Ask a workspace admin to create one.")}
                 {canManageConfiguration && (
                   <Button asChild variant="outline" className="mt-3">
                     <Link to="/channels">{t("Channels")}</Link>
@@ -621,9 +619,7 @@ export default function QueuesPage() {
                 <EmptyIcon>
                   <CalendarClock className="size-5" aria-hidden="true" />
                 </EmptyIcon>
-                <EmptyDescription>
-                  {t("No Queues yet. Create a plan, then choose Queue in the composer.")}
-                </EmptyDescription>
+                <EmptyDescription>{t("No Queues yet.")}</EmptyDescription>
               </Empty>
             </div>
           ) : (

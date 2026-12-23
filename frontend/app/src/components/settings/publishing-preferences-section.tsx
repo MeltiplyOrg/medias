@@ -713,7 +713,7 @@ export function PublishingPreferencesSection(): React.ReactElement {
     if (!first) return;
     patchValidation({ validationActive: true });
     document.getElementById(validationElementId(first.target))?.focus();
-    toast(first.message, { description: first.message, variant: "error" });
+    toast(first.message, { variant: "error" });
   }
 
   async function save() {

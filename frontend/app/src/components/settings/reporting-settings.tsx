@@ -66,12 +66,8 @@ export function ReportingSettings(): React.ReactElement {
       title={t("Improvement reporting")}
       description={
         isInstallationOwner
-          ? t(
-              "You are the Installation Owner, so you decide what this installation shares. Both reports start off.",
-            )
-          : t(
-              "The Installation Owner decides what this installation shares. You can review the choice and its current effect here.",
-            )
+          ? undefined
+          : t("The Installation Owner decides what this installation shares.")
       }
       footer={
         canChange && (

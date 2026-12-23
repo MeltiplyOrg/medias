@@ -128,9 +128,7 @@ export function AccountSecurity(): React.ReactElement {
     <section aria-label={t("Account security")} className="space-y-4">
       <SectionCard
         title={t("Password and two-factor")}
-        description={t(
-          "Protect your account. Changes to your password or authenticator sign out previous sessions.",
-        )}
+        description={t("Changes to your password or authenticator sign out previous sessions.")}
       >
         {error && blocker.status !== "blocked" && <Alert variant="destructive">{error}</Alert>}
         {blocker.status === "blocked" && !apiKeyGuard && (
@@ -225,15 +223,13 @@ export function AccountSecurity(): React.ReactElement {
             <>
               <section className="space-y-3 border-t border-line-soft pt-4">
                 <h3 className="text-sm font-medium text-ink">{t("Two-factor authentication")}</h3>
-                <p className="text-sm text-ink-2">
-                  {user?.twoFactorEnabled
-                    ? t(
-                        "An authenticator code is required at sign-in. Use a backup code if you lose your authenticator.",
-                      )
-                    : t(
-                        "Add an authenticator app and save recovery codes before enabling this extra sign-in check.",
-                      )}
-                </p>
+                {user?.twoFactorEnabled && (
+                  <p className="text-sm text-ink-2">
+                    {t(
+                      "An authenticator code is required at sign-in. Use a backup code if you lose your authenticator.",
+                    )}
+                  </p>
+                )}
                 {user?.twoFactorEnabled ? (
                   <div className="flex flex-wrap gap-2">
                     <Button
@@ -325,9 +321,7 @@ export function AccountSecurity(): React.ReactElement {
         open={confirmDisableOpen}
         icon={ShieldOff}
         title={t("Disable two-factor")}
-        description={t(
-          "Protect your account. Changes to your password or authenticator sign out previous sessions.",
-        )}
+        description={t("Changes to your password or authenticator sign out previous sessions.")}
         cancelLabel={t("Cancel")}
         confirmLabel={t("Disable two-factor")}
         busy={busy}

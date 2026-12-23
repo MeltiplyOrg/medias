@@ -218,14 +218,14 @@ describe("reporting disclosure", () => {
     state.policy = policy({ categories: { diagnostics: off, usage: off } });
     renderReportingSettings();
 
-    await screen.findByText(/You are the Installation Owner/);
+    await screen.findByRole("switch", { name: "Usage statistics" });
     fireEvent.click(await screen.findByRole("switch", { name: "Usage statistics" }));
     fireEvent.click(screen.getByRole("button", { name: "Save reporting choices" }));
     await waitFor(() => expect(state.updates).toEqual([{ diagnostics: false, usage: true }]));
 
     cleanup();
     renderReportingSettings();
-    await screen.findByText(/You are the Installation Owner/);
+    await screen.findByRole("switch", { name: "Usage statistics" });
     await waitFor(() =>
       expect(screen.getByRole("switch", { name: "Usage statistics" })).toBeChecked(),
     );

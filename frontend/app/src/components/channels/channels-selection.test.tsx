@@ -263,7 +263,6 @@ describe("Channels OAuth outcome", () => {
 
     await waitFor(() =>
       expect(toastMock).toHaveBeenCalledWith("Facebook connected successfully.", {
-        description: "The Channel is ready to publish and schedule.",
         variant: "success",
       }),
     );
@@ -332,7 +331,6 @@ describe("Channels OAuth outcome", () => {
 
     await waitFor(() =>
       expect(toastMock).toHaveBeenCalledWith("Facebook connected successfully.", {
-        description: "The Channel is ready to publish and schedule.",
         variant: "success",
       }),
     );

@@ -45,11 +45,7 @@ test("limits installation lifecycle controls to the Installation Owner", async (
   await admin.page.getByRole("tab", { name: "Workspace" }).click();
   await expect(admin.page.getByRole("button", { name: "Transfer ownership" })).toHaveCount(0);
   await admin.page.getByRole("tab", { name: "Audit" }).click();
-  await expect(
-    admin.page.getByText(
-      "Administrative actions are recorded with the actor, target, and request id.",
-    ),
-  ).toBeVisible();
+  await expect(admin.page.getByRole("table", { name: "Audit log" })).toBeVisible();
   await admin.context.close();
 
   const owner = await openSeededAccount(browser, "alpha@medias.local");

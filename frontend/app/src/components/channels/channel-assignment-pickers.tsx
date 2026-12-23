@@ -65,14 +65,14 @@ function PickerHeading({
   badge,
 }: {
   title: string;
-  description: string;
+  description?: string;
   badge?: ReactNode;
 }) {
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="min-w-0 space-y-1">
         <h2 className="text-base font-semibold text-ink">{title}</h2>
-        <p className="text-xs leading-relaxed text-ink-2">{description}</p>
+        {description && <p className="text-xs leading-relaxed text-ink-2">{description}</p>}
       </div>
       {badge}
     </div>
@@ -182,7 +182,6 @@ function AccountChoices({
 export function AccountPicker({
   selectionId,
   accounts,
-  platformName,
   selectedId,
   loading,
   error,
@@ -192,7 +191,6 @@ export function AccountPicker({
 }: {
   selectionId: string;
   accounts: readonly OAuthSelectionAccount[];
-  platformName: string | null;
   selectedId: string | null;
   loading: boolean;
   error: Error | null;
@@ -206,13 +204,6 @@ export function AccountPicker({
     <div className="space-y-3">
       <PickerHeading
         title={several ? t("Choose an account") : t("Authorized account")}
-        description={
-          several
-            ? t("Select the account to connect.")
-            : platformName
-              ? t("The account authorized with {platform}.", { platform: platformName })
-              : t("The provider authorized this account.")
-        }
         badge={
           several ? (
             <Badge variant="secondary" className="shrink-0">
