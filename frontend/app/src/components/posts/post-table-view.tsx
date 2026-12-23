@@ -447,7 +447,7 @@ export const PostTableView = React.memo(function PostTableView({
                 title={column.name}
                 {...sortProps(column.id, column.name)}
               >
-                {column.label}
+                {column.name}
               </SortableTableHead>
             ))}
           </TableRow>

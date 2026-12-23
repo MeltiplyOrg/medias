@@ -67,15 +67,6 @@
       "it": "spazio di lavoro",
       "zh": "工作区",
       "vi": "không gian làm việc"
-    },
-    "Impr.": {
-      "es": "Impr.",
-      "pt-BR": "Impr.",
-      "fr": "Impr.",
-      "de": "Impress.",
-      "it": "Impr.",
-      "zh": "Impr.",
-      "vi": "Hiển thị"
     }
   },
   "intentionallyIdentical": ["⌘K", "s", "M", "P", "OAuth 2.0 Direct", "Status: {status}"]

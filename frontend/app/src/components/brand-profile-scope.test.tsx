@@ -395,12 +395,9 @@ function seedPublishedPost() {
 
 const METRIC_LABELS = [
   "Likes",
-  "Cmts",
-  "Shrs",
   "Saves",
   "Clicks",
   "Views",
-  "Impr.",
   "Impressions",
   "Reach",
   "Comments",

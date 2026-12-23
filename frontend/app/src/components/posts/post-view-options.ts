@@ -20,7 +20,6 @@ export function postViewLabel(mode: PostCollectionMode, t: (message: string) => 
 
 export interface PostAnalyticsColumn {
   id: keyof NonNullable<Post["analytics"]>;
-  label: string;
   name: string;
 }
 
@@ -33,14 +32,14 @@ export function postAnalyticsColumns(
   t: (message: string) => string,
 ): readonly PostAnalyticsColumn[] {
   return [
-    { id: "likes", label: t("Likes"), name: t("Likes") },
-    { id: "comments", label: t("Cmts"), name: t("Comments") },
-    { id: "shares", label: t("Shrs"), name: t("Shares") },
-    { id: "saves", label: t("Saves"), name: t("Saves") },
-    { id: "clicks", label: t("Clicks"), name: t("Clicks") },
-    { id: "views", label: t("Views"), name: t("Views") },
-    { id: "impressions", label: t("Impr."), name: t("Impressions") },
-    { id: "reach", label: t("Reach"), name: t("Reach") },
+    { id: "likes", name: t("Likes") },
+    { id: "comments", name: t("Comments") },
+    { id: "shares", name: t("Shares") },
+    { id: "saves", name: t("Saves") },
+    { id: "clicks", name: t("Clicks") },
+    { id: "views", name: t("Views") },
+    { id: "impressions", name: t("Impressions") },
+    { id: "reach", name: t("Reach") },
   ];
 }
 
