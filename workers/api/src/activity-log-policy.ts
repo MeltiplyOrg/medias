@@ -131,7 +131,15 @@ export function shouldRecordApiRequest(input: {
 }): boolean {
   const method = input.method.toUpperCase();
   if (method === "OPTIONS") return false;
-  if (input.path === "/api/v1/health" || input.path === "/api/v1/ready") return false;
+  const path = input.path;
+  if (
+    path === "/api/v1/health" ||
+    path.startsWith("/api/v1/health/") ||
+    path === "/api/v1/ready" ||
+    path.startsWith("/api/v1/ready/")
+  ) {
+    return false;
+  }
   if (
     input.path === PROVIDER_MEDIA_ROUTE_PREFIX.slice(0, -1) ||
     input.path.startsWith(PROVIDER_MEDIA_ROUTE_PREFIX)
@@ -145,6 +153,37 @@ export function shouldRecordApiRequest(input: {
   return method === "GET" && input.durationMs >= 500;
 }
 
+function ipv6GroupValue(group: string): string | null {
+  if (!/^[\da-f]{1,4}$/i.test(group)) return null;
+  return Number.parseInt(group, 16).toString(16);
+}
+
+function expandIpv6(value: string): string[] | null {
+  if (!/^[\da-f:]+$/i.test(value)) return null;
+  const halves = value.split("::");
+  if (halves.length > 2) return null;
+  const [leftPart = "", rightPart] = halves;
+  const leftRaw = leftPart === "" ? [] : leftPart.split(":");
+  const rightRaw =
+    halves.length === 2 && rightPart !== undefined && rightPart !== "" ? rightPart.split(":") : [];
+  const left: string[] = [];
+  const right: string[] = [];
+  for (const group of leftRaw) {
+    const normalized = ipv6GroupValue(group);
+    if (normalized === null) return null;
+    left.push(normalized);
+  }
+  for (const group of rightRaw) {
+    const normalized = ipv6GroupValue(group);
+    if (normalized === null) return null;
+    right.push(normalized);
+  }
+  if (halves.length === 1) return left.length === 8 ? left : null;
+  const missing = 8 - left.length - right.length;
+  if (missing < 1) return null;
+  return [...left, ...Array<string>(missing).fill("0"), ...right];
+}
+
 export function maskClientIp(raw: string | null | undefined): string | null {
   const value = raw?.split(",")[0]?.trim();
   if (!value || value.length > 64) return null;
@@ -154,9 +193,9 @@ export function maskClientIp(raw: string | null | undefined): string | null {
     if (octets.some((part) => !Number.isInteger(part) || part < 0 || part > 255)) return null;
     return `${octets[0]}.${octets[1]}.${octets[2]}.0`;
   }
-  if (/^[0-9a-f:]+$/i.test(value) && value.includes(":")) {
-    const groups = value.split(":").filter(Boolean);
-    if (groups.length >= 3) return `${groups.slice(0, 3).join(":")}::`;
+  if (value.includes(":")) {
+    const groups = expandIpv6(value);
+    if (groups) return `${groups.slice(0, 3).join(":")}::`;
   }
   return null;
 }

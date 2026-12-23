@@ -21,17 +21,24 @@ export function queueActivityRecorder(
   correlation: { readonly requestId?: string; readonly traceId: string },
   rawTraceparent: string | null | undefined,
 ): ActivityLogRecorder {
+  const requestId =
+    parsed.kind === "provider_sync"
+      ? (parsed.message.request_id ?? parsed.message.event_id)
+      : correlation.requestId;
   return batch.recorder({
     orgId: queueOrganizationId(parsed),
     traceId: correlation.traceId,
-    requestId: correlation.requestId ?? null,
+    requestId: requestId ?? null,
     parentSpanId: parseTraceparent(rawTraceparent)?.spanId ?? null,
     attempt: parsed.kind === "outbox" ? (parsed.message.attempt ?? 1) : 1,
   });
 }
 
 export function queueTraceContext(parsed: ParsedQueueBody) {
-  const rawTraceparent = parsed.kind === "outbox" ? parsed.message.traceparent : undefined;
+  const rawTraceparent =
+    parsed.kind === "outbox" || parsed.kind === "provider_sync"
+      ? parsed.message.traceparent
+      : undefined;
   return {
     propagatedTraceparent: parseTraceparent(rawTraceparent) ? (rawTraceparent ?? null) : null,
     rawTraceparent,

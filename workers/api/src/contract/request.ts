@@ -73,10 +73,24 @@ export async function jsonBody(
   }
 }
 
-export function requestRouteParams(
-  c: Context<ApiWorkerEnvironment>,
-): Record<string, string | undefined> {
-  return c.req.param();
+export function matchRouteParams(pattern: string, path: string): Map<string, string> {
+  const patternSegments = pattern.split("/");
+  const pathSegments = path.split("/");
+  const params = new Map<string, string>();
+  if (patternSegments.length !== pathSegments.length) return params;
+  for (let index = 0; index < patternSegments.length; index += 1) {
+    const segment = patternSegments[index] ?? "";
+    if (!segment.startsWith(":")) continue;
+    const name = segment.slice(1).split("{", 1)[0] ?? "";
+    if (name.length === 0) continue;
+    const raw = pathSegments[index] ?? "";
+    try {
+      params.set(name, decodeURIComponent(raw));
+    } catch {
+      params.set(name, raw);
+    }
+  }
+  return params;
 }
 
 export function rejectUnknownKeys(body: object, allowed: readonly string[]): void {

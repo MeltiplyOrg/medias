@@ -208,6 +208,8 @@ export function processNotificationMessage(
     }
     state.kind = payload.kind;
     state.platform = activityPlatform(payload.platform);
+    state.brandProfileId = payload.brand_profile_id ?? null;
+    state.distributionId = payload.distribution_id ?? null;
     state.postId = payload.post_id ?? null;
     state.platformAccountId = payload.kind === "channel_disconnected" ? payload.aggregate_id : null;
     const preferences = yield* notificationPreferencesEffect(env, message.organization_id).pipe(

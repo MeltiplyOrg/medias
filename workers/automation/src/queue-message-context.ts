@@ -41,12 +41,14 @@ export function queueCorrelation(parsed: ParsedQueueBody, messageId: string) {
   const jobId = parsed.kind === "unsupported" ? messageId : parsed.message.event_id;
   const requestId =
     parsed.kind === "provider_sync"
-      ? parsed.message.event_id
+      ? (parsed.message.request_id ?? parsed.message.event_id)
       : parsed.kind === "outbox"
         ? (parsed.message.request_id ?? undefined)
         : undefined;
   const traceparent =
-    parsed.kind === "outbox" ? parseTraceparent(parsed.message.traceparent) : null;
+    parsed.kind === "outbox" || parsed.kind === "provider_sync"
+      ? parseTraceparent(parsed.message.traceparent)
+      : null;
   return {
     jobId,
     requestId,

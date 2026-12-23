@@ -24,7 +24,7 @@ import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 
 import { apiActivityLogMiddleware, type ApiActivityLogMiddlewareOptions } from "./activity-logs";
-import { resolveActor } from "./actor-resolution";
+import { resolveActor, type ResolveActorTraceContext } from "./actor-resolution";
 import { resolveApiKey, insufficientScope } from "./api-key-auth";
 import { apiKeyAllowed } from "./api-key-scopes";
 import { registerApiKeyRoutes } from "./api-keys";
@@ -458,8 +458,12 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
     }
     return activeIdentity(c.env, Services.get(c.var.bindings, Database), identity);
   };
-  const resolveRequestActor = (c: Context<ApiWorkerEnvironment>, identity: JwtIdentity) =>
-    dependencies.resolveActor
+  const resolveRequestActor = (c: Context<ApiWorkerEnvironment>, identity: JwtIdentity) => {
+    const trace: ResolveActorTraceContext = {
+      traceId: c.get("traceId"),
+      traceparent: c.get("traceparent"),
+    };
+    return dependencies.resolveActor
       ? dependencies.resolveActor(c.env, identity, c.req.raw, c.get("requestId"))
       : resolveActor(
           Services.get(c.var.bindings, Database),
@@ -467,7 +471,9 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
           c.req.raw,
           c.get("requestId"),
           c.env,
+          trace,
         );
+  };
   const authRateLimiter = (c: Context<ApiWorkerEnvironment>, action: AuthRateLimitAction) =>
     dependencies.authRateLimiter
       ? dependencies.authRateLimiter(c.env, action, c.req.raw)

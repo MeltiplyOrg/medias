@@ -13,6 +13,7 @@ import {
   shouldRecordApiRequest,
 } from "../src/activity-logs";
 import { apiBindings, type ApiWorkerEnvironment } from "../src/bindings";
+import { honoPath } from "../src/contract/register";
 import { errorResponse, jsonResponse } from "../src/responses";
 import { fakeEnv } from "../test-support/fakes";
 
@@ -20,6 +21,8 @@ const organizationId = "00000000-0000-4000-8000-000000000001";
 const brandProfileId = "00000000-0000-4000-8000-000000000111";
 const postId = "00000000-0000-4000-8000-000000000501";
 const accountId = "00000000-0000-4000-8000-000000000401";
+const assetId = "00000000-0000-4000-8000-000000000301";
+const distributionId = "00000000-0000-4000-8000-000000000601";
 const apiKeyId = "00000000-0000-4000-8000-000000000901";
 const inboundTrace = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 const requestId = "request-activity-01";
@@ -94,7 +97,11 @@ describe("smart ingestion policy", () => {
   it("never records health, readiness, provider media, log reads, or OPTIONS", () => {
     for (const path of [
       "/api/v1/health",
+      "/api/v1/health/",
+      "/api/v1/health/check",
       "/api/v1/ready",
+      "/api/v1/ready/",
+      "/api/v1/ready/check",
       "/api/v1/provider-media/a/b/c",
       "/api/v1/logs",
       "/api/v1/logs/export",
@@ -133,6 +140,24 @@ describe("smart ingestion policy", () => {
     expect(maskClientIp("203.0.113.45")).toBe("203.0.113.0");
     expect(maskClientIp("203.0.113.45, 10.0.0.1")).toBe("203.0.113.0");
     expect(maskClientIp("2001:db8:abcd:12::1")).toBe("2001:db8:abcd::");
+    expect(maskClientIp("2001:db8::dead:beef")).toBe("2001:db8:0::");
+    expect(maskClientIp("2001:db8::1")).toBe("2001:db8:0::");
+    expect(maskClientIp("2001:db8::")).toBe("2001:db8:0::");
+    expect(maskClientIp("::1")).toBe("0:0:0::");
+    expect(maskClientIp("::")).toBe("0:0:0::");
+    expect(maskClientIp("2001:0DB8:0:0:0:0:0:1")).toBe("2001:db8:0::");
+    for (const malformed of [
+      "2001:db8:::1",
+      "2001:db8::1::2",
+      "1:2:3:4:5:6:7",
+      "1:2:3:4:5:6:7:8:9",
+      "12345::1",
+      "::ffff:192.0.2.1",
+      "::g",
+      "not-an-ip",
+    ]) {
+      expect(maskClientIp(malformed), malformed).toBeNull();
+    }
     expect(maskClientIp("999.1.1.1")).toBeNull();
     expect(maskClientIp(undefined)).toBeNull();
   });
@@ -168,6 +193,92 @@ describe("API activity log middleware", () => {
       expect(response.status, `${method} ${path}`).toBeLessThan(400);
     }
     expect(captured.batches).toEqual([]);
+  });
+
+  it("skips trailing-slash and subpath health/ready probes even for API-key requests", async () => {
+    const captured = captureWriter();
+    const app = buildApp(captured.writer, apiKeyActor);
+    for (const path of [
+      "/api/v1/health/",
+      "/api/v1/health/check",
+      "/api/v1/ready/",
+      "/api/v1/ready/check",
+    ]) {
+      const response = await fetchApp(app, path, {
+        headers: { Authorization: "Bearer mlt_key_fake.secret" },
+      });
+      expect(response.status, path).toBe(404);
+    }
+    expect(captured.batches).toEqual([]);
+  });
+
+  it("records API-key reads with route parameter IDs from matched Hono paths", async () => {
+    const captured = captureWriter();
+    const app = buildApp(captured.writer, apiKeyActor);
+    app.get(honoPath("/posts/{post_id}"), (c) => jsonResponse({}, 200, c.get("requestId")));
+    app.get(honoPath("/assets/{asset_id}/download-url"), (c) =>
+      jsonResponse({}, 200, c.get("requestId")),
+    );
+    app.get(honoPath("/brand-profiles/{profile_id}"), (c) =>
+      jsonResponse({}, 200, c.get("requestId")),
+    );
+    app.get(honoPath("/platforms/{account_id}/publishing-requirements"), (c) =>
+      jsonResponse({}, 200, c.get("requestId")),
+    );
+    app.get(honoPath("/distributions/{distribution_id}/broadcast"), (c) =>
+      jsonResponse({}, 200, c.get("requestId")),
+    );
+    app.get(honoPath("/queues/{queue_id}/posts/{post_id}"), (c) =>
+      jsonResponse({}, 200, c.get("requestId")),
+    );
+    app.post(honoPath("/platforms/{platform}/connect"), (c) =>
+      jsonResponse({}, 200, c.get("requestId")),
+    );
+
+    const cases = [
+      { action: "posts.get", path: `/api/v1/posts/${postId}`, ids: { postId } },
+      {
+        action: "assets.download_url",
+        path: `/api/v1/assets/${assetId}/download-url`,
+        ids: { assetId },
+      },
+      {
+        action: "brand_profiles.get",
+        path: `/api/v1/brand-profiles/${brandProfileId}`,
+        ids: { brandProfileId },
+      },
+      {
+        action: "platforms.publishing_requirements",
+        path: `/api/v1/platforms/${accountId}/publishing-requirements`,
+        ids: { platformAccountId: accountId },
+      },
+      {
+        action: "distributions.broadcast",
+        path: `/api/v1/distributions/${distributionId}/broadcast`,
+        ids: { distributionId },
+      },
+      {
+        action: "queues.posts",
+        path: `/api/v1/queues/00000000-0000-4000-8000-000000000701/posts/${postId}`,
+        ids: { postId },
+      },
+    ] as const;
+    for (const testCase of cases) {
+      const response = await fetchApp(app, testCase.path, {
+        headers: { Authorization: "Bearer mlt_key_fake.secret" },
+      });
+      expect(response.status, testCase.path).toBe(200);
+      const entry = captured.entries().find((candidate) => candidate.action === testCase.action);
+      expect(entry, testCase.path).toMatchObject(testCase.ids);
+    }
+    const connectResponse = await fetchApp(app, "/api/v1/platforms/youtube/connect", {
+      headers: { Authorization: "Bearer mlt_key_fake.secret" },
+      method: "POST",
+    });
+    expect(connectResponse.status).toBe(200);
+    expect(
+      captured.entries().find((candidate) => candidate.action === "platforms.connect"),
+    ).toMatchObject({ platform: "youtube" });
   });
 
   it("records a slow web GET with safe context and no secrets", async () => {

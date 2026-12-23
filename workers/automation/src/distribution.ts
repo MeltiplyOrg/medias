@@ -16,6 +16,7 @@ import {
   type PlatformCapability,
 } from "@medias/domain";
 import type { EffectTransactionClient } from "@medias/database";
+import { correlateNotificationOutboxEffect } from "@medias/database/notification-outbox";
 import { loadWorkspaceEntitlementOrDefault } from "@medias/database/entitlements";
 import { executeTypedQuery } from "@medias/database/typed-sql";
 import { elapsedMilliseconds, errorDiagnostic, log } from "@medias/observability";
@@ -90,14 +91,24 @@ import {
 } from "./distribution-outcome-sql";
 import { entitlementsEnforced, recurringCommentsEnabled, type AutomationEnv } from "./env";
 import { createProviderMediaResolver, providerMediaRetrievalLeaseSeconds } from "./provider-media";
-import { armDistributionReconcile, armOutboxCommand, outboxDedupeKey } from "./outbox-commands";
+import {
+  armDistributionReconcile,
+  armOutboxCommand,
+  outboxDedupeKey,
+  propagatedTraceparent,
+} from "./outbox-commands";
 import {
   decryptStoredToken,
   encryptRotatedTokens,
   nextTokenRefreshAt,
   persistRotatedPlatformTokens,
 } from "./provider-credentials";
-import { isOutboxMessage, providerSyncMessage, type OutboxMessage } from "./messages";
+import {
+  isOutboxMessage,
+  providerSyncMessage,
+  type MessageCorrelation,
+  type OutboxMessage,
+} from "./messages";
 
 type DistributionMessage = OutboxMessage;
 
@@ -440,6 +451,7 @@ function prepare(
           onConflict: "nothing",
           orgId: distribution.org_id,
           payload: { distribution_id: distribution.id, version: 1 },
+          requestId: message.request_id ?? message.event_id,
           topic: "distribution.publish.requested",
           traceparent: message.traceparent,
         });
@@ -517,6 +529,7 @@ function prepare(
           completedAttempts: distribution.reconciliation_attempt_count,
           distributionId: distribution.id,
           orgId: distribution.org_id,
+          requestId: message.request_id ?? message.event_id,
           traceparent: message.traceparent,
         });
         yield* finishJobLease(client, eventKey(message), "succeeded");
@@ -603,10 +616,19 @@ function engagementTriggerEffect(
   workload: "analytics" | "comments",
   distributionId: string,
   eventId: string | null | undefined,
+  correlation: MessageCorrelation = {},
 ): Effect.Effect<void, never, QueuePublisher> {
   if (!eventId || !queue) return Effect.void;
+  const propagated = propagatedTraceparent(correlation.traceparent);
   return Effect.flatMap(QueuePublisher, (publisher) =>
-    publisher.sendBatch(queue, [{ body: providerSyncMessage(workload, distributionId, eventId) }]),
+    publisher.sendBatch(queue, [
+      {
+        body: providerSyncMessage(workload, distributionId, eventId, {
+          requestId: correlation.requestId,
+          traceparent: propagated,
+        }),
+      },
+    ]),
   ).pipe(
     Effect.catch((cause) =>
       Effect.sync(() =>
@@ -638,11 +660,26 @@ function dispatchInitialEngagementTriggers(
   distributionId: string,
   analyticsEventId: string | null | undefined,
   commentsEventId: string | null | undefined,
+  correlation: MessageCorrelation = {},
 ): Effect.Effect<void, never, QueuePublisher> {
   return Effect.gen(function* () {
-    yield* engagementTriggerEffect(env, "analytics", "analytics", distributionId, analyticsEventId);
+    yield* engagementTriggerEffect(
+      env,
+      "analytics",
+      "analytics",
+      distributionId,
+      analyticsEventId,
+      correlation,
+    );
     if (recurringCommentsEnabled(env)) {
-      yield* engagementTriggerEffect(env, "comments", "comments", distributionId, commentsEventId);
+      yield* engagementTriggerEffect(
+        env,
+        "comments",
+        "comments",
+        distributionId,
+        commentsEventId,
+        correlation,
+      );
     }
   });
 }
@@ -659,6 +696,7 @@ function settleUpdatedDistributionEffects(
       | undefined;
     eventKey: string;
     nextAttemptDelay: number | null;
+    requestId?: string | null;
     traceparent?: string | null;
   },
 ): Effect.Effect<void, DatabaseError> {
@@ -686,6 +724,7 @@ function settleUpdatedDistributionEffects(
         completedAttempts: updatedRow.reconciliation_attempt_count,
         distributionId: row.id,
         orgId: row.org_id,
+        requestId: options.requestId,
         traceparent: options.traceparent,
       });
     }
@@ -793,6 +832,12 @@ function recordPublishOutcome(
                 : null,
           }),
         );
+        yield* correlateNotificationOutboxEffect(client, {
+          aggregateIds: [row.id],
+          orgId: row.org_id,
+          requestId: message.request_id,
+          traceparent: message.traceparent,
+        });
         const updatedRow = updatedRows[0];
         analyticsEventId = updatedRow?.analytics_event_id;
         commentsEventId = updatedRow?.comments_event_id;
@@ -801,11 +846,16 @@ function recordPublishOutcome(
           budget,
           eventKey: eventKey(message),
           nextAttemptDelay,
+          requestId: message.request_id ?? message.event_id,
+          traceparent: message.traceparent,
         });
       }),
     );
     if (state.status === "published") {
-      yield* dispatchInitialEngagementTriggers(env, row.id, analyticsEventId, commentsEventId);
+      yield* dispatchInitialEngagementTriggers(env, row.id, analyticsEventId, commentsEventId, {
+        requestId: message.request_id,
+        traceparent: message.traceparent,
+      });
     }
     return summary;
   });
@@ -840,6 +890,7 @@ function markCancelNeedsReconciliation(
         completedAttempts: row.reconciliation_attempt_count,
         distributionId: row.id,
         orgId: row.org_id,
+        requestId: message.request_id ?? message.event_id,
         traceparent: message.traceparent,
       });
       yield* finishJobLease(client, eventKey(message), "succeeded");
@@ -893,6 +944,8 @@ function recordCancelOutcome(
           completedAttempts: row.reconciliation_attempt_count,
           distributionId: row.id,
           orgId: row.org_id,
+          requestId: message.request_id ?? message.event_id,
+          traceparent: message.traceparent,
         });
       }
       yield* finishJobLease(client, eventKey(message), "succeeded");
@@ -1105,6 +1158,12 @@ function recordReconciliationOutcome(
                 : null,
           }),
         );
+        yield* correlateNotificationOutboxEffect(client, {
+          aggregateIds: [row.id],
+          orgId: row.org_id,
+          requestId: message.request_id,
+          traceparent: message.traceparent,
+        });
         const updatedRow = updatedRows[0];
         analyticsEventId = updatedRow?.analytics_event_id;
         commentsEventId = updatedRow?.comments_event_id;
@@ -1112,11 +1171,16 @@ function recordReconciliationOutcome(
           budget: execution.metadata?.rateLimitBudget,
           eventKey: eventKey(message),
           nextAttemptDelay,
+          requestId: message.request_id ?? message.event_id,
+          traceparent: message.traceparent,
         });
       }),
     );
     if (outcome.status === "published") {
-      yield* dispatchInitialEngagementTriggers(env, row.id, analyticsEventId, commentsEventId);
+      yield* dispatchInitialEngagementTriggers(env, row.id, analyticsEventId, commentsEventId, {
+        requestId: message.request_id,
+        traceparent: message.traceparent,
+      });
     }
     return reconciliationSpanOutcome({
       code: outcome.code,

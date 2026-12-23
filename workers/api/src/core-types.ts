@@ -73,6 +73,11 @@ export type IdempotentResult<T> =
   | { replayed: true; value: unknown }
   | { replayed: false; value: T };
 
+export interface DisconnectPlatformMetadata {
+  readonly brandProfileId: string;
+  readonly platform: string;
+}
+
 export type CancelDistributionResult =
   | { replayed: boolean; status: 204 }
   | (IdempotentResult<Schemas["Distribution"]> & { status: 202 });
@@ -103,7 +108,11 @@ export interface CoreApiService {
     session: SessionClaims,
     accountId: string,
     idempotencyKey: string,
-  ): Effect.Effect<IdempotentResult<undefined>, CoreServiceError, Database>;
+  ): Effect.Effect<
+    IdempotentResult<DisconnectPlatformMetadata | undefined>,
+    CoreServiceError,
+    Database
+  >;
   distributionAnalytics(
     env: ApiWorkerEnv,
     session: SessionClaims,

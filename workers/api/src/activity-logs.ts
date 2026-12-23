@@ -24,7 +24,7 @@ import {
   validHttpMethod,
   validOptionalUuid,
 } from "./activity-log-policy";
-import { requestDetails, resolveIds } from "./activity-log-request";
+import { deletedTargetDetails, requestDetails, resolveIds } from "./activity-log-request";
 import type { ActivityLogRequestState, ApiActivityLogIds } from "./activity-log-types";
 import {
   Database,
@@ -240,6 +240,11 @@ function requestErrorFields(
 
 function buildApiRequestEntry(input: ApiRequestEntryInput): ActivityLogInput {
   const { actor, c, envelope, ids, method, route, source, state, status } = input;
+  const targetDetails = deletedTargetDetails(method, route, ids);
+  const details = {
+    ...requestDetails(c),
+    ...(targetDetails ?? {}),
+  };
   return {
     orgId: input.orgId,
     occurredAt: new Date().toISOString(),
@@ -265,7 +270,7 @@ function buildApiRequestEntry(input: ApiRequestEntryInput): ActivityLogInput {
     assetId: ids.assetId ?? null,
     durationMs: Math.round(input.durationMs),
     ...requestErrorFields(status, envelope, input.failed),
-    details: requestDetails(c),
+    details,
   };
 }
 
@@ -313,7 +318,7 @@ async function finishApiRequestLog(
   const traceId = c.get("traceId") ?? requestId;
   const route = observabilityRoute(c);
   const envelope = response ? await responseErrorEnvelope(response) : undefined;
-  const ids = resolveIds(c, state, status);
+  const ids = resolveIds(c, state, status, route);
   const entries: ActivityLogInput[] = [];
   if (shouldRecord) {
     entries.push(
