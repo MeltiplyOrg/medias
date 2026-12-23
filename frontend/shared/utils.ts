@@ -3,6 +3,7 @@ import { extendTailwindMerge } from "tailwind-merge";
 
 const customTwMerge = extendTailwindMerge({
   extend: {
+    theme: { radius: ["chip", "control", "card", "window", "screen"] },
     classGroups: {
       shadow: [{ shadow: ["hairline", "btn", "card", "raised", "overlay"] }],
     },

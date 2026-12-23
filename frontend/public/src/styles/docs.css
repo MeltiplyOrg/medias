@@ -248,7 +248,7 @@ div:has(+ aside#nd-sidebar-mobile) {
 
 #nd-page div:has(+ footer.docs-footer) > a:hover > div,
 #nd-page div:has(+ footer.docs-footer) > a:hover > div > svg {
-  color: var(--accent-ink);
+  color: var(--ink);
 }
 
 #nd-page div:has(+ footer.docs-footer) > a > div > svg {
@@ -266,7 +266,7 @@ div:has(+ aside#nd-sidebar-mobile) {
   width: 14px;
   height: 14px;
   z-index: 20;
-  color: var(--accent-ink);
+  color: var(--ink);
   background: var(--page);
   border-radius: 50%;
   pointer-events: none;
@@ -349,11 +349,11 @@ div:has(+ aside#nd-sidebar-mobile) {
 }
 
 .docs-reading-link[data-active="true"] {
-  color: var(--accent-ink);
+  color: var(--ink);
 }
 
 .docs-reading-link:focus-visible {
-  outline: 2px solid var(--accent-ink);
+  outline: 2px solid var(--ink);
   outline-offset: -2px;
 }
 
@@ -375,7 +375,7 @@ div:has(+ aside#nd-sidebar-mobile) {
 }
 
 .docs-reading-progress {
-  stroke: var(--accent-ink);
+  stroke: var(--ink);
 }
 
 .docs-reading-plane {
@@ -386,7 +386,7 @@ div:has(+ aside#nd-sidebar-mobile) {
   place-items: center;
   width: 14px;
   height: 14px;
-  color: var(--accent-ink);
+  color: var(--ink);
   background: var(--page);
   border-radius: 50%;
   pointer-events: none;
@@ -423,7 +423,7 @@ div:has(+ aside#nd-sidebar-mobile) {
 }
 
 .docs-rail-trigger:focus-visible {
-  outline: 2px solid var(--accent-ink);
+  outline: 2px solid var(--ink);
   outline-offset: -2px;
 }
 
@@ -435,7 +435,7 @@ div:has(+ aside#nd-sidebar-mobile) {
 
 .docs-rail-trigger > svg:first-child,
 .docs-rail-current {
-  color: var(--accent-ink);
+  color: var(--ink);
 }
 
 .docs-rail-progress-track {

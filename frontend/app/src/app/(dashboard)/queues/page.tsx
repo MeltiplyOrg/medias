@@ -22,6 +22,7 @@ import { SidebarGlideHighlight } from "@medias/ui/sidebar-glide-highlight";
 import { cn } from "@medias/ui/utils";
 import {
   CenterDialog,
+  CenterDialogBody,
   CenterDialogContent,
   CenterDialogHeader,
   CenterDialogTitle,
@@ -185,106 +186,112 @@ export function QueueEditor({
           }}
           className="space-y-4"
         >
-          <fieldset disabled={busy} className="space-y-4">
-            <div className="grid gap-1.5 text-sm">
-              <div className="flex items-center justify-between gap-3">
-                <label htmlFor="queue-name">{t("Queue name")}</label>
-                <CodepointCount id="queue-name-count" value={name} limit={100} />
+          <CenterDialogBody>
+            <fieldset disabled={busy} className="space-y-4">
+              <div className="grid gap-1.5 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                  <label htmlFor="queue-name">{t("Queue name")}</label>
+                  <CodepointCount id="queue-name-count" value={name} limit={100} />
+                </div>
+                <Input
+                  id="queue-name"
+                  value={name}
+                  onChange={(event) => setName(event.target.value)}
+                  required
+                  aria-describedby="queue-name-count queue-name-error"
+                  aria-invalid={nameError !== null}
+                />
+                <InputError id="queue-name-error" message={nameError} />
               </div>
-              <Input
-                id="queue-name"
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                required
-                aria-describedby="queue-name-count queue-name-error"
-                aria-invalid={nameError !== null}
+              <QueueTimezonePicker
+                value={timezone}
+                onChange={setTimezone}
+                onOpenChange={setTimezonePanelOpen}
+                disabled={busy}
               />
-              <InputError id="queue-name-error" message={nameError} />
-            </div>
-            <QueueTimezonePicker
-              value={timezone}
-              onChange={setTimezone}
-              onOpenChange={setTimezonePanelOpen}
-              disabled={busy}
-            />
-            <p className="text-xs text-ink-3">
-              {t("Nonexistent DST slots are skipped; repeated times use the later occurrence.")}
-            </p>
-            <div className="space-y-2" role="group" aria-label={t("Weekly slots")}>
-              <div className="max-h-72 space-y-2 overflow-y-auto overscroll-contain pr-1">
-                {slots.map((slot, index) => (
-                  <div key={slot.key} className="flex min-w-0 flex-wrap items-end gap-2">
-                    <label className="min-w-32 flex-1 text-xs">
-                      {t("Weekday {number}", { number: index + 1 })}
-                      <Select
-                        value={String(slot.weekday)}
-                        onValueChange={(value) =>
+              <p className="text-xs text-ink-3">
+                {t("Nonexistent DST slots are skipped; repeated times use the later occurrence.")}
+              </p>
+              <div className="space-y-2" role="group" aria-label={t("Weekly slots")}>
+                <div className="max-h-72 space-y-2 overflow-y-auto overscroll-contain pr-1">
+                  {slots.map((slot, index) => (
+                    <div key={slot.key} className="flex min-w-0 flex-wrap items-end gap-2">
+                      <label className="min-w-32 flex-1 text-xs">
+                        {t("Weekday {number}", { number: index + 1 })}
+                        <Select
+                          value={String(slot.weekday)}
+                          onValueChange={(value) =>
+                            setSlots((previous) =>
+                              previous.map((entry) =>
+                                entry.key === slot.key
+                                  ? { ...entry, weekday: Number(value) }
+                                  : entry,
+                              ),
+                            )
+                          }
+                        >
+                          <SelectTrigger aria-label={t("Weekday {number}", { number: index + 1 })}>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {weekdayLabels.map((day, weekday) => (
+                              <SelectItem key={day} value={String(weekday)}>
+                                {day}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </label>
+                      <div className="min-w-28 flex-1">
+                        <TimeOfDayField
+                          label={t("Slot time {number}", { number: index + 1 })}
+                          value={slot.time}
+                          disabled={busy}
+                          required
+                          onChange={(time) =>
+                            setSlots((previous) =>
+                              previous.map((entry) =>
+                                entry.key === slot.key ? { ...entry, time } : entry,
+                              ),
+                            )
+                          }
+                          onEditingChange={(editing) => setSlotTimeEditing(slot.key, editing)}
+                        />
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={slots.length === 1}
+                        onClick={() => {
+                          setSlotTimeEditing(slot.key, false);
                           setSlots((previous) =>
-                            previous.map((entry) =>
-                              entry.key === slot.key ? { ...entry, weekday: Number(value) } : entry,
-                            ),
-                          )
-                        }
+                            previous.filter((entry) => entry.key !== slot.key),
+                          );
+                        }}
+                        aria-label={t("Remove slot {number}", { number: index + 1 })}
                       >
-                        <SelectTrigger aria-label={t("Weekday {number}", { number: index + 1 })}>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {weekdayLabels.map((day, weekday) => (
-                            <SelectItem key={day} value={String(weekday)}>
-                              {day}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </label>
-                    <div className="min-w-28 flex-1">
-                      <TimeOfDayField
-                        label={t("Slot time {number}", { number: index + 1 })}
-                        value={slot.time}
-                        disabled={busy}
-                        required
-                        onChange={(time) =>
-                          setSlots((previous) =>
-                            previous.map((entry) =>
-                              entry.key === slot.key ? { ...entry, time } : entry,
-                            ),
-                          )
-                        }
-                        onEditingChange={(editing) => setSlotTimeEditing(slot.key, editing)}
-                      />
+                        {t("Remove")}
+                      </Button>
                     </div>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      disabled={slots.length === 1}
-                      onClick={() => {
-                        setSlotTimeEditing(slot.key, false);
-                        setSlots((previous) => previous.filter((entry) => entry.key !== slot.key));
-                      }}
-                      aria-label={t("Remove slot {number}", { number: index + 1 })}
-                    >
-                      {t("Remove")}
-                    </Button>
-                  </div>
-                ))}
+                  ))}
+                </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={slots.length >= 168}
+                  onClick={() =>
+                    setSlots((previous) => [
+                      ...previous,
+                      { weekday: 1, time: "09:00", key: crypto.randomUUID() },
+                    ])
+                  }
+                >
+                  <Plus />
+                  {t("Add slot")}
+                </Button>
               </div>
-              <Button
-                type="button"
-                variant="outline"
-                disabled={slots.length >= 168}
-                onClick={() =>
-                  setSlots((previous) => [
-                    ...previous,
-                    { weekday: 1, time: "09:00", key: crypto.randomUUID() },
-                  ])
-                }
-              >
-                <Plus />
-                {t("Add slot")}
-              </Button>
-            </div>
-          </fieldset>
+            </fieldset>
+          </CenterDialogBody>
           {error && (
             <Alert variant="destructive" role="alert">
               {error}
@@ -691,7 +698,7 @@ export default function QueuesPage() {
                             aria-pressed={selected?.id === queue.id}
                             onClick={() => updateUrlCalendar({ queueId: queue.id })}
                             className={cn(
-                              "relative z-10 h-auto min-h-11 min-w-0 flex-1 justify-start gap-2.5 px-2 py-2 text-left font-normal",
+                              "relative z-10 h-auto min-h-11 min-w-0 flex-1 justify-start gap-2.5 rounded-control px-2 py-2 text-left font-normal",
                               selected?.id === queue.id
                                 ? "hover:bg-secondary"
                                 : "hover:bg-transparent",

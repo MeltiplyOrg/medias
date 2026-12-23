@@ -48,6 +48,14 @@
   align-items: center;
   gap: 10px;
 }
+.dot-field {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--ink) 13%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 22px 22px;
+  mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
 .button {
   display: inline-flex;
   justify-content: center;
@@ -58,7 +66,7 @@
   font-size: 14px;
   font-weight: 500;
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-control);
+  border-radius: 999px;
   white-space: nowrap;
   transition:
     background-color 180ms ease,
@@ -79,15 +87,15 @@
   height: 16px;
 }
 .button-dark {
-  color: var(--primary-foreground);
-  background: var(--primary);
-  border-color: var(--primary);
+  color: var(--ink-inverse);
+  background: var(--ink);
+  border-color: var(--ink);
 }
 .button-dark:hover {
-  background: color-mix(in srgb, var(--primary) 88%, var(--ink));
+  background: color-mix(in srgb, var(--ink) 85%, transparent);
 }
 .button-dark:active {
-  background: color-mix(in srgb, var(--primary) 82%, var(--ink));
+  background: color-mix(in srgb, var(--ink) 75%, transparent);
 }
 .button-light {
   color: var(--ink);

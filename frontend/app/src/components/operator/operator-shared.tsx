@@ -77,7 +77,9 @@ export function ReasonAction({
 export function OperatorPage({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <main className="mx-auto w-full max-w-2xl space-y-4 px-4 py-8">
-      <h1 className="text-xl font-semibold">{title}</h1>
+      <h1 className="text-(length:--text-title) font-semibold leading-8 tracking-page-title">
+        {title}
+      </h1>
       {children}
     </main>
   );

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, Outlet } from "@tanstack/react-router";
+import { BrandMark } from "@medias/ui/brand-mark";
 
 import { OperatorHostGate } from "@/components/operator/operator-console";
 import { useI18n } from "@/lib/i18n";
@@ -8,9 +9,14 @@ function OperatorLayout() {
   return (
     <OperatorHostGate>
       <div className="min-h-screen bg-canvas text-foreground">
-        <header className="border-b border-line px-4 py-3">
-          <Link className="text-sm font-semibold" to="/operator">
-            {t("Operator Console")}
+        <header className="mx-auto w-full max-w-2xl px-4 pt-6">
+          <Link
+            className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight"
+            to="/operator"
+            aria-label={t("Operator Console")}
+          >
+            <BrandMark className="size-8" />
+            Medias
           </Link>
         </header>
         <Outlet />

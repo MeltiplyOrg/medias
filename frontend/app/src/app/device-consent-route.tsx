@@ -2,10 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { useSearchParamsState } from "@/lib/navigation";
 import { isWorkspaceRole } from "@medias/domain";
-import { CheckCircle2, Loader2, MonitorSmartphone, ShieldAlert, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, ShieldAlert, XCircle } from "lucide-react";
 import { Alert } from "@medias/ui/alert";
-import { BrandMark } from "@medias/ui/brand-mark";
-import { StandalonePage } from "@medias/ui/standalone-page";
+import { StandalonePage, StandalonePanel } from "@medias/ui/standalone-page";
 import { Button } from "@medias/ui/button";
 import { Input } from "@medias/ui/input";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
@@ -50,6 +49,31 @@ interface ConsentError {
   action?: ConsentErrorAction;
   message: string;
   recheck?: true;
+}
+
+function DevicePhaseMark({ phase }: { phase: Phase }) {
+  if (phase.kind === "checking")
+    return <Loader2 className="size-5 animate-spin text-ink-3" aria-hidden="true" />;
+  if (phase.kind !== "outcome") return null;
+  const approved = phase.outcome === "approved" || phase.outcome === "already-approved";
+  return (
+    <span
+      className={cn(
+        "flex size-8 items-center justify-center rounded-full",
+        phase.outcome === "approved"
+          ? "bg-green-tint text-green"
+          : phase.outcome === "denied"
+            ? "bg-red-tint text-red"
+            : "bg-canvas text-ink-3",
+      )}
+    >
+      {approved ? (
+        <CheckCircle2 className="size-4" aria-hidden="true" />
+      ) : (
+        <XCircle className="size-4" aria-hidden="true" />
+      )}
+    </span>
+  );
 }
 
 function claimConsentError(t: Translate): ConsentError {
@@ -310,81 +334,23 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
 
   return (
     <StandalonePage className="lg:py-4">
-      <section
+      <StandalonePanel
         aria-busy={busy}
-        className={cn(
-          "w-full animate-in overflow-hidden rounded-window border border-line-soft bg-surface shadow-card duration-500 fade-in slide-in-from-bottom-2 motion-reduce:animate-none",
-          review ? "max-w-4xl" : "max-w-xl",
-        )}
+        size={review ? "xl" : "md"}
+        className={review ? "lg:p-6" : undefined}
+        title={heading}
+        titleRef={headingRef}
+        eyebrow={<DevicePhaseMark phase={phase} />}
+        description={intro}
       >
-        <header className="flex items-center justify-between gap-3 border-b border-line px-6 py-4">
-          <div className="flex items-center gap-3 text-lg font-semibold tracking-tight text-ink">
-            <BrandMark className="size-8" />
-            Medias
-          </div>
-          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-3">
-            <MonitorSmartphone className="size-3.5" aria-hidden="true" />
-            {t("Device authorization")}
-          </span>
-        </header>
         <div
           className={cn(
-            "space-y-6 p-6 sm:p-8",
-            review &&
-              "lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8 lg:gap-y-5 lg:space-y-0 lg:p-5",
+            review
+              ? "space-y-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-8 lg:gap-y-5 lg:space-y-0"
+              : "space-y-6",
           )}
         >
-          <div className={cn("space-y-6", review && "lg:col-span-2 lg:space-y-3")}>
-            {phase.kind === "outcome" ? (
-              <div className="flex items-start gap-3">
-                <span
-                  className={cn(
-                    "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full",
-                    phase.outcome === "approved"
-                      ? "bg-green-tint text-green"
-                      : phase.outcome === "denied"
-                        ? "bg-red-tint text-red"
-                        : "bg-canvas text-ink-3",
-                  )}
-                >
-                  {phase.outcome === "approved" || phase.outcome === "already-approved" ? (
-                    <CheckCircle2 className="size-4" aria-hidden="true" />
-                  ) : (
-                    <XCircle className="size-4" aria-hidden="true" />
-                  )}
-                </span>
-                <div className="space-y-2">
-                  <h1
-                    ref={headingRef}
-                    tabIndex={-1}
-                    className="text-(length:--text-title) leading-8 font-semibold tracking-page-title text-ink"
-                  >
-                    {heading}
-                  </h1>
-                  <p className="text-sm leading-relaxed text-ink-2">{intro}</p>
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                <div className="flex items-center gap-2.5">
-                  {phase.kind === "checking" && (
-                    <Loader2
-                      className="size-4 shrink-0 animate-spin text-ink-3"
-                      aria-hidden="true"
-                    />
-                  )}
-                  <h1
-                    ref={headingRef}
-                    tabIndex={-1}
-                    className="text-(length:--text-title) leading-8 font-semibold tracking-page-title text-ink"
-                  >
-                    {heading}
-                  </h1>
-                </div>
-                <p className="text-sm leading-relaxed text-ink-2">{intro}</p>
-              </div>
-            )}
-
+          <div className={cn("empty:hidden", review && "lg:col-span-2")}>
             {error && (
               <div className="space-y-3">
                 <Alert variant="destructive">{error.message}</Alert>
@@ -562,7 +528,7 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
             </>
           )}
         </div>
-      </section>
+      </StandalonePanel>
     </StandalonePage>
   );
 }

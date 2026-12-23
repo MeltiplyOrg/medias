@@ -107,7 +107,7 @@ export function BrandProfileColorPicker({
   return (
     <div
       ref={rootRef}
-      className="flex w-full min-w-0 flex-col items-center gap-2.5 overflow-hidden rounded-control border border-line bg-surface/60 p-3 @container"
+      className="flex w-full min-w-0 flex-col items-center gap-2.5 overflow-hidden px-1 py-2 @container"
       role="radiogroup"
       aria-label={label}
       onKeyDown={handleKeyDown}

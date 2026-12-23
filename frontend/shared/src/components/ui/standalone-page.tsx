@@ -14,7 +14,7 @@ export function StandalonePage({ className, ...props }: React.HTMLAttributes<HTM
   );
 }
 
-const PANEL_WIDTHS = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-2xl" } as const;
+const PANEL_WIDTHS = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-2xl", xl: "max-w-4xl" } as const;
 
 export interface StandalonePanelProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
   title?: React.ReactNode;

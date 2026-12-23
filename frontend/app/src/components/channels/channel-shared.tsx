@@ -4,6 +4,7 @@ import { copyText } from "@medias/ui/copy-text";
 import { Button } from "@medias/ui/button";
 import {
   CenterDialog,
+  CenterDialogBody,
   CenterDialogContent,
   CenterDialogDescription,
   CenterDialogHeader,
@@ -215,7 +216,7 @@ export function ChannelSettingsAction({
             {t("Channel settings")} · {platformName}
           </CenterDialogDescription>
         </CenterDialogHeader>
-        <div className="space-y-5 py-2">
+        <CenterDialogBody className="space-y-5">
           <div className="flex items-center justify-between gap-4 text-sm">
             <span className="text-ink-2">{t("Brand Profile")}</span>
             <span className="truncate font-medium text-ink">
@@ -260,7 +261,7 @@ export function ChannelSettingsAction({
               </Button>
             </div>
           )}
-        </div>
+        </CenterDialogBody>
       </CenterDialogContent>
     </CenterDialog>
   );

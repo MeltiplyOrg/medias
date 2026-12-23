@@ -21,12 +21,13 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 }
 
 const variantStyles: Record<NonNullable<ButtonProps["variant"]>, string> = {
-  default: "bg-primary text-primary-foreground shadow-btn hover:bg-primary/90 active:bg-primary/80",
+  default: "rounded-full bg-ink text-ink-inverse shadow-btn hover:bg-ink/85 active:bg-ink/75",
   destructive:
-    "bg-destructive text-destructive-foreground shadow-btn hover:bg-destructive/90 active:bg-destructive/80",
+    "rounded-full bg-destructive text-destructive-foreground shadow-btn hover:bg-destructive/90 active:bg-destructive/80",
   outline:
-    "border border-line-strong bg-surface text-ink shadow-btn hover:bg-hover active:bg-hover-2",
-  secondary: "bg-secondary text-secondary-foreground hover:bg-hover-2 active:bg-hover-2",
+    "rounded-full border border-line-strong bg-surface text-ink shadow-btn hover:bg-hover active:bg-hover-2",
+  secondary:
+    "rounded-full bg-secondary text-secondary-foreground hover:bg-hover-2 active:bg-hover-2",
   ghost: "text-ink-2 hover:bg-hover hover:text-ink active:bg-hover-2",
   link: "text-accent-ink underline-offset-4 hover:underline",
   bare: "text-ink",
@@ -39,9 +40,9 @@ const variantStyles: Record<NonNullable<ButtonProps["variant"]>, string> = {
 };
 
 const sizeStyles: Record<NonNullable<ButtonProps["size"]>, string> = {
-  default: "h-(--control-height) px-[11px] text-(length:--font-size-control)",
-  sm: "h-(--control-height-sm) px-2 text-xs",
-  lg: "h-9 px-3.5 text-(length:--font-size-ui)",
+  default: "h-(--control-height) px-3 text-(length:--font-size-control)",
+  sm: "h-(--control-height-sm) px-2.5 text-xs",
+  lg: "h-9 px-4 text-(length:--font-size-ui)",
   icon: "size-(--control-height) pointer-coarse:min-w-11",
 };
 

@@ -141,7 +141,7 @@ function AppearanceSection() {
               aria-pressed={requestedTheme === theme}
               onClick={() => setTheme(theme)}
               className={cn(
-                "h-auto w-full flex-col items-stretch gap-3 p-3",
+                "h-auto w-full flex-col items-stretch gap-3 rounded-card p-3",
                 requestedTheme === theme &&
                   "border-accent bg-accent-tint shadow-none hover:bg-accent-tint",
               )}

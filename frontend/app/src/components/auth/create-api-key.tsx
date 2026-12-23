@@ -5,6 +5,7 @@ import { Button } from "@medias/ui/button";
 import { Input } from "@medias/ui/input";
 import {
   CenterDialog,
+  CenterDialogBody,
   CenterDialogContent,
   CenterDialogDescription,
   CenterDialogHeader,
@@ -282,25 +283,27 @@ export function CreateKey({
             {t("Finish or cancel the current security action before leaving this section.")}
           </Alert>
         )}
-        {state.secret ? (
-          <CreatedKeySecret
-            secret={state.secret}
-            onCopy={() => void state.copy()}
-            onDone={() => state.change(false)}
-          />
-        ) : state.uncertain ? (
-          <Button type="button" onClick={() => state.change(false)}>
-            {t("Done")}
-          </Button>
-        ) : (
-          <CreateKeyForm
-            busy={state.busy}
-            onPasswordChange={state.setPassword}
-            onSubmit={(event) => void state.create(event)}
-            password={state.password}
-            permissions={permissions}
-          />
-        )}
+        <CenterDialogBody>
+          {state.secret ? (
+            <CreatedKeySecret
+              secret={state.secret}
+              onCopy={() => void state.copy()}
+              onDone={() => state.change(false)}
+            />
+          ) : state.uncertain ? (
+            <Button type="button" onClick={() => state.change(false)}>
+              {t("Done")}
+            </Button>
+          ) : (
+            <CreateKeyForm
+              busy={state.busy}
+              onPasswordChange={state.setPassword}
+              onSubmit={(event) => void state.create(event)}
+              password={state.password}
+              permissions={permissions}
+            />
+          )}
+        </CenterDialogBody>
         <p role="status" className="text-sm">
           {state.message}
         </p>

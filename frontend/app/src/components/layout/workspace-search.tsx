@@ -77,7 +77,7 @@ export function WorkspaceSearch({
     >
       <CenterDialogContent
         closeLabel={t("Close")}
-        className="flex max-w-xl flex-col gap-0 overflow-hidden p-0 sm:p-0"
+        className="flex max-w-xl flex-col gap-2 overflow-hidden p-2 sm:p-2"
         aria-describedby="workspace-search-description"
         onOpenAutoFocus={() => {
           const opener = document.activeElement;
@@ -101,7 +101,7 @@ export function WorkspaceSearch({
             "Find workspace pages and Brand Profiles. Search posts and channels from their page toolbar.",
           )}
         </CenterDialogDescription>
-        <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-3 pr-14">
+        <div className="flex shrink-0 items-center gap-3 rounded-card border border-line-soft bg-surface px-4 py-1 pr-12 shadow-card focus-within:border-line-strong">
           <Search className="size-4 shrink-0 text-ink-3" />
           <Input
             aria-label={t("Search pages and Brand Profiles")}
@@ -129,14 +129,14 @@ export function WorkspaceSearch({
             aria-expanded="true"
             aria-controls={listboxId}
             aria-activedescendant={activeOptionId}
-            className="border-0 bg-transparent px-2 shadow-none"
+            className="border-0 bg-transparent px-2 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
           />
         </div>
         <div
           id={listboxId}
           role="listbox"
           aria-label={t("Pages and Brand Profiles")}
-          className="min-h-0 max-h-[55dvh] overflow-y-auto p-2"
+          className="min-h-0 max-h-[55dvh] overflow-y-auto rounded-card border border-line-soft bg-surface p-2 shadow-card empty:hidden"
           data-lenis-prevent
         >
           {destinations.length > 0 && (
@@ -202,14 +202,11 @@ export function WorkspaceSearch({
         {destinations.length === 0 && profiles.length === 0 && (
           <p
             role="status"
-            className="px-3 py-10 text-center text-(length:--font-size-ui) text-ink-2"
+            className="rounded-card border border-line-soft bg-surface px-3 py-10 text-center text-(length:--font-size-ui) text-ink-2 shadow-card"
           >
             {t("No matching pages or Brand Profiles.")}
           </p>
         )}
-        <p className="shrink-0 border-t border-line bg-inset px-4 py-2 text-(length:--font-size-micro) text-ink-3">
-          {t("Arrow keys to move · Enter to open · Esc to close")}
-        </p>
       </CenterDialogContent>
     </CenterDialog>
   );

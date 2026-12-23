@@ -52,7 +52,7 @@ function ReadyScreen({
       <Button
         type="button"
         size="lg"
-        className="h-auto w-full justify-between gap-4 px-4 py-3"
+        className="h-auto w-full justify-between gap-4 rounded-card px-4 py-3"
         disabled={pending}
         onClick={() => onDone("/channels")}
       >
@@ -66,7 +66,7 @@ function ReadyScreen({
         type="button"
         variant="outline"
         size="lg"
-        className="h-auto w-full justify-between gap-4 px-4 py-3"
+        className="h-auto w-full justify-between gap-4 rounded-card px-4 py-3"
         disabled={pending}
         onClick={() => onDone("/settings?section=administration")}
       >

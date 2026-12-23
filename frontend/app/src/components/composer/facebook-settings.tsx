@@ -112,17 +112,19 @@ function FacebookLinkFields({ settings, update, t, id }: FieldProps & { id: stri
   );
 }
 
-const OPTIMIZATION_GOALS = [
-  "AVG_TIME_WATCHED",
-  "COMMENTS",
-  "IMPRESSIONS",
-  "IMPRESSIONS_UNIQUE",
-  "LINK_CLICKS",
-  "REACTIONS",
-  "REELS_PLAYS",
-  "SHARES",
-  "VIDEO_VIEWS_60S",
-] as const;
+function optimizationGoals(t: FieldProps["t"]) {
+  return [
+    ["AVG_TIME_WATCHED", t("Average time watched")],
+    ["COMMENTS", t("Comments")],
+    ["IMPRESSIONS", t("Impressions")],
+    ["IMPRESSIONS_UNIQUE", t("Unique impressions")],
+    ["LINK_CLICKS", t("Link clicks")],
+    ["REACTIONS", t("Reactions")],
+    ["REELS_PLAYS", t("Reels plays")],
+    ["SHARES", t("Shares")],
+    ["VIDEO_VIEWS_60S", t("60-second video views")],
+  ] as const;
+}
 
 function FacebookAbTestFields({ settings, update, t, id }: FieldProps & { id: string }) {
   const test = settings.ab_test ?? {};
@@ -168,7 +170,7 @@ function FacebookAbTestFields({ settings, update, t, id }: FieldProps & { id: st
         value={test.optimization_goal ?? ""}
         onChange={(value) => update("ab_test", { ...test, optimization_goal: value })}
         placeholder={t("Choose a goal")}
-        options={OPTIMIZATION_GOALS.map((goal) => [goal, goal] as const)}
+        options={optimizationGoals(t)}
       />
       <label className="flex flex-col gap-1 text-xs text-ink-3">
         {t("Duration in seconds (1,800–604,800)")}

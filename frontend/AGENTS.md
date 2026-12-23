@@ -11,6 +11,9 @@ Applies to every change under `frontend/` (`app/`, `public/`, `shared/`). Read t
 - **Shared layouts, not page markup.** Grouped content is a `SectionCard` (with `SettingList` or `FieldList`); a screen outside the workspace shell is `StandalonePage` and usually `StandalonePanel`.
 - **Nothing flashes.** A skeleton is for the first load; a refiltered list keeps its rows, dimmed and `inert`, until the new ones arrive. Edge panels slide in solid, never faded over the page.
 - **Press never repaints a card.** A card-sized hit area is `Button variant="bare"`; hover may change its border or lift it.
+- **Ink pills act, the accent marks.** Buttons are pills with an ink primary, as on the landing page; the accent is for selection, links, status, and charts.
+- **Time is a line.** Anything plotted over time is `@medias/ui/line-chart` (a `sparkline` inside a card); columns and bars compare categories.
+- **One dialog shape.** A form dialog puts its fields in `CenterDialogBody` on the canvas, matching the drawer's white cards; a screen outside the workspace takes its panel from `StandalonePanel`, never its own (`lint/shared-panels.test.mjs`).
 - **Page actions live in the bottom island.** `IslandAction` inside `PageIsland`: Create post by default, a page control where the page has a better one (Analytics range), and destructive confirmations.
 
 ## Non-negotiables for every component

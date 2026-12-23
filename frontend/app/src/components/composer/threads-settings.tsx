@@ -185,12 +185,12 @@ function ThreadsReplyFields({
         value={settings.reply_control ?? "everyone"}
         onChange={(value) => update("reply_control", value)}
         options={[
-          "everyone",
-          "accounts_you_follow",
-          "mentioned_only",
-          "parent_post_author_only",
-          "followers_only",
-        ].map((value) => [value, value] as const)}
+          ["everyone", t("Everyone")],
+          ["accounts_you_follow", t("Accounts you follow")],
+          ["mentioned_only", t("Mentioned only")],
+          ["parent_post_author_only", t("Parent post author only")],
+          ["followers_only", t("Followers only")],
+        ]}
       />
       {(
         [

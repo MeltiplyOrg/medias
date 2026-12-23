@@ -52,8 +52,8 @@
   --color-fd-card: var(--surface);
   --color-fd-card-foreground: var(--ink);
   --color-fd-border: var(--line);
-  --color-fd-primary: var(--accent);
-  --color-fd-primary-foreground: var(--on-accent);
+  --color-fd-primary: var(--ink);
+  --color-fd-primary-foreground: var(--ink-inverse);
   --color-fd-secondary: var(--canvas);
   --color-fd-secondary-foreground: var(--ink);
   --color-fd-accent: var(--hover);

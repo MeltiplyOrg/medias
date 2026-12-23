@@ -359,6 +359,11 @@ export const CenterDialogHeader = ({
 );
 CenterDialogHeader.displayName = "CenterDialogHeader";
 
+export const CenterDialogBody = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  <div className={cn(dialogChrome.body, className)} {...props} />
+);
+CenterDialogBody.displayName = "CenterDialogBody";
+
 export const CenterDialogFooter = ({
   className,
   ...props

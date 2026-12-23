@@ -83,7 +83,7 @@ const appUrl = process.env.APP_URL?.trim() || "https://medias.meltiply.com";
     <meta name="twitter:card" content="summary" />
     <link rel="icon" type="image/svg+xml" href={favicon} />
   </head>
-  <body class="public-canvas">
+  <body>
     <slot />
     {
       import.meta.env.DEV && (
@@ -92,13 +92,3 @@ const appUrl = process.env.APP_URL?.trim() || "https://medias.meltiply.com";
     }
   </body>
 </html>
-
-<style>
-  .public-canvas {
-    background-image: repeating-linear-gradient(
-      135deg,
-      transparent 0 7px,
-      color-mix(in srgb, var(--ink) 6%, transparent) 7px 8px
-    );
-  }
-</style>

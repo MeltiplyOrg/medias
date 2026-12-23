@@ -4,6 +4,7 @@ import { Trash2 } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import {
   CenterDialog,
+  CenterDialogBody,
   CenterDialogContent,
   CenterDialogDescription,
   CenterDialogFooter,
@@ -61,7 +62,7 @@ function BrandProfileDialogActions({ children }: { children: ReactNode }) {
     <div
       ref={regionRef}
       data-brand-profile-dialog-actions=""
-      className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-2.5 border-t border-line bg-surface px-4 pb-4 pt-3 sm:-mx-6 sm:px-6 sm:pb-6"
+      className="sticky bottom-0 z-20 -mx-3 flex flex-col gap-2.5 bg-canvas px-3 pb-3 pt-1 sm:-mx-4 sm:px-4 sm:pb-4"
     >
       {children}
     </div>
@@ -195,7 +196,7 @@ function BrandProfileDialogForm({
         </CenterDialogDescription>
       </CenterDialogHeader>
 
-      <div className="space-y-4 py-2">
+      <CenterDialogBody>
         <div className="space-y-1.5">
           <div className="flex items-center justify-between gap-3">
             <label htmlFor="brand-profile-dialog-name" className="text-xs font-semibold text-ink">
@@ -249,7 +250,7 @@ function BrandProfileDialogForm({
             label={t("Choose a profile color")}
           />
         </div>
-      </div>
+      </CenterDialogBody>
 
       <BrandProfileDialogActions>
         {mutationError ? (
@@ -290,7 +291,6 @@ function BrandProfileDialogForm({
               type="button"
               onClick={handleSave}
               disabled={!name.trim() || isSubmitting || inputError !== null}
-              className="rounded-control font-medium text-xs"
             >
               {submitLabel}
             </Button>

@@ -36,6 +36,7 @@ import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
 import {
   CenterDialog,
+  CenterDialogBody,
   CenterDialogContent,
   CenterDialogDescription,
   CenterDialogFooter,
@@ -702,7 +703,7 @@ export default function SettingsPage(): React.ReactElement {
               {t("The invitation is bound to this email and expires in seven days.")}
             </CenterDialogDescription>
           </CenterDialogHeader>
-          <div className="space-y-4">
+          <CenterDialogBody>
             <div className="space-y-2">
               <label htmlFor="invite-email" className="text-sm font-medium text-ink">
                 {t("Email address")}
@@ -748,7 +749,7 @@ export default function SettingsPage(): React.ReactElement {
                 </SelectContent>
               </Select>
             </div>
-          </div>
+          </CenterDialogBody>
           <CenterDialogFooter>
             <Button type="button" variant="ghost" onClick={() => setInviteOpen(false)}>
               {t("Cancel")}
@@ -850,7 +851,7 @@ export default function SettingsPage(): React.ReactElement {
               {t("You remain a Workspace Admin after the transfer.")}
             </CenterDialogDescription>
           </CenterDialogHeader>
-          <div className="space-y-4">
+          <CenterDialogBody>
             <div className="space-y-2">
               <label htmlFor="transfer-target" className="text-sm font-medium text-ink">
                 {t("New Installation Owner")}
@@ -880,7 +881,7 @@ export default function SettingsPage(): React.ReactElement {
                 onChange={(event) => setTransferPassword(event.target.value)}
               />
             </div>
-          </div>
+          </CenterDialogBody>
           <CenterDialogFooter>
             <Button type="button" variant="ghost" onClick={() => setTransferOpen(false)}>
               {t("Cancel")}
