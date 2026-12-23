@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { Clock } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@medias/ui/popover";
@@ -8,6 +8,39 @@ import { useI18n } from "@/lib/i18n";
 
 const HOURS = Array.from({ length: 24 }, (_, value) => String(value).padStart(2, "0"));
 const MINUTES = Array.from({ length: 60 }, (_, value) => String(value).padStart(2, "0"));
+
+function useUnchangedWhilePressed<Value>(value: Value): Value {
+  const [shown, setShown] = useState(value);
+  const latest = useRef(value);
+  const pressed = useRef(false);
+
+  useLayoutEffect(() => {
+    latest.current = value;
+    if (!pressed.current) setShown(value);
+  }, [value]);
+
+  useEffect(() => {
+    let timer: number | undefined;
+    const press = () => {
+      pressed.current = true;
+    };
+    const release = () => {
+      pressed.current = false;
+      timer = window.setTimeout(() => setShown(latest.current), 0);
+    };
+    window.addEventListener("pointerdown", press, true);
+    window.addEventListener("pointerup", release, true);
+    window.addEventListener("pointercancel", release, true);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", press, true);
+      window.removeEventListener("pointerup", release, true);
+      window.removeEventListener("pointercancel", release, true);
+    };
+  }, []);
+
+  return shown;
+}
 
 export function TimeOfDayField({
   value: time,
@@ -136,11 +169,13 @@ export function TimeOfDayField({
     };
   }, [markEditing, setRejected]);
 
-  const feedback = rejected
-    ? t("Use a time from 00:00 to 23:59.")
-    : editing
-      ? t("Finish entering the time before saving.")
-      : null;
+  const feedback = useUnchangedWhilePressed(
+    rejected
+      ? t("Use a time from 00:00 to 23:59.")
+      : editing
+        ? t("Finish entering the time before saving.")
+        : null,
+  );
 
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
