@@ -18,11 +18,13 @@ export interface RetentionResult {
 
 export interface RetentionOptions {
   batchSize?: number;
+  maxBatches?: number;
   repository?: RetentionRepository;
 }
 
 const defaultBatchSize = 1_000;
 const maximumBatchSize = 5_000;
+const defaultMaxBatches = 25;
 
 class RetentionStorageError extends Data.TaggedError("RetentionStorageError")<{
   cause: unknown;
@@ -33,7 +35,24 @@ type RetentionCleanup = (
   env: AutomationEnv,
   repository: RetentionRepository,
   batchSize: number,
+  maxBatches: number,
 ) => Effect.Effect<number, DatabaseError | RetentionStorageError>;
+
+function drainBatches(
+  run: (batchSize: number) => Effect.Effect<number, DatabaseError>,
+  batchSize: number,
+  maxBatches: number,
+): Effect.Effect<number, DatabaseError> {
+  return Effect.gen(function* () {
+    let total = 0;
+    for (let batch = 0; batch < maxBatches; batch += 1) {
+      const deleted = yield* run(batchSize);
+      total += deleted;
+      if (deleted < batchSize) break;
+    }
+    return total;
+  });
+}
 
 const purgeDueBrandProfiles: RetentionCleanup = (env, repository, batchSize) =>
   Effect.gen(function* () {
@@ -100,11 +119,13 @@ const cleanups: readonly { name: string; run: RetentionCleanup }[] = [
   },
   {
     name: "old_activity_logs",
-    run: (_env, repository, batchSize) => repository.deleteOldActivityLogs(batchSize),
+    run: (_env, repository, batchSize, maxBatches) =>
+      drainBatches((size) => repository.deleteOldActivityLogs(size), batchSize, maxBatches),
   },
   {
     name: "old_activity_log_rollups",
-    run: (_env, repository, batchSize) => repository.deleteOldActivityLogRollups(batchSize),
+    run: (_env, repository, batchSize, maxBatches) =>
+      drainBatches((size) => repository.deleteOldActivityLogRollups(size), batchSize, maxBatches),
   },
   { name: "due_brand_profiles", run: purgeDueBrandProfiles },
 ];
@@ -121,6 +142,12 @@ export function runRetention(
       ),
     );
   }
+  const maxBatches = options.maxBatches ?? defaultMaxBatches;
+  if (!Number.isInteger(maxBatches) || maxBatches < 1) {
+    return Effect.fail(
+      classifyJobError(new RangeError("retention max batches must be a positive integer")),
+    );
+  }
   const repository = options.repository ?? createPostgresRetentionRepository(env);
 
   return Effect.gen(function* () {
@@ -128,7 +155,7 @@ export function runRetention(
     let errors = 0;
     for (const cleanup of cleanups) {
       const outcome = yield* Effect.match(
-        cleanup.run(env, repository, batchSize).pipe(Effect.mapError(classifyJobError)),
+        cleanup.run(env, repository, batchSize, maxBatches).pipe(Effect.mapError(classifyJobError)),
         {
           onFailure: (cause) => {
             log(

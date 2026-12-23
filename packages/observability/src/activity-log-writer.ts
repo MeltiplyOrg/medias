@@ -43,7 +43,7 @@ type BatchParam = string | number | boolean | null;
 type BatchValues = readonly (readonly BatchParam[])[];
 
 const activityLogBatchSql = `
-WITH input AS (
+WITH raw_input AS (
   SELECT *
   FROM UNNEST(
     $1::uuid[], $2::timestamptz[], $3::text[], $4::text[], $5::text[], $6::text[],
@@ -58,6 +58,50 @@ WITH input AS (
     actor_user_id, post_id, distribution_id, asset_id, duration_ms, attempt,
     error_code, error_message, retryable, summary, details
   )
+), input AS (
+  SELECT
+    r.org_id,
+    r.occurred_at,
+    r.trace_id,
+    r.request_id,
+    r.span_id,
+    r.parent_span_id,
+    r.category,
+    r.action,
+    r.status,
+    r.source,
+    r.service,
+    r.http_method,
+    r.http_status,
+    r.route,
+    r.platform,
+    CASE WHEN brand.id IS NOT NULL THEN r.brand_profile_id ELSE NULL END
+      AS brand_profile_id,
+    CASE WHEN account.id IS NOT NULL THEN r.platform_account_id ELSE NULL END
+      AS platform_account_id,
+    CASE WHEN api_key.id IS NOT NULL THEN r.api_key_id ELSE NULL END
+      AS api_key_id,
+    CASE WHEN actor.id IS NOT NULL THEN r.actor_user_id ELSE NULL END
+      AS actor_user_id,
+    r.post_id,
+    r.distribution_id,
+    r.asset_id,
+    r.duration_ms,
+    r.attempt,
+    r.error_code,
+    r.error_message,
+    r.retryable,
+    r.summary,
+    r.details
+  FROM raw_input AS r
+  LEFT JOIN brand_profiles AS brand
+    ON brand.id = r.brand_profile_id AND brand.org_id = r.org_id
+  LEFT JOIN platform_accounts AS account
+    ON account.id = r.platform_account_id AND account.org_id = r.org_id
+  LEFT JOIN member_api_keys AS api_key
+    ON api_key.id = r.api_key_id AND api_key.org_id = r.org_id
+  LEFT JOIN users AS actor
+    ON actor.id = r.actor_user_id
 ), inserted AS (
   INSERT INTO activity_logs (
     org_id, occurred_at, trace_id, request_id, span_id, parent_span_id,
@@ -158,36 +202,62 @@ function buildBatchValues(entries: readonly SanitizedActivityLogEntry[]): BatchV
   ];
 }
 
+function logActivityLogWriteFailure(
+  env: ActivityLogEnvironment,
+  service: ActivityLogService,
+  cause: unknown,
+): void {
+  log(
+    "error",
+    {
+      environment: env.ENVIRONMENT ?? "unknown",
+      service,
+      trace_id: "activity-logs",
+      version: env.VERSION ?? "unknown",
+    },
+    {
+      error_code: "activity_log_write_failed",
+      event: "activity_log_write_failed",
+      outcome: "internal_error",
+      retry_class: "none",
+      ...errorDiagnostic(cause),
+    },
+  );
+}
+
+/**
+ * Best-effort, at-most-once activity log writer. Invalid entries are skipped individually,
+ * each sanitized chunk runs in one transaction, and a failed chunk falls back to isolated
+ * per-row transactions so valid siblings still persist. Write failures are logged, not thrown.
+ */
 export function createActivityLogWriter(options: ActivityLogWriterOptions): ActivityLogWriter {
   const { env, runTransaction, service } = options;
+  const writeRows = (entries: readonly SanitizedActivityLogEntry[]) =>
+    runTransaction((client) => client.query(activityLogBatchSql, buildBatchValues(entries)));
   return {
     async writeBatch(entries) {
       if (entries.length === 0) return;
-      try {
-        const sanitized = entries.map((entry) => sanitizeActivityLogInput(entry, { service }));
-        for (let start = 0; start < sanitized.length; start += maxWriteBatchSize) {
-          const chunk = sanitized.slice(start, start + maxWriteBatchSize);
-          await runTransaction((client) =>
-            client.query(activityLogBatchSql, buildBatchValues(chunk)),
-          );
+      const sanitized: SanitizedActivityLogEntry[] = [];
+      for (const entry of entries) {
+        try {
+          sanitized.push(sanitizeActivityLogInput(entry, { service }));
+        } catch (cause) {
+          logActivityLogWriteFailure(env, service, cause);
         }
-      } catch (cause) {
-        log(
-          "error",
-          {
-            environment: env.ENVIRONMENT ?? "unknown",
-            service,
-            trace_id: "activity-logs",
-            version: env.VERSION ?? "unknown",
-          },
-          {
-            error_code: "activity_log_write_failed",
-            event: "activity_log_write_failed",
-            outcome: "internal_error",
-            retry_class: "none",
-            ...errorDiagnostic(cause),
-          },
-        );
+      }
+      for (let start = 0; start < sanitized.length; start += maxWriteBatchSize) {
+        const chunk = sanitized.slice(start, start + maxWriteBatchSize);
+        try {
+          await writeRows(chunk);
+        } catch {
+          for (const row of chunk) {
+            try {
+              await writeRows([row]);
+            } catch (cause) {
+              logActivityLogWriteFailure(env, service, cause);
+            }
+          }
+        }
       }
     },
   };
@@ -205,6 +275,42 @@ function findEvictionIndex(pending: readonly ActivityLogInput[]): number {
   return pending.findIndex((entry) => !isProtectedEntry(entry));
 }
 
+function logProtectedEviction(): void {
+  log(
+    "warn",
+    {
+      environment: "unknown",
+      service: "observability",
+      trace_id: "activity-logs",
+      version: "unknown",
+    },
+    {
+      event: "activity_log_buffer_evicted",
+      outcome: "dropped",
+      reason: "all_pending_protected",
+      retry_class: "none",
+    },
+  );
+}
+
+function enforcePendingCap(pending: ActivityLogInput[], maxPending: number): void {
+  while (pending.length > maxPending) {
+    const index = findEvictionIndex(pending);
+    if (index >= 0) {
+      pending.splice(index, 1);
+    } else {
+      pending.shift();
+      logProtectedEviction();
+    }
+  }
+}
+
+/**
+ * Bounded micro-batch buffer. `pending.length` never exceeds `maxPending`: non-protected
+ * `api_request` entries are evicted first, then any non-protected entry, and only when every
+ * queued entry is protected does the oldest protected entry get evicted with a warning.
+ * Entries are restored to the front of the queue (within the same cap) when the writer rejects.
+ */
 export function createActivityLogBuffer(options: ActivityLogBufferOptions): ActivityLogBuffer {
   const { writer, maxPending = defaultMaxPending } = options;
   if (!Number.isInteger(maxPending) || maxPending < 1) {
@@ -215,8 +321,14 @@ export function createActivityLogBuffer(options: ActivityLogBufferOptions): Acti
     enqueue(entry) {
       if (pending.length >= maxPending) {
         const index = findEvictionIndex(pending);
-        if (index >= 0) pending.splice(index, 1);
-        else if (!isProtectedEntry(entry)) return;
+        if (index >= 0) {
+          pending.splice(index, 1);
+        } else if (!isProtectedEntry(entry)) {
+          return;
+        } else {
+          pending.shift();
+          logProtectedEviction();
+        }
       }
       pending.push(entry);
     },
@@ -224,7 +336,14 @@ export function createActivityLogBuffer(options: ActivityLogBufferOptions): Acti
       while (pending.length > 0) {
         const batch = pending;
         pending = [];
-        await writer.writeBatch(batch);
+        try {
+          await writer.writeBatch(batch);
+        } catch (cause) {
+          const restored = [...batch, ...pending];
+          enforcePendingCap(restored, maxPending);
+          pending = restored;
+          throw cause;
+        }
       }
     },
   };

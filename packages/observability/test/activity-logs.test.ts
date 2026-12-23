@@ -40,12 +40,18 @@ const baseEntry: ActivityLogInput = {
 
 class FakeClient {
   readonly writes: { sql: string; values: readonly unknown[] | undefined }[] = [];
+  readonly failedWrites: { sql: string; values: readonly unknown[] | undefined }[] = [];
   failure: Error | undefined;
+  failWhen: ((values: readonly unknown[] | undefined) => boolean) | undefined;
 
   readonly client: ActivityLogClient = {
     query: <Row>(sql: string, values?: readonly unknown[]) => {
-      const failure = this.failure;
-      if (failure) return Effect.fail(failure);
+      const failure =
+        this.failure ?? (this.failWhen?.(values) ? new Error("injected query failure") : undefined);
+      if (failure) {
+        this.failedWrites.push({ sql, values });
+        return Effect.fail(failure);
+      }
       this.writes.push({ sql, values });
       const rows: Row[] = [];
       return Effect.succeed({ rows });
@@ -67,6 +73,10 @@ function loggedLines(spy: {
   readonly mock: { readonly calls: readonly (readonly unknown[])[] };
 }): string[] {
   return spy.mock.calls.map(([line]) => String(line));
+}
+
+function hasLoneSurrogate(value: string): boolean {
+  return /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(value);
 }
 
 afterEach(() => {
@@ -334,6 +344,118 @@ describe("sanitizeActivityLogInput", () => {
     expect(sanitized.details.nul).toBe("ab");
     expect(activityLogDetailsBytes(sanitized.details)).toBeLessThanOrEqual(2048);
   });
+
+  it("normalizes undefined holes and sparse arrays in details", () => {
+    const sparse: ActivityLogDetailValue[] = [];
+    sparse.length = 3;
+    sparse[1] = "middle";
+    const list: ActivityLogDetailValue[] = [undefined as never, "ok"];
+
+    const sanitized = sanitizeActivityLogInput({
+      ...baseEntry,
+      details: { list, sparse },
+    });
+
+    expect(sanitized.details).toEqual({
+      list: [null, "ok"],
+      sparse: [null, "middle", null],
+    });
+  });
+
+  it("redacts control-character keys and never overwrites a redacted duplicate", () => {
+    const forward: ActivityLogDetails = {
+      "pass\u0001word": "hunter2-secret",
+      password: "other-secret",
+      "to\u0000ken": "tok-secret",
+    };
+    const reverse: ActivityLogDetails = {
+      password: "first-secret",
+      "pass\u0001word": "second-secret",
+    };
+
+    const sanitized = sanitizeActivityLogInput({
+      ...baseEntry,
+      details: { forward, reverse },
+    });
+
+    expect(sanitized.details.forward).toEqual({
+      password: "[REDACTED]",
+      token: "[REDACTED]",
+    });
+    expect(sanitized.details.reverse).toEqual({ password: "[REDACTED]" });
+    const serialized = JSON.stringify(sanitized.details);
+    for (const secret of [
+      "hunter2-secret",
+      "other-secret",
+      "tok-secret",
+      "first-secret",
+      "second-secret",
+    ]) {
+      expect(serialized).not.toContain(secret);
+    }
+  });
+
+  it("replaces lone surrogates and never splits surrogate pairs when truncating", () => {
+    const lone = "\u{1F600}".slice(0, 1);
+    const longKey = `${"k".repeat(126)}\u{1F600}tail`;
+    const sanitized = sanitizeActivityLogInput({
+      ...baseEntry,
+      traceId: `trace-${lone}-12345678`,
+      summary: `summary ${lone}`,
+      details: { [longKey]: `value ${lone} suffix`, note: `emoji ${lone}` },
+    });
+
+    const keys = Object.keys(sanitized.details);
+    const truncatedKey = keys.find((key) => key.startsWith("k".repeat(126)));
+    expect(truncatedKey).toBe(`${"k".repeat(126)}…`);
+    expect(sanitized.details.note).toBe("emoji \uFFFD");
+    expect(sanitized.summary).toBe("summary \uFFFD");
+    expect(sanitized.traceId).toContain("\uFFFD");
+    for (const value of [sanitized.traceId, sanitized.summary ?? "", ...keys]) {
+      expect(hasLoneSurrogate(value)).toBe(false);
+    }
+    expect(JSON.stringify(sanitized)).not.toMatch(/\\ud[89ab][0-9a-f]{2}/i);
+  });
+
+  it("bounds shared-reference DAG expansion with the node budget", () => {
+    let reads = 0;
+    const leaf: ActivityLogDetails = {};
+    Object.defineProperties(leaf, {
+      a: {
+        enumerable: true,
+        get() {
+          reads += 1;
+          return "x".repeat(200);
+        },
+      },
+      b: {
+        enumerable: true,
+        get() {
+          reads += 1;
+          return "y".repeat(200);
+        },
+      },
+    });
+    let shared: ActivityLogDetails = leaf;
+    for (let depth = 0; depth < 4; depth += 1) {
+      const child: ActivityLogDetailValue = shared;
+      const next: { [key: string]: ActivityLogDetailValue } = {};
+      for (let index = 0; index < 20; index += 1) {
+        next[`k${index}`] = child;
+      }
+      shared = next;
+    }
+    const sanitized = sanitizeActivityLogInput({
+      ...baseEntry,
+      details: shared,
+    });
+
+    expect(reads).toBeGreaterThan(0);
+    expect(reads).toBeLessThanOrEqual(256);
+    expect(activityLogDetailsBytes(sanitized.details)).toBeLessThanOrEqual(2048);
+    expect(JSON.stringify(sanitized.details).length).toBeLessThanOrEqual(2048);
+    expect(Object.keys(sanitized.details)).toContain("…");
+  });
 });
 
 describe("createActivityLogWriter", () => {
@@ -418,30 +540,42 @@ describe("createActivityLogWriter", () => {
     expect(line).not.toContain("secret-value");
   });
 
-  it("isolates invalid entries without throwing", async () => {
+  it("keeps valid siblings when one entry is invalid", async () => {
     const lines = vi.spyOn(console, "error");
     const { fake, writer } = setupWriter();
+    const validAfter = { ...baseEntry, traceId: "trace-after" };
 
     await expect(
-      writer.writeBatch([{ ...baseEntry, category: "invalid" as never }]),
+      writer.writeBatch([baseEntry, { ...baseEntry, category: "invalid" as never }, validAfter]),
     ).resolves.toBeUndefined();
 
-    expect(fake.writes).toEqual([]);
+    expect(fake.writes).toHaveLength(1);
+    expect(fake.writes[0]?.values?.[2]).toEqual([baseEntry.traceId, validAfter.traceId]);
     expect(loggedLines(lines)).toHaveLength(1);
   });
 
-  it("stops after the first failed chunk and logs once", async () => {
+  it("falls back to per-row writes after a failed chunk and continues with later chunks", async () => {
     const lines = vi.spyOn(console, "error");
     const { fake, writer } = setupWriter();
-    fake.failure = new Error("down");
-    const entries = Array.from({ length: 150 }, (_, index) => ({
+    const poisonTrace = "trace-00000000";
+    fake.failWhen = (values) => {
+      const traces = values?.[2];
+      return Array.isArray(traces) && traces[0] === poisonTrace;
+    };
+    const entries: ActivityLogInput[] = Array.from({ length: 150 }, (_, index) => ({
       ...baseEntry,
       traceId: `trace-${String(index).padStart(8, "0")}`,
     }));
 
     await writer.writeBatch(entries);
 
-    expect(fake.writes).toEqual([]);
+    expect(fake.failedWrites).toHaveLength(2);
+    expect(fake.writes).toHaveLength(100);
+    const writtenTraces = fake.writes.flatMap((write) =>
+      Array.isArray(write.values?.[2]) ? (write.values[2] as string[]) : [],
+    );
+    expect(writtenTraces).toHaveLength(149);
+    expect(writtenTraces).not.toContain(poisonTrace);
     expect(loggedLines(lines)).toHaveLength(1);
   });
 });
@@ -512,18 +646,88 @@ describe("createActivityLogBuffer", () => {
     expect(batches).toEqual([[channel, entry(3, { category: "publishing", status: "succeeded" })]]);
   });
 
-  it("never drops failed or publishing entries", async () => {
+  it("enforces maxPending when every queued entry is protected", async () => {
+    const warnings = vi.spyOn(console, "warn");
     const { batches, buffer } = bufferFor(2);
     const failed = entry(1, { category: "publishing", status: "failed" });
     const publishing = entry(2, { category: "publishing", status: "succeeded" });
     const anotherFailed = entry(3, { category: "queue", status: "failed" });
     buffer.enqueue(failed);
     buffer.enqueue(publishing);
-
     buffer.enqueue(anotherFailed);
     buffer.enqueue(entry(4, { category: "media", status: "succeeded" }));
     await buffer.flush();
 
-    expect(batches).toEqual([[failed, publishing, anotherFailed]]);
+    expect(batches).toEqual([[publishing, anotherFailed]]);
+    expect(warnings).toHaveBeenCalled();
+  });
+
+  it("hard-caps a protected backlog at maxPending", async () => {
+    const warnings = vi.spyOn(console, "warn");
+    const { batches, buffer } = bufferFor(10);
+    for (let index = 1; index <= 50; index += 1) {
+      buffer.enqueue(entry(index, { category: "publishing", status: "failed" }));
+    }
+    await buffer.flush();
+
+    expect(batches).toHaveLength(1);
+    expect(batches[0]).toHaveLength(10);
+    expect(batches[0]?.[0]).toEqual(entry(41, { category: "publishing", status: "failed" }));
+    expect(batches[0]?.[9]).toEqual(entry(50, { category: "publishing", status: "failed" }));
+    expect(warnings).toHaveBeenCalledTimes(40);
+  });
+
+  it("restores entries when the writer rejects and retries them on the next flush", async () => {
+    const attempts: ActivityLogInput[][] = [];
+    let rejectNext = true;
+    const writer: ActivityLogWriter = {
+      writeBatch: async (entries) => {
+        attempts.push([...entries]);
+        if (rejectNext) {
+          rejectNext = false;
+          throw new Error("db down");
+        }
+      },
+    };
+    const buffer = createActivityLogBuffer({ writer, maxPending: 10 });
+    const rows = Array.from({ length: 5 }, (_, index) =>
+      entry(index + 1, { category: "publishing", status: "failed" }),
+    );
+    for (const row of rows) buffer.enqueue(row);
+
+    await expect(buffer.flush()).rejects.toThrow("db down");
+    await buffer.flush();
+    await buffer.flush();
+
+    expect(attempts).toEqual([rows, rows]);
+  });
+
+  it("keeps restored entries capped with newer protected entries after rejection", async () => {
+    const warnings = vi.spyOn(console, "warn");
+    const attempts: ActivityLogInput[][] = [];
+    let rejectNext = true;
+    const writer: ActivityLogWriter = {
+      writeBatch: async (entries) => {
+        attempts.push([...entries]);
+        if (rejectNext) {
+          rejectNext = false;
+          throw new Error("db down");
+        }
+      },
+    };
+    const buffer = createActivityLogBuffer({ writer, maxPending: 3 });
+    const rows = [1, 2, 3].map((index) =>
+      entry(index, { category: "publishing", status: "failed" }),
+    );
+    for (const row of rows) buffer.enqueue(row);
+    await expect(buffer.flush()).rejects.toThrow("db down");
+
+    const newer = [4, 5].map((index) => entry(index, { category: "queue", status: "failed" }));
+    for (const row of newer) buffer.enqueue(row);
+    await buffer.flush();
+
+    expect(attempts).toHaveLength(2);
+    expect(attempts[1]).toEqual([rows[2], ...newer]);
+    expect(warnings).toHaveBeenCalledTimes(2);
   });
 });
