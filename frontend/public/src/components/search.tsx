@@ -14,7 +14,7 @@ import { useStaticSearch } from "fumadocs-core/search/client";
 import { useI18n } from "fumadocs-ui/contexts/i18n";
 import { createPortal } from "react-dom";
 import { useSearchContext } from "fumadocs-ui/contexts/search";
-import { Search } from "lucide-react";
+import { Search, X } from "lucide-react";
 import { useRef } from "react";
 import { withBase } from "../lib/base";
 
@@ -69,7 +69,9 @@ export default function DefaultSearchDialog(props: SharedProps) {
               <SearchDialogHeader>
                 <SearchDialogIcon />
                 <SearchDialogInput />
-                <SearchDialogClose />
+                <SearchDialogClose>
+                  <X aria-hidden="true" className="size-4" />
+                </SearchDialogClose>
               </SearchDialogHeader>
               {error ? (
                 <p role="alert">Unable to load documentation search right now.</p>
