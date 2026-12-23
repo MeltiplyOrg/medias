@@ -8,7 +8,7 @@ import type { Context } from "hono";
 import type { ApiActivityLogIds, ActivityLogRequestState } from "./activity-log-types";
 import { maskClientIp, toActivityPlatform, validOptionalUuid } from "./activity-log-policy";
 import type { ApiWorkerEnvironment } from "./bindings";
-import { requestRouteParams } from "./contract/request";
+import { matchRouteParams } from "./contract/request";
 
 const safeFilterKeys: ReadonlySet<string> = new Set([
   "action",
@@ -73,14 +73,25 @@ export function requestDetails(c: Context<ApiWorkerEnvironment>): ActivityLogDet
   return details;
 }
 
-function routeParamIds(c: Context<ApiWorkerEnvironment>): ApiActivityLogIds {
-  const params = requestRouteParams(c);
-  const brandProfileId = validOptionalUuid(params.brand_profile_id ?? params.profile_id);
-  const platformAccountId = validOptionalUuid(params.platform_account_id ?? params.account_id);
-  const platform = toActivityPlatform(params.platform ?? null);
-  const postId = validOptionalUuid(params.post_id);
-  const distributionId = validOptionalUuid(params.distribution_id);
-  const assetId = validOptionalUuid(params.asset_id);
+function routeParamIds(c: Context<ApiWorkerEnvironment>, route: string): ApiActivityLogIds {
+  const params = matchRouteParams(route, c.req.path);
+  const readParam = (...names: readonly string[]) => {
+    for (const name of names) {
+      const value = params.get(name);
+      if (value !== undefined) return value;
+    }
+    return undefined;
+  };
+  const brandProfileId = validOptionalUuid(
+    readParam("brandProfileId", "brand_profile_id", "profileId", "profile_id"),
+  );
+  const platformAccountId = validOptionalUuid(
+    readParam("platformAccountId", "platform_account_id", "accountId", "account_id"),
+  );
+  const platform = toActivityPlatform(readParam("platform") ?? null);
+  const postId = validOptionalUuid(readParam("postId", "post_id"));
+  const distributionId = validOptionalUuid(readParam("distributionId", "distribution_id"));
+  const assetId = validOptionalUuid(readParam("assetId", "asset_id"));
   return {
     ...(brandProfileId ? { brandProfileId } : {}),
     ...(platformAccountId ? { platformAccountId } : {}),
@@ -91,14 +102,34 @@ function routeParamIds(c: Context<ApiWorkerEnvironment>): ApiActivityLogIds {
   };
 }
 
+export function deletedTargetDetails(
+  method: string,
+  route: string,
+  ids: ApiActivityLogIds,
+): ActivityLogDetails | undefined {
+  if (method !== "DELETE") return undefined;
+  if (route === "/api/v1/brand-profiles/:profileId" && ids.brandProfileId) {
+    return { target_brand_profile_id: ids.brandProfileId };
+  }
+  if (route === "/api/v1/platforms/:accountId" && ids.platformAccountId) {
+    return {
+      target_platform_account_id: ids.platformAccountId,
+      ...(ids.platform ? { target_platform: ids.platform } : {}),
+      ...(ids.brandProfileId ? { target_brand_profile_id: ids.brandProfileId } : {}),
+    };
+  }
+  return undefined;
+}
+
 export function resolveIds(
   c: Context<ApiWorkerEnvironment>,
   state: ActivityLogRequestState,
   status: number,
+  route = "",
 ): ApiActivityLogIds {
   const bag = state.ids;
   if (status >= 400) return bag;
-  const params = routeParamIds(c);
+  const params = routeParamIds(c, route);
   const headerBrandProfile = validOptionalUuid(c.req.header("X-Brand-Profile-ID"));
   const brandProfileId = bag.brandProfileId ?? params.brandProfileId ?? headerBrandProfile;
   return {

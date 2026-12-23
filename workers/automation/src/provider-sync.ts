@@ -7,7 +7,8 @@ import {
   type Platform,
 } from "@medias/domain";
 import type { EffectTransactionClient } from "@medias/database";
-import { createTraceId, errorDiagnostic, log } from "@medias/observability";
+import { correlateNotificationOutboxEffect } from "@medias/database/notification-outbox";
+import { createTraceId, errorDiagnostic, log, parseTraceparent } from "@medias/observability";
 import {
   cachedProviderRegistryFromEnvironment,
   classifyProviderFailure,
@@ -21,7 +22,7 @@ import {
 } from "@medias/providers";
 
 import { withSystemTransactionEffect } from "./database";
-import { withActivityLogScope } from "./activity-logs";
+import { withActivityLogScope, type ActivityLogCorrelation } from "./activity-logs";
 import {
   claimOnDemandCommentsWork,
   maximumDelayedDeliverySeconds,
@@ -36,9 +37,11 @@ import { recurringCommentsEnabled, type AutomationEnv } from "./env";
 import {
   isProviderSyncMessage,
   providerSyncMessage,
+  type MessageCorrelation,
   type ProviderSyncMessage,
   type ProviderSyncWorkload,
 } from "./messages";
+import { propagatedTraceparent } from "./outbox-commands";
 import {
   decryptStoredToken,
   encryptRotatedTokens,
@@ -210,14 +213,25 @@ function armedEventId(delaySeconds: number | null): string | null {
   return crypto.randomUUID();
 }
 
+interface ProviderSyncTriggerContext {
+  readonly correlation: MessageCorrelation;
+  readonly dependencies: ProviderSyncProcessingDependencies;
+}
+
+interface ProviderSyncWriteContext extends ProviderSyncTriggerContext {
+  readonly random: () => number;
+  readonly transaction: SystemTransaction;
+}
+
 function sendNextProviderTrigger(
   env: AutomationEnv,
   workload: ProviderSyncWorkload,
   targetId: string,
   eventId: string,
   delaySeconds: number,
-  dependencies: ProviderSyncProcessingDependencies = {},
+  context: ProviderSyncTriggerContext,
 ): Effect.Effect<void, never, QueuePublisher> {
+  const { correlation, dependencies } = context;
   return Effect.catch(
     Effect.gen(function* () {
       const sendTrigger = dependencies.sendTrigger;
@@ -234,7 +248,10 @@ function sendNextProviderTrigger(
       });
       const publisher = yield* QueuePublisher;
       const boundedDelay = Math.max(0, Math.ceil(delaySeconds));
-      const message: ProviderSyncMessage = providerSyncMessage(workload, targetId, eventId);
+      const message: ProviderSyncMessage = providerSyncMessage(workload, targetId, eventId, {
+        requestId: correlation.requestId,
+        traceparent: propagatedTraceparent(correlation.traceparent),
+      });
       yield* publisher.sendBatch(queue, [
         {
           body: message,
@@ -483,6 +500,44 @@ function requireCurrentDistributionEvent(
   );
 }
 
+function providerSyncCorrelation(message: ProviderSyncMessage): MessageCorrelation {
+  return { requestId: message.request_id, traceparent: message.traceparent };
+}
+
+function providerSyncWriteContext(
+  message: ProviderSyncMessage,
+  transaction: SystemTransaction,
+  dependencies: ProviderSyncProcessingDependencies,
+): ProviderSyncWriteContext {
+  return {
+    correlation: providerSyncCorrelation(message),
+    dependencies,
+    random: dependencies.random ?? Math.random,
+    transaction,
+  };
+}
+
+function providerSyncRequestContext(message: ProviderSyncMessage): ProviderRequestContext {
+  const traceparent = propagatedTraceparent(message.traceparent);
+  return {
+    operationId: message.event_id,
+    requestId: message.request_id ?? message.event_id,
+    ...(traceparent ? { traceparent } : {}),
+  };
+}
+
+function providerSyncActivityCorrelation(message: ProviderSyncMessage): ActivityLogCorrelation {
+  const traceparent = parseTraceparent(message.traceparent);
+  const requestId = message.request_id ?? message.event_id;
+  return {
+    orgId: null,
+    traceId: traceparent?.traceId ?? createTraceId(undefined, requestId),
+    requestId,
+    parentSpanId: traceparent?.spanId ?? null,
+    attempt: 1,
+  };
+}
+
 function recordDistributionFailure(
   env: AutomationEnv,
   row: DistributionSyncRow,
@@ -490,10 +545,9 @@ function recordDistributionFailure(
   execution:
     | Extract<ProviderReadExecution<ProviderAnalyticsRecord>, { outcome: "failure" }>
     | Extract<ProviderReadExecution<ProviderCommentRecord>, { outcome: "failure" }>,
-  transaction: SystemTransaction,
-  random: () => number,
-  dependencies: ProviderSyncProcessingDependencies = {},
+  context: ProviderSyncWriteContext,
 ): Effect.Effect<void, AutomationJobError, QueuePublisher> {
+  const { correlation, random, transaction } = context;
   const prefix = workload === "analytics" ? "analytics" : "comments";
   const delay = retryDelaySeconds(
     execution.failure,
@@ -532,11 +586,19 @@ function recordDistributionFailure(
                  AND account.id = distribution.platform_account_id`,
             [row.id],
           );
+          if (row.platform_account_id !== null) {
+            yield* correlateNotificationOutboxEffect(client, {
+              aggregateIds: [row.platform_account_id],
+              orgId: row.org_id,
+              requestId: correlation.requestId,
+              traceparent: correlation.traceparent,
+            });
+          }
         }
       }),
     ).pipe(Effect.mapError(classifyJobError));
     if (delay !== null && nextEventId !== null) {
-      yield* sendNextProviderTrigger(env, workload, row.id, nextEventId, delay, dependencies);
+      yield* sendNextProviderTrigger(env, workload, row.id, nextEventId, delay, context);
     }
   });
 }
@@ -554,14 +616,81 @@ function latestAnalytics(items: ProviderAnalyticsRecord[]): ProviderAnalyticsRec
   return latest;
 }
 
+function recordAnalyticsSnapshotEffect(
+  client: EffectTransactionClient,
+  row: DistributionSyncRow,
+  current: ProviderAnalyticsRecord,
+  now: Date,
+): Effect.Effect<boolean, DatabaseError> {
+  return Effect.gen(function* () {
+    const previous = yield* client.query<{
+      comments: number | string;
+      likes: number | string;
+      shares: number | string;
+      views: number | string;
+    }>(
+      `SELECT views, likes, comments, shares
+         FROM analytics_snapshots
+         WHERE distribution_id = $1
+         ORDER BY snapshot_at DESC, id DESC
+         LIMIT 1`,
+      [row.id],
+    );
+    const prior = previous.rows[0];
+    const active =
+      !prior ||
+      Number(prior.views) !== current.views ||
+      Number(prior.likes) !== current.likes ||
+      Number(prior.comments) !== current.comments ||
+      Number(prior.shares) !== current.shares;
+    yield* client.query(
+      `INSERT INTO analytics_snapshots
+           (distribution_id, org_id, views, likes, comments, shares,
+            watch_time_sec, reach, impressions, snapshot_at, raw_data)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
+                 date_trunc('hour', $10::timestamptz), $11::jsonb)
+         ON CONFLICT (distribution_id, snapshot_at) DO UPDATE
+         SET views = EXCLUDED.views, likes = EXCLUDED.likes,
+             comments = EXCLUDED.comments, shares = EXCLUDED.shares,
+             watch_time_sec = EXCLUDED.watch_time_sec,
+             reach = EXCLUDED.reach, impressions = EXCLUDED.impressions,
+             raw_data = EXCLUDED.raw_data
+         WHERE analytics_snapshots.views IS DISTINCT FROM EXCLUDED.views
+            OR analytics_snapshots.likes IS DISTINCT FROM EXCLUDED.likes
+            OR analytics_snapshots.comments IS DISTINCT FROM EXCLUDED.comments
+            OR analytics_snapshots.shares IS DISTINCT FROM EXCLUDED.shares
+            OR analytics_snapshots.watch_time_sec IS DISTINCT FROM EXCLUDED.watch_time_sec
+            OR analytics_snapshots.reach IS DISTINCT FROM EXCLUDED.reach
+            OR analytics_snapshots.impressions IS DISTINCT FROM EXCLUDED.impressions`,
+      [
+        row.id,
+        row.org_id,
+        current.views,
+        current.likes,
+        current.comments,
+        current.shares,
+        current.watchTimeSeconds,
+        current.reach,
+        current.impressions,
+        now,
+        JSON.stringify({
+          provider_post_id: current.providerPostId,
+          recorded_at: current.recordedAt,
+        }),
+      ],
+    );
+    return active;
+  });
+}
+
 function recordAnalyticsSuccess(
   env: AutomationEnv,
   row: DistributionSyncRow,
   execution: Extract<ProviderReadExecution<ProviderAnalyticsRecord>, { outcome: "success" }>,
   now: Date,
-  transaction: SystemTransaction,
-  dependencies: ProviderSyncProcessingDependencies = {},
+  context: ProviderSyncWriteContext,
 ): Effect.Effect<void, AutomationJobError, QueuePublisher> {
+  const { transaction } = context;
   const current = latestAnalytics(execution.page.items);
   const nextCursor = execution.page.nextCursor ?? null;
   let delay: number | null = 0;
@@ -572,66 +701,9 @@ function recordAnalyticsSuccess(
         if (!(yield* requireCurrentDistributionEvent(client, row, "analytics"))) {
           return;
         }
-        let active = false;
-        if (current) {
-          const previous = yield* client.query<{
-            comments: number | string;
-            likes: number | string;
-            shares: number | string;
-            views: number | string;
-          }>(
-            `SELECT views, likes, comments, shares
-               FROM analytics_snapshots
-               WHERE distribution_id = $1
-               ORDER BY snapshot_at DESC, id DESC
-               LIMIT 1`,
-            [row.id],
-          );
-          const prior = previous.rows[0];
-          active =
-            !prior ||
-            Number(prior.views) !== current.views ||
-            Number(prior.likes) !== current.likes ||
-            Number(prior.comments) !== current.comments ||
-            Number(prior.shares) !== current.shares;
-          yield* client.query(
-            `INSERT INTO analytics_snapshots
-                 (distribution_id, org_id, views, likes, comments, shares,
-                  watch_time_sec, reach, impressions, snapshot_at, raw_data)
-               VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-                       date_trunc('hour', $10::timestamptz), $11::jsonb)
-               ON CONFLICT (distribution_id, snapshot_at) DO UPDATE
-               SET views = EXCLUDED.views, likes = EXCLUDED.likes,
-                   comments = EXCLUDED.comments, shares = EXCLUDED.shares,
-                   watch_time_sec = EXCLUDED.watch_time_sec,
-                   reach = EXCLUDED.reach, impressions = EXCLUDED.impressions,
-                   raw_data = EXCLUDED.raw_data
-               WHERE analytics_snapshots.views IS DISTINCT FROM EXCLUDED.views
-                  OR analytics_snapshots.likes IS DISTINCT FROM EXCLUDED.likes
-                  OR analytics_snapshots.comments IS DISTINCT FROM EXCLUDED.comments
-                  OR analytics_snapshots.shares IS DISTINCT FROM EXCLUDED.shares
-                  OR analytics_snapshots.watch_time_sec IS DISTINCT FROM EXCLUDED.watch_time_sec
-                  OR analytics_snapshots.reach IS DISTINCT FROM EXCLUDED.reach
-                  OR analytics_snapshots.impressions IS DISTINCT FROM EXCLUDED.impressions
-              `,
-            [
-              row.id,
-              row.org_id,
-              current.views,
-              current.likes,
-              current.comments,
-              current.shares,
-              current.watchTimeSeconds,
-              current.reach,
-              current.impressions,
-              now,
-              JSON.stringify({
-                provider_post_id: current.providerPostId,
-                recorded_at: current.recordedAt,
-              }),
-            ],
-          );
-        }
+        const active = current
+          ? yield* recordAnalyticsSnapshotEffect(client, row, current, now)
+          : false;
         delay = nextCursor ? 0 : analyticsCadenceSeconds(ageSeconds(row.published_at, now), active);
         nextEventId = armedEventId(delay);
         yield* client.query(
@@ -652,9 +724,53 @@ function recordAnalyticsSuccess(
       }),
     ).pipe(Effect.mapError(classifyJobError));
     if (delay !== null && nextEventId !== null) {
-      yield* sendNextProviderTrigger(env, "analytics", row.id, nextEventId, delay, dependencies);
+      yield* sendNextProviderTrigger(env, "analytics", row.id, nextEventId, delay, context);
     }
   });
+}
+
+function recordCommentsPageEffect(
+  client: EffectTransactionClient,
+  row: DistributionSyncRow,
+  items: readonly ProviderCommentRecord[],
+): Effect.Effect<void, DatabaseError> {
+  if (items.length === 0) return Effect.void;
+  return client
+    .query(
+      `INSERT INTO comments
+           (distribution_id, org_id, platform_comment_id, author_name,
+            author_avatar, body, commented_at, synced_at)
+          SELECT $1, $2, input.provider_comment_id, input.author_name,
+                input.author_avatar, input.body, input.commented_at, now()
+          FROM jsonb_to_recordset($3::jsonb) AS input(
+            provider_comment_id text,
+            author_name text,
+            author_avatar text,
+            body text,
+            commented_at timestamptz
+          )
+          ON CONFLICT (distribution_id, platform_comment_id) DO UPDATE
+          SET author_name = EXCLUDED.author_name,
+              author_avatar = EXCLUDED.author_avatar,
+              body = EXCLUDED.body,
+              commented_at = EXCLUDED.commented_at,
+              synced_at = EXCLUDED.synced_at,
+              updated_at = now()`,
+      [
+        row.id,
+        row.org_id,
+        JSON.stringify(
+          items.map((comment) => ({
+            author_avatar: comment.authorAvatarUrl ?? null,
+            author_name: comment.authorDisplayName ?? null,
+            body: comment.body,
+            commented_at: comment.commentedAt,
+            provider_comment_id: comment.providerCommentId,
+          })),
+        ),
+      ],
+    )
+    .pipe(Effect.asVoid);
 }
 
 function recordCommentsSuccess(
@@ -662,9 +778,9 @@ function recordCommentsSuccess(
   row: DistributionSyncRow,
   execution: Extract<ProviderReadExecution<ProviderCommentRecord>, { outcome: "success" }>,
   now: Date,
-  transaction: SystemTransaction,
-  dependencies: ProviderSyncProcessingDependencies = {},
+  context: ProviderSyncWriteContext,
 ): Effect.Effect<void, AutomationJobError, QueuePublisher> {
+  const { transaction } = context;
   const nextCursor = execution.page.nextCursor ?? null;
   let delay: number | null = 0;
   let nextEventId: string | null = null;
@@ -674,42 +790,7 @@ function recordCommentsSuccess(
         if (!(yield* requireCurrentDistributionEvent(client, row, "comments"))) {
           return;
         }
-        if (execution.page.items.length > 0) {
-          yield* client.query(
-            `INSERT INTO comments
-                 (distribution_id, org_id, platform_comment_id, author_name,
-                  author_avatar, body, commented_at, synced_at)
-                SELECT $1, $2, input.provider_comment_id, input.author_name,
-                      input.author_avatar, input.body, input.commented_at, now()
-                FROM jsonb_to_recordset($3::jsonb) AS input(
-                  provider_comment_id text,
-                  author_name text,
-                  author_avatar text,
-                  body text,
-                  commented_at timestamptz
-                )
-                ON CONFLICT (distribution_id, platform_comment_id) DO UPDATE
-                SET author_name = EXCLUDED.author_name,
-                    author_avatar = EXCLUDED.author_avatar,
-                    body = EXCLUDED.body,
-                    commented_at = EXCLUDED.commented_at,
-                    synced_at = EXCLUDED.synced_at,
-                    updated_at = now()`,
-            [
-              row.id,
-              row.org_id,
-              JSON.stringify(
-                execution.page.items.map((comment) => ({
-                  author_avatar: comment.authorAvatarUrl ?? null,
-                  author_name: comment.authorDisplayName ?? null,
-                  body: comment.body,
-                  commented_at: comment.commentedAt,
-                  provider_comment_id: comment.providerCommentId,
-                })),
-              ),
-            ],
-          );
-        }
+        yield* recordCommentsPageEffect(client, row, execution.page.items);
         delay = nextCursor
           ? 0
           : row.on_demand || !recurringCommentsEnabled(env)
@@ -738,7 +819,7 @@ function recordCommentsSuccess(
       }),
     ).pipe(Effect.mapError(classifyJobError));
     if (delay !== null && nextEventId !== null) {
-      yield* sendNextProviderTrigger(env, "comments", row.id, nextEventId, delay, dependencies);
+      yield* sendNextProviderTrigger(env, "comments", row.id, nextEventId, delay, context);
     }
   });
 }
@@ -756,8 +837,7 @@ interface DistributionSyncOperation<T> {
     row: DistributionSyncRow,
     execution: Extract<ProviderReadExecution<T>, { outcome: "success" }>,
     now: Date,
-    transaction: SystemTransaction,
-    dependencies: ProviderSyncProcessingDependencies,
+    context: ProviderSyncWriteContext,
   ) => Effect.Effect<void, AutomationJobError, QueuePublisher>;
   stalledCursorCode: string;
   workload: "analytics" | "comments";
@@ -780,7 +860,7 @@ function processDistributionSync<T>(
     const now = dependencies.now?.() ?? new Date();
     const execution = yield* operation.execute(
       registry,
-      { operationId: message.event_id, requestId: message.event_id },
+      providerSyncRequestContext(message),
       {
         connectionStatus: row.connection_status ?? "unavailable",
         cursor: row.cursor,
@@ -794,14 +874,14 @@ function processDistributionSync<T>(
       { decryptToken: dependencies.decryptToken ?? decryptStoredToken(env) },
       now,
     );
+    const context = providerSyncWriteContext(message, transaction, dependencies);
     const outcome = yield* settleDistributionSync({
-      dependencies,
+      context,
       env,
       execution,
       now,
       operation,
       row,
-      transaction,
     });
     yield* recordDistributionSyncSpan({
       outcome,
@@ -816,15 +896,14 @@ function processDistributionSync<T>(
 }
 
 function settleDistributionSync<T>(input: {
-  readonly dependencies: ProviderSyncProcessingDependencies;
+  readonly context: ProviderSyncWriteContext;
   readonly env: AutomationEnv;
   readonly execution: ProviderReadExecution<T>;
   readonly now: Date;
   readonly operation: DistributionSyncOperation<T>;
   readonly row: DistributionSyncRow;
-  readonly transaction: SystemTransaction;
 }): Effect.Effect<DistributionSyncSpanOutcome, AutomationJobError, QueuePublisher> {
-  const { dependencies, env, execution, now, operation, row, transaction } = input;
+  const { context, env, execution, now, operation, row } = input;
   return Effect.gen(function* () {
     const stalled =
       execution.outcome === "success" &&
@@ -844,9 +923,7 @@ function settleDistributionSync<T>(input: {
           outcome: "failure",
           retryPolicy: execution.retryPolicy,
         },
-        transaction,
-        dependencies.random ?? Math.random,
-        dependencies,
+        context,
       );
       return {
         errorCode: failure.code,
@@ -857,15 +934,7 @@ function settleDistributionSync<T>(input: {
       };
     }
     if (execution.outcome === "failure") {
-      yield* recordDistributionFailure(
-        env,
-        row,
-        operation.workload,
-        execution,
-        transaction,
-        dependencies.random ?? Math.random,
-        dependencies,
-      );
+      yield* recordDistributionFailure(env, row, operation.workload, execution, context);
       return {
         errorCode: execution.failure.code,
         errorMessage: execution.failure.message,
@@ -874,7 +943,7 @@ function settleDistributionSync<T>(input: {
         status: execution.failure.retryable ? ("retrying" as const) : ("failed" as const),
       };
     }
-    yield* operation.recordSuccess(env, row, execution, now, transaction, dependencies);
+    yield* operation.recordSuccess(env, row, execution, now, context);
     return {
       errorCode: null,
       errorMessage: null,
@@ -916,10 +985,9 @@ function recordTokenFailure(
   row: TokenRefreshRow,
   execution: Extract<ProviderRefreshExecution, { outcome: "failure" }>,
   now: Date,
-  transaction: SystemTransaction,
-  random: () => number,
-  dependencies: ProviderSyncProcessingDependencies = {},
+  context: ProviderSyncWriteContext,
 ): Effect.Effect<void, AutomationJobError, QueuePublisher> {
+  const { correlation, random, transaction } = context;
   const expiry = new Date(row.token_expires_at);
   const authorizationLost = execution.failure.classification === "auth" || expiry <= now;
   const delay = authorizationLost
@@ -956,17 +1024,16 @@ function recordTokenFailure(
              WHERE id = $1 AND token_refresh_event_id = $2::uuid`,
           [row.id, row.event_id, reconnect, expiry, now, delay, evidence, nextEventId],
         );
+        yield* correlateNotificationOutboxEffect(client, {
+          aggregateIds: [row.id],
+          orgId: row.org_id,
+          requestId: correlation.requestId,
+          traceparent: correlation.traceparent,
+        });
       }),
     ).pipe(Effect.mapError(classifyJobError));
     if (delay !== null && nextEventId !== null) {
-      yield* sendNextProviderTrigger(
-        env,
-        "token_refresh",
-        row.id,
-        nextEventId,
-        delay,
-        dependencies,
-      );
+      yield* sendNextProviderTrigger(env, "token_refresh", row.id, nextEventId, delay, context);
     }
   });
 }
@@ -976,9 +1043,9 @@ function recordTokenSuccess(
   row: TokenRefreshRow,
   execution: Extract<ProviderRefreshExecution, { outcome: "success" }>,
   now: Date,
-  transaction: SystemTransaction,
-  dependencies: ProviderSyncProcessingDependencies = {},
+  context: ProviderSyncWriteContext,
 ): Effect.Effect<void, AutomationJobError, QueuePublisher> {
+  const { transaction } = context;
   return Effect.gen(function* () {
     const encrypted = yield* Effect.catch(
       Effect.tryPromise({
@@ -999,9 +1066,7 @@ function recordTokenSuccess(
           retryPolicy: execution.retryPolicy,
         },
         now,
-        transaction,
-        dependencies.random ?? Math.random,
-        dependencies,
+        context,
       );
       return;
     }
@@ -1027,14 +1092,7 @@ function recordTokenSuccess(
       }),
     ).pipe(Effect.mapError(classifyJobError));
     if (committed && nextEventId !== null && delay !== null) {
-      yield* sendNextProviderTrigger(
-        env,
-        "token_refresh",
-        row.id,
-        nextEventId,
-        delay,
-        dependencies,
-      );
+      yield* sendNextProviderTrigger(env, "token_refresh", row.id, nextEventId, delay, context);
     }
   });
 }
@@ -1055,7 +1113,7 @@ function processTokenRefresh(
     const now = dependencies.now?.() ?? new Date();
     const execution = yield* executeProviderTokenRefreshEffect(
       registry,
-      { operationId: message.event_id, requestId: message.event_id },
+      providerSyncRequestContext(message),
       {
         platform: row.platform,
         storedAccessToken: row.access_token,
@@ -1064,18 +1122,11 @@ function processTokenRefresh(
       { decryptToken: dependencies.decryptToken ?? decryptStoredToken(env) },
       now,
     );
+    const context = providerSyncWriteContext(message, transaction, dependencies);
     if (execution.outcome === "failure") {
-      yield* recordTokenFailure(
-        env,
-        row,
-        execution,
-        now,
-        transaction,
-        dependencies.random ?? Math.random,
-        dependencies,
-      );
+      yield* recordTokenFailure(env, row, execution, now, context);
     } else {
-      yield* recordTokenSuccess(env, row, execution, now, transaction, dependencies);
+      yield* recordTokenSuccess(env, row, execution, now, context);
     }
     yield* recordTokenRefreshResult({
       failure: execution.outcome === "failure" ? execution.failure : null,
@@ -1094,13 +1145,7 @@ export function processProviderSyncMessage(
 ): Effect.Effect<"processed" | "skipped", AutomationJobError, ProviderService | QueuePublisher> {
   return withActivityLogScope(
     env,
-    {
-      orgId: null,
-      traceId: createTraceId(undefined, message.event_id),
-      requestId: message.event_id,
-      parentSpanId: null,
-      attempt: 1,
-    },
+    providerSyncActivityCorrelation(message),
     Effect.suspend(() => {
       if (!isProviderSyncMessage(message)) return Effect.succeed("skipped" as const);
       switch (message.workload) {

@@ -18,9 +18,11 @@ export function initialNotificationActivityState(
   message: OutboxMessage,
 ): NotificationActivityState {
   const rawPlatform = message.payload.platform;
+  const rawBrandProfileId = message.payload.brand_profile_id;
+  const rawDistributionId = message.payload.distribution_id;
   return {
-    brandProfileId: null,
-    distributionId: null,
+    brandProfileId: Predicate.isString(rawBrandProfileId) ? rawBrandProfileId : null,
+    distributionId: Predicate.isString(rawDistributionId) ? rawDistributionId : null,
     kind: null,
     platform: Predicate.isString(rawPlatform) ? activityPlatform(rawPlatform) : null,
     platformAccountId: null,

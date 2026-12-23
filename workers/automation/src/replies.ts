@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { claimJobLease, finishJobLease } from "./job-lease";
 import type { DatabaseError, Platform } from "@medias/domain";
 import type { EffectTransactionClient } from "@medias/database";
+import { correlateNotificationOutboxEffect } from "@medias/database/notification-outbox";
 import {
   cachedProviderRegistryFromEnvironment,
   type ProviderFailure,
@@ -81,6 +82,7 @@ function emitDelayedReconciliation(
   row: Pick<ReplyRow, "comment_id" | "org_id" | "reply_reconciliation_attempt_count">,
   delaySeconds: number,
   traceparent?: string | null,
+  requestId?: string | null,
 ): Effect.Effect<void, DatabaseError> {
   return armOutboxCommand(client, {
     aggregateId: row.comment_id,
@@ -96,6 +98,7 @@ function emitDelayedReconciliation(
       delay_seconds: delaySeconds,
       reconciliation: true,
     },
+    requestId,
     topic: "comment.reply.requested",
     traceparent,
   }).pipe(Effect.asVoid);
@@ -351,10 +354,11 @@ function markAccountReconnectRequired(
   client: EffectTransactionClient,
   row: ReplyRow,
   failure: ProviderFailure | null,
+  correlation: { readonly requestId?: string | null; readonly traceparent?: string | null } = {},
 ): Effect.Effect<void, DatabaseError> {
   if (failure?.classification !== "auth") return Effect.void;
-  return client
-    .query(
+  return Effect.gen(function* () {
+    yield* client.query(
       `UPDATE platform_accounts AS account
      SET connection_status = 'reconnect_required', updated_at = now()
      FROM distributions AS distribution
@@ -362,8 +366,16 @@ function markAccountReconnectRequired(
        AND account.id = distribution.platform_account_id
        AND account.connection_status IN ('connected', 'expiring', 'expired')`,
       [row.distribution_id],
-    )
-    .pipe(Effect.asVoid);
+    );
+    if (row.platform_account_id !== null) {
+      yield* correlateNotificationOutboxEffect(client, {
+        aggregateIds: [row.platform_account_id],
+        orgId: row.org_id,
+        requestId: correlation.requestId,
+        traceparent: correlation.traceparent,
+      });
+    }
+  });
 }
 
 function recordReplySuccess(
@@ -425,7 +437,10 @@ function recordReplyFailure(
          AND reply_status IN ('in_progress', 'needs_reconciliation')`,
         [row.comment_id, retry ? "queued" : "failed", failure.message],
       );
-      yield* markAccountReconnectRequired(client, row, failure);
+      yield* markAccountReconnectRequired(client, row, failure, {
+        requestId: message.request_id,
+        traceparent: message.traceparent,
+      });
       yield* finishJobLease(client, eventKey(message), retry ? "failed" : "succeeded", {
         error: retry ? failure.message : undefined,
       });
@@ -462,7 +477,13 @@ function recordReplyAmbiguous(
           [row.comment_id, result.failure.message, result.providerOperationId ?? null],
         );
         if (canLookup) {
-          yield* emitDelayedReconciliation(client, row, delay, message.traceparent);
+          yield* emitDelayedReconciliation(
+            client,
+            row,
+            delay,
+            message.traceparent,
+            message.request_id ?? message.event_id,
+          );
         }
         yield* finishJobLease(client, eventKey(message), canLookup ? "failed" : "succeeded", {
           error: canLookup ? result.failure.message : undefined,
@@ -498,7 +519,13 @@ function recordReplyPending(
        WHERE id = $1 AND reply_status = 'in_progress'`,
         [row.comment_id, providerOperationId],
       );
-      yield* emitDelayedReconciliation(client, row, delay, message.traceparent);
+      yield* emitDelayedReconciliation(
+        client,
+        row,
+        delay,
+        message.traceparent,
+        message.request_id ?? message.event_id,
+      );
       yield* finishJobLease(client, eventKey(message), "succeeded");
     }),
   );
@@ -661,9 +688,18 @@ function recordLookupOutcome(
           [row.comment_id, error, state.providerOperationId, state.providerPostId],
         );
         if (state.state === "retry") {
-          yield* emitDelayedReconciliation(client, row, delay, message.traceparent);
+          yield* emitDelayedReconciliation(
+            client,
+            row,
+            delay,
+            message.traceparent,
+            message.request_id ?? message.event_id,
+          );
         }
-        yield* markAccountReconnectRequired(client, row, state.failure);
+        yield* markAccountReconnectRequired(client, row, state.failure, {
+          requestId: message.request_id,
+          traceparent: message.traceparent,
+        });
         yield* finishJobLease(
           client,
           eventKey(message),

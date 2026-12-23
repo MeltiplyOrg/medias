@@ -82,6 +82,18 @@ function revokeChannelEffect(
   });
 }
 
+function channelTargetDetails(input: {
+  readonly brandProfileId: string | null;
+  readonly platform: ReturnType<typeof activityPlatform>;
+  readonly platformAccountId: string | null;
+}) {
+  return {
+    ...(input.platformAccountId ? { target_platform_account_id: input.platformAccountId } : {}),
+    ...(input.platform ? { target_platform: input.platform } : {}),
+    ...(input.brandProfileId ? { target_brand_profile_id: input.brandProfileId } : {}),
+  };
+}
+
 export function processChannelRevocationMessage(
   env: AutomationEnv,
   message: OutboxMessage,
@@ -100,6 +112,7 @@ export function processChannelRevocationMessage(
         ? rawPlatformAccountId
         : null;
       const platform = activityPlatform(Predicate.isString(rawPlatform) ? rawPlatform : null);
+      const details = channelTargetDetails({ brandProfileId, platform, platformAccountId });
       const exit = yield* Effect.exit(revokeChannelEffect(env, message, dependencies));
       if (Exit.isSuccess(exit)) {
         yield* recordActivitySpan({
@@ -107,6 +120,7 @@ export function processChannelRevocationMessage(
           attempt: message.attempt ?? 1,
           brandProfileId,
           category: "channel",
+          details,
           durationMs: elapsedMilliseconds(startedAt),
           orgId: message.organization_id,
           platform,
@@ -122,6 +136,7 @@ export function processChannelRevocationMessage(
         attempt: message.attempt ?? 1,
         brandProfileId,
         category: "channel",
+        details,
         durationMs: elapsedMilliseconds(startedAt),
         errorCode: fields.errorCode ?? "channel_revocation_failed",
         errorMessage: fields.errorMessage ?? "Channel revocation failed.",

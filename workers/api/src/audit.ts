@@ -22,8 +22,87 @@ interface WorkspaceAuditEntry {
   before?: unknown;
   orgId: string;
   requestId: string;
+  targetBrandProfileId?: string;
   targetId: string;
+  targetPlatform?: string;
+  targetPlatformAccountId?: string;
   targetType: string;
+}
+
+function validAuditIdentifier(value: string | undefined): string | undefined {
+  return value !== undefined && isUuid(value) ? value : undefined;
+}
+
+function auditMirrorEntry(entry: WorkspaceAuditEntry, traceId: string) {
+  const brandProfileId =
+    entry.targetType === "brand_profile"
+      ? validAuditIdentifier(entry.targetId)
+      : validAuditIdentifier(entry.targetBrandProfileId);
+  const platformAccountId =
+    validAuditIdentifier(entry.targetPlatformAccountId) ??
+    (entry.targetType === "channel" ? validAuditIdentifier(entry.targetId) : undefined);
+  return {
+    orgId: entry.orgId,
+    occurredAt: new Date().toISOString(),
+    traceId,
+    requestId: entry.requestId,
+    category: "audit" as const,
+    action: entry.action,
+    status: "succeeded" as const,
+    source: "web" as const,
+    service: "api" as const,
+    actorUserId: entry.actor.userId,
+    ...(brandProfileId ? { brandProfileId } : {}),
+    ...(platformAccountId ? { platformAccountId } : {}),
+    details: {
+      target_type: entry.targetType,
+      target_id: entry.targetId,
+      impersonated: entry.actor.impersonatedBy !== null,
+      ...(brandProfileId ? { target_brand_profile_id: brandProfileId } : {}),
+      ...(platformAccountId ? { target_platform_account_id: platformAccountId } : {}),
+      ...(entry.targetPlatform ? { target_platform: entry.targetPlatform } : {}),
+    },
+  };
+}
+
+function logActivityLogMirrorFailure(traceId: string, cause: unknown): void {
+  log(
+    "warn",
+    {
+      environment: "unknown",
+      service: "api",
+      trace_id: traceId,
+      version: "unknown",
+    },
+    {
+      ...errorDiagnostic(cause),
+      error_code: "activity_log_mirror_failed",
+      event: "activity_log_mirror_failed",
+      outcome: "skipped",
+      retry_class: "none",
+    },
+  );
+}
+
+function mirrorAuditActivityLogEffect(
+  client: EffectTransactionClient,
+  entry: WorkspaceAuditEntry,
+  traceId: string,
+): Effect.Effect<void, DatabaseError> {
+  const statement = buildActivityLogBatchStatement([auditMirrorEntry(entry, traceId)], {
+    service: "api",
+  });
+  return Effect.gen(function* () {
+    yield* client.query("SAVEPOINT activity_log_mirror");
+    const mirrorExit = yield* Effect.exit(client.query(statement.text, statement.values));
+    if (Exit.isSuccess(mirrorExit)) {
+      yield* client.query("RELEASE SAVEPOINT activity_log_mirror");
+      return;
+    }
+    yield* client.query("ROLLBACK TO SAVEPOINT activity_log_mirror");
+    yield* client.query("RELEASE SAVEPOINT activity_log_mirror");
+    logActivityLogMirrorFailure(traceId, Cause.squash(mirrorExit.cause));
+  });
 }
 
 export function recordWorkspaceAuditEffect(
@@ -53,55 +132,7 @@ export function recordWorkspaceAuditEffect(
     );
     const requestContext = yield* Effect.serviceOption(RequestContext);
     const traceId = Option.isSome(requestContext) ? requestContext.value.traceId : entry.requestId;
-    const statement = buildActivityLogBatchStatement(
-      [
-        {
-          orgId: entry.orgId,
-          occurredAt: new Date().toISOString(),
-          traceId,
-          requestId: entry.requestId,
-          category: "audit",
-          action: entry.action,
-          status: "succeeded",
-          source: "web",
-          service: "api",
-          actorUserId: entry.actor.userId,
-          ...(entry.targetType === "brand_profile" && isUuid(entry.targetId)
-            ? { brandProfileId: entry.targetId }
-            : {}),
-          details: {
-            target_type: entry.targetType,
-            target_id: entry.targetId,
-            impersonated: entry.actor.impersonatedBy !== null,
-          },
-        },
-      ],
-      { service: "api" },
-    );
-    yield* client.query("SAVEPOINT activity_log_mirror");
-    const mirrorExit = yield* Effect.exit(client.query(statement.text, statement.values));
-    if (Exit.isSuccess(mirrorExit)) {
-      yield* client.query("RELEASE SAVEPOINT activity_log_mirror");
-      return;
-    }
-    yield* client.query("ROLLBACK TO SAVEPOINT activity_log_mirror");
-    yield* client.query("RELEASE SAVEPOINT activity_log_mirror");
-    log(
-      "warn",
-      {
-        environment: "unknown",
-        service: "api",
-        trace_id: traceId,
-        version: "unknown",
-      },
-      {
-        ...errorDiagnostic(Cause.squash(mirrorExit.cause)),
-        error_code: "activity_log_mirror_failed",
-        event: "activity_log_mirror_failed",
-        outcome: "skipped",
-        retry_class: "none",
-      },
-    );
+    yield* mirrorAuditActivityLogEffect(client, entry, traceId);
   });
 }
 
