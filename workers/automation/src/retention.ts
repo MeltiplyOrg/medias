@@ -98,6 +98,14 @@ const cleanups: readonly { name: string; run: RetentionCleanup }[] = [
     name: "stale_usage_buckets",
     run: (_env, repository, batchSize) => repository.deleteStaleUsageBuckets(batchSize),
   },
+  {
+    name: "old_activity_logs",
+    run: (_env, repository, batchSize) => repository.deleteOldActivityLogs(batchSize),
+  },
+  {
+    name: "old_activity_log_rollups",
+    run: (_env, repository, batchSize) => repository.deleteOldActivityLogRollups(batchSize),
+  },
   { name: "due_brand_profiles", run: purgeDueBrandProfiles },
 ];
 

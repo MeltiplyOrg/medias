@@ -1,6 +1,7 @@
 import type { DatabaseError } from "@medias/domain";
 import { Effect } from "effect";
 
+import { activityLogRetentionDays } from "../activity-log-retention";
 import { claimObjectsForDeletion, settleDeletedObjects } from "../object-cleanup";
 import { withSystemTransactionEffect } from "../database";
 import type { AutomationEnv } from "../env";
@@ -25,6 +26,8 @@ export interface RetentionRepository {
   readonly deleteOldUsageCorrections: (batchSize: number) => Effect.Effect<number, DatabaseError>;
   readonly deleteOldAnalyticsSnapshots: (batchSize: number) => Effect.Effect<number, DatabaseError>;
   readonly deleteStaleUsageBuckets: (batchSize: number) => Effect.Effect<number, DatabaseError>;
+  readonly deleteOldActivityLogs: (batchSize: number) => Effect.Effect<number, DatabaseError>;
+  readonly deleteOldActivityLogRollups: (batchSize: number) => Effect.Effect<number, DatabaseError>;
   readonly findDueBrandProfiles: (batchSize: number) => Effect.Effect<string[], DatabaseError>;
   readonly claimBrandProfileObjects: (
     brandProfileIds: string[],
@@ -217,6 +220,50 @@ export function createPostgresRetentionRepository(env: AutomationEnv): Retention
            AND bucket.platform = candidates.platform
          RETURNING bucket.platform`,
         [batchSize, 30],
+      ),
+
+    deleteOldActivityLogs: (batchSize) =>
+      deleteBatch(
+        env,
+        `WITH candidates AS (
+           SELECT id
+           FROM activity_logs
+           WHERE occurred_at < now() - ($2::integer * interval '1 day')
+           ORDER BY occurred_at, id
+           LIMIT $1
+         )
+         DELETE FROM activity_logs AS log
+         USING candidates
+         WHERE log.id = candidates.id
+         RETURNING log.id`,
+        [batchSize, activityLogRetentionDays(env)],
+      ),
+
+    deleteOldActivityLogRollups: (batchSize) =>
+      deleteBatch(
+        env,
+        `WITH candidates AS (
+           SELECT org_id, bucket_hour, category, status, platform_key, brand_profile_key
+           FROM activity_log_rollups_hourly
+           WHERE bucket_hour < (
+             date_trunc(
+               'hour',
+               (now() - ($2::integer * interval '1 day')) AT TIME ZONE 'UTC'
+             ) AT TIME ZONE 'UTC'
+           )
+           ORDER BY bucket_hour, org_id, category, status, platform_key, brand_profile_key
+           LIMIT $1
+         )
+         DELETE FROM activity_log_rollups_hourly AS rollup
+         USING candidates
+         WHERE rollup.org_id = candidates.org_id
+           AND rollup.bucket_hour = candidates.bucket_hour
+           AND rollup.category = candidates.category
+           AND rollup.status = candidates.status
+           AND rollup.platform_key = candidates.platform_key
+           AND rollup.brand_profile_key = candidates.brand_profile_key
+         RETURNING rollup.org_id`,
+        [batchSize, activityLogRetentionDays(env)],
       ),
 
     findDueBrandProfiles: (batchSize) =>
