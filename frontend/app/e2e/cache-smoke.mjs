@@ -141,9 +141,20 @@ export async function capabilityNavigation({ origin, cookie, label, progressFixt
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByRole("link", { name: "Analytics", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Analytics", exact: true })).toBeVisible();
-    const refresh = page.getByRole("button", { name: "Refresh analytics", exact: true });
-    await expect(refresh).toBeEnabled();
+    const showRange = (name) => page.getByRole("radio", { name, exact: true }).click();
     assert.equal(analyticsReads.length, 2, "Warm Analytics navigation must reuse both projections");
+    await Promise.all([waitForAnalytics(page), showRange("Last 90 days")]);
+    assert.equal(analyticsReads.length, 4);
+    const [dashboard, ranked] = analyticsReads.slice(-2);
+    assert.equal(dashboard.searchParams.get("start"), ranked.searchParams.get("start"));
+    assert.equal(dashboard.searchParams.get("end"), ranked.searchParams.get("end"));
+    assert.notEqual(
+      dashboard.searchParams.get("start"),
+      analyticsReads[0].searchParams.get("start"),
+      "A new range must load its own shared cohort",
+    );
+    await showRange("Last 30 days");
+    await expect(page.getByRole("radio", { name: "Last 30 days", exact: true })).toBeChecked();
     for (const dark of [false, true]) {
       for (const width of [1280, 390]) {
         await page.setViewportSize({ width, height: width === 390 ? 844 : 900 });
@@ -151,27 +162,13 @@ export async function capabilityNavigation({ origin, cookie, label, progressFixt
           (enabled) => document.documentElement.classList.toggle("dark", enabled),
           dark,
         );
-        const previous = analyticsReads.at(-1)?.searchParams.get("end");
-        assert.ok(previous);
-        await page.clock.setFixedTime(new Date(Date.parse(previous) + 1_000));
-        const expected = analyticsReads.length + 2;
-        await Promise.all([waitForAnalytics(page), refresh.click()]);
-        assert.equal(analyticsReads.length, expected);
-        await expect(refresh).toBeEnabled();
-        const [dashboard, ranked] = analyticsReads.slice(-2);
-        assert.equal(dashboard.searchParams.get("start"), ranked.searchParams.get("start"));
-        assert.equal(dashboard.searchParams.get("end"), ranked.searchParams.get("end"));
-        assert.notEqual(
-          dashboard.searchParams.get("end"),
-          previous,
-          "Refresh must advance the shared cohort",
-        );
         await page.screenshot({
           path: `artifacts/cache/${label}-analytics-${dark ? "dark" : "light"}-${width}.png`,
           fullPage: true,
         });
       }
     }
+    assert.equal(analyticsReads.length, 4, "Returning to a range must reuse its projections");
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.getByRole("link", { name: "Channels", exact: true }).click();
     const [reloadedCapabilities] = await Promise.all([
@@ -191,7 +188,7 @@ export async function capabilityNavigation({ origin, cookie, label, progressFixt
         warm_channel_reads: warmChannels,
         warm_profile_reads: warmProfiles,
         warm_analytics_reads: 2,
-        explicit_refreshes: 4,
+        range_changes: 2,
         palettes: ["light", "dark"],
         widths: [1280, 390],
       }),
