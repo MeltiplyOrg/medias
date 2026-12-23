@@ -695,7 +695,7 @@
   "If metrics remain empty, reconnect the channel to grant its analytics scope.": "Nếu chỉ số vẫn trống, hãy kết nối lại kênh để cấp quyền phân tích.",
   "Partial data: no analytics are available for {platforms}.": "Dữ liệu một phần: không có phân tích cho {platforms}.",
   "Analytics may be behind: the last sync was {time}.": "Phân tích có thể bị chậm: lần đồng bộ cuối là {time}.",
-  "Published {range} · measured as of {end}": "Đã xuất bản {range} · đo tính đến {end}",
+  "{range} · measured as of {end}": "{range} · đo tính đến {end}",
   "Metrics are cumulative snapshots for posts published in this range, not activity during it.": "Các chỉ số là ảnh chụp lũy kế của các bài viết đã xuất bản trong khoảng này, không phải hoạt động trong khoảng đó.",
   "Top posts": "Bài viết hàng đầu",
   "About {metric}": "Giới thiệu về {metric}",

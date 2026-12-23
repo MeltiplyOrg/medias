@@ -20,7 +20,7 @@ export function AnalyticsMeasuredAsOf({
   return (
     <div className={cn("contents", end === undefined && "invisible")}>
       <p className="min-w-0 text-right">
-        {t("Published {range} · measured as of {end}", {
+        {t("{range} · measured as of {end}", {
           end: formatAnalyticsTimestamp(end ?? new Date().toISOString(), language),
           range: rangeLabel,
         })}

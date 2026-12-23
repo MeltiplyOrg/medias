@@ -695,7 +695,7 @@
   "If metrics remain empty, reconnect the channel to grant its analytics scope.": "Bleiben die Messwerte leer, verbinden Sie den Kanal erneut, um seine Analysenberechtigung zu erteilen.",
   "Partial data: no analytics are available for {platforms}.": "Teilweise Daten: Für {platforms} sind keine Analysen verfügbar.",
   "Analytics may be behind: the last sync was {time}.": "Analysen können veraltet sein: Die letzte Synchronisierung war {time}.",
-  "Published {range} · measured as of {end}": "Veröffentlicht {range} · gemessen bis {end}",
+  "{range} · measured as of {end}": "{range} · gemessen bis {end}",
   "Metrics are cumulative snapshots for posts published in this range, not activity during it.": "Messwerte sind kumulative Momentaufnahmen für Beiträge, die in diesem Zeitraum veröffentlicht wurden, nicht die Aktivität während des Zeitraums.",
   "Top posts": "Top-Beiträge",
   "About {metric}": "Über {metric}",

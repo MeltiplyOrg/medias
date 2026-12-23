@@ -695,7 +695,7 @@
   "If metrics remain empty, reconnect the channel to grant its analytics scope.": "如果指标仍为空，请重新连接频道以授予分析权限。",
   "Partial data: no analytics are available for {platforms}.": "部分数据：{platforms} 没有可用的分析。",
   "Analytics may be behind: the last sync was {time}.": "分析可能已过期：上次同步时间为 {time}。",
-  "Published {range} · measured as of {end}": "发布于 {range} · 截至 {end} 的测量值",
+  "{range} · measured as of {end}": "{range} · 截至 {end} 的测量值",
   "Metrics are cumulative snapshots for posts published in this range, not activity during it.": "指标是此范围内已发布帖子的累计快照，而不是该范围内的活动量。",
   "Top posts": "热门帖子",
   "About {metric}": "关于 {metric}",

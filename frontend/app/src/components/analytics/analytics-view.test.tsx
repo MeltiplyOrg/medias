@@ -534,7 +534,7 @@ describe("analytics view", () => {
       isPending: false,
     };
     renderView();
-    expect(screen.getByText(/Published Last 7 days/)).toBeInTheDocument();
+    expect(screen.getByText(/Last 7 days · measured as of/)).toBeInTheDocument();
     openView("Posts");
     expect(screen.getByRole("radio", { name: "Comments" })).toBeChecked();
     fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
