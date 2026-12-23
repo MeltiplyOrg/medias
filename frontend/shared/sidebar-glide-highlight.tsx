@@ -289,12 +289,12 @@ export function SidebarGlideHighlight(props: SidebarGlideHighlightProps) {
   const committedRef = useRef<GlideRect | null>(null);
 
   useIsomorphicLayoutEffect(() => {
-    const prev = committedRef.current;
-    committedRef.current = target;
     if (!target) {
       animate(opacity, 0, FADE);
       return;
     }
+    const prev = opacity.get() > 0 ? committedRef.current : null;
+    committedRef.current = target;
     if (!prev || prefersReducedMotion) {
       x.jump(0);
       y.jump(0);

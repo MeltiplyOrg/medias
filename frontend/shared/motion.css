@@ -130,6 +130,9 @@ html.theme-changing *::after {
 [data-navigation-scrim][data-ending-style] {
   opacity: 0;
 }
+[data-navigation-scrim][data-ending-style] {
+  pointer-events: none;
+}
 
 @keyframes dialog-popup-from-bottom {
   0% {
@@ -278,6 +281,7 @@ html.theme-changing *::after {
 [data-dialog-backdrop][data-state="closed"],
 [data-dialog-backdrop][data-ending-style] {
   animation: scrim-out 150ms ease both;
+  pointer-events: none;
 }
 
 [data-dialog-backdrop][data-dialog-handoff] {
