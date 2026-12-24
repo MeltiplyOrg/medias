@@ -25,6 +25,14 @@ const REVEAL_SPRING = { type: "spring", stiffness: 420, damping: 32 } as const;
 const ENTER_SPRING = { type: "spring", stiffness: 360, damping: 28 } as const;
 const INSTANT = { duration: 0 } as const;
 const FADE = { duration: 0.18, ease: "easeOut" } as const;
+const LEAVE = { duration: 0.14, ease: "easeOut" } as const;
+const SHOWN = { opacity: 1, scale: 1, filter: "blur(0px)" } as const;
+const GONE = { opacity: 0, scale: 0.85, filter: "blur(6px)" } as const;
+const GHOST_FRAMES = [
+  { opacity: 1, transform: "scale(1)", filter: "blur(0px)" },
+  { opacity: 0, transform: "scale(0.85)", filter: "blur(6px)" },
+];
+const GHOST_TIMING = { duration: 180, easing: "ease-out", fill: "forwards" } as const;
 
 const LEAN_SPRING = { type: "spring", stiffness: 300, damping: 16 } as const;
 const PULL_RANGE = 280;
@@ -60,14 +68,24 @@ function useContentSize(contentRef: RefObject<HTMLDivElement | null>) {
   useLayoutEffect(() => {
     const content = contentRef.current;
     if (!content || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() =>
-      setSize({ width: content.offsetWidth, height: content.offsetHeight }),
-    );
+    const observer = new ResizeObserver(() => {
+      const { offsetWidth: width, offsetHeight: height } = content;
+      setSize((current) =>
+        current?.width === width && current.height === height ? current : { width, height },
+      );
+    });
     observer.observe(content);
     return () => observer.disconnect();
   }, [contentRef]);
 
   return size;
+}
+
+function useShellSize() {
+  const contentRef = useRef<HTMLDivElement>(null);
+  const size = useContentSize(contentRef);
+  const [settled, setSettled] = useState(size);
+  return { contentRef, size, resizing: size !== settled, settle: () => setSettled(size) };
 }
 
 function useRaisedLayer(elevated: boolean, modal: boolean) {
@@ -116,8 +134,7 @@ export function DynamicIsland({
   modal?: boolean;
 }) {
   const reducedMotion = useReducedMotionPreference();
-  const contentRef = useRef<HTMLDivElement>(null);
-  const size = useContentSize(contentRef);
+  const { contentRef, size, resizing, settle } = useShellSize();
   const pinned = !modal && Boolean(shift.pin && size && size.height > TALL);
   const layerRef = useRaisedLayer(elevated, modal);
   const rest = pinned ? 0 : shift.y;
@@ -139,10 +156,11 @@ export function DynamicIsland({
         <m.div
           data-island=""
           className={cn(
-            "pointer-events-auto flex shrink-0 self-center justify-center bg-island text-island-ink transition-shadow duration-300 motion-reduce:transition-none",
+            "pointer-events-auto relative flex shrink-0 self-center justify-center bg-island text-island-ink transition-shadow duration-300 motion-reduce:transition-none",
             modal ? "shadow-scrim" : "shadow-scrim-clear",
-            contained && "overflow-hidden",
+            (contained || resizing) && "overflow-hidden",
           )}
+          onAnimationComplete={settle}
           initial={reducedMotion ? false : { opacity: 0, y: 16, scale: 0.85 }}
           animate={{
             opacity: 1,
@@ -294,25 +312,102 @@ export function DynamicIslandSwap({
   );
 }
 
+function afterPaint(run: () => void): () => void {
+  let frame = requestAnimationFrame(() => {
+    frame = requestAnimationFrame(run);
+  });
+  return () => cancelAnimationFrame(frame);
+}
+
+function useAfterPaint<Value>(value: Value, before: Value = value): Value {
+  const [painted, setPainted] = useState(before);
+  useEffect(() => afterPaint(() => setPainted(() => value)), [value]);
+  return painted;
+}
+
+function leaveGhost(node: HTMLElement) {
+  const host = node.closest<HTMLElement>("[data-island]");
+  if (!host || !("animate" in node)) return;
+  const ghost = document.createElement("div");
+  ghost.append(node.cloneNode(true));
+  ghost.className = "pointer-events-none absolute inset-0 m-auto h-fit w-max";
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.inert = true;
+  queueMicrotask(() => {
+    if (node.isConnected) return;
+    host.append(ghost);
+    afterPaint(() => {
+      ghost.animate(GHOST_FRAMES, GHOST_TIMING).onfinish = () => ghost.remove();
+    });
+  });
+}
+
+export function DynamicIslandContent({
+  children,
+  arrives = true,
+}: {
+  children: ReactNode;
+  arrives?: boolean;
+}) {
+  const reducedMotion = useReducedMotionPreference();
+  const nodeRef = useRef<HTMLDivElement>(null);
+  const arrived = useAfterPaint(true, false) || reducedMotion || !arrives;
+
+  useLayoutEffect(() => {
+    const node = nodeRef.current;
+    if (!node || reducedMotion) return;
+    return () => leaveGhost(node);
+  }, [reducedMotion]);
+
+  return (
+    <LazyMotion features={domAnimation} strict>
+      <m.div
+        ref={nodeRef}
+        initial={reducedMotion || !arrives ? false : GONE}
+        animate={arrived ? SHOWN : GONE}
+        transition={
+          reducedMotion ? INSTANT : { default: REVEAL_SPRING, opacity: FADE, filter: FADE }
+        }
+      >
+        {children}
+      </m.div>
+    </LazyMotion>
+  );
+}
+
+function layerMotion(active: boolean, painted: boolean) {
+  const block = { display: "block" };
+  if (active !== painted) {
+    return { animate: { ...(active ? GONE : SHOWN), ...block }, transition: INSTANT };
+  }
+  if (!active) {
+    return { animate: { ...GONE, transitionEnd: { display: "none" } }, transition: LEAVE };
+  }
+  return {
+    animate: { ...SHOWN, ...block },
+    transition: { default: REVEAL_SPRING, opacity: FADE, filter: FADE },
+  };
+}
+
 export function DynamicIslandLayer({
   active,
   children,
   className,
 }: Pick<HTMLAttributes<HTMLDivElement>, "children" | "className"> & { active: boolean }) {
   const reducedMotion = useReducedMotionPreference();
+  const painted = useAfterPaint(active);
+  const motion = layerMotion(active, reducedMotion ? active : painted);
   return (
     <m.div
-      className={className}
-      hidden={!active}
+      className={cn(
+        className,
+        !active && "pointer-events-none absolute inset-0 m-auto h-fit w-max",
+      )}
+      inert={!active}
+      aria-hidden={active ? undefined : true}
       initial={false}
-      animate={
-        active
-          ? { opacity: 1, scale: 1, filter: "blur(0px)" }
-          : { opacity: 0, scale: 0.9, filter: "blur(4px)" }
-      }
-      transition={
-        reducedMotion || !active ? INSTANT : { default: REVEAL_SPRING, opacity: FADE, filter: FADE }
-      }
+      animate={motion.animate}
+      transition={reducedMotion ? INSTANT : motion.transition}
     >
       {children}
     </m.div>

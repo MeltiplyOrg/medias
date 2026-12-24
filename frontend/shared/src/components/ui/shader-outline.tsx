@@ -3,7 +3,7 @@ import { useReducedMotionPreference } from "@medias/ui/use-reduced-motion";
 
 const PAD = 10;
 const OVERSAMPLE = 1.3;
-const SETTLE_MS = 1500;
+const SETTLE_MS = 450;
 const COLORS = [
   ["colorA", "--shader-a"],
   ["colorB", "--shader-b"],

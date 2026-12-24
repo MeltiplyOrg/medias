@@ -9,6 +9,7 @@ import {
 } from "@ui-sdk/react/alert-dialog";
 import { Trash2, type LucideIcon } from "lucide-react";
 import { Button } from "./button";
+import { DynamicIslandContent } from "./dynamic-island";
 import { useDialogOpenerFocus } from "./dialog-opener-focus";
 import { renderOpenDiv } from "../primitives/state-render";
 
@@ -151,18 +152,22 @@ export function DynamicIslandConfirm({
         finalFocus={finalFocus}
         render={renderOpenDiv}
         data-lenis-prevent=""
-        className="flex w-96 max-w-full flex-col gap-4 p-5 outline-none"
+        className="w-96 max-w-full outline-none"
       >
-        <ConfirmHeader title={title} description={description} icon={Icon} />
-        {children}
-        <ConfirmActions
-          cancelLabel={cancelLabel}
-          confirmLabel={confirmLabel}
-          extraAction={extraAction}
-          busy={busy}
-          confirmDisabled={confirmDisabled}
-          onConfirm={onConfirm}
-        />
+        <DynamicIslandContent arrives={false}>
+          <div className="flex flex-col gap-4 p-5">
+            <ConfirmHeader title={title} description={description} icon={Icon} />
+            {children}
+            <ConfirmActions
+              cancelLabel={cancelLabel}
+              confirmLabel={confirmLabel}
+              extraAction={extraAction}
+              busy={busy}
+              confirmDisabled={confirmDisabled}
+              onConfirm={onConfirm}
+            />
+          </div>
+        </DynamicIslandContent>
       </AlertDialogContent>
     </AlertDialog>
   );

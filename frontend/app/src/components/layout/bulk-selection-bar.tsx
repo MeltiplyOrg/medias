@@ -1,5 +1,4 @@
 import { useContext, useLayoutEffect } from "react";
-import { createPortal } from "react-dom";
 import { ArrowLeftRight, ListChecks, LoaderCircle, X, type LucideIcon } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
@@ -8,6 +7,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@media
 import { useI18n } from "@/lib/i18n";
 import { bulkSelectedMessage, PilotTrans } from "@/lib/lingui-pilot";
 import { IslandContext } from "./island-context";
+import { IslandPortal } from "./island-portal";
 
 export interface BulkSelectionBarProps {
   count: number;
@@ -143,6 +143,5 @@ export function BulkSelectionBar({
     </div>
   );
   if (!island) return content;
-  const slot = island.slots.selection;
-  return slot ? createPortal(content, slot) : null;
+  return <IslandPortal slot={island.slots.selection}>{content}</IslandPortal>;
 }

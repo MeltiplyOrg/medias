@@ -218,6 +218,7 @@ Open with Create post.
 - [ ] **Date range** · the pill · `new`
   - [ ] Ranges glide and digits roll; charts morph without a skeleton
   - [ ] The pill is centred under the page, with the sidebar open or folded
+  - [ ] Changing page morphs the pill; its button follows the cursor without being cut off
   - Checked: The range changes the numbers.
 - [ ] **Empty and loading** · `/analytics?previewScenario=empty`, then `loading` · `new`
   - [ ] Skeleton matches the layout

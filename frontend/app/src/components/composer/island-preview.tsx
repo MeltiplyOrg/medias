@@ -1,5 +1,4 @@
 import { useContext, useLayoutEffect, useState } from "react";
-import { createPortal } from "react-dom";
 import { Schema } from "effect";
 import { Eye, X } from "lucide-react";
 import { Button } from "@medias/ui/button";
@@ -7,6 +6,7 @@ import { DynamicIslandSwap } from "@medias/ui/dynamic-island";
 import { cn } from "@medias/ui/utils";
 import { DrawerSectionActiveContext, IslandContext } from "@/components/layout/island-context";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
+import { IslandPortal } from "@/components/layout/island-portal";
 import { useI18n } from "@/lib/i18n";
 import { platformAccountName } from "@/lib/platform-accounts";
 import { platformDisplayName } from "@/lib/platforms";
@@ -34,34 +34,36 @@ export function IslandPreview(props: IslandPreviewProps) {
     if (active) return claim?.("preview");
   }, [active, claim]);
 
-  const slot = island?.slots.preview;
-  if (!active || !island || !slot) return null;
+  const slot = island?.slots.preview ?? null;
+  if (!active || !island) return null;
 
   const compact = island.previewSize === "compact";
   if (compact && !expanded) {
-    return createPortal(
-      <div className="p-1">
-        <Button
-          variant="island"
-          className="h-8 w-26 text-xs font-semibold"
-          onClick={() => setExpanded(true)}
-        >
-          <Eye className="size-3.5" aria-hidden="true" />
-          {t("Preview")}
-        </Button>
-      </div>,
-      slot,
+    return (
+      <IslandPortal slot={slot}>
+        <div className="p-1">
+          <Button
+            variant="island"
+            className="h-8 w-26 text-xs font-semibold"
+            onClick={() => setExpanded(true)}
+          >
+            <Eye className="size-3.5" aria-hidden="true" />
+            {t("Preview")}
+          </Button>
+        </div>
+      </IslandPortal>
     );
   }
 
-  return createPortal(
-    <section
-      aria-label={t("Post preview")}
-      className={cn("p-2", island.previewSize === "medium" ? "w-56" : "w-80 max-w-full")}
-    >
-      <PreviewPanel {...props} onClose={compact ? () => setExpanded(false) : undefined} />
-    </section>,
-    slot,
+  return (
+    <IslandPortal slot={slot}>
+      <section
+        aria-label={t("Post preview")}
+        className={cn("p-2", island.previewSize === "medium" ? "w-56" : "w-80 max-w-full")}
+      >
+        <PreviewPanel {...props} onClose={compact ? () => setExpanded(false) : undefined} />
+      </section>
+    </IslandPortal>
   );
 }
 

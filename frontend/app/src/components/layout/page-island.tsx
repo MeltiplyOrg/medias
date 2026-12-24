@@ -1,5 +1,4 @@
 import { useContext, useLayoutEffect, type ComponentProps, type ReactNode } from "react";
-import { createPortal } from "react-dom";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import {
@@ -11,6 +10,7 @@ import {
 import { DynamicIslandMagnet } from "@medias/ui/dynamic-island";
 import { ShaderOutline } from "@medias/ui/shader-outline";
 import { IslandContext } from "./island-context";
+import { IslandPortal } from "./island-portal";
 
 export interface IslandChoice {
   id: string;
@@ -67,6 +67,5 @@ export function PageIsland({ children }: { children: ReactNode }) {
   useLayoutEffect(() => claim?.("page"), [claim]);
   const content = <div className="flex items-center gap-1 px-1.5 py-1">{children}</div>;
   if (!island) return content;
-  const slot = island.slots.page;
-  return slot ? createPortal(content, slot) : null;
+  return <IslandPortal slot={island.slots.page}>{content}</IslandPortal>;
 }

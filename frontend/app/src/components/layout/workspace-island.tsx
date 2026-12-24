@@ -34,7 +34,7 @@ export function WorkspaceIsland({
 
   return createPortal(
     <DynamicIsland
-      contained={mode !== null}
+      contained={mode !== null && mode !== "page"}
       shift={placement.shift}
       inert={inert}
       elevated={mode === "preview" && placement.size === "compact"}
