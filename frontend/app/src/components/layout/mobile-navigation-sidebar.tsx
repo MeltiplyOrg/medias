@@ -40,7 +40,6 @@ export function MobileNavigationSidebar({
         <SidebarNav
           currentView={currentView}
           onNavigate={onNavigate}
-          collapsible={false}
           onProfileSelected={() => onOpenChange(false)}
           className="min-h-0 w-full border-r-0"
         />

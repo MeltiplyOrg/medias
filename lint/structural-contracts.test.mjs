@@ -1066,3 +1066,35 @@ test("toolbar popups share one morphing surface instead of opening their own", (
     .map((file) => relative(repositoryRoot, file));
   assert.deepEqual(separate, [], "Pass a MorphPanel to the toolbar's MorphPopover instead");
 });
+
+test("every stored interface preference is one that revoking consent clears", () => {
+  const consent = readFileSync(join(repositoryRoot, "frontend/shared/cookie-consent.ts"), "utf8");
+  const listed = (name) =>
+    [...consent.match(new RegExp(`${name} = \\[([\\s\\S]*?)\\]`))[1].matchAll(/"([^"]+)"/g)].map(
+      (match) => match[1],
+    );
+  const keys = listed("functionalStorageKeys");
+  const prefixes = listed("functionalStoragePrefixes");
+  const unlisted = collectSourceFiles(join(repositoryRoot, "frontend/app/src")).flatMap((file) => {
+    const source = readFileSync(file, "utf8");
+    return [...source.matchAll(/useFunctionalPreference\((?:"([^"]+)"|([A-Z_]+))\)/g)].flatMap(
+      ([, literal, constant]) => {
+        const key = literal ?? source.match(new RegExp(`const ${constant} = "([^"]+)"`))?.[1];
+        const cleared = keys.includes(key) || prefixes.some((prefix) => key?.startsWith(prefix));
+        return cleared ? [] : [`${relative(repositoryRoot, file)}: ${key}`];
+      },
+    );
+  });
+  assert.deepEqual(unlisted, [], "Add the key to functionalStorageKeys in cookie-consent.ts");
+});
+
+test("the resizable sidebar opens and folds at the widths the tokens name", () => {
+  const tokens = readFileSync(join(repositoryRoot, "frontend/shared/tokens.css"), "utf8");
+  const split = readFileSync(
+    join(repositoryRoot, "frontend/shared/src/components/ui/sidebar-split.tsx"),
+    "utf8",
+  );
+  const token = (name) => tokens.match(new RegExp(`--${name}: (\\d+)px`))[1];
+  assert.match(split, new RegExp(`collapsed: ${token("workspace-sidebar-collapsed-width")},`));
+  assert.match(split, new RegExp(`initial: ${token("workspace-sidebar-width")},`));
+});

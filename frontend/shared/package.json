@@ -54,6 +54,7 @@
     "./theme-bootstrap-source": "./theme-bootstrap-source.ts",
     "./theme-transition": "./theme-transition.ts",
     "./sidebar-glide-highlight": "./sidebar-glide-highlight.tsx",
+    "./sidebar-split": "./src/components/ui/sidebar-split.tsx",
     "./preference-icons": "./preference-icons.tsx",
     "./animated-icons": "./animated-icons/index.ts",
     "./effects": "./effects.ts",

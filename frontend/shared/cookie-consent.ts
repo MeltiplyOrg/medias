@@ -14,6 +14,8 @@ export const functionalStorageKeys = [
   "medias.devbox",
   "medias.onboarding.setup",
   "medias.sidebar-collapsed",
+  "medias.sidebar-closed",
+  "medias.sidebar-width",
 ] as const;
 export const functionalStoragePrefixes = [
   "medias.composer.",

@@ -45,6 +45,11 @@ Run these while you go through the rest.
 - [ ] **Sidebar collapse** · Ctrl B (⌘B), or the button beside the Medias name · `new`
   - [ ] Springs open and closed
   - Checked: Icons stay put, tooltips name each item, the state survives a reload once optional cookies are allowed.
+- [ ] **Sidebar resize** · drag the sidebar’s right edge · `new`
+  - [ ] The edge lights up under the pointer and follows the drag without lag
+  - [ ] Dragging far left folds it to icons; dragging out opens it again
+  - [ ] Double-click folds and restores it; the width survives a reload
+  - Checked: Arrow keys and Enter work on the focused edge; resizing the window keeps the width.
 - [ ] **Brand Profile folders** · `/posts` · `new`
   - [ ] Chevron turns with a little bounce; channels unfold smoothly
   - [ ] Manage and “Show channels” buttons appear on hover

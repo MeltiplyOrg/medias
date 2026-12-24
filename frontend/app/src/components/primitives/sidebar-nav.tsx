@@ -3,7 +3,6 @@ import { LazyMotion, domMax, m } from "motion/react";
 import { useRouter } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { SidebarGlideHighlight } from "@medias/ui/sidebar-glide-highlight";
-import { Button } from "@medias/ui/button";
 import { cn } from "@medias/ui/utils";
 import { useWorkspace } from "@/context/workspace.context";
 import { formatHotkey, hotkeys, useHotkey } from "@/lib/hotkeys";
@@ -31,7 +30,6 @@ import {
 } from "@/components/layout/sidebar-row";
 
 const UTILITY_NAV_ITEMS = workspaceNavItems("utility");
-const COLLAPSED_KEY = "medias.sidebar-collapsed";
 const CLOSED_SECTIONS_KEY = "medias.sidebar-closed";
 
 export interface SidebarNavProps {
@@ -39,7 +37,8 @@ export interface SidebarNavProps {
   onNavigate: (view: WorkspaceView, options?: { search?: string }) => void;
   onProfileSelected?: () => void;
   className?: string;
-  collapsible?: boolean;
+  collapsed?: boolean;
+  onToggleCollapsed?: () => void;
   onSearch?: (trigger: HTMLElement) => void;
 }
 
@@ -48,24 +47,20 @@ export function SidebarNav({
   onNavigate,
   onProfileSelected,
   className,
-  collapsible = true,
+  collapsed = false,
+  onToggleCollapsed,
   onSearch,
 }: SidebarNavProps) {
   const { workspaces, selectedWorkspaceId, selectWorkspace, setSelectedBrandProfileId } =
     useWorkspace();
   const { t } = useI18n();
-  const [collapsedPreference, setCollapsedPreference] = useFunctionalPreference(COLLAPSED_KEY);
   const [closedPreference, setClosedPreference] = useFunctionalPreference(CLOSED_SECTIONS_KEY);
-  const collapsed = collapsible && collapsedPreference === "true";
   const closed = new Set(closedPreference?.split(",") ?? []);
   const containerRef = useRef<HTMLElement | null>(null);
   const pillId = useId();
   const router = useRouter();
 
-  const toggleCollapsed = () => setCollapsedPreference(collapsed ? null : "true");
-  useHotkey(hotkeys.sidebar, () => {
-    if (collapsible) toggleCollapsed();
-  });
+  useHotkey(hotkeys.sidebar, () => onToggleCollapsed?.());
   const setOpen = (id: string, open: boolean) => {
     const next = new Set(closed);
     if (open) next.delete(id);
@@ -133,18 +128,14 @@ export function SidebarNav({
         <aside
           ref={containerRef}
           className={cn(
-            "relative flex h-full flex-col overflow-hidden bg-canvas transition-[width] duration-500 ease-(--ease-spring) motion-reduce:transition-none",
-            !collapsible ? "w-full" : collapsed ? "w-sidebar-collapsed" : "w-sidebar",
+            "relative flex h-full w-full flex-col overflow-hidden bg-canvas",
             className,
           )}
           aria-label={t("Workspace navigation")}
         >
           <SidebarGlideHighlight containerRef={containerRef} snapThreshold={26} />
-          <SidebarBrandRow
-            collapsed={collapsed}
-            onToggle={collapsible ? toggleCollapsed : undefined}
-          />
-          {!collapsible && workspaces.length > 1 && (
+          <SidebarBrandRow collapsed={collapsed} onToggle={onToggleCollapsed} />
+          {!onToggleCollapsed && workspaces.length > 1 && (
             <div className="flex shrink-0 px-3 pb-2">
               <WorkspaceSwitcher
                 workspaces={workspaces}
@@ -219,16 +210,6 @@ export function SidebarNav({
               onOpenSettings={() => onNavigate("settings", { search: "section=account" })}
             />
           </div>
-          {collapsible && (
-            <Button
-              variant="ghost"
-              tabIndex={-1}
-              aria-hidden="true"
-              title={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
-              onClick={toggleCollapsed}
-              className="absolute inset-y-0 right-0 z-20 h-full min-h-0 w-1.5 cursor-col-resize rounded-none p-0 opacity-0 transition-opacity hover:bg-line-strong hover:opacity-100 motion-reduce:transition-none pointer-coarse:hidden"
-            />
-          )}
         </aside>
       </TooltipProvider>
     </LazyMotion>

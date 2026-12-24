@@ -6,6 +6,7 @@ import { SidebarNav } from "@/components/primitives/sidebar-nav";
 import { workspaceNavItem, type WorkspaceView, PROFILE_SCOPED_VIEWS } from "@/lib/navigation";
 import { Button } from "@medias/ui/button";
 import { BrandMark } from "@medias/ui/brand-mark";
+import { SidebarSplit } from "@medias/ui/sidebar-split";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { MobileNavigationSidebar } from "./mobile-navigation-sidebar";
 import { Toaster } from "@medias/ui/toast";
@@ -21,6 +22,7 @@ import { BrandProfileCrumb } from "./brand-profile-crumb";
 import { WorkspaceSwitcher } from "./workspace-switcher";
 import { HelpMenu } from "./help-menu";
 import { useIslandHost } from "./use-island-host";
+import { useSidebarLayout } from "./use-sidebar-layout";
 
 interface NavigationShellProps {
   currentView: WorkspaceView;
@@ -41,6 +43,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
   const [searchOpen, setSearchOpen] = useState(false);
   const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
   const mainRef = useRef<HTMLElement | null>(null);
+  const sidebar = useSidebarLayout();
   const previousViewRef = useRef(currentView);
   const searchOpenerRef = useRef<HTMLElement | null>(null);
   const openSearch = (trigger: Element | null) => {
@@ -88,10 +91,22 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
       >
         {t("Skip to content")}
       </a>
-      <div inert={mobileMenuOpen} className="hidden h-full shrink-0 lg:flex">
-        <SidebarNav currentView={currentView} onNavigate={handleNavClick} onSearch={openSearch} />
-      </div>
-      <div inert={mobileMenuOpen} className="flex min-w-0 flex-1 flex-col overflow-hidden">
+      <SidebarSplit
+        inert={mobileMenuOpen}
+        collapsed={sidebar.collapsed}
+        width={sidebar.width}
+        onLayout={sidebar.apply}
+        handleLabel={t("Resize sidebar")}
+        sidebar={
+          <SidebarNav
+            currentView={currentView}
+            onNavigate={handleNavClick}
+            onSearch={openSearch}
+            collapsed={sidebar.collapsed}
+            onToggleCollapsed={sidebar.toggle}
+          />
+        }
+      >
         <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:h-topbar sm:px-6">
           <div className="flex min-w-0 flex-1 items-center gap-2">
             <Button
@@ -167,7 +182,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
             </TopBarActionsContext.Provider>
           </div>
         </main>
-      </div>
+      </SidebarSplit>
       <WorkspaceIsland
         mode={mode}
         placement={placement}
