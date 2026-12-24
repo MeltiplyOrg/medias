@@ -90,7 +90,7 @@ export async function waitForWorkspace(page: Page) {
 
 export async function selectPostView(page: Page, view: "Table" | "Calendar" | "Grid") {
   await page.getByRole("button", { name: /^Post view: / }).click();
-  await page.getByRole("menuitemradio", { name: view, exact: true }).click();
+  await page.getByRole("option", { name: view, exact: true }).click();
   await expect(page.getByRole("button", { name: `Post view: ${view}`, exact: true })).toBeVisible();
 }
 

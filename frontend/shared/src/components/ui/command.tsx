@@ -15,6 +15,7 @@ import { CornerDownLeft, Search } from "lucide-react";
 import { domAnimation, LazyMotion, m } from "motion/react";
 import { cn } from "@medias/ui/utils";
 import { SlidingHighlight } from "../primitives/sliding-highlight";
+import { useContentSize } from "../primitives/use-content-size";
 import { useReducedMotionPreference } from "../primitives/use-reduced-motion";
 
 const RESIZE_SPRING = { type: "spring", stiffness: 420, damping: 36 } as const;
@@ -54,20 +55,6 @@ export function CommandMenuField({
   );
 }
 
-function useContentHeight() {
-  const [height, setHeight] = React.useState<number>();
-  const observerRef = React.useRef<ResizeObserver | null>(null);
-  const contentRef = React.useCallback((node: HTMLDivElement | null) => {
-    observerRef.current?.disconnect();
-    observerRef.current = null;
-    if (!node || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => setHeight(node.offsetHeight || undefined));
-    observer.observe(node);
-    observerRef.current = observer;
-  }, []);
-  return { contentRef, height };
-}
-
 export function CommandMenuBody({
   label,
   empty,
@@ -78,7 +65,7 @@ export function CommandMenuBody({
   children: React.ReactNode;
 }) {
   const reducedMotion = useReducedMotionPreference();
-  const { contentRef, height } = useContentHeight();
+  const { contentRef, size } = useContentSize();
   const rowsRef = React.useRef<HTMLDivElement>(null);
   return (
     <div className="min-h-0 overflow-y-auto overscroll-contain" data-lenis-prevent="">
@@ -86,7 +73,7 @@ export function CommandMenuBody({
         <m.div
           className="overflow-hidden"
           initial={false}
-          animate={{ height: height ?? "auto" }}
+          animate={{ height: size?.height || "auto" }}
           transition={reducedMotion ? INSTANT : RESIZE_SPRING}
         >
           <div ref={contentRef}>

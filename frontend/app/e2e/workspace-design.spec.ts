@@ -568,7 +568,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     page.locator("aside").getByRole("button", { name: "Calendar", exact: true }),
   ).toHaveCount(0);
   await page.getByRole("button", { name: /^Post view: / }).click();
-  await expect(page.getByRole("menuitemradio")).toHaveText(["Table", "Calendar", "Grid"]);
+  await expect(page.getByRole("option")).toHaveText(["Table", "Calendar", "Grid"]);
   await page.keyboard.press("Escape");
   await activeBrandProfileName(page);
   const capturePostView = (view: string) =>
@@ -663,13 +663,13 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   expect(Math.abs(filterBox.y - viewBox.y)).toBeLessThan(6);
 
   await mobileViewMenu.click();
-  await expect(page.getByRole("menuitemradio")).toHaveCount(3);
-  await expect(page.getByRole("menuitemradio", { name: "Table", exact: true })).toHaveAttribute(
-    "aria-checked",
+  await expect(page.getByRole("option")).toHaveCount(3);
+  await expect(page.getByRole("option", { name: "Table", exact: true })).toHaveAttribute(
+    "aria-selected",
     "true",
   );
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(page.getByRole("dialog", { name: "Post view", exact: true })).toBeHidden();
   const chromeGeometry = await page.evaluate(() => {
     const main = document.querySelector<HTMLElement>("#workspace-content");
     const header = document.querySelector<HTMLElement>("header");
@@ -708,7 +708,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await page.keyboard.press("Escape");
   await expect(inspector).toBeHidden();
   await mobileViewMenu.click();
-  await page.getByRole("menuitemradio", { name: "Calendar", exact: true }).click();
+  await page.getByRole("option", { name: "Calendar", exact: true }).click();
   await expect(
     page.getByRole("region", { name: "Publishing calendar", exact: true }),
   ).toBeVisible();
@@ -730,7 +730,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
     .toBe(true);
   await mobileViewMenu.click();
-  await page.getByRole("menuitemradio", { name: "Table", exact: true }).click();
+  await page.getByRole("option", { name: "Table", exact: true }).click();
   await mobileMenu.click();
   const mobileNavigation = page.getByRole("dialog", { name: "Workspace navigation", exact: true });
   await mobileNavigation.getByRole("link", { name: "Channels", exact: true }).click();

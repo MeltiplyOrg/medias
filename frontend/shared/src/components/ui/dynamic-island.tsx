@@ -5,11 +5,11 @@ import {
   useState,
   type HTMLAttributes,
   type ReactNode,
-  type RefObject,
 } from "react";
 import { animate, AnimatePresence, domAnimation, LazyMotion, m } from "motion/react";
 import { useReducedMotionPreference } from "@medias/ui/use-reduced-motion";
 import { cn } from "@medias/ui/utils";
+import { useContentSize } from "../primitives/use-content-size";
 
 const WIDTH_SPRING = { type: "spring", stiffness: 380, damping: 32 } as const;
 const HEIGHT_SPRING = { type: "spring", stiffness: 300, damping: 28 } as const;
@@ -63,25 +63,6 @@ function keepOnScreen(x: number, size: { width: number } | null) {
   return size ? Math.max(x, (size.width - window.innerWidth) / 2 + SIDE_GAP) : x;
 }
 
-function useContentSize(contentRef: RefObject<HTMLDivElement | null>) {
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
-
-  useLayoutEffect(() => {
-    const content = contentRef.current;
-    if (!content || typeof ResizeObserver === "undefined") return;
-    const observer = new ResizeObserver(() => {
-      const { offsetWidth: width, offsetHeight: height } = content;
-      setSize((current) =>
-        current?.width === width && current.height === height ? current : { width, height },
-      );
-    });
-    observer.observe(content);
-    return () => observer.disconnect();
-  }, [contentRef]);
-
-  return size;
-}
-
 function shellPosition(
   shift: { x: number; y: number; pin?: boolean },
   modal: boolean,
@@ -100,8 +81,7 @@ const SHELL_TRANSITION = {
 };
 
 function useShellSize() {
-  const contentRef = useRef<HTMLDivElement>(null);
-  const size = useContentSize(contentRef);
+  const { contentRef, size } = useContentSize();
   const [settled, setSettled] = useState(size);
   return { contentRef, size, resizing: size !== settled, settle: () => setSettled(size) };
 }

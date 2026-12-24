@@ -5,7 +5,10 @@ import "@testing-library/jest-dom/vitest";
 import { useState } from "react";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { writeCookieConsent } from "@medias/ui/cookie-consent";
+import { Button } from "@medias/ui/button";
 import { FilterChecklist } from "@medias/ui/dropdown-menu";
+import { ChoiceList } from "@medias/ui/listbox";
+import type { MorphPanel } from "@medias/ui/morph-popover";
 import { SideDialog } from "@medias/ui/side-dialog";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { TopToolbarFilters, TopToolbarSearch } from "@/components/layout/top-toolbar";
@@ -24,7 +27,90 @@ const statusField = {
   control: <span>Status choices</span>,
 };
 
+function viewPanel(onSelect: (value: string) => void): MorphPanel {
+  return {
+    id: "view",
+    label: "Layout",
+    trigger: <Button>Layout</Button>,
+    content: (close) => (
+      <ChoiceList
+        label="Layout"
+        value="grid"
+        options={[
+          { value: "table", label: "Table", icon: null },
+          { value: "grid", label: "Grid", icon: null },
+        ]}
+        onSelect={(value) => {
+          onSelect(value);
+          close();
+        }}
+      />
+    ),
+  };
+}
+
 describe("collection toolbar interactions", () => {
+  it("moves between neighbouring popups without closing the surface", async () => {
+    render(
+      <I18nProvider>
+        <TopToolbarFilters
+          activeCount={0}
+          onClearAll={vi.fn()}
+          fields={[statusField]}
+          beside={viewPanel(vi.fn())}
+        />
+      </I18nProvider>,
+    );
+    const filter = screen.getByRole("button", { name: "Filter" });
+    const layout = screen.getByRole("button", { name: "Layout" });
+
+    fireEvent.click(filter);
+    const surface = await screen.findByRole("dialog", { name: "Filter" });
+    fireEvent.click(layout);
+    expect(await screen.findByRole("dialog", { name: "Layout" })).toBe(surface);
+    expect(layout).toHaveAttribute("aria-expanded", "true");
+    expect(filter).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(screen.getByRole("option", { name: "Grid" })).toHaveFocus());
+    await waitFor(() => expect(screen.queryByText("Status choices")).toBeNull());
+
+    fireEvent.click(filter);
+    expect(await screen.findByRole("dialog", { name: "Filter" })).toBe(surface);
+    fireEvent.keyDown(surface, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(filter).toHaveFocus();
+  });
+
+  it.each([
+    ["click", "Table", "table"],
+    ["click", "Grid", "grid"],
+    ["Enter", "Table", "table"],
+    ["Enter", "Grid", "grid"],
+  ])("chooses on %s of %s, closing the popup", async (input, name, value) => {
+    const onSelect = vi.fn();
+    render(
+      <I18nProvider>
+        <TopToolbarFilters
+          activeCount={0}
+          onClearAll={vi.fn()}
+          fields={[statusField]}
+          beside={viewPanel(onSelect)}
+        />
+      </I18nProvider>,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Layout" }));
+    const option = await screen.findByRole("option", { name });
+
+    if (input === "click") {
+      fireEvent.click(option);
+    } else {
+      option.focus();
+      fireEvent.keyDown(option, { key: "Enter" });
+    }
+
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(value);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  });
+
   it("clears a localized search and returns focus to the filter trigger on Escape", async () => {
     writeCookieConsent({ functional: true });
     window.localStorage.setItem("medias.language", "es");

@@ -1053,3 +1053,16 @@ test("drawer and composer scroll areas are positioned", () => {
     "Add `relative`: hidden form controls escape an unpositioned scroller and stretch the drawer",
   );
 });
+
+test("toolbar popups share one morphing surface instead of opening their own", () => {
+  const separate = collectSourceFiles(join(repositoryRoot, "frontend/app/src"))
+    .filter((file) => {
+      const source = readFileSync(file, "utf8");
+      return (
+        /<TopToolbar(Filters)?[\s/>]/.test(source) &&
+        /\b(PopoverTrigger|DropdownMenuTrigger)\b/.test(source)
+      );
+    })
+    .map((file) => relative(repositoryRoot, file));
+  assert.deepEqual(separate, [], "Pass a MorphPanel to the toolbar's MorphPopover instead");
+});

@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import { ListFilter, RotateCcw, Search, X } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { Input } from "@medias/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@medias/ui/popover";
+import { MorphPopover, type MorphPanel } from "@medias/ui/morph-popover";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 
@@ -75,6 +75,7 @@ export function TopToolbarFilters({
   className,
   label,
   options,
+  beside,
 }: {
   activeCount: number;
   fields: readonly CollectionFilterField[];
@@ -82,65 +83,62 @@ export function TopToolbarFilters({
   className?: string;
   label?: string;
   options?: ReactNode;
+  beside?: MorphPanel;
 }) {
   const { t } = useI18n();
   const triggerLabel = label ?? t("Filter");
-  return (
-    <div
-      className={cn("flex items-center rounded-control", activeCount > 0 && "bg-hover", className)}
-    >
-      <Popover>
-        <PopoverTrigger asChild>
-          <Button
-            variant="ghost"
-            size="sm"
-            className={cn(
-              "gap-1.5 text-xs font-normal text-ink-2 data-popup-open:bg-hover pointer-coarse:min-h-11 pointer-coarse:min-w-11",
-              activeCount > 0 && "pr-1",
-            )}
-          >
-            <ListFilter className="size-3.5" aria-hidden="true" />
-            {triggerLabel}
-            {activeCount > 0 && (
-              <span className="rounded-chip bg-accent-tint px-1 text-(length:--font-size-micro) text-accent-ink">
-                {activeCount}
-              </span>
-            )}
-          </Button>
-        </PopoverTrigger>
-        <PopoverContent
-          align="end"
-          aria-label={triggerLabel}
-          data-lenis-prevent
-          className="flex max-h-[min(36rem,70dvh)] w-96 flex-col overflow-y-auto p-0"
+  const filters: MorphPanel = {
+    id: "filters",
+    label: triggerLabel,
+    frameClassName: activeCount > 0 ? "bg-hover" : undefined,
+    adornment: <TopToolbarReset hasActiveFilters={activeCount > 0} onReset={onClearAll} />,
+    className: "flex w-96 max-w-[calc(100vw-2rem)] flex-col",
+    trigger: (
+      <Button
+        variant="ghost"
+        size="sm"
+        className={cn(
+          "gap-1.5 text-xs font-normal text-ink-2 data-popup-open:bg-hover pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+          activeCount > 0 && "pr-1",
+        )}
+      >
+        <ListFilter className="size-3.5" aria-hidden="true" />
+        {triggerLabel}
+        {activeCount > 0 && (
+          <span className="rounded-chip bg-accent-tint px-1 text-(length:--font-size-micro) text-accent-ink">
+            {activeCount}
+          </span>
+        )}
+      </Button>
+    ),
+    content: () => (
+      <>
+        <TopToolbarSection
+          title={t("Filter")}
+          action={
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 gap-1 text-xs"
+              disabled={activeCount === 0}
+              onClick={onClearAll}
+            >
+              <RotateCcw className="size-3" aria-hidden="true" />
+              {t("Reset")}
+            </Button>
+          }
         >
-          <TopToolbarSection
-            title={t("Filter")}
-            action={
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-7 gap-1 text-xs"
-                disabled={activeCount === 0}
-                onClick={onClearAll}
-              >
-                <RotateCcw className="size-3" aria-hidden="true" />
-                {t("Reset")}
-              </Button>
-            }
-          >
-            {fields.map((field) => (
-              <TopToolbarOption key={field.id} label={field.label}>
-                {field.control}
-              </TopToolbarOption>
-            ))}
-          </TopToolbarSection>
-          {options && <TopToolbarSection title={t("Display")}>{options}</TopToolbarSection>}
-        </PopoverContent>
-      </Popover>
-      <TopToolbarReset hasActiveFilters={activeCount > 0} onReset={onClearAll} />
-    </div>
-  );
+          {fields.map((field) => (
+            <TopToolbarOption key={field.id} label={field.label}>
+              {field.control}
+            </TopToolbarOption>
+          ))}
+        </TopToolbarSection>
+        {options && <TopToolbarSection title={t("Display")}>{options}</TopToolbarSection>}
+      </>
+    ),
+  };
+  return <MorphPopover className={className} panels={beside ? [filters, beside] : [filters]} />;
 }
 
 function TopToolbarSection({

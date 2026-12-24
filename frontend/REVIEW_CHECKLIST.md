@@ -112,6 +112,11 @@ Run these while you go through the rest.
   - [ ] Platform, profile and date filters change the list
   - [ ] The list dims while updating and keeps its cards
   - Checked: Status filter, count badge, Reset, both sort orders and grouping work.
+- [ ] **Filter and view, one panel** · `/posts`, open Filter & Sort, then press the view button · `new`
+  - [ ] The panel stays open and reshapes into the view list, and back again
+  - [ ] Pressing the open button closes it
+  - [ ] Keyboard: Enter opens, arrows move, Enter picks a view and closes; Escape returns to the button
+  - Checked: Light, dark, phone and reduced motion; dropdowns inside Filter open and close without closing the panel.
 - [ ] **Search posts** · the search field on `/posts` · `new`
   - Checked: Filters as you type, clear empties it, no match offers Clear filters.
 - [ ] **Bulk selection** · tick several cards · `new`

@@ -2,13 +2,8 @@ import React from "react";
 import { ChevronDown, Minus, Plus } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { SegmentedControl } from "@medias/ui/segmented-control";
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-} from "@medias/ui/dropdown-menu";
+import { ChoiceList } from "@medias/ui/listbox";
+import { MorphPopover, type MorphPanel } from "@medias/ui/morph-popover";
 import { FilterSelect } from "@medias/ui/select";
 import {
   TopToolbar,
@@ -70,52 +65,47 @@ export interface PostsToolbarProps {
   unresolvedProfileIds: readonly string[];
 }
 
-function PostViewMenu({
-  value,
-  onChange,
-}: {
-  value: PostCollectionMode;
-  onChange: (mode: PostCollectionMode) => void;
-}) {
-  const { t } = useI18n();
-  const current = POST_VIEW_OPTIONS[value];
-  const CurrentIcon = current.icon;
+function usePostViewPanel(
+  value: PostCollectionMode,
+  onChange: (mode: PostCollectionMode) => void,
+): MorphPanel {
+  const { t, language } = useI18n();
+  const CurrentIcon = POST_VIEW_OPTIONS[value].icon;
   const activeLabel = postViewLabel(value, t);
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="sm"
-          aria-label={`${t("Post view")}: ${activeLabel}`}
-          className="font-normal pointer-coarse:min-w-11"
-        >
-          <CurrentIcon className="size-3.5" aria-hidden="true" />
-          <span>{activeLabel}</span>
-          <ChevronDown className="size-3" aria-hidden="true" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuRadioGroup
-          value={value}
-          aria-label={t("Post view")}
-          onValueChange={(next) => {
-            if (next === "table" || next === "calendar" || next === "grid") onChange(next);
-          }}
-        >
-          {POST_COLLECTION_MODES.map((mode) => {
-            const Icon = POST_VIEW_OPTIONS[mode].icon;
-            return (
-              <DropdownMenuRadioItem key={mode} value={mode}>
-                <Icon className="size-3.75" aria-hidden="true" />
-                {postViewLabel(mode, t)}
-              </DropdownMenuRadioItem>
-            );
-          })}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+  return {
+    id: "view",
+    label: t("Post view"),
+    trigger: (
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-label={`${t("Post view")}: ${activeLabel}`}
+        className="font-normal data-popup-open:bg-hover pointer-coarse:min-w-11"
+      >
+        <CurrentIcon className="size-3.5" aria-hidden="true" />
+        <MorphingText value={activeLabel} locale={language} />
+        <ChevronDown className="size-3" aria-hidden="true" />
+      </Button>
+    ),
+    content: (close) => (
+      <ChoiceList
+        label={t("Post view")}
+        value={value}
+        options={POST_COLLECTION_MODES.map((mode) => {
+          const Icon = POST_VIEW_OPTIONS[mode].icon;
+          return {
+            value: mode,
+            label: postViewLabel(mode, t),
+            icon: <Icon className="size-3.75" aria-hidden="true" />,
+          };
+        })}
+        onSelect={(mode) => {
+          onChange(mode);
+          close();
+        }}
+      />
+    ),
+  };
 }
 
 export const PostsToolbar = React.memo(function PostsToolbar({
@@ -144,6 +134,7 @@ export const PostsToolbar = React.memo(function PostsToolbar({
   unresolvedProfileIds,
 }: PostsToolbarProps) {
   const { t, tStatus, language } = useI18n();
+  const viewPanel = usePostViewPanel(viewMode, onViewModeChange);
   const columnOptions = [
     { id: "status", label: t("Status") },
     { id: "channels", label: t("Channels") },
@@ -190,6 +181,7 @@ export const PostsToolbar = React.memo(function PostsToolbar({
               key="filters"
               label={viewMode === "grid" ? t("Filter & Sort") : t("Filter")}
               className="ml-auto"
+              beside={viewPanel}
               activeCount={activeCount}
               onClearAll={reset}
               options={
@@ -337,9 +329,8 @@ export const PostsToolbar = React.memo(function PostsToolbar({
             />
           </>
         ) : (
-          <span className="ml-auto" />
+          <MorphPopover key="view" className="ml-auto" panels={[viewPanel]} />
         )}
-        <PostViewMenu key="view" value={viewMode} onChange={onViewModeChange} />
       </TopToolbar>
     </>
   );

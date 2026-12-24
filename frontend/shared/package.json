@@ -30,6 +30,7 @@
     "./textarea": "./src/components/ui/textarea.tsx",
     "./time-input": "./src/components/ui/time-input.tsx",
     "./command": "./src/components/ui/command.tsx",
+    "./morph-popover": "./src/components/ui/morph-popover.tsx",
     "./toolbar": "./src/components/ui/toolbar.tsx",
     "./tooltip": "./src/components/ui/tooltip.tsx",
     "./segmented-control": "./src/components/atoms/segmented-control.tsx",

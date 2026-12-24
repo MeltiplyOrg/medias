@@ -4,7 +4,9 @@ import {
   ListboxItem as ListboxItemPrimitive,
   ListboxItemIndicator as ListboxItemIndicatorPrimitive,
 } from "@ui-sdk/react/listbox";
+import { Check } from "lucide-react";
 import { cn } from "@medias/ui/utils";
+import { SlidingHighlight } from "../primitives/sliding-highlight";
 
 type ListboxPrimitiveProps = React.ComponentPropsWithoutRef<typeof ListboxPrimitive<string, false>>;
 
@@ -80,3 +82,41 @@ export const ListboxItemIndicator = React.forwardRef<HTMLSpanElement, ListboxIte
   ),
 );
 ListboxItemIndicator.displayName = "ListboxItemIndicator";
+
+export function ChoiceList<Value extends string>({
+  label,
+  value,
+  options,
+  onSelect,
+}: {
+  label: string;
+  value: Value;
+  options: readonly { value: Value; label: string; icon: React.ReactNode }[];
+  onSelect: (value: Value) => void;
+}) {
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  return (
+    <div ref={containerRef} className="relative min-w-36 p-1">
+      <SlidingHighlight containerRef={containerRef} itemSelector="[data-menu-item]" />
+      <Listbox
+        aria-label={label}
+        activation="manual"
+        deselectable
+        value={value}
+        onValueChange={(next) =>
+          onSelect(options.find((option) => option.value === next)?.value ?? value)
+        }
+      >
+        {options.map((option) => (
+          <ListboxItem key={option.value} value={option.value} label={option.label}>
+            {option.icon}
+            {option.label}
+            <ListboxItemIndicator>
+              <Check className="size-4" aria-hidden="true" />
+            </ListboxItemIndicator>
+          </ListboxItem>
+        ))}
+      </Listbox>
+    </div>
+  );
+}

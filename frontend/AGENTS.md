@@ -14,6 +14,7 @@ Applies to every change under `frontend/` (`app/`, `public/`, `shared/`). Read t
 - **Ink pills act, the accent marks.** Buttons are pills with an ink primary, as on the landing page; the accent is for selection, links, status, and charts.
 - **Time is a line.** Anything plotted over time is `@medias/ui/line-chart` (a `sparkline` inside a card); columns and bars compare categories.
 - **One dialog shape.** A centre dialog is one surface: fields sit in `CenterDialogBody` with no card inside the panel, over a light scrim without blur, and it grows out of the control that opened it (CSS transitions, `lint/popup-motion.test.mjs`). A searchable list of choices is `@medias/ui/command` in a `placement="top"` dialog so the field never moves. A screen outside the workspace takes its panel from `StandalonePanel`, never its own (`lint/shared-panels.test.mjs`).
+- **Neighbouring popups are one panel.** Toolbar buttons that sit together open a single `@medias/ui/morph-popover`, which reshapes from one to the next instead of closing and reopening (`lint/structural-contracts.test.mjs`).
 - **Page actions live in the bottom island.** `IslandAction` inside `PageIsland`: Create post by default, a page control where the page has a better one (Analytics range), and destructive confirmations.
 
 ## Non-negotiables for every component
