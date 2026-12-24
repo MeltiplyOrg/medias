@@ -32,6 +32,7 @@ Run these while you go through the rest.
   - [ ] Hover and press: each control responds; a card never changes colour when pressed
   - [ ] Nothing flickers, jumps or snaps when data arrives, a panel opens or a filter changes
   - [ ] Dialogs and drawers share one look, buttons are pills, one accent, nothing repeats itself
+  - [ ] Colour means something: red for sign out, disconnect and delete, one tint per sidebar section, green and red for follower changes
   - Checked: Every app screen, including empty, loading, error and read-only, in light and dark at 1280 and 390 px: no sideways overflow, nothing under the pill, no console errors. 15 screens at 200% zoom: no overflow. Focus rings show on page controls. Escape closes menus and popovers and returns focus.
 - [ ] **Reduced motion** · turn on the system setting, then reload · `new`
   - [ ] No travelling, bouncing or looping animation on anything not listed below
@@ -380,13 +381,15 @@ Open with Create post.
   - Checked: Asks for an email first, then confirms. The preview prefills the field, so clear it to see this.
 - [ ] **Two-factor** · `/sign-in?previewScenario=two-factor`, sign in with anything · `inherits`
   - Checked: Switches between authenticator and backup code; Back returns.
-- [ ] **Owner setup** · `/sign-in?previewScenario=first-run` · `inherits`
+- [ ] **Owner setup** · `/sign-in?previewScenario=first-run` · `new`
+  - [ ] The picture of the app beside the form follows what you type
+  - [ ] The camera glides between steps without snapping
   - [ ] The setup secret’s 32-character minimum only appears when you submit
   - Checked: Password rules are stated up front; the owner account is created.
-- [ ] **Onboarding** · create the owner above · `inherits`
-  - [ ] The progress indicator moves
-  - [ ] The first step’s consent text is long
-  - Checked: Skip reaches the end on desktop and phone without overflow.
+- [ ] **Onboarding** · create the owner above, or `/welcome` · `new`
+  - [ ] Each step is obvious, and you can tell what it will change before you finish
+  - [ ] Naming the workspace updates the top-left corner of the picture as you type
+  - [ ] Phone width: the form and the picture both read without sideways scrolling
 - [ ] **Invitation** · `/invitations/accept?token=preview-invitation` (add `&previewScenario=signed-out`) · `inherits`
   - [ ] Signed out, creating the account works
   - Checked: Email is locked when signed out; signed in joins.
@@ -420,15 +423,24 @@ Open with Create post.
   - Checked: At 390 px the logo, Docs, Log in and Get started stay on one line.
 - [ ] **Hero** · `/` · `new`
   - [ ] Headline pills and dots sit on the line on every width
-  - [ ] The walkthrough demo is crisp
-  - Checked: The demo is 16:9 and the page does not shift.
+  - [ ] The dot background drifts and swells gently under the pointer without stealing attention
+- [ ] **Walkthrough film** · under the headline · `new`
+  - [ ] The camera closes in on what is being used, and the text stays readable
+  - [ ] Chapters jump to the right moment and the selection follows playback
+  - [ ] Phone width: the zoomed moments are still legible
+  - Checked: Plays in view and pauses on demand; with reduced motion it waits for Play or a chapter; no sideways overflow at desktop or phone width.
 - [ ] **Features** · `/#features` · `new`
   - [ ] The count rolls
   - Checked: Picking a channel changes caption, tag and count; Add to queue fills the next slot, then “Show next week”; switching content:write off changes the response; the three panels stack on a phone.
 - [ ] **Workflow** · `/#workflow` · `new`
-  - [ ] Images react gently to hover
+  - [ ] Four clips: channels, compose, calendar, analytics; each shows what its text says
+  - [ ] Rows rise into place once, and clips start only when you reach them
+- [ ] **And the rest** · dark panel under Workflow · `new`
+  - [ ] Every tile names something you want advertised
+  - [ ] Tiles lift with a spring on hover
 - [ ] **Open source stack, closing, footer** · `/` · `new`
   - [ ] Palette swatches look intentional
+  - [ ] The dot background behind “Ready when you are” does not fight the text
   - Checked: Two columns on phones; no broken link across 17 public pages.
 - [ ] **Docs home** · `/docs` · `inherits`
   - [ ] Cards read well

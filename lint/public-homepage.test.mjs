@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { test } from "node:test";
 import {
   nextOpenSlot,
@@ -7,7 +7,7 @@ import {
   showcaseChannels,
   startingQueue,
 } from "../frontend/public/src/lib/feature-showcase.ts";
-import { landingMedia } from "../frontend/public/src/lib/landing-media.ts";
+import { tour, walkthrough } from "../frontend/public/src/lib/landing-media.ts";
 
 const publicSite = new URL("../frontend/public/", import.meta.url);
 const stylesheet = readFileSync(new URL("src/styles/landing.css", publicSite), "utf8");
@@ -33,12 +33,14 @@ test("homepage channel logos keep their brand colours", () => {
     assert.doesNotMatch(body, /(?<![-\w])filter\s*:/, selector.trim());
 });
 
-test("all homepage photo references resolve to documented local WebP assets", () => {
-  const credits = readFileSync(new URL("public/images/landing/CREDITS.md", publicSite), "utf8");
-  for (const { file } of Object.values(landingMedia)) {
-    const image = readFileSync(new URL(`public/images/landing/${file}`, publicSite));
-    assert.equal(image.toString("ascii", 8, 12), "WEBP");
-    assert.ok(credits.includes(file), `${file} is missing a source credit`);
+test("every homepage clip ships both formats and a poster, small enough to stream", () => {
+  for (const { name } of [walkthrough, ...tour]) {
+    const file = (extension) => new URL(`public/videos/landing/${name}.${extension}`, publicSite);
+    assert.equal(readFileSync(file("mp4")).toString("ascii", 4, 8), "ftyp", `${name}.mp4`);
+    assert.equal(readFileSync(file("webm")).readUInt32BE(0), 0x1a45dfa3, `${name}.webm`);
+    assert.equal(readFileSync(file("webp")).toString("ascii", 8, 12), "WEBP", `${name}.webp`);
+    for (const extension of ["mp4", "webm"])
+      assert.ok(statSync(file(extension)).size < 6 * 1024 * 1024, `${name}.${extension}`);
   }
 });
 
