@@ -1159,3 +1159,20 @@ test("a paged posts view draws the current page, not every loaded post", () => {
     ["visiblePosts", "visiblePosts"],
   );
 });
+
+test("hovering the analytics chart does not redraw the whole overview", () => {
+  const panels = readFileSync(
+    join(repositoryRoot, "frontend/app/src/components/analytics/analytics-panels.tsx"),
+    "utf8",
+  );
+  const overview = panels.slice(
+    panels.indexOf("export function AnalyticsOverviewPanel("),
+    panels.indexOf("export function AnalyticsBreakdownPanel("),
+  );
+  assert.match(overview, /<PerformanceSection\b/);
+  assert.doesNotMatch(
+    overview,
+    /usePerformance\(/,
+    "Chart hover state belongs in PerformanceSection, beside the chart and its readouts",
+  );
+});

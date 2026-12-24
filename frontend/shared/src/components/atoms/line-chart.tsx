@@ -1,3 +1,4 @@
+import { memo, useMemo } from "react";
 import { domAnimation, LazyMotion, m } from "motion/react";
 import { cn } from "@medias/ui/utils";
 import { morphPath } from "../primitives/morph-path";
@@ -92,7 +93,7 @@ function areaPath(positions: readonly Position[], baseline: number): string {
   return `${line} L ${last.x.toFixed(2)} ${baseline} L ${first.x} ${baseline} Z`;
 }
 
-function Plot({
+const Plot = memo(function Plot({
   traces,
   focus,
   baseline,
@@ -158,7 +159,38 @@ function Plot({
       </LazyMotion>
     </svg>
   );
+});
+
+function layout(series: readonly LineSeries[], count: number, logarithmic: boolean) {
+  const { y, peak } = scale(series, logarithmic);
+  const traces: Trace[] = series.map(({ values, tone = "accent", ...item }) => ({
+    ...item,
+    tone,
+    positions: values.map((value, index) => ({ x: slotCentre(index, count), y: y(value) })),
+  }));
+  return { traces, peak, baseline: y(0), ceiling: y(peak) };
 }
+
+const Targets = memo(function Targets({
+  points,
+  onActiveChange,
+}: {
+  points: readonly LinePoint[];
+  onActiveChange: (index: number | null) => void;
+}) {
+  return (
+    <div className="absolute inset-0 flex">
+      {points.map((point, index) => (
+        <span
+          key={point.key}
+          className="min-w-0 flex-1"
+          onPointerEnter={() => onActiveChange(index)}
+          onPointerDown={() => onActiveChange(index)}
+        />
+      ))}
+    </div>
+  );
+});
 
 function Marks({
   traces,
@@ -257,14 +289,11 @@ export function LineChart({
   focus?: string;
   className?: string;
 }): React.ReactElement {
-  const { y, peak } = scale(series, logarithmic);
-  const ceiling: MarkStyle = { left: "0%", top: `${y(peak)}%` };
-  const x = (index: number) => slotCentre(index, points.length);
-  const traces: Trace[] = series.map(({ values, tone = "accent", ...item }) => ({
-    ...item,
-    tone,
-    positions: values.map((value, index) => ({ x: x(index), y: y(value) })),
-  }));
+  const { traces, peak, baseline, ceiling } = useMemo(
+    () => layout(series, points.length, logarithmic),
+    [series, points.length, logarithmic],
+  );
+  const note: MarkStyle = { left: "0%", top: `${ceiling}%` };
   const stepTo = (key: string) => {
     const move = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
     if (!move) return false;
@@ -272,7 +301,8 @@ export function LineChart({
     onActiveChange((from + move + points.length) % points.length);
     return true;
   };
-  const rule: MarkStyle | undefined = active === null ? undefined : { left: `${x(active)}%` };
+  const rule: MarkStyle | undefined =
+    active === null ? undefined : { left: `${slotCentre(active, points.length)}%` };
   return (
     <ScrubGroup
       label={label}
@@ -282,24 +312,15 @@ export function LineChart({
     >
       <div aria-hidden="true" className="relative min-h-0 flex-1">
         {rule && <span className="absolute inset-y-0 w-px bg-line" style={rule} />}
-        <Plot traces={traces} focus={focus} baseline={y(0)} ceiling={y(peak)} />
+        <Plot traces={traces} focus={focus} baseline={baseline} ceiling={ceiling} />
         <span
           className="absolute -translate-y-full pb-0.5 font-mono text-(length:--font-size-micro) tabular-nums text-ink-3 transition-all duration-500 ease-(--ease-spring) motion-reduce:transition-none"
-          style={ceiling}
+          style={note}
         >
           {[format?.(peak), ceilingNote].filter(Boolean).join(" · ")}
         </span>
         <Marks traces={traces} focus={focus} index={active ?? points.length - 1} />
-        <div className="absolute inset-0 flex">
-          {points.map((point, index) => (
-            <span
-              key={point.key}
-              className="min-w-0 flex-1"
-              onPointerEnter={() => onActiveChange(index)}
-              onPointerDown={() => onActiveChange(index)}
-            />
-          ))}
-        </div>
+        <Targets points={points} onActiveChange={onActiveChange} />
       </div>
       <DateAxis points={points} active={active} />
     </ScrubGroup>

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { memo, useMemo, useState } from "react";
 import { LineChart, SeriesSwatch } from "@medias/ui/line-chart";
 import { SegmentedControl } from "@medias/ui/segmented-control";
 import { cn } from "@medias/ui/utils";
@@ -18,6 +18,8 @@ import type { Measure } from "./metric-cards";
 import { METRIC_ICONS, METRIC_STYLES, METRIC_TONES } from "./metric-icons";
 import { useSeriesToggles, type SeriesToggles } from "./use-series-toggles";
 
+const PUBLISHED_MEASURES = MEASURES.filter((measure) => measure !== "followers");
+
 export function usePerformance(dashboard: AnalyticsDashboard | undefined, followers: boolean) {
   const { language } = useI18n();
   const [grouping, setGrouping] = useChoicePreference<Grouping>(
@@ -28,7 +30,7 @@ export function usePerformance(dashboard: AnalyticsDashboard | undefined, follow
   const [active, setActive] = useState<number | null>(null);
   const toggles = useSeriesToggles<Measure>(
     "analytics-hidden-lines",
-    followers ? MEASURES : MEASURES.filter((measure) => measure !== "followers"),
+    followers ? MEASURES : PUBLISHED_MEASURES,
   );
   const buckets = useMemo(
     () => (dashboard ? performanceBuckets(dashboard, grouping, language) : []),
@@ -98,10 +100,49 @@ function PointReadout({
   );
 }
 
-export function PerformanceChart({ chart }: { chart: ReturnType<typeof usePerformance> }) {
+const PerformanceTable = memo(function PerformanceTable({
+  buckets,
+  charted,
+}: {
+  buckets: readonly PerformanceBucket[];
+  charted: readonly Measure[];
+}) {
   const { t, language } = useI18n();
   const labels = useMeasureLabels();
+  return (
+    <ScreenReaderSeriesTable
+      caption={t("Performance over time")}
+      rowHeader={t("Date")}
+      columns={charted.map((measure) => ({ key: measure, label: labels[measure] }))}
+      rows={buckets.map((item) => ({ label: item.label, ...item.values }))}
+      formatCell={(row, key) => formatAnalyticsInteger(Number(row[key]), language)}
+    />
+  );
+});
+
+function usePerformanceSeries(
+  buckets: readonly PerformanceBucket[],
+  { charted, hidden }: SeriesToggles<Measure>,
+) {
+  return useMemo(
+    () =>
+      charted.map((measure) => {
+        const off = hidden.has(measure);
+        return {
+          id: measure,
+          ...METRIC_STYLES[measure],
+          hidden: off,
+          values: ownPeakShare(buckets.map((item) => (off ? 0 : item.values[measure]))),
+        };
+      }),
+    [buckets, charted, hidden],
+  );
+}
+
+export function PerformanceChart({ chart }: { chart: ReturnType<typeof usePerformance> }) {
+  const { t } = useI18n();
   const { buckets, grouping, active, toggles } = chart;
+  const series = usePerformanceSeries(buckets, toggles);
   const title = t("Performance over time");
   const marked = buckets[active ?? buckets.length - 1] ?? buckets.at(-1);
   if (!marked)
@@ -130,23 +171,9 @@ export function PerformanceChart({ chart }: { chart: ReturnType<typeof usePerfor
         focus={toggles.focus}
         className="min-h-56 flex-1"
         points={buckets}
-        series={toggles.charted.map((measure) => {
-          const hidden = toggles.hidden.has(measure);
-          return {
-            id: measure,
-            ...METRIC_STYLES[measure],
-            hidden,
-            values: ownPeakShare(buckets.map((item) => (hidden ? 0 : item.values[measure]))),
-          };
-        })}
+        series={series}
       />
-      <ScreenReaderSeriesTable
-        caption={title}
-        rowHeader={t("Date")}
-        columns={toggles.charted.map((measure) => ({ key: measure, label: labels[measure] }))}
-        rows={buckets.map((item) => ({ label: item.label, ...item.values }))}
-        formatCell={(row, key) => formatAnalyticsInteger(Number(row[key]), language)}
-      />
+      <PerformanceTable buckets={buckets} charted={toggles.charted} />
     </InsightCard>
   );
 }

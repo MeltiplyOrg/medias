@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from "react";
 import { useFunctionalPreference } from "./use-functional-preference";
 
 export function useViewPreference(name: string) {
@@ -19,11 +20,14 @@ export function useSetPreference(
   name: string,
 ): readonly [ReadonlySet<string>, (item: string) => void] {
   const [stored, setStored] = useViewPreference(name);
-  const items: ReadonlySet<string> = new Set(stored?.split(","));
-  const toggle = (item: string) => {
-    const next = new Set(items);
-    if (!next.delete(item)) next.add(item);
-    setStored(next.size > 0 ? [...next].join(",") : null);
-  };
+  const items: ReadonlySet<string> = useMemo(() => new Set(stored?.split(",")), [stored]);
+  const toggle = useCallback(
+    (item: string) => {
+      const next = new Set(items);
+      if (!next.delete(item)) next.add(item);
+      setStored(next.size > 0 ? [...next].join(",") : null);
+    },
+    [items, setStored],
+  );
   return [items, toggle];
 }

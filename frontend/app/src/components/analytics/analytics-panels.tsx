@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@medias/ui/card";
 import { useI18n } from "@/lib/i18n";
 import { ContentFormatBreakdown, PlatformBreakdownTable } from "./analytics-insights";
@@ -11,6 +12,7 @@ import {
 import { cohortTrends, followerSummary } from "./analytics-trends";
 import { PerformanceChart, usePerformance } from "./analytics-performance";
 import { MetricCards } from "./metric-cards";
+import { useThrottled } from "./use-throttled";
 import { PlatformEngagementChart } from "./platform-engagement-chart";
 import type {
   AnalyticsDashboard,
@@ -18,6 +20,50 @@ import type {
   AnalyticsPostRow,
   AnalyticsSummary,
 } from "@/types";
+
+const READOUT_INTERVAL = 150;
+
+function PacedMetricCards({ period, ...props }: React.ComponentProps<typeof MetricCards>) {
+  const paced = useThrottled(period, READOUT_INTERVAL);
+  return <MetricCards {...props} period={period && paced} />;
+}
+
+function PerformanceSection({
+  totals,
+  dashboard,
+  followers,
+  aside,
+}: {
+  totals: AnalyticsSummary["totals"];
+  dashboard: AnalyticsDashboard | undefined;
+  followers: ReturnType<typeof followerSummary>;
+  aside: React.ReactNode;
+}) {
+  const chart = usePerformance(dashboard, followers !== undefined);
+  const trends = useMemo(
+    () => (dashboard ? { ...cohortTrends(dashboard), followers: followers?.trend } : {}),
+    [dashboard, followers?.trend],
+  );
+  return (
+    <>
+      <PacedMetricCards
+        totals={totals}
+        trends={trends}
+        followers={followers}
+        toggles={dashboard ? chart.toggles : undefined}
+        period={chart.period}
+      />
+      {dashboard && (
+        <div className="grid gap-3 xl:grid-cols-3">
+          <div className="min-w-0 xl:col-span-2">
+            <PerformanceChart chart={chart} />
+          </div>
+          {aside}
+        </div>
+      )}
+    </>
+  );
+}
 
 export function AnalyticsOverviewPanel({
   summary,
@@ -34,31 +80,21 @@ export function AnalyticsOverviewPanel({
   metric: AnalyticsMetric;
   onViewAll: () => void;
 }) {
-  const chart = usePerformance(dashboard, followers !== undefined);
   return (
     <>
-      <MetricCards
+      <PerformanceSection
         totals={summary.totals}
-        trends={dashboard ? { ...cohortTrends(dashboard), followers: followers?.trend } : {}}
+        dashboard={dashboard}
         followers={followers}
-        toggles={dashboard ? chart.toggles : undefined}
-        period={chart.period}
+        aside={dashboard && <BestTimes dashboard={dashboard} />}
       />
       {dashboard && (
-        <>
-          <div className="grid gap-3 xl:grid-cols-3">
-            <div className="min-w-0 xl:col-span-2">
-              <PerformanceChart chart={chart} />
-            </div>
-            <BestTimes dashboard={dashboard} />
-          </div>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-            <EngagementGauge dashboard={dashboard} />
-            <PlatformShare dashboard={dashboard} />
-            <FormatShare dashboard={dashboard} />
-            <TopPostsList posts={posts} metric={metric} onViewAll={onViewAll} />
-          </div>
-        </>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <EngagementGauge dashboard={dashboard} />
+          <PlatformShare dashboard={dashboard} />
+          <FormatShare dashboard={dashboard} />
+          <TopPostsList posts={posts} metric={metric} onViewAll={onViewAll} />
+        </div>
       )}
     </>
   );

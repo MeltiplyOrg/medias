@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Button } from "@medias/ui/button";
 import { Card } from "@medias/ui/card";
 import { MorphingText } from "@medias/ui/morphing-text";
@@ -204,7 +205,7 @@ function MetricTile({
   );
 }
 
-export function MetricCards({
+export const MetricCards = memo(function MetricCards({
   totals,
   trends,
   followers,
@@ -254,4 +255,4 @@ export function MetricCards({
       </dl>
     </TooltipProvider>
   );
-}
+});

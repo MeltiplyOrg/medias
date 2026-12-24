@@ -243,6 +243,7 @@ Open with Create post.
   - [ ] Hovering a card picks out its line
   - [ ] Pointing at a date rolls every card to that period; followers show what was gained (“+869”)
   - [ ] Day, Week, Month morph the lines and the dates slide to their places
+  - [ ] Sweeping quickly across the chart stays smooth in Day, Week and Month; the cards keep up and go back to the totals when the pointer leaves
   - [ ] On a phone, the same figures sit inside the chart card, and a tap holds its date
   - Checked: Cards toggle, ← → and Escape move and reset the marker, granularity switches work.
 - [ ] **Best time to post** · `/analytics` · `new`

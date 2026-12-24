@@ -120,11 +120,11 @@ describe("performance chart", () => {
     );
   });
 
-  it("shows the scrubbed period on the cards and returns to the totals", () => {
+  it("shows the scrubbed period on the cards and returns to the totals", async () => {
     renderPanel();
     const plot = screen.getByRole("group", { name: "Performance over time" });
     fireEvent.keyDown(plot, { key: "ArrowRight" });
-    expect(screen.getByLabelText("Views: 200")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Views: 200")).toBeInTheDocument();
     expect(screen.getByLabelText("Followers: +700")).toBeInTheDocument();
     fireEvent.keyDown(plot, { key: "Escape" });
     fireEvent.pointerLeave(plot);

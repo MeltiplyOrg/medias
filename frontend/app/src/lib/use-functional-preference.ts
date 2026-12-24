@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   hasCookieConsent,
   readFunctionalStorage,
@@ -25,10 +25,13 @@ export function useFunctionalPreference(key: string) {
     [key],
   );
 
-  const update = (next: string | null) => {
-    setValue(next);
-    writeFunctionalStorage(key, next);
-  };
+  const update = useCallback(
+    (next: string | null) => {
+      setValue(next);
+      writeFunctionalStorage(key, next);
+    },
+    [key],
+  );
 
   return [value, update] as const;
 }
