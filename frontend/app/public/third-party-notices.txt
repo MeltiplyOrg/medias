@@ -3821,7 +3821,7 @@ OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ================================================================================
-es-toolkit@1.52.0
+es-toolkit@1.54.0
 License: MIT
 Repository: https://github.com/toss/es-toolkit.git
 Homepage: https://es-toolkit.dev
