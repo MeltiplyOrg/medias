@@ -23,6 +23,8 @@ export interface JourneyProps {
   tone: JourneyTone;
   progress: number | "busy";
   live?: boolean;
+  unfinished?: boolean;
+  onSelect?: (index: number) => void;
 }
 
 const FILL: Record<JourneyTone, string> = {
@@ -91,16 +93,19 @@ function Knot({
   tone,
   order,
   live,
+  unfinished,
   shown,
 }: {
   state: "done" | "current" | "upcoming";
   tone: JourneyTone;
   order: number;
   live: boolean;
+  unfinished: boolean;
   shown: boolean;
 }) {
   const reducedMotion = useReducedMotionPreference();
-  const Icon = state === "current" ? (ICON[tone] ?? (live ? undefined : Check)) : Check;
+  const Icon =
+    state === "current" ? (ICON[tone] ?? (live || unfinished ? undefined : Check)) : Check;
   return (
     <span className="relative z-10 flex size-6 items-center justify-center" aria-hidden="true">
       {state === "current" && live && (
@@ -138,6 +143,7 @@ function StepTab({
   current,
   tone,
   live,
+  unfinished,
   shown,
 }: {
   step: JourneyStep;
@@ -145,6 +151,7 @@ function StepTab({
   current: number;
   tone: JourneyTone;
   live: boolean;
+  unfinished: boolean;
   shown: boolean;
 }) {
   const state = index < current ? "done" : index === current ? "current" : "upcoming";
@@ -154,7 +161,14 @@ function StepTab({
       aria-current={state === "current" ? "step" : undefined}
       className="group/step relative flex min-w-0 flex-col items-center gap-1.5 rounded-control pb-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <Knot state={state} tone={tone} order={index * 2} live={live} shown={shown} />
+      <Knot
+        state={state}
+        tone={tone}
+        order={index * 2}
+        live={live}
+        unfinished={unfinished}
+        shown={shown}
+      />
       <span
         data-journey-label=""
         className={cn(
@@ -176,6 +190,8 @@ export function Journey({
   tone,
   progress,
   live = false,
+  unfinished = false,
+  onSelect,
 }: JourneyProps): React.ReactElement {
   const [picked, setPicked] = React.useState<{ of: string; id: string } | null>(null);
   const shownFor = `${subject}:${current}`;
@@ -192,7 +208,10 @@ export function Journey({
       <Tabs
         value={value ?? null}
         onValueChange={(next) => {
-          if (next !== null) setPicked({ of: shownFor, id: String(next) });
+          if (next === null) return;
+          if (!onSelect) return setPicked({ of: shownFor, id: String(next) });
+          const index = steps.findIndex((step) => step.id === next);
+          if (index < current) onSelect(index);
         }}
       >
         <TabsList
@@ -220,20 +239,23 @@ export function Journey({
               current={current}
               tone={tone}
               live={live}
+              unfinished={unfinished}
               shown={shown}
             />
           ))}
         </TabsList>
         <MorphHeight>
-          {steps.map((step) => (
-            <TabsPanel
-              key={step.id}
-              value={step.id}
-              className="pt-2 text-center text-xs text-ink-2 outline-none transition duration-200 data-ending-style:hidden motion-safe:starting:translate-y-1 starting:opacity-0"
-            >
-              {step.detail}
-            </TabsPanel>
-          ))}
+          {steps
+            .filter((step) => step.detail !== null)
+            .map((step) => (
+              <TabsPanel
+                key={step.id}
+                value={step.id}
+                className="pt-2 text-center text-xs text-ink-2 outline-none transition duration-200 data-ending-style:hidden motion-safe:starting:translate-y-1 starting:opacity-0"
+              >
+                {step.detail}
+              </TabsPanel>
+            ))}
         </MorphHeight>
       </Tabs>
     </LazyMotion>

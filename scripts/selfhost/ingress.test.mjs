@@ -101,7 +101,7 @@ test("host validation accepts only the application authority or loopback-to-loop
 test("security headers are present on responses and signed media loses wildcard CORS", () => {
   const headers = { "access-control-allow-origin": "*" };
   applySecurityHeaders(headers, "https://app.example.com", { signedMedia: true });
-  assert.match(headers["content-security-policy"], /frame-ancestors 'none'/);
+  assert.match(headers["content-security-policy"], /frame-ancestors 'self'/);
   assert.equal(headers["x-content-type-options"], "nosniff");
   assert.equal(headers["referrer-policy"], "strict-origin-when-cross-origin");
   assert.equal(headers["strict-transport-security"], "max-age=31536000; includeSubDomains");

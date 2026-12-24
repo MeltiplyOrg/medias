@@ -221,7 +221,7 @@ export default defineConfig(({ mode, command }) => {
         semicolons: true,
       }),
       react(),
-      uiPreview && previewContractPlugin(),
+      previewContractPlugin({ seeded: uiPreview }),
       alchemyManaged && alchemyAppUrlPlugin(),
       !uiPreview &&
         !alchemyManaged &&

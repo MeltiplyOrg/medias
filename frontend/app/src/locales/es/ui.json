@@ -981,7 +981,6 @@
   "Friend or word of mouth": "Un amigo o el boca a boca",
   "Help improve Medias": "Ayuda a mejorar Medias",
   "How did you hear about Medias?": "¿Cómo conociste Medias?",
-  "Improvement choices": "Opciones de mejora",
   "Improvement reporting": "Informes de mejora",
   "Installation reporting identifier: {id}": "Identificador de informes de la instalación: {id}",
   "Invite a teammate": "Invitar a alguien del equipo",
@@ -1413,5 +1412,18 @@
   "Performance over time": "Rendimiento a lo largo del tiempo",
   "Each line to its own peak": "Cada línea según su propio máximo",
   "New followers": "Nuevos seguidores",
-  "Resize sidebar": "Cambiar el ancho de la barra lateral"
+  "Resize sidebar": "Cambiar el ancho de la barra lateral",
+  "Name your workspace.": "Ponle nombre a tu espacio de trabajo.",
+  "Paste your setup secret.": "Pega tu secreto de configuración.",
+  "Back": "Atrás",
+  "Verify your email": "Verifica tu correo",
+  "Reset your password": "Restablece tu contraseña",
+  "Distributions": "Distribuciones",
+  "Failure category": "Categoría del fallo",
+  "App version": "Versión de la app",
+  "Release locations": "Ubicaciones de la versión",
+  "Secret": "Secreto",
+  "Reports": "Informes",
+  "Start": "Empezar",
+  "Verify": "Verificar"
 }

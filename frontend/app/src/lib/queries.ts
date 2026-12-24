@@ -12,6 +12,7 @@ import {
   type InfiniteData,
   useQueries,
 } from "@tanstack/react-query";
+import { isInvitationToken } from "@/lib/invitation-token";
 import { Cause, Effect, Exit } from "effect";
 import { useEffect, useMemo, useState } from "react";
 
@@ -1666,10 +1667,9 @@ export function useAcceptWorkspaceInvitation(scope: SessionScope) {
 export function useInvitationPreview(token: string | null) {
   return useQuery({
     queryKey: ["invitation-preview", token],
-    queryFn:
-      token !== null && token.length >= 16
-        ? ({ signal }) => runQueryEffect(getInvitationPreview(token), { signal })
-        : skipToken,
+    queryFn: isInvitationToken(token)
+      ? ({ signal }) => runQueryEffect(getInvitationPreview(token), { signal })
+      : skipToken,
   });
 }
 

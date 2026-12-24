@@ -208,8 +208,14 @@ export async function ownerBrowserSession({ origin, email, password, setupSecret
     await page.getByLabel("Your name", { exact: true }).fill("Installation owner");
     await page.getByLabel("Email address", { exact: true }).fill(email);
     await page.getByLabel("Password", { exact: true }).fill(password);
-    await page.getByLabel("Setup secret", { exact: true }).fill(setupSecret);
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
     await page.getByLabel("Workspace name", { exact: true }).fill(workspaceName);
+    phase = "live workspace preview behind the production security headers";
+    await expect(
+      page.frameLocator('iframe[name="medias-stage"]').locator('[data-stage-spot="workspace"]'),
+    ).toHaveText(workspaceName, { timeout: 30_000 });
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByLabel("Setup secret", { exact: true }).fill(setupSecret);
     await page.getByRole("button", { name: "Create owner account", exact: true }).click();
     await expect(
       page.getByRole("status").filter({ hasText: "Owner account created" }),

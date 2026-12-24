@@ -2,19 +2,42 @@ import * as React from "react";
 import { BrandMark } from "@medias/ui/brand-mark";
 import { cn } from "@medias/ui/utils";
 
-export function StandalonePage({ className, ...props }: React.HTMLAttributes<HTMLElement>) {
+export interface StandalonePageProps extends React.HTMLAttributes<HTMLElement> {
+  stage?: React.ReactNode;
+}
+
+const COLUMN = "flex min-w-0 flex-col items-center justify-center px-6 py-8 sm:px-10 sm:py-12";
+
+export function StandalonePage({ className, stage, children, ...props }: StandalonePageProps) {
+  if (!stage)
+    return (
+      <main className={cn(COLUMN, "min-h-dvh bg-surface text-ink", className)} {...props}>
+        {children}
+      </main>
+    );
   return (
     <main
       className={cn(
-        "flex min-h-dvh flex-col items-center justify-center bg-canvas px-4 py-8 text-ink sm:px-8 sm:py-12",
+        "grid min-h-dvh grid-rows-[auto_1fr] bg-surface text-ink lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:grid-rows-1",
         className,
       )}
       {...props}
-    />
+    >
+      <div className={cn(COLUMN, "justify-start lg:justify-center")}>{children}</div>
+      <div
+        aria-hidden="true"
+        inert
+        className="order-first h-60 p-3 pb-0 sm:h-72 lg:sticky lg:top-0 lg:order-none lg:h-dvh lg:pb-3 lg:pl-0"
+      >
+        <div className="relative size-full overflow-hidden rounded-window border border-line-soft bg-canvas select-none">
+          {stage}
+        </div>
+      </div>
+    </main>
   );
 }
 
-const PANEL_WIDTHS = { sm: "max-w-md", md: "max-w-xl", lg: "max-w-2xl", xl: "max-w-4xl" } as const;
+const PANEL_WIDTHS = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-lg", xl: "max-w-4xl" } as const;
 
 export interface StandalonePanelProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
   title?: React.ReactNode;
@@ -42,7 +65,7 @@ export function StandalonePanel({
     <section
       aria-labelledby={titled ? headingId : undefined}
       className={cn(
-        "w-full animate-in space-y-6 rounded-window border border-line-soft bg-surface p-6 shadow-card animation-duration-500 fade-in slide-in-from-bottom-2 motion-reduce:animate-none sm:p-8",
+        "w-full animate-in space-y-7 animation-duration-500 fade-in slide-in-from-bottom-3 motion-reduce:animate-none",
         PANEL_WIDTHS[size],
         className,
       )}
@@ -61,7 +84,7 @@ export function StandalonePanel({
             id={headingId}
             ref={titleRef}
             tabIndex={-1}
-            className="text-(length:--text-title) font-semibold leading-8 tracking-page-title text-balance"
+            className="text-2xl font-semibold leading-tight tracking-page-title text-balance outline-none sm:text-3xl"
           >
             {title}
           </h1>

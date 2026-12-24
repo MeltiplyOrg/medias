@@ -43,6 +43,30 @@ function AccountAvatar({
   );
 }
 
+export function AccountIdentity({
+  seed,
+  src,
+  name,
+  email,
+  className,
+}: {
+  seed: string;
+  src?: string | null;
+  name: string;
+  email?: string | null;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex min-w-0 items-center gap-2.5", className)}>
+      <AccountAvatar seed={seed} src={src} className="size-8" />
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-(length:--font-size-ui) font-semibold">{name}</div>
+        <div className="truncate text-xs text-ink-3">{email}</div>
+      </div>
+    </div>
+  );
+}
+
 function ThemeChoice() {
   const { t } = useI18n();
   const { requestedTheme, setTheme } = useTheme();
@@ -95,6 +119,7 @@ export function SidebarAccountMenu({
           collapsed={collapsed}
           tip={t("Account menu")}
           className="h-9"
+          data-stage-spot="account"
           aria-label={t("Account menu")}
         >
           <SidebarIcon>
@@ -119,15 +144,13 @@ export function SidebarAccountMenu({
         className="max-w-65"
         aria-label={t("Account menu")}
       >
-        <div className="flex min-w-0 items-center gap-2.5 px-2 pb-2.5 pt-2">
-          <AccountAvatar seed={accountSeed} src={user?.avatarUrl} className="size-8" />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-(length:--font-size-ui) font-semibold">
-              {user?.name || t("Creator")}
-            </div>
-            <div className="truncate text-xs text-ink-3">{user?.email}</div>
-          </div>
-        </div>
+        <AccountIdentity
+          seed={accountSeed}
+          src={user?.avatarUrl}
+          name={user?.name || t("Creator")}
+          email={user?.email}
+          className="px-2 pb-2.5 pt-2"
+        />
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={onOpenSettings}>
           <Settings className="size-3.75" />

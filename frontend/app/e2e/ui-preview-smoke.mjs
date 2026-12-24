@@ -360,8 +360,9 @@ try {
   }
   await page.goto(`${origin}/sign-in?previewScenario=first-run`);
   await expect(
-    page.getByRole("button", { name: "Create owner account", exact: true }),
+    page.getByRole("heading", { name: "Make this workspace yours.", exact: true }),
   ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
   await page.goto(`${origin}/sign-in?previewScenario=two-factor`);
   await page.getByLabel("Email address", { exact: true }).fill("preview@example.test");
   await page.getByLabel("Password", { exact: true }).fill("preview-only-password");

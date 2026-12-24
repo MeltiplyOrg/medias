@@ -69,7 +69,7 @@ function frontendRoutes(): string[] {
   return [...routes].sort();
 }
 
-async function compileContract(): Promise<PreviewContract> {
+async function compileContract(seeded: boolean): Promise<PreviewContract> {
   const source = Schema.decodeUnknownSync(previewObjectSchema)(
     YAML.parse(readFileSync(specificationPath, "utf8"), { merge: true }),
   );
@@ -156,6 +156,8 @@ async function compileContract(): Promise<PreviewContract> {
       ([key]) => !["bearer_authorization", "session_cookie"].includes(key),
     ),
   );
+  if (!seeded)
+    return { operations, fixtures, seedFixtures: { assets: [] }, routes: frontendRoutes() };
   const { stdout } = await promisify(execFile)("bun", ["run", "--silent", "preview:seed"], {
     cwd: repositoryRoot,
     maxBuffer: 16 * 1024 * 1024,
@@ -180,11 +182,12 @@ async function compileContract(): Promise<PreviewContract> {
   return { operations, fixtures, seedFixtures: seed.fixtures, routes: frontendRoutes() };
 }
 
-export function previewContractPlugin(): Plugin {
+export function previewContractPlugin({ seeded = true }: { seeded?: boolean } = {}): Plugin {
   let compiled: Promise<PreviewContract> | undefined;
   return {
     name: "preview-contract",
     configureServer(server) {
+      if (!seeded) return;
       server.middlewares.use("/mockServiceWorker.js", (_request, response) => {
         response.setHeader("Content-Type", "text/javascript");
         response.end(readFileSync(mockServiceWorkerPath));
@@ -202,7 +205,7 @@ export function previewContractPlugin(): Plugin {
         this.addWatchFile(path);
       if (this.environment.mode === "build")
         for (const directory of [routesDirectory, migrationDirectory]) this.addWatchFile(directory);
-      compiled ??= compileContract();
+      compiled ??= compileContract(seeded);
       return compiled.then((contract) => ({
         code: `export default ${JSON.stringify(contract)};`,
         map: { mappings: "" },

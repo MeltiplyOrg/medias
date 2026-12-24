@@ -276,11 +276,14 @@ describe("application routes", () => {
     expect(location.routeIds.some((routeId) => routeId.startsWith("/sign-in"))).toBe(true);
   });
 
-  it("canonicalizes /sign-up to sign-in while preserving its redirect", async () => {
+  it("opens /sign-up as the sign-up side of sign-in while preserving its redirect", async () => {
     const location = await loadLocation("/sign-up?redirect=%2Fposts%3Fstatus%3Ddraft");
 
     await waitFor(() => expect(location.router.state.location.pathname).toBe("/sign-in"));
-    expect(location.router.state.location.search).toEqual({ redirect: "/posts?status=draft" });
+    expect(location.router.state.location.search).toEqual({
+      redirect: "/posts?status=draft",
+      signup: true,
+    });
   });
 
   it("validates the sign-in redirect and link state", async () => {

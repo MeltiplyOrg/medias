@@ -517,6 +517,10 @@ test("reporting disclosure and installation identifiers stay scoped to reality",
     join(repositoryRoot, "frontend/app/src/components/onboarding/onboarding-wizard.tsx"),
     "utf8",
   );
+  const feedbackCopy = readFileSync(
+    join(repositoryRoot, "frontend/app/src/components/onboarding/discovery-feedback.tsx"),
+    "utf8",
+  );
   const routes = readFileSync(join(repositoryRoot, "workers/api/src/reporting-routes.ts"), "utf8");
   const service = readFileSync(join(repositoryRoot, "packages/reporting/src/service.ts"), "utf8");
   assert.match(
@@ -545,12 +549,12 @@ test("reporting disclosure and installation identifiers stay scoped to reality",
     "onboarding must pass the stored destination state to the feedback copy",
   );
   assert.match(
-    onboarding,
+    feedbackCopy,
     /destinationConfigured\s*\?\s*t\(\s*"Optional\.[^"]*Share feedback sends only your selected answer to PostHog Cloud/,
     "onboarding feedback copy must name PostHog only when a destination is configured",
   );
   assert.match(
-    onboarding,
+    feedbackCopy,
     /because no reporting destination is configured, Share feedback saves only your selected answer on this installation/,
     "onboarding feedback copy must not claim delivery when no destination is configured",
   );
@@ -1152,7 +1156,9 @@ test("a paged posts view draws the current page, not every loaded post", () => {
     join(repositoryRoot, "frontend/app/src/components/posts/posts-view.tsx"),
     "utf8",
   );
-  const paged = [...source.matchAll(/<Post(?:Table|Grid|GridCard)View\b[\s\S]*?\bposts=\{(\w+)\}/g)];
+  const paged = [
+    ...source.matchAll(/<Post(?:Table|Grid|GridCard)View\b[\s\S]*?\bposts=\{(\w+)\}/g),
+  ];
   assert.equal(paged.length, 2);
   assert.deepEqual(
     paged.map(([, posts]) => posts),

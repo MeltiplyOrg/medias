@@ -981,7 +981,6 @@
   "Friend or word of mouth": "Bạn bè hoặc truyền miệng",
   "Help improve Medias": "Giúp cải thiện Medias",
   "How did you hear about Medias?": "Bạn biết đến Medias qua đâu?",
-  "Improvement choices": "Lựa chọn cải thiện",
   "Improvement reporting": "Báo cáo cải thiện",
   "Installation reporting identifier: {id}": "Mã báo cáo của bản cài đặt: {id}",
   "Invite a teammate": "Mời một người trong nhóm",
@@ -1413,5 +1412,18 @@
   "Performance over time": "Hiệu suất theo thời gian",
   "Each line to its own peak": "Mỗi đường theo đỉnh của chính nó",
   "New followers": "Người theo dõi mới",
-  "Resize sidebar": "Đổi độ rộng thanh bên"
+  "Resize sidebar": "Đổi độ rộng thanh bên",
+  "Name your workspace.": "Đặt tên không gian làm việc.",
+  "Paste your setup secret.": "Dán mã bí mật cài đặt.",
+  "Back": "Quay lại",
+  "Verify your email": "Xác minh email của bạn",
+  "Reset your password": "Đặt lại mật khẩu của bạn",
+  "Distributions": "Lượt phân phối",
+  "Failure category": "Loại lỗi",
+  "App version": "Phiên bản ứng dụng",
+  "Release locations": "Vị trí bản phát hành",
+  "Secret": "Mã bí mật",
+  "Reports": "Báo cáo",
+  "Start": "Bắt đầu",
+  "Verify": "Xác minh"
 }

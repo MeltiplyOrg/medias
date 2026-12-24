@@ -90,8 +90,22 @@ describe("SignInForm development prefill", () => {
     });
     expect(screen.getByLabelText("Email address")).toHaveValue("");
     expect(screen.getByLabelText("Password")).toHaveValue("");
-    expect(screen.getByLabelText("Setup secret")).toBeInTheDocument();
-    expect(screen.getByLabelText("Workspace name")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Setup secret")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ada" } });
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "ada@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Password1!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByLabelText("Workspace name")).toHaveValue("Ada's workspace");
+
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    expect(screen.getByLabelText("Setup secret")).toHaveValue("");
+    expect(screen.getByRole("button", { name: "Create owner account" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Back" }));
+    expect(screen.getByLabelText("Workspace name")).toHaveValue("Ada's workspace");
   });
 });
 
@@ -142,9 +156,8 @@ describe("SignInForm cloud mode", () => {
   }
 
   function submitSignUpForm() {
-    const form = screen.getByLabelText("Password").closest("form");
-    if (!form) throw new Error("sign-up form missing");
-    fireEvent.submit(form);
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
   }
 
   function renderSignInForm(props?: { onSuccess?: () => void; search?: { verified: true } }) {
@@ -170,12 +183,22 @@ describe("SignInForm cloud mode", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Create your account." })).toBeInTheDocument();
     });
-    expect(
-      screen.getByText("We’ll send a verification link to your email address."),
-    ).toBeInTheDocument();
     expect(screen.getByLabelText("Your name")).toBeInTheDocument();
     expect(screen.queryByLabelText("Setup secret")).toBeNull();
     expect(screen.queryByLabelText("Workspace name")).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ada" } });
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "ada@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Password1!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+
+    expect(screen.getByLabelText("Workspace name")).toHaveValue("Ada's workspace");
+    expect(
+      screen.getByText("We’ll send a verification link to your email address."),
+    ).toBeInTheDocument();
+    expect(screen.queryByLabelText("Setup secret")).toBeNull();
   });
 
   it("shows the check-your-email state after sign-up and resends verification", async () => {
@@ -222,6 +245,30 @@ describe("SignInForm cloud mode", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back to sign in" }));
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    });
+  });
+
+  it("sends the chosen Workspace name with a cloud sign-up", async () => {
+    const capture = useCloudApi(true);
+    renderSignInForm();
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ada" } });
+    fireEvent.change(screen.getByLabelText("Email address"), {
+      target: { value: "ada@example.com" },
+    });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Password1!" } });
+    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
+    fireEvent.change(screen.getByLabelText("Workspace name"), {
+      target: { value: "Northwind Studio" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+
+    await waitFor(() => {
+      expect(capture.signUpBody).toMatchObject({ workspace_name: "Northwind Studio" });
     });
   });
 
@@ -367,7 +414,7 @@ describe("SignInForm cloud mode", () => {
     expect(screen.queryByText(/Try again in about 2 minutes/)).toBeNull();
     fireEvent.change(screen.getByLabelText("Your name"), { target: { value: "Ada Lovelace" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "Password1!" } });
-    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    submitSignUpForm();
     await waitFor(() => expect(capture.signUpBody).toBeDefined());
     expect(screen.getByRole("heading", { name: "Check your email." })).toBeInTheDocument();
     expect(screen.queryByText(/Try again in about 2 minutes/)).toBeNull();

@@ -87,6 +87,15 @@ describe("breadcrumb loading", () => {
     expect(loaded.querySelector("[data-measured-skeleton]")).toBeNull();
     expect(loaded).toHaveTextContent("Studio One");
   });
+
+  it("keeps one separator per crumb when there are no Brand Profiles", () => {
+    const profiles = workspace.value.brandProfiles;
+    workspace.value.brandProfiles = [];
+    renderShell();
+    const breadcrumb = screen.getByRole("navigation", { name: "Breadcrumb" });
+    expect(breadcrumb.querySelectorAll(".lucide-chevron-right")).toHaveLength(1);
+    workspace.value.brandProfiles = profiles;
+  });
 });
 
 describe("workspace search shortcut", () => {

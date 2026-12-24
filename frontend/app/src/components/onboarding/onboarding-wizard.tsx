@@ -1,204 +1,49 @@
 import { errorMessage } from "@medias/domain";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Check, Share2, UserRoundPlus } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@medias/ui/select";
 import { StandalonePage, StandalonePanel } from "@medias/ui/standalone-page";
-import { StatusPill } from "@medias/ui/status-pill";
-import { useSessionScope } from "@/hooks/use-session-scope";
-import { useI18n } from "@/lib/i18n";
+import { ReportWindow } from "@/components/stage/report-window";
+import { SetupProgress } from "@/components/stage/setup-progress";
+import { WorkspaceStage, type StageView } from "@/components/stage/workspace-stage";
 import {
-  useCompleteOnboarding,
-  useReportingFeedback,
-  useReportingPolicy,
-  useSaveOnboarding,
-  useSubmitReportingFeedback,
-  useUpdateReportingPreferences,
-} from "@/lib/queries";
-import {
-  DISCOVERY_SOURCES,
-  isDiscoverySource,
-  discoverySourceLabel,
   ReportingCategoryRows,
   ReportingDisclosure,
   draftChoices,
   type ReportingChoices,
 } from "@/components/settings/reporting-disclosure";
-import type { DiscoverySource, OnboardingProgress, ReportingFeedback } from "@/types";
+import { useWorkspace } from "@/context/workspace.context";
+import { useSessionScope } from "@/hooks/use-session-scope";
+import { useI18n } from "@/lib/i18n";
+import {
+  useCompleteOnboarding,
+  useReportingPolicy,
+  useSaveOnboarding,
+  useUpdateReportingPreferences,
+} from "@/lib/queries";
+import type { OnboardingProgress } from "@/types";
+import { DiscoveryFeedback } from "./discovery-feedback";
+import { ReadyScreen } from "./ready-screen";
 
 type WizardStep = "improvement" | "ready";
 
-function feedbackStatus(t: (message: string) => string, feedback: ReportingFeedback): string {
-  if (feedback.delivery_status === "delivered") return t("PostHog accepted your answer.");
-  if (feedback.delivery_status === "pending")
-    return t("Queued to send. Receipt is not confirmed yet.");
-  if (feedback.discovery_source === "prefer_not_to_say")
-    return t("Saved on this installation. Nothing was sent.");
-  return t("Saved on this installation, but no report was queued.");
-}
-
-function ReadyScreen({
-  onDone,
-  pending,
-}: {
-  onDone: (destination: string) => void;
-  pending: boolean;
-}): React.ReactElement {
-  const { t } = useI18n();
-  return (
-    <div className="space-y-3">
-      <Button
-        type="button"
-        size="lg"
-        className="h-auto w-full justify-between gap-4 px-4 py-3"
-        disabled={pending}
-        onClick={() => onDone("/channels")}
-      >
-        <span className="flex items-center gap-1">
-          <Share2 className="size-3.5" aria-hidden="true" />
-          {pending ? t("Finishing setup…") : t("Connect a Channel")}
-        </span>
-        <ArrowRight className="size-4" aria-hidden="true" />
-      </Button>
-      <Button
-        type="button"
-        variant="outline"
-        size="lg"
-        className="h-auto w-full justify-between gap-4 px-4 py-3"
-        disabled={pending}
-        onClick={() => onDone("/settings?section=administration")}
-      >
-        <span className="flex items-center gap-1">
-          <UserRoundPlus className="size-3.5" aria-hidden="true" />
-          {t("Invite a teammate")}
-        </span>
-        <ArrowRight className="size-4" aria-hidden="true" />
-      </Button>
-      <Button
-        type="button"
-        variant="ghost"
-        size="lg"
-        className="w-full"
-        disabled={pending}
-        onClick={() => onDone("/posts")}
-      >
-        {pending ? t("Finishing setup…") : t("Enter the Workspace")}
-      </Button>
-    </div>
-  );
-}
-
-function DiscoveryFeedback({
-  destinationConfigured,
-  onError,
-}: {
-  destinationConfigured: boolean;
-  onError: (message: string | null) => void;
-}): React.ReactElement {
-  const { t } = useI18n();
-  const scope = useSessionScope();
-  const answered = useReportingFeedback(scope).data;
-  const submitFeedback = useSubmitReportingFeedback(scope);
-  const [source, setSource] = useState<DiscoverySource | "">("");
-  const feedback =
-    answered && (answered.submitted_at !== null || answered.discovery_source !== null)
-      ? answered
-      : null;
-
-  const share = async () => {
-    if (!source) return;
-    onError(null);
-    try {
-      await submitFeedback.mutateAsync({ discoverySource: source });
-    } catch (cause) {
-      onError(errorMessage(cause, t("Your answer could not be shared. Try again.")));
-    }
-  };
-
-  return (
-    <section
-      aria-labelledby="wizard-feedback-heading"
-      className="space-y-3 border-t border-line pt-5"
-    >
-      <div className="space-y-1">
-        <h2
-          id="wizard-feedback-heading"
-          className="text-(length:--font-size-control) font-medium text-ink"
-        >
-          {t("How did you hear about Medias?")}
-        </h2>
-        <p className="text-xs leading-relaxed text-ink-2">
-          {destinationConfigured
-            ? t(
-                "Optional. Choosing an answer does nothing on its own; Share feedback sends only your selected answer to PostHog Cloud and does not turn on either report.",
-              )
-            : t(
-                "Optional. Choosing an answer does nothing on its own; because no reporting destination is configured, Share feedback saves only your selected answer on this installation and does not turn on either report.",
-              )}
-        </p>
-      </div>
-      {feedback ? (
-        <p role="status" className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
-          <StatusPill
-            tone={feedback.delivery_status === "delivered" ? "green" : "neutral"}
-            dot={false}
-          >
-            {feedback.delivery_status === "delivered"
-              ? t("Confirmed")
-              : feedback.shared
-                ? t("Shared")
-                : t("Not sent")}
-          </StatusPill>
-          {feedbackStatus(t, feedback)}
-        </p>
-      ) : (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Select
-            value={source}
-            onValueChange={(value) => {
-              if (isDiscoverySource(value)) setSource(value);
-            }}
-            disabled={submitFeedback.isPending}
-          >
-            <SelectTrigger className="w-full sm:max-w-xs" aria-label={t("Discovery source")}>
-              <SelectValue placeholder={t("Select an answer")} />
-            </SelectTrigger>
-            <SelectContent>
-              {DISCOVERY_SOURCES.map((option) => (
-                <SelectItem key={option} value={option}>
-                  {discoverySourceLabel(t, option)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={!source || submitFeedback.isPending}
-            onClick={() => void share()}
-          >
-            {submitFeedback.isPending ? t("Sharing…") : t("Share feedback")}
-          </Button>
-        </div>
-      )}
-    </section>
-  );
-}
-
 function ImprovementScreen({
   advancing,
+  choiceOverride,
+  onChoices,
   onContinue,
 }: {
   advancing: boolean;
+  choiceOverride: ReportingChoices | null;
+  onChoices: (choices: ReportingChoices | null) => void;
   onContinue: () => void;
 }): React.ReactElement {
   const { t } = useI18n();
   const scope = useSessionScope();
   const policy = useReportingPolicy(scope);
   const savePreferences = useUpdateReportingPreferences(scope);
-  const [choiceOverride, setChoiceOverride] = useState<ReportingChoices | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const stored = policy.data;
@@ -213,7 +58,7 @@ function ImprovementScreen({
     }
     try {
       await savePreferences.mutateAsync({ diagnostics, usage });
-      setChoiceOverride(null);
+      onChoices(null);
       onContinue();
     } catch (cause) {
       setError(errorMessage(cause, t("Your choices could not be saved. Try again.")));
@@ -236,7 +81,7 @@ function ImprovementScreen({
           choices={{ diagnostics, usage }}
           disabled={pending}
           policy={stored ?? null}
-          onChange={setChoiceOverride}
+          onChange={onChoices}
         />
       </fieldset>
       <ReportingDisclosure policy={stored ?? null} />
@@ -259,22 +104,6 @@ function ImprovementScreen({
   );
 }
 
-function SetupSteps({ step }: { step: WizardStep }): React.ReactElement {
-  const { t } = useI18n();
-  return (
-    <ol className="flex items-center gap-2 text-xs text-ink-3" aria-label={t("Setup progress")}>
-      <li className="flex items-center gap-1">
-        <Check className="size-3.5 text-green" aria-hidden="true" />
-        {t("Account")}
-      </li>
-      <li aria-hidden="true">/</li>
-      <li aria-current={step === "improvement" ? "step" : undefined}>{t("Improvement choices")}</li>
-      <li aria-hidden="true">/</li>
-      <li aria-current={step === "ready" ? "step" : undefined}>{t("Finish")}</li>
-    </ol>
-  );
-}
-
 export function OnboardingWizard({
   progress,
 }: {
@@ -285,6 +114,10 @@ export function OnboardingWizard({
   const scope = useSessionScope();
   const complete = useCompleteOnboarding(scope);
   const saveProgress = useSaveOnboarding(scope);
+  const { workspaceName, user } = useWorkspace();
+  const policy = useReportingPolicy(scope);
+  const [choiceOverride, setChoiceOverride] = useState<ReportingChoices | null>(null);
+  const [preview, setPreview] = useState<StageView | null>(null);
   const [step, setStep] = useState<WizardStep>(progress.step);
   const [error, setError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -313,13 +146,28 @@ export function OnboardingWizard({
     }
   };
 
+  const reporting = step === "improvement";
+  const account = { name: user?.name ?? "", email: user?.email ?? "" };
+
   return (
-    <StandalonePage>
+    <StandalonePage
+      stage={
+        <WorkspaceStage
+          spot={reporting ? "report" : preview && "view"}
+          workspace={workspaceName ?? t("Workspace")}
+          account={account}
+          view={preview ?? "posts"}
+          covered={reporting}
+        >
+          {reporting && <ReportWindow choices={draftChoices(choiceOverride, policy.data)} />}
+        </WorkspaceStage>
+      }
+    >
       <StandalonePanel
         key={step}
         size="lg"
         titleRef={headingRef}
-        eyebrow={<SetupSteps step={step} />}
+        eyebrow={<SetupProgress path="owner" current={reporting ? 3 : 4} />}
         title={step === "improvement" ? t("Help improve Medias") : t("You're ready")}
         description={
           step === "improvement"
@@ -329,9 +177,15 @@ export function OnboardingWizard({
       >
         {error && <Alert variant="destructive">{error}</Alert>}
         {step === "improvement" ? (
-          <ImprovementScreen advancing={saveProgress.isPending} onContinue={() => void advance()} />
+          <ImprovementScreen
+            advancing={saveProgress.isPending}
+            choiceOverride={choiceOverride}
+            onChoices={setChoiceOverride}
+            onContinue={() => void advance()}
+          />
         ) : (
           <ReadyScreen
+            onPreview={setPreview}
             onDone={(destination) => void finish(destination)}
             pending={complete.isPending}
           />

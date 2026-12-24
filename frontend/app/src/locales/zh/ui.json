@@ -981,7 +981,6 @@
   "Friend or word of mouth": "朋友或口碑",
   "Help improve Medias": "帮助改进 Medias",
   "How did you hear about Medias?": "你是如何得知 Medias 的？",
-  "Improvement choices": "改进选项",
   "Improvement reporting": "改进报告",
   "Installation reporting identifier: {id}": "安装报告标识符：{id}",
   "Invite a teammate": "邀请团队成员",
@@ -1413,5 +1412,18 @@
   "Performance over time": "随时间变化的表现",
   "Each line to its own peak": "每条线以自身峰值为准",
   "New followers": "新增关注者",
-  "Resize sidebar": "调整侧边栏宽度"
+  "Resize sidebar": "调整侧边栏宽度",
+  "Name your workspace.": "为你的工作区命名。",
+  "Paste your setup secret.": "粘贴你的设置密钥。",
+  "Back": "返回",
+  "Verify your email": "验证你的邮箱",
+  "Reset your password": "重置你的密码",
+  "Distributions": "分发",
+  "Failure category": "故障类别",
+  "App version": "应用版本",
+  "Release locations": "发布版本位置",
+  "Secret": "密钥",
+  "Reports": "报告",
+  "Start": "开始",
+  "Verify": "验证"
 }

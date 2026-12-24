@@ -94,7 +94,7 @@ test("proxy forwards canonical client metadata and streams gzip compressed text"
   assert.equal(response.headers["content-encoding"], "gzip");
   assert.match(response.headers.vary, /accept-encoding/i);
   assert.equal(response.headers.etag, 'W/"html-v1-gzip"');
-  assert.match(response.headers["content-security-policy"], /frame-ancestors 'none'/);
+  assert.match(response.headers["content-security-policy"], /frame-ancestors 'self'/);
   assert.ok(response.body.byteLength < Buffer.byteLength(body) * 0.2);
   assert.equal(gunzipSync(response.body).toString(), body);
 

@@ -981,7 +981,6 @@
   "Friend or word of mouth": "Friend or word of mouth",
   "Help improve Medias": "Help improve Medias",
   "How did you hear about Medias?": "How did you hear about Medias?",
-  "Improvement choices": "Improvement choices",
   "Improvement reporting": "Improvement reporting",
   "Installation reporting identifier: {id}": "Installation reporting identifier: {id}",
   "Invite a teammate": "Invite a teammate",
@@ -1413,5 +1412,18 @@
   "Performance over time": "Performance over time",
   "Each line to its own peak": "Each line to its own peak",
   "New followers": "New followers",
-  "Resize sidebar": "Resize sidebar"
+  "Resize sidebar": "Resize sidebar",
+  "Name your workspace.": "Name your workspace.",
+  "Paste your setup secret.": "Paste your setup secret.",
+  "Back": "Back",
+  "Verify your email": "Verify your email",
+  "Reset your password": "Reset your password",
+  "Distributions": "Distributions",
+  "Failure category": "Failure category",
+  "App version": "App version",
+  "Release locations": "Release locations",
+  "Secret": "Secret",
+  "Reports": "Reports",
+  "Start": "Start",
+  "Verify": "Verify"
 }

@@ -5,11 +5,15 @@ import type { SignInSearch } from "@/lib/sign-in-search";
 import { useNavigate } from "@tanstack/react-router";
 import { QueryClientContext } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
-import { StandalonePanel } from "@medias/ui/standalone-page";
+import { StandalonePage, StandalonePanel } from "@medias/ui/standalone-page";
 import { Button } from "@medias/ui/button";
 import { AuthField } from "@/components/auth/auth-field";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { SignInSample } from "./sign-in-sample";
+import { SignInStage } from "./sign-in-stage";
+import { useSetupStep } from "./use-setup-step";
+import { SetupProgress } from "@/components/stage/setup-progress";
+import { StepSlide } from "@/components/stage/step-slide";
 import { Alert } from "@medias/ui/alert";
 import { AuthRequestError, authClient, type DeploymentMode } from "@/lib/auth-client";
 import { clearQueryCacheForCredentialTransition } from "@/lib/auth-session";
@@ -102,7 +106,9 @@ function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignIn
           const initialMode: Mode = resetToken
             ? "reset"
             : status.deploymentMode === "cloud"
-              ? "signin"
+              ? search.signup
+                ? "signup"
+                : "signin"
               : !status.initialized
                 ? "setup"
                 : "signin";
@@ -127,7 +133,7 @@ function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignIn
     return () => {
       cancelled = true;
     };
-  }, [attempt, resetToken, linkError]);
+  }, [attempt, resetToken, linkError, search.signup]);
 
   useEffect(() => {
     if (search.token) setParams({}, { replace: true });
@@ -165,10 +171,10 @@ function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignIn
     return () => clearInterval(id);
   }, [rateLimit]);
 
-  const complete = () => {
+  const complete = (destination = redirectTo) => {
     if (queryClient) clearQueryCacheForCredentialTransition(queryClient);
     if (onSuccess) onSuccess();
-    else void navigate({ href: redirectTo, replace: true });
+    else void navigate({ href: destination, replace: true });
   };
 
   const switchTo = (next: Mode) => {
@@ -250,17 +256,13 @@ function useOwnerEntry({ onSuccess, redirectTo = "/posts", search = {} }: SignIn
           name: name.trim(),
           email: email.trim(),
           password,
-          ...(mode === "setup"
-            ? {
-                setupSecret,
-                ...(chosenWorkspaceName ? { workspaceName: chosenWorkspaceName } : {}),
-              }
-            : {}),
+          ...(mode === "setup" ? { setupSecret } : {}),
+          ...(chosenWorkspaceName ? { workspaceName: chosenWorkspaceName } : {}),
         });
         setSetupSecret("");
         setPassword("");
         clearSetupDraft();
-        if (result.token) complete();
+        if (result.token) complete(mode === "signup" ? "/welcome" : redirectTo);
         else if (mode === "signup") setMode("verify");
         else {
           setMode("signin");
@@ -419,6 +421,21 @@ export function SignInForm(props: SignInFormProps): React.ReactElement {
   useEffect(() => {
     if (mode !== "loading") headingRef.current?.focus({ preventScroll: true });
   }, [mode]);
+  const { step, setStep, formRef } = useSetupStep(mode);
+  const [focused, setFocused] = useState("");
+  const settingUp = mode === "setup";
+  const stepped = settingUp || mode === "signup";
+  const lastStep = settingUp ? 2 : 1;
+  const earlierStep = stepped && step < lastStep;
+  const shows = (onStep: number, modes: readonly string[]) =>
+    stepped ? step === onStep : modes.includes(mode);
+  const stepHeading = [heading, t("Name your workspace."), t("Paste your setup secret.")];
+  const verifying = mode === "verify";
+  const onSubmit = (event: React.FormEvent) => {
+    if (!earlierStep) return void submit(event);
+    event.preventDefault();
+    setStep(step + 1);
+  };
 
   const backToSignInButton = (
     <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={backToSignIn}>
@@ -427,235 +444,278 @@ export function SignInForm(props: SignInFormProps): React.ReactElement {
   );
 
   return (
-    <div className="flex w-full max-w-md flex-col items-center gap-4">
-      <StandalonePanel
-        titleRef={headingRef}
-        title={heading}
-        description={
-          mode === "signup"
-            ? t("We’ll send a verification link to your email address.")
-            : mode === "verify"
-              ? t("We sent a verification link to {email}.", { email: email.trim() })
-              : mode === "reset"
-                ? t(
-                    "Use a unique password or a long passphrase. All previous sessions will be signed out.",
-                  )
-                : undefined
-        }
+    <StandalonePage
+      stage={
+        <SignInStage
+          mode={mode}
+          step={step}
+          focused={focused}
+          name={name}
+          email={email}
+          workspaceName={workspaceNameValue}
+          secretLength={setupSecret.length}
+          code={code}
+          backup={backup}
+        />
+      }
+    >
+      <div
+        className="flex w-full max-w-md flex-col items-center gap-4"
+        onFocus={(event) => setFocused(event.target.id)}
       >
-        {error && (
-          <Alert id="auth-error" variant="destructive">
-            {t(error)}
-          </Alert>
-        )}
-        {notice && (
-          <p role="status" className="text-sm leading-relaxed text-ink-2">
-            {notice}
-          </p>
-        )}
-        {mode === "loading" ? (
-          <MeasuredSkeleton label={t("Checking installation…")} sample={<SignInSample />} />
-        ) : mode === "unavailable" ? (
-          <Button
-            onClick={() => {
-              setMode("loading");
-              setAttempt((value) => value + 1);
-            }}
-          >
-            {t("Try again")}
-          </Button>
-        ) : mode === "verify" ? (
-          <div className="space-y-5">
+        <StandalonePanel
+          eyebrow={
+            (stepped || (verifying && isCloud)) && (
+              <SetupProgress
+                path={settingUp ? "owner" : "signup"}
+                current={verifying ? 2 : step}
+                onSelect={verifying ? undefined : setStep}
+              />
+            )
+          }
+          titleRef={headingRef}
+          title={stepped ? stepHeading[step] : heading}
+          description={
+            mode === "signup" && !earlierStep
+              ? t("We’ll send a verification link to your email address.")
+              : mode === "verify"
+                ? t("We sent a verification link to {email}.", { email: email.trim() })
+                : mode === "reset"
+                  ? t(
+                      "Use a unique password or a long passphrase. All previous sessions will be signed out.",
+                    )
+                  : undefined
+          }
+        >
+          {error && (
+            <Alert id="auth-error" variant="destructive">
+              {t(error)}
+            </Alert>
+          )}
+          {notice && (
+            <p role="status" className="text-sm leading-relaxed text-ink-2">
+              {notice}
+            </p>
+          )}
+          {mode === "loading" ? (
+            <MeasuredSkeleton label={t("Checking installation…")} sample={<SignInSample />} />
+          ) : mode === "unavailable" ? (
             <Button
-              type="button"
-              size="lg"
-              className="w-full"
-              disabled={busy || resendCoolingDown}
-              onClick={() => void resend()}
+              onClick={() => {
+                setMode("loading");
+                setAttempt((value) => value + 1);
+              }}
             >
-              {busy ? t("Please wait…") : t("Resend verification")}
-              <ArrowRight className="size-4" aria-hidden="true" />
+              {t("Try again")}
             </Button>
-            {backToSignInButton}
-          </div>
-        ) : (
-          <form
-            onSubmit={(event) => void submit(event)}
-            className="space-y-5"
-            aria-busy={busy}
-            aria-describedby={error ? "auth-error" : undefined}
-          >
-            {(mode === "setup" || mode === "signup") && (
-              <AuthField
-                id="auth-name"
-                label={t("Your name")}
-                autoComplete="name"
-                required
-                maxLength={100}
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-                disabled={busy}
-              />
-            )}
-            {(mode === "setup" ||
-              mode === "signup" ||
-              mode === "signin" ||
-              mode === "recovery") && (
-              <AuthField
-                id="auth-email"
-                label={t("Email address")}
-                type="email"
-                autoComplete="username"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                disabled={busy}
-              />
-            )}
-            {(mode === "setup" || mode === "signup" || mode === "signin" || mode === "reset") && (
-              <PasswordField
-                id="auth-password"
-                label={t("Password")}
-                autoComplete={mode === "signin" ? "current-password" : "new-password"}
-                minLength={mode === "signin" ? undefined : 8}
-                maxLength={128}
-                required
-                value={password}
-                onChange={setPassword}
-                disabled={busy}
-                hint={
-                  mode === "signin"
-                    ? undefined
-                    : t("8–128 characters. Passphrases and password managers welcome.")
-                }
-              />
-            )}
-            {mode === "setup" && (
-              <AuthField
-                id="auth-workspace"
-                label={t("Workspace name")}
-                autoComplete="organization"
-                required
-                maxLength={200}
-                value={workspaceNameValue}
-                onChange={(event) => setWorkspaceName(event.target.value)}
-                disabled={busy}
-                hint={t(
-                  "Every member shares this Workspace, and you can rename it later in Settings.",
-                )}
-              />
-            )}
-            {mode === "setup" && (
-              <PasswordField
-                id="auth-setup"
-                label={t("Setup secret")}
-                autoComplete="off"
-                required
-                minLength={32}
-                value={setupSecret}
-                onChange={setSetupSecret}
-                disabled={busy}
-                hint={t(
-                  "Use AUTH_SETUP_SECRET from your private deployment environment. It is not your account password.",
-                )}
-              />
-            )}
-            {mode === "factor" && (
-              <AuthField
-                id="auth-code"
-                label={backup ? t("Backup code") : t("Authenticator code")}
-                autoComplete="one-time-code"
-                inputMode={backup ? "text" : "numeric"}
-                required
-                value={code}
-                onChange={(event) => setCode(event.target.value)}
-                disabled={busy}
-              />
-            )}
-            <Button
-              type="submit"
-              size="lg"
-              className="w-full"
-              disabled={busy || rateLimitCoolingDown}
+          ) : mode === "verify" ? (
+            <div className="space-y-5">
+              <Button
+                type="button"
+                size="lg"
+                className="w-full"
+                disabled={busy || resendCoolingDown}
+                onClick={() => void resend()}
+              >
+                {busy ? t("Please wait…") : t("Resend verification")}
+                <ArrowRight className="size-4" aria-hidden="true" />
+              </Button>
+              {backToSignInButton}
+            </div>
+          ) : (
+            <form
+              ref={formRef}
+              onSubmit={onSubmit}
+              aria-busy={busy}
+              aria-describedby={error ? "auth-error" : undefined}
             >
-              {busy
-                ? t("Please wait…")
-                : mode === "setup"
-                  ? t("Create owner account")
-                  : mode === "signup"
-                    ? t("Create account")
-                    : mode === "recovery"
-                      ? t("Send reset link")
-                      : mode === "reset"
-                        ? t("Update password")
-                        : mode === "factor"
-                          ? t("Verify and sign in")
-                          : t("Sign in")}
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Button>
-            {mode === "signin" && (
-              <div className="flex flex-wrap justify-between gap-2">
-                <Button
-                  type="button"
-                  variant="link"
-                  className="h-auto p-0 text-xs"
-                  disabled={busy}
-                  onClick={() => switchTo("recovery")}
-                >
-                  {t("Forgot password?")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="link"
-                  className="h-auto p-0 text-xs"
-                  disabled={busy || resendCoolingDown}
-                  onClick={() => void resend()}
-                >
-                  {t("Resend verification")}
-                </Button>
-                {isCloud && (
+              <StepSlide step={step}>
+                <div className="space-y-5">
+                  {shows(0, ["signup"]) && (
+                    <AuthField
+                      id="auth-name"
+                      label={t("Your name")}
+                      autoComplete="name"
+                      required
+                      maxLength={100}
+                      value={name}
+                      onChange={(event) => setName(event.target.value)}
+                      disabled={busy}
+                    />
+                  )}
+                  {shows(0, ["signup", "signin", "recovery"]) && (
+                    <AuthField
+                      id="auth-email"
+                      label={t("Email address")}
+                      type="email"
+                      autoComplete="username"
+                      required
+                      value={email}
+                      onChange={(event) => setEmail(event.target.value)}
+                      disabled={busy}
+                    />
+                  )}
+                  {shows(0, ["signup", "signin", "reset"]) && (
+                    <PasswordField
+                      id="auth-password"
+                      label={t("Password")}
+                      autoComplete={mode === "signin" ? "current-password" : "new-password"}
+                      minLength={mode === "signin" ? undefined : 8}
+                      maxLength={128}
+                      required
+                      value={password}
+                      onChange={setPassword}
+                      disabled={busy}
+                      hint={
+                        mode === "signin"
+                          ? undefined
+                          : t("8–128 characters. Passphrases and password managers welcome.")
+                      }
+                    />
+                  )}
+                  {shows(1, []) && (
+                    <AuthField
+                      id="auth-workspace"
+                      label={t("Workspace name")}
+                      autoComplete="organization"
+                      required
+                      maxLength={200}
+                      value={workspaceNameValue}
+                      onChange={(event) => setWorkspaceName(event.target.value)}
+                      disabled={busy}
+                      hint={t(
+                        "Every member shares this Workspace, and you can rename it later in Settings.",
+                      )}
+                    />
+                  )}
+                  {settingUp && step === lastStep && (
+                    <PasswordField
+                      id="auth-setup"
+                      label={t("Setup secret")}
+                      autoComplete="off"
+                      required
+                      minLength={32}
+                      value={setupSecret}
+                      onChange={setSetupSecret}
+                      disabled={busy}
+                      hint={t(
+                        "Use AUTH_SETUP_SECRET from your private deployment environment. It is not your account password.",
+                      )}
+                    />
+                  )}
+                  {mode === "factor" && (
+                    <AuthField
+                      id="auth-code"
+                      label={backup ? t("Backup code") : t("Authenticator code")}
+                      autoComplete="one-time-code"
+                      inputMode={backup ? "text" : "numeric"}
+                      required
+                      value={code}
+                      onChange={(event) => setCode(event.target.value)}
+                      disabled={busy}
+                    />
+                  )}
                   <Button
-                    type="button"
-                    variant="link"
-                    className="h-auto p-0 text-xs"
-                    disabled={busy}
-                    onClick={() => switchTo("signup")}
+                    type="submit"
+                    size="lg"
+                    className="w-full"
+                    disabled={busy || rateLimitCoolingDown}
                   >
-                    {t("Create account")}
+                    {busy
+                      ? t("Please wait…")
+                      : earlierStep
+                        ? t("Continue")
+                        : settingUp
+                          ? t("Create owner account")
+                          : mode === "signup"
+                            ? t("Create account")
+                            : mode === "recovery"
+                              ? t("Send reset link")
+                              : mode === "reset"
+                                ? t("Update password")
+                                : mode === "factor"
+                                  ? t("Verify and sign in")
+                                  : t("Sign in")}
+                    <ArrowRight className="size-4" aria-hidden="true" />
                   </Button>
-                )}
-              </div>
-            )}
-            {mode === "signup" && (
-              <Button
-                type="button"
-                variant="link"
-                className="h-auto p-0 text-xs"
-                disabled={busy}
-                onClick={backToSignIn}
-              >
-                {t("I already have an account")}
-              </Button>
-            )}
-            {mode === "factor" && (
-              <Button
-                type="button"
-                variant="link"
-                className="h-auto p-0 text-xs"
-                disabled={busy}
-                onClick={() => {
-                  setBackup(!backup);
-                  setCode("");
-                  setError(null);
-                }}
-              >
-                {backup ? t("Use authenticator instead") : t("Use a backup code")}
-              </Button>
-            )}
-            {(mode === "recovery" || mode === "factor" || mode === "reset") && backToSignInButton}
-          </form>
-        )}
-      </StandalonePanel>
-    </div>
+                  {stepped && step > 0 && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      className="w-full"
+                      disabled={busy}
+                      onClick={() => setStep(step - 1)}
+                    >
+                      {t("Back")}
+                    </Button>
+                  )}
+                  {mode === "signin" && (
+                    <div className="flex flex-wrap justify-between gap-2">
+                      <Button
+                        type="button"
+                        variant="link"
+                        className="h-auto p-0 text-xs"
+                        disabled={busy}
+                        onClick={() => switchTo("recovery")}
+                      >
+                        {t("Forgot password?")}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="link"
+                        className="h-auto p-0 text-xs"
+                        disabled={busy || resendCoolingDown}
+                        onClick={() => void resend()}
+                      >
+                        {t("Resend verification")}
+                      </Button>
+                      {isCloud && (
+                        <Button
+                          type="button"
+                          variant="link"
+                          className="h-auto p-0 text-xs"
+                          disabled={busy}
+                          onClick={() => switchTo("signup")}
+                        >
+                          {t("Create account")}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+                  {mode === "signup" && step === 0 && (
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="h-auto p-0 text-xs"
+                      disabled={busy}
+                      onClick={backToSignIn}
+                    >
+                      {t("I already have an account")}
+                    </Button>
+                  )}
+                  {mode === "factor" && (
+                    <Button
+                      type="button"
+                      variant="link"
+                      className="h-auto p-0 text-xs"
+                      disabled={busy}
+                      onClick={() => {
+                        setBackup(!backup);
+                        setCode("");
+                        setError(null);
+                      }}
+                    >
+                      {backup ? t("Use authenticator instead") : t("Use a backup code")}
+                    </Button>
+                  )}
+                  {(mode === "recovery" || mode === "factor" || mode === "reset") &&
+                    backToSignInButton}
+                </div>
+              </StepSlide>
+            </form>
+          )}
+        </StandalonePanel>
+      </div>
+    </StandalonePage>
   );
 }

@@ -123,7 +123,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
             </Button>
             <BrandMark className="hidden size-5 shrink-0 sm:block lg:hidden" />
             <nav aria-label={t("Breadcrumb")} className="flex min-w-0 items-center gap-2 text-base">
-              <div className="hidden truncate text-ink-2 sm:block">
+              <div data-stage-spot="workspace" className="hidden truncate text-ink-2 sm:block">
                 {workspaceLoading ? (
                   <MeasuredSkeleton
                     announce={false}
@@ -141,12 +141,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
                 )}
               </div>
               <ChevronRight className="hidden size-4 shrink-0 text-ink-3 sm:block" />
-              {PROFILE_SCOPED_VIEWS.has(currentView) && !workspaceLoading && (
-                <>
-                  <BrandProfileCrumb />
-                  <ChevronRight className="size-4 shrink-0 text-ink-3" />
-                </>
-              )}
+              {PROFILE_SCOPED_VIEWS.has(currentView) && !workspaceLoading && <BrandProfileCrumb />}
               <span className="shrink-0 truncate font-semibold">{pageTitle}</span>
             </nav>
           </div>

@@ -270,7 +270,7 @@ async function signUpEmail({
 }: SignUpCredentials): Promise<AuthTokenResult> {
   const callbackURL = invitationToken
     ? `${window.location.origin}/invitations/accept?token=${encodeURIComponent(invitationToken)}`
-    : `${window.location.origin}/sign-in?verified=1`;
+    : `${window.location.origin}/sign-in?verified=1${setupSecret ? "" : "&redirect=%2Fwelcome"}`;
   const response = await requireOk(
     await postAuthJson(
       "sign-up/email",

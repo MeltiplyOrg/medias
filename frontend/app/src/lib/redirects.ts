@@ -22,8 +22,10 @@ function hashSuffix(hash: string): string {
   return hash ? `#${hash}` : "";
 }
 
-export function redirectToCanonicalSignIn(searchStr: string, hash: string): never {
-  throw redirect({ href: `/sign-in${searchStr}${hashSuffix(hash)}`, replace: true });
+export function redirectToSignUp(searchStr: string, hash: string): never {
+  const search = new URLSearchParams(searchStr);
+  search.set("signup", "1");
+  throw redirect({ href: `/sign-in?${search.toString()}${hashSuffix(hash)}`, replace: true });
 }
 
 export function redirectToCanonicalWorkspacePath(

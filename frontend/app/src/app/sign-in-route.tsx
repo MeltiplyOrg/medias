@@ -1,4 +1,3 @@
-import { StandalonePage } from "@medias/ui/standalone-page";
 import { AuthBoundary } from "@/components/auth/auth-boundary";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { sameOriginPath } from "@/lib/navigation";
@@ -8,9 +7,7 @@ export default function SignInRoute({ search }: { search: SignInSearch }): React
   const redirectTo = sameOriginPath(search.redirect ?? null) ?? "/posts";
   return (
     <AuthBoundary standalone>
-      <StandalonePage>
-        <SignInForm redirectTo={redirectTo} search={search} />
-      </StandalonePage>
+      <SignInForm redirectTo={redirectTo} search={search} />
     </AuthBoundary>
   );
 }

@@ -89,6 +89,14 @@ describe("invitation acceptance route", () => {
     expect(screen.getByText("This invitation link is missing its token.")).toBeInTheDocument();
   });
 
+  it("reports a truncated link as invalid instead of loading forever", () => {
+    state.preview = { data: null, error: null, isPending: true };
+    renderRoute("?token=short");
+    expect(
+      screen.getByText("This invitation is invalid, expired, or already used."),
+    ).toBeInTheDocument();
+  });
+
   it("announces once while the invitation loads, with nothing to interact with", () => {
     state.preview = { data: null, error: null, isPending: true };
     renderRoute(`?token=${token}`);

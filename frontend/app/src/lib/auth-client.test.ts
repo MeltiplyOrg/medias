@@ -259,7 +259,22 @@ describe("authClient requests", () => {
     await authClient.signUpEmail(credentials);
 
     expect(sent).toEqual([
-      posted("sign-up/email", { ...credentials, callbackURL: `${ORIGIN}/sign-in?verified=1` }),
+      posted("sign-up/email", {
+        ...credentials,
+        callbackURL: `${ORIGIN}/sign-in?verified=1&redirect=%2Fwelcome`,
+      }),
+    ]);
+  });
+
+  it("the owner's setup sign-up returns to plain sign-in, where onboarding takes over", async () => {
+    await authClient.signUpEmail({ ...credentials, setupSecret: "secret" });
+
+    expect(sent).toEqual([
+      posted(
+        "sign-up/email",
+        { ...credentials, callbackURL: `${ORIGIN}/sign-in?verified=1` },
+        { "x-setup-secret": "secret" },
+      ),
     ]);
   });
 

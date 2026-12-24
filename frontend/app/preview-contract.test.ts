@@ -14,7 +14,7 @@ type Configure = (server: {
 type Load = (
   this: { environment: { mode: string }; addWatchFile: (path: string) => void },
   id: string,
-) => Promise<string>;
+) => Promise<{ code: string }>;
 
 let server: Server | undefined;
 
@@ -53,5 +53,17 @@ describe("UI preview contract module", () => {
   it("watches only files, which the dev server can resolve as module dependencies", () => {
     expect(watched.length).toBeGreaterThan(0);
     expect(watched.filter((path) => statSync(path).isDirectory())).toEqual([]);
+  });
+});
+
+describe("contract for the production setup preview", () => {
+  it("compiles without the development seed and still lists every fixture the mocks read", async () => {
+    const load = previewContractPlugin({ seeded: false }).load as Load;
+    const { code } = await load.call(
+      { environment: { mode: "production" }, addWatchFile: () => undefined },
+      "\0virtual:preview-contract",
+    );
+
+    expect(code).toContain('"seedFixtures":{"assets":[]}');
   });
 });

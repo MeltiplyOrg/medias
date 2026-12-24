@@ -13,6 +13,7 @@ import { I18nProvider, preloadStoredLanguage } from "@/lib/i18n";
 import { ThemeProvider } from "@/lib/theme";
 import { isDevMode, isUiPreview } from "@/lib/env";
 import { installFrontendErrorLogging } from "@/lib/frontend-telemetry";
+import { isStageFrame } from "@/lib/stage-frame";
 import { createAppQueryClient } from "@/app/query-client";
 import { AppQueryProvider } from "@/app/query-provider";
 import { routeTree } from "@/routeTree.gen";
@@ -48,7 +49,14 @@ declare module "@tanstack/react-router" {
 
 async function bootstrap(): Promise<void> {
   let previewControls: ReactNode = null;
-  if (isUiPreview()) {
+  const staged = isStageFrame();
+  if (staged) {
+    const { startStage } = await import("./preview/embed");
+    await startStage(() => ({
+      refresh: () => void queryClient.invalidateQueries(),
+      open: (href) => void router.navigate({ href, replace: true }),
+    }));
+  } else if (isUiPreview()) {
     const [{ startPreview }, { PreviewControls }] = await Promise.all([
       import("./preview/browser"),
       import("./preview/controls"),
@@ -59,7 +67,7 @@ async function bootstrap(): Promise<void> {
   const root = document.getElementById("root");
   if (!root) throw new Error("Medias root element is missing.");
 
-  installFrontendErrorLogging();
+  if (!staged) installFrontendErrorLogging();
 
   await preloadStoredLanguage().catch(() => undefined);
 
@@ -69,16 +77,20 @@ async function bootstrap(): Promise<void> {
       <ThemeProvider>
         <I18nProvider loadingFallback={<WorkspaceBootSkeleton />}>
           <FrontendErrorBoundary>
-            <SmoothScroll />
-            <Suspense fallback={null}>
-              <CookieNotice policyUrl="https://meltiply.com/medias/docs/cookies" />
-            </Suspense>
+            {!staged && (
+              <>
+                <SmoothScroll />
+                <Suspense fallback={null}>
+                  <CookieNotice policyUrl="https://meltiply.com/medias/docs/cookies" />
+                </Suspense>
+              </>
+            )}
             <AppQueryProvider client={queryClient}>
               <Suspense fallback={<WorkspaceBootSkeleton />}>
                 <RouterProvider router={router} context={{ queryClient }} />
               </Suspense>
             </AppQueryProvider>
-            {DevBox && (
+            {DevBox && !staged && (
               <Suspense fallback={null}>
                 <DevBox previewControls={previewControls} />
               </Suspense>

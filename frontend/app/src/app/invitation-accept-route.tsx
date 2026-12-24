@@ -10,6 +10,7 @@ import { handoffWorkspaceSelection, useMediasAuth } from "@/components/auth/auth
 import { AppProviders } from "@/app/providers";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useInvitationPreview } from "@/lib/queries";
+import { isInvitationToken } from "@/lib/invitation-token";
 import { useAcceptWorkspaceInvitation } from "@/lib/queries";
 import { authClient } from "@/lib/auth-client";
 import { clearQueryCacheForCredentialTransition } from "@/lib/auth-session";
@@ -22,6 +23,7 @@ import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { InvitationSample } from "@/components/auth/invitation-sample";
 import { Alert } from "@medias/ui/alert";
 import { StandalonePage, StandalonePanel } from "@medias/ui/standalone-page";
+import { WorkspaceStage } from "@/components/stage/workspace-stage";
 
 export default function InvitationAcceptRoute(): React.ReactElement {
   return (
@@ -52,6 +54,78 @@ function invitationHeading(
   };
 }
 
+function InvitationStage({
+  typedName,
+  focusedName,
+  invitation,
+  user,
+}: {
+  typedName: string;
+  focusedName: boolean;
+  invitation: ReturnType<typeof useInvitationPreview>["data"];
+  user: ReturnType<typeof useMediasAuth>["user"];
+}) {
+  const { t } = useI18n();
+  return (
+    <WorkspaceStage
+      spot={focusedName ? "account" : "workspace"}
+      workspace={invitation?.workspace_name ?? t("Workspace")}
+      account={{
+        name: typedName || (user?.name ?? ""),
+        email: invitation?.email ?? user?.email ?? "",
+      }}
+    />
+  );
+}
+
+function InvitationMessages({ error, notice }: { error: string | null; notice: string | null }) {
+  return (
+    <>
+      {error && <Alert variant="destructive">{error}</Alert>}
+      {notice && (
+        <p role="status" className="text-sm leading-relaxed text-ink-2">
+          {notice}
+        </p>
+      )}
+    </>
+  );
+}
+
+function InvitationJoining({
+  accepting,
+  error,
+  notice,
+}: {
+  accepting: boolean;
+  error: string | null;
+  notice: string | null;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="space-y-4">
+      <p role="status" className="text-sm text-ink-2">
+        {accepting ? t("Joining the workspace…") : t("Accepting your invitation…")}
+      </p>
+      <InvitationMessages error={error} notice={notice} />
+    </div>
+  );
+}
+
+function InvitationJoined({ onOpen }: { onOpen: () => void }) {
+  const { t } = useI18n();
+  return (
+    <div className="space-y-4">
+      <p role="status" className="text-sm text-ink-2">
+        {t("You joined the workspace.")}
+      </p>
+      <Button type="button" className="w-full" onClick={onOpen}>
+        {t("Open the workspace")}
+        <ArrowRight className="size-4" aria-hidden="true" />
+      </Button>
+    </div>
+  );
+}
+
 function InvitationAcceptance(): React.ReactElement {
   const { t, language } = useI18n();
   const navigate = useNavigate();
@@ -70,6 +144,7 @@ function InvitationAcceptance(): React.ReactElement {
   const [busy, setBusy] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const acceptStarted = useRef(false);
+  const [focused, setFocused] = useState("");
 
   const status = preview.data?.status;
   const pending = status === "pending";
@@ -144,74 +219,57 @@ function InvitationAcceptance(): React.ReactElement {
     : "/sign-in";
 
   return (
-    <StandalonePage>
-      <StandalonePanel size="md" {...(preview.data && invitationHeading(t, preview.data))}>
-        {!token ? (
-          <Alert variant="destructive">{t("This invitation link is missing its token.")}</Alert>
-        ) : preview.isPending ? (
-          <MeasuredSkeleton
-            label={t("Checking invitation…")}
-            sample={<InvitationSample signedIn={isSignedIn} />}
-          />
-        ) : preview.error ? (
-          <Alert variant="destructive">
-            {t("This invitation is invalid, expired, or already used.")}
-          </Alert>
-        ) : (
-          <>
-            {accepted ? (
-              <div className="space-y-4">
-                <p role="status" className="text-sm text-ink-2">
-                  {t("You joined the workspace.")}
-                </p>
-                <Button
-                  type="button"
-                  className="w-full"
-                  onClick={() => void navigate({ href: "/posts", replace: true })}
-                >
-                  {t("Open the workspace")}
-                  <ArrowRight className="size-4" aria-hidden="true" />
-                </Button>
-              </div>
-            ) : !pending ? (
-              <Alert variant="destructive">
-                {t("This invitation is no longer pending. Ask an administrator to resend it.")}
-              </Alert>
-            ) : isSignedIn ? (
-              <div className="space-y-4">
-                <p role="status" className="text-sm text-ink-2">
-                  {accept.isPending ? t("Joining the workspace…") : t("Accepting your invitation…")}
-                </p>
-                {error && <Alert variant="destructive">{error}</Alert>}
-                {notice && (
-                  <p role="status" className="text-sm leading-relaxed text-ink-2">
-                    {notice}
-                  </p>
-                )}
-              </div>
-            ) : (
-              <InvitationSignUp
-                busy={busy}
-                disabled={busy || Boolean(notice)}
-                email={preview.data.email}
-                name={name}
-                onName={setName}
-                onPassword={setPassword}
-                onSubmit={(event) => void submit(event)}
-                password={password}
-                signInTo={redirect}
-              >
-                {error && <Alert variant="destructive">{error}</Alert>}
-                {notice && (
-                  <p role="status" className="text-sm leading-relaxed text-ink-2">
-                    {notice}
-                  </p>
-                )}
-              </InvitationSignUp>
-            )}
-          </>
-        )}
-      </StandalonePanel>
+    <StandalonePage
+      stage={
+        <InvitationStage
+          typedName={name}
+          focusedName={focused === "invite-name"}
+          invitation={preview.data}
+          user={user}
+        />
+      }
+    >
+      <div
+        className="flex w-full max-w-md justify-center"
+        onFocus={(event) => setFocused(event.target.id)}
+      >
+        <StandalonePanel size="md" {...(preview.data && invitationHeading(t, preview.data))}>
+          {!token ? (
+            <Alert variant="destructive">{t("This invitation link is missing its token.")}</Alert>
+          ) : preview.isPending && isInvitationToken(token) ? (
+            <MeasuredSkeleton
+              label={t("Checking invitation…")}
+              sample={<InvitationSample signedIn={isSignedIn} />}
+            />
+          ) : preview.error || !preview.data ? (
+            <Alert variant="destructive">
+              {t("This invitation is invalid, expired, or already used.")}
+            </Alert>
+          ) : accepted ? (
+            <InvitationJoined onOpen={() => void navigate({ href: "/posts", replace: true })} />
+          ) : !pending ? (
+            <Alert variant="destructive">
+              {t("This invitation is no longer pending. Ask an administrator to resend it.")}
+            </Alert>
+          ) : isSignedIn ? (
+            <InvitationJoining accepting={accept.isPending} error={error} notice={notice} />
+          ) : (
+            <InvitationSignUp
+              busy={busy}
+              disabled={busy || Boolean(notice)}
+              email={preview.data.email}
+              name={name}
+              onName={setName}
+              onPassword={setPassword}
+              onSubmit={(event) => void submit(event)}
+              password={password}
+              signInTo={redirect}
+            >
+              <InvitationMessages error={error} notice={notice} />
+            </InvitationSignUp>
+          )}
+        </StandalonePanel>
+      </div>
     </StandalonePage>
   );
 }

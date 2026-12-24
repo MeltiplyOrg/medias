@@ -5,6 +5,8 @@ import { isWorkspaceRole } from "@medias/domain";
 import { CheckCircle2, Loader2, ShieldAlert, XCircle } from "lucide-react";
 import { Alert } from "@medias/ui/alert";
 import { StandalonePage, StandalonePanel } from "@medias/ui/standalone-page";
+import { TerminalWindow } from "@/components/stage/stage-windows";
+import { WorkspaceStage } from "@/components/stage/workspace-stage";
 import { Button } from "@medias/ui/button";
 import { Input } from "@medias/ui/input";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
@@ -331,7 +333,29 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
           };
 
   return (
-    <StandalonePage className="lg:py-4">
+    <StandalonePage
+      className="lg:py-4"
+      stage={
+        !review && (
+          <WorkspaceStage
+            spot="terminal"
+            workspace={workspaceName}
+            account={{
+              name: currentUser.data?.display_name ?? "",
+              email: user?.email ?? "",
+            }}
+            covered
+          >
+            <TerminalWindow
+              approved={
+                phase.kind === "outcome" &&
+                (phase.outcome === "approved" || phase.outcome === "already-approved")
+              }
+            />
+          </WorkspaceStage>
+        )
+      }
+    >
       <StandalonePanel
         aria-busy={busy}
         size={review ? "xl" : "md"}
