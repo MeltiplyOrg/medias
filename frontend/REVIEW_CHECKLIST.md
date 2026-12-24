@@ -433,7 +433,7 @@ Open with Create post.
 - [ ] **Walkthrough film** · under the headline · `new`
   - [ ] The camera closes in on what is being used, and the text stays readable
   - [ ] Chapters jump to the right moment and the selection follows playback
-  - [ ] Phone width: the zoomed moments are still legible
+  - [ ] Phone width: the desktop film fits the screen and the zoomed moments are still legible
   - Checked: Plays in view and pauses on demand; with reduced motion it waits for Play or a chapter; no sideways overflow at desktop or phone width.
 - [ ] **Features** · `/#features` · `new`
   - [ ] The count rolls
