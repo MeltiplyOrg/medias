@@ -6,6 +6,7 @@ Applies to every change under `frontend/` (`app/`, `public/`, `shared/`). Read t
 
 - **Minimal.** One entry point per action, a few clicks to anything, and no text or button that repeats what the breadcrumb, sidebar, or toolbar already says. When a change adds UI, say what it replaces.
 - **Consistent across routes.** A layout or interaction change asked for on one page applies to every page that shares the pattern.
+- **Decoration is rare.** A page gets one ambient showpiece, placed where there is no content to compete with (the landing footer wordmark); no textures or text effects behind or over content.
 - **Colour carries meaning.** Charts and categories use shades of the accent. Other hues mark a meaning: red for leaving or removing (`danger` Button variant and menu item tone, sign out included, `lint/danger-actions.test.mjs`), green and red for gains and losses, publication status, provider marks, and one tint per section on navigation icons (`tint` on the nav item).
 - **Springs, no snaps.** Selection glides, shapes morph smoothly with little overshoot, and bounce belongs to pointer response. Sidebar icons never move when it collapses.
 - **Shared layouts, not page markup.** Grouped content is a `SectionCard` (with `SettingList` or `FieldList`); a screen outside the workspace shell is `StandalonePage` and usually `StandalonePanel`.
