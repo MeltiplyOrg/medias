@@ -73,6 +73,7 @@ export interface ActivityLogs {
   http_method: string | null;
   http_status: number | null;
   id: Generated<string>;
+  inserted_at: Generated<Timestamp>;
   occurred_at: Generated<Timestamp>;
   org_id: string;
   parent_span_id: string | null;

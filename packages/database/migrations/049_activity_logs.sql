@@ -3,6 +3,7 @@ CREATE TABLE activity_logs (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     org_id UUID NOT NULL REFERENCES organizations(id) ON DELETE CASCADE,
     occurred_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    inserted_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),
     trace_id TEXT NOT NULL,
     request_id TEXT,
     span_id TEXT,
@@ -104,6 +105,8 @@ CREATE TABLE activity_logs (
 
 CREATE INDEX idx_activity_logs_org_time
     ON activity_logs (org_id, occurred_at DESC, id DESC);
+CREATE INDEX idx_activity_logs_org_inserted
+    ON activity_logs (org_id, inserted_at, id);
 CREATE INDEX idx_activity_logs_org_trace
     ON activity_logs (org_id, trace_id, occurred_at ASC, id ASC);
 CREATE INDEX idx_activity_logs_org_brand_time

@@ -13,7 +13,7 @@ export interface ActivityLogDetails {
   readonly [key: string]: ActivityLogDetailValue | undefined;
 }
 
-const controlPattern = /[\u0000-\u001f\u007f-\u009f]/g;
+const controlPattern = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
 const nulPattern = /\u0000/g;
 const maxDetailDepth = 6;
 const maxDetailEntries = 50;
@@ -81,32 +81,33 @@ function sanitizeDetailObject(
   depth: number,
   state: DetailSanitizeState,
 ): ActivityLogDetails {
-  const output: { [key: string]: ActivityLogDetailValue } = {};
+  const output = new Map<string, ActivityLogDetailValue>();
   state.seen.add(value);
   try {
     let count = 0;
     for (const [rawKey, rawValue] of Object.entries(value)) {
       if (count >= maxDetailEntries) {
-        output[detailMarkers.markerKey] = detailMarkers.keysTruncated;
+        output.set(detailMarkers.markerKey, detailMarkers.keysTruncated);
         break;
       }
       count += 1;
       if (rawValue === undefined) continue;
       if (!consumeDetailNode(state)) {
-        output[detailMarkers.markerKey] = detailMarkers.detailsTruncated;
+        output.set(detailMarkers.markerKey, detailMarkers.detailsTruncated);
         break;
       }
       const key = sanitizeDetailKey(rawKey);
       const sensitive = isSensitiveDiagnosticKey(rawKey) || isSensitiveDiagnosticKey(key);
-      if (output[key] === detailMarkers.redacted) continue;
-      output[key] = sensitive
-        ? detailMarkers.redacted
-        : sanitizeDetailValue(rawValue, depth - 1, state);
+      if (output.get(key) === detailMarkers.redacted) continue;
+      output.set(
+        key,
+        sensitive ? detailMarkers.redacted : sanitizeDetailValue(rawValue, depth - 1, state),
+      );
     }
   } finally {
     state.seen.delete(value);
   }
-  return output;
+  return Object.fromEntries(output);
 }
 
 function sanitizeDetailValue(
@@ -152,11 +153,21 @@ function jsonStringBytes(value: string): number {
   return textEncoder.encode(JSON.stringify(value)).length;
 }
 
+function jsonbNumberBytes(value: number): number {
+  const [mantissa = "", exponentText] = String(value).split("e");
+  if (exponentText === undefined) return mantissa.length;
+  const sign = mantissa.startsWith("-") ? 1 : 0;
+  const digits = mantissa.replace("-", "").replace(".", "").length;
+  const exponent = Number(exponentText);
+  if (exponent < 0) return sign + 1 - exponent + digits;
+  return sign + Math.max(digits, exponent + 1) + (digits > exponent + 1 ? 1 : 0);
+}
+
 export function activityLogDetailsBytes(value: ActivityLogDetailValue | undefined): number {
   if (value === null || value === undefined) return 4;
   if (isDetailString(value)) return jsonStringBytes(value);
   if (isDetailBoolean(value)) return value ? 4 : 5;
-  if (isDetailNumber(value)) return String(value).length;
+  if (isDetailNumber(value)) return jsonbNumberBytes(value);
   if (isDetailArray(value)) {
     let total = 2 + Math.max(0, value.length - 1) * 2;
     for (let index = 0; index < value.length; index += 1) {

@@ -6,7 +6,6 @@ function isLowSurrogate(code: number): boolean {
   return code >= 0xdc00 && code <= 0xdfff;
 }
 
-/** Replaces unpaired UTF-16 surrogates with U+FFFD so strings survive UTF-8 and JSONB. */
 export function toWellFormed(value: string): string {
   let result = "";
   for (let index = 0; index < value.length; index += 1) {
@@ -36,7 +35,6 @@ function sliceWellFormed(value: string, end: number): string {
   return value.slice(0, isHighSurrogate(last) ? end - 1 : end);
 }
 
-/** Truncates to at most `max` UTF-16 units with an ellipsis, never splitting a surrogate pair. */
 export function truncate(value: string, max: number): string {
   const wellFormed = toWellFormed(value);
   if (wellFormed.length <= max) return wellFormed;

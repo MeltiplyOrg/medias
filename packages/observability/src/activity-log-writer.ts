@@ -1,3 +1,5 @@
+import { Predicate } from "effect";
+
 import type {
   FlowLedgerClient,
   FlowLedgerEnvironment,
@@ -37,6 +39,8 @@ export interface ActivityLogBufferOptions {
 }
 
 const maxWriteBatchSize = 100;
+const maxCauseDepth = 5;
+const rolledBackStatePattern = /^(?:22|23)[0-9A-Z]{3}$|^40(?:001|P01)$/;
 const defaultMaxPending = 256;
 
 type BatchParam = string | number | boolean | null;
@@ -149,6 +153,7 @@ SELECT
   org_id, bucket_hour, category, status, platform_key, brand_profile_key,
   event_count, error_count, duration_sum_ms, duration_count, duration_max_ms
 FROM rollups
+ORDER BY org_id, bucket_hour, category, status, platform_key, brand_profile_key
 ON CONFLICT (org_id, bucket_hour, category, status, platform_key, brand_profile_key)
 DO UPDATE SET
   event_count = activity_log_rollups_hourly.event_count + EXCLUDED.event_count,
@@ -225,10 +230,23 @@ function logActivityLogWriteFailure(
   );
 }
 
+function isProvenRollback(cause: unknown): boolean {
+  let current = cause;
+  for (let depth = 0; depth < maxCauseDepth; depth += 1) {
+    if (Predicate.hasProperty(current, "code") && Predicate.isString(current.code)) {
+      if (rolledBackStatePattern.test(current.code)) return true;
+    }
+    if (!Predicate.hasProperty(current, "cause")) return false;
+    current = current.cause;
+  }
+  return false;
+}
+
 /**
- * Best-effort, at-most-once activity log writer. Invalid entries are skipped individually,
- * each sanitized chunk runs in one transaction, and a failed chunk falls back to isolated
- * per-row transactions so valid siblings still persist. Write failures are logged, not thrown.
+ * Best-effort, at-most-once activity log writer. Invalid entries are skipped individually and
+ * each sanitized chunk runs in one transaction. A chunk is split into per-row transactions only
+ * when its SQLSTATE proves it rolled back; after an ambiguous failure it is dropped rather than
+ * written twice. Write failures are logged, not thrown.
  */
 export function createActivityLogWriter(options: ActivityLogWriterOptions): ActivityLogWriter {
   const { env, runTransaction, service } = options;
@@ -249,7 +267,11 @@ export function createActivityLogWriter(options: ActivityLogWriterOptions): Acti
         const chunk = sanitized.slice(start, start + maxWriteBatchSize);
         try {
           await writeRows(chunk);
-        } catch {
+        } catch (chunkCause) {
+          if (!isProvenRollback(chunkCause)) {
+            logActivityLogWriteFailure(env, service, chunkCause);
+            continue;
+          }
           for (const row of chunk) {
             try {
               await writeRows([row]);
