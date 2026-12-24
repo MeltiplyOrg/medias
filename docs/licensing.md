@@ -68,7 +68,7 @@ The repository owner confirmed control of the rights to original Medias code and
 
 The Gr8r Studio adaptation recorded in [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) is used under written permission that includes sublicensing the adapted material under the GNU Affero General Public License. The repository owner confirms that Gr8r Studio has also allowed it under the Elastic License 2.0 and the PolyForm Noncommercial License 1.0.0, including paid commercial licenses sold by the repository owner.
 
-Continue retaining third-party notices and obtaining the required rights for new contributions. Contributions need the maintainer grant in [contribution licensing](../CONTRIBUTING.md#licensing): without it, the maintainers could not sell commercial licenses for a contributor's code or use it commercially themselves. Contributions received before the grant existed do not carry it.
+Continue retaining third-party notices and obtaining the required rights for new contributions. Contributions need the maintainer grant in [contribution licensing](../CONTRIBUTING.md#licensing): without it, the maintainers could not sell commercial licenses covering a contributor's code. Contributions received before the grant existed do not carry it.
 
 Source publication does not certify binary/image releases or codec patents; apply the
 artifact-specific requirements above when distributing them.
