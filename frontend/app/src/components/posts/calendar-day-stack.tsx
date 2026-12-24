@@ -30,6 +30,7 @@ export function CalendarDayStack({
         variant="bare"
         data-tone={busy ? undefined : tone}
         data-day-fan={busy ? "" : undefined}
+        aria-haspopup={busy ? "dialog" : undefined}
         aria-label={
           busy
             ? t("Show all {count} posts on {date}", { count: rows.length, date: dateLabel })

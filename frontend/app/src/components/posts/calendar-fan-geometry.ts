@@ -27,6 +27,7 @@ interface FanSlot extends Point {
 export interface FanPlan {
   cardWidth: number;
   cardHeight: number;
+  perRow: number;
   hub: Point;
   slots: FanSlot[];
 }
@@ -53,12 +54,17 @@ interface Row {
   lean: -1 | 0 | 1;
 }
 
+interface RowLayout {
+  cardHeight: number;
+  rows: Row[];
+}
+
 function fanRows(
   origin: FanOrigin,
   height: number,
   count: number,
   sizing: typeof DESKTOP,
-): { cardHeight: number; rows: Row[] } {
+): RowLayout {
   const { gap, minHeight, maxHeight } = sizing;
   const cellTop = origin.y - origin.height / 2 - CELL_GAP;
   const cellBottom = origin.y + origin.height / 2 + CELL_GAP;
@@ -128,6 +134,7 @@ export function fanPlan(origin: FanOrigin, viewport: FanViewport, count: number)
   return {
     cardWidth,
     cardHeight: Math.round(cardHeight),
+    perRow,
     hub,
     slots,
   };

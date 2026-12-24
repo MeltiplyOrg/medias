@@ -1373,8 +1373,8 @@ describe("Posts surfaces", () => {
     );
 
     const ring = screen.getByRole("dialog");
-    expect(within(ring).getByText("Launch note")).toBeInTheDocument();
-    expect(within(ring).getByText("published")).toBeInTheDocument();
+    const card = within(ring).getByRole("button", { name: /· Launch note$/ });
+    expect(within(card).getByText("published")).toBeInTheDocument();
     for (const label of METRIC_LABELS) {
       expect(within(ring).queryByText(label), `${label} must not render`).not.toBeInTheDocument();
     }

@@ -27,8 +27,10 @@ const CenterDialogDismissContext =
 
 type DialogRootProps = React.ComponentPropsWithoutRef<typeof DialogRoot>;
 
+export type CenterDialogChangeDetails = Parameters<NonNullable<DialogRootProps["onOpenChange"]>>[1];
+
 export interface CenterDialogProps extends Omit<DialogRootProps, "onOpenChange"> {
-  onOpenChange?: (open: boolean) => void;
+  onOpenChange?: (open: boolean, details: CenterDialogChangeDetails) => void;
 }
 
 function callWithOwnVeto<E extends Event>(handler: (event: E) => void, event: E): boolean {
@@ -88,7 +90,7 @@ export function CenterDialog({ onOpenChange, children, ...props }: CenterDialogP
               return;
             }
           }
-          onOpenChange?.(next);
+          onOpenChange?.(next, details);
         }}
         {...props}
       >

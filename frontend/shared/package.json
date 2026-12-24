@@ -29,6 +29,7 @@
     "./table": "./src/components/ui/table.tsx",
     "./textarea": "./src/components/ui/textarea.tsx",
     "./time-input": "./src/components/ui/time-input.tsx",
+    "./toolbar": "./src/components/ui/toolbar.tsx",
     "./tooltip": "./src/components/ui/tooltip.tsx",
     "./segmented-control": "./src/components/atoms/segmented-control.tsx",
     "./status-pill": "./src/components/atoms/status-pill.tsx",
