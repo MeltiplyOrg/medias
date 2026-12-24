@@ -153,7 +153,6 @@
   "UI preview · Synthetic data · Refresh resets changes": "UI preview · Synthetic data · Refresh resets changes",
   "Add slot": "Add slot",
   "Add to Queue": "Add to Queue",
-  "Assigned time": "Assigned time",
   "Assigned: {time}": "Assigned: {time}",
   "Assigns the next free future slot without changing your content or Channel settings.": "Assigns the next free future slot without changing your content or Channel settings.",
   "Choose a Queue": "Choose a Queue",
@@ -516,8 +515,6 @@
   "Brand Profile": "Brand Profile",
   "Post status": "Post status",
   "Brand Profiles": "Brand Profiles",
-  "{count} of {total} ordered": "{count} of {total} ordered",
-  "{count} ordered": "{count} ordered",
   "Cancel all pending": "Cancel all pending",
   "Cancel pending channels?": "Cancel pending channels?",
   "Cancel channels": "Cancel channels",
@@ -1413,5 +1410,9 @@
   "Unique impressions": "Unique impressions",
   "Link clicks": "Link clicks",
   "Reels plays": "Reels plays",
-  "60-second video views": "60-second video views"
+  "60-second video views": "60-second video views",
+  "Drafted": "Drafted",
+  "Media uploaded": "Media uploaded",
+  "Not yet": "Not yet",
+  "Post progress": "Post progress"
 }

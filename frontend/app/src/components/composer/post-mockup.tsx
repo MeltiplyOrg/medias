@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import {
   Bookmark,
   ChevronLeft,
@@ -20,13 +20,25 @@ import { MediaPreview } from "@/components/media/media-preview";
 import { useI18n } from "@/lib/i18n";
 import type { AttachmentEntry } from "./attachment-state";
 
+export type MockupMedia = Pick<
+  AttachmentEntry,
+  "key" | "assetId" | "assetType" | "mimeType" | "name" | "previewUrl" | "assetStatus"
+>;
+
+const PresentationContext = createContext<{ full: boolean; placeholder?: string; when?: string }>({
+  full: false,
+});
+
 export interface PostMockupProps {
+  full?: boolean;
+  placeholder?: string;
+  when?: string;
   platform: string;
   author: string;
   picture?: string | null;
   title?: string;
   caption: string;
-  attachments: readonly AttachmentEntry[];
+  attachments: readonly MockupMedia[];
 }
 
 function CarouselArrow({
@@ -60,7 +72,7 @@ function Media({
   attachments,
   className,
 }: {
-  attachments: readonly AttachmentEntry[];
+  attachments: readonly MockupMedia[];
   className: string;
 }) {
   const { t } = useI18n();
@@ -74,7 +86,7 @@ function Media({
     </span>
   );
   return (
-    <div className={cn("relative w-full overflow-hidden bg-inset", className)}>
+    <div data-mockup-media="" className={cn("relative w-full overflow-hidden bg-inset", className)}>
       {attachment ? (
         <DynamicIslandSwap id={attachment.key} direction={direction} className="size-full">
           <MediaPreview
@@ -130,16 +142,17 @@ function Caption({
   lines?: string;
 }) {
   const { t } = useI18n();
+  const { full, placeholder } = useContext(PresentationContext);
   return (
     <div className={className}>
       <p
         className={cn(
           "whitespace-pre-wrap break-words text-xs leading-relaxed",
-          lines,
+          full ? "relative max-h-40 overflow-y-auto in-data-[layout=flow]:max-h-none" : lines,
           !text && "text-ink-3",
         )}
       >
-        {text || t("Your caption appears here.")}
+        {text || (placeholder ?? t("Your caption appears here."))}
       </p>
     </div>
   );
@@ -163,6 +176,12 @@ function Author({
       </div>
     </div>
   );
+}
+
+function PostedAuthor({ author, picture }: Pick<PostMockupProps, "author" | "picture">) {
+  const { t } = useI18n();
+  const { when } = useContext(PresentationContext);
+  return <Author author={author} picture={picture} detail={when ?? t("Just now")} />;
 }
 
 function Actions({ icons, className }: { icons: LucideIcon[]; className?: string }) {
@@ -192,11 +211,10 @@ function Instagram({ author, picture, caption, attachments }: PostMockupProps) {
 }
 
 function Facebook({ author, picture, caption, attachments }: PostMockupProps) {
-  const { t } = useI18n();
   return (
     <>
       <div className="p-2.5">
-        <Author author={author} picture={picture} detail={t("Just now")} />
+        <PostedAuthor author={author} picture={picture} />
       </div>
       <Caption text={caption} className="px-2.5 pb-2.5" />
       {attachments.length > 0 && <Media attachments={attachments} className="aspect-4/3" />}
@@ -248,15 +266,26 @@ function YouTube({ author, picture, title, caption, attachments }: PostMockupPro
         <p className={cn("line-clamp-2 text-sm font-semibold", !title?.trim() && "text-ink-3")}>
           {title?.trim() || t("Video title")}
         </p>
-        <Author author={author} picture={picture} detail={t("Just now")} />
+        <PostedAuthor author={author} picture={picture} />
         <Caption text={caption} lines="line-clamp-3" className="rounded-card bg-inset p-2" />
       </div>
     </>
   );
 }
 
+function Plain({ caption, attachments }: PostMockupProps) {
+  return (
+    <>
+      {attachments.length > 0 && <Media attachments={attachments} className="aspect-4/3" />}
+      <Caption text={caption} className="p-3" />
+    </>
+  );
+}
+
 function Layout(props: PostMockupProps) {
   switch (props.platform) {
+    case "plain":
+      return <Plain {...props} />;
     case "instagram":
       return <Instagram {...props} />;
     case "threads":
@@ -270,10 +299,18 @@ function Layout(props: PostMockupProps) {
   }
 }
 
-export function PostMockup(props: PostMockupProps) {
+export function PostMockup({ full = false, placeholder, when, ...props }: PostMockupProps) {
   return (
-    <div className="relative max-h-[calc(100dvh-10rem)] overflow-y-auto rounded-screen bg-surface text-ink">
-      <Layout {...props} />
-    </div>
+    <PresentationContext value={{ full, placeholder, when }}>
+      <div
+        data-layout={full && props.platform !== "tiktok" ? "flow" : undefined}
+        className={cn(
+          "relative overflow-y-auto rounded-screen bg-surface text-ink",
+          !full && "max-h-[calc(100dvh-10rem)]",
+        )}
+      >
+        <Layout {...props} />
+      </div>
+    </PresentationContext>
   );
 }

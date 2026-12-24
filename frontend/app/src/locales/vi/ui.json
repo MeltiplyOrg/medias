@@ -153,7 +153,6 @@
   "UI preview · Synthetic data · Refresh resets changes": "Xem trước giao diện · Dữ liệu giả lập · Tải lại để đặt lại thay đổi",
   "Add slot": "Thêm khung giờ",
   "Add to Queue": "Thêm vào hàng đợi",
-  "Assigned time": "Thời gian đã gán",
   "Assigned: {time}": "Đã gán: {time}",
   "Assigns the next free future slot without changing your content or Channel settings.": "Gán khung giờ trống tiếp theo trong tương lai mà không thay đổi nội dung hoặc cài đặt kênh.",
   "Choose a Queue": "Chọn hàng đợi",
@@ -516,8 +515,6 @@
   "Brand Profile": "Hồ sơ thương hiệu",
   "Post status": "Trạng thái bài viết",
   "Brand Profiles": "Hồ sơ thương hiệu",
-  "{count} of {total} ordered": "{count} trong tổng số {total} đã sắp xếp",
-  "{count} ordered": "{count} đã sắp xếp",
   "Cancel all pending": "Hủy tất cả đang chờ",
   "Cancel pending channels?": "Hủy các kênh đang chờ?",
   "Cancel channels": "Hủy kênh",
@@ -1413,5 +1410,9 @@
   "Unique impressions": "Lượt hiển thị duy nhất",
   "Link clicks": "Lượt nhấp vào liên kết",
   "Reels plays": "Lượt phát Reels",
-  "60-second video views": "Lượt xem video 60 giây"
+  "60-second video views": "Lượt xem video 60 giây",
+  "Drafted": "Đã soạn",
+  "Media uploaded": "Đã tải phương tiện",
+  "Not yet": "Chưa có",
+  "Post progress": "Tiến trình bài đăng"
 }

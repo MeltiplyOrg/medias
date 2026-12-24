@@ -153,7 +153,6 @@
   "UI preview · Synthetic data · Refresh resets changes": "Anteprima interfaccia · Dati fittizi · Ricaricare ripristina le modifiche",
   "Add slot": "Aggiungi fascia oraria",
   "Add to Queue": "Aggiungi alla coda",
-  "Assigned time": "Orario assegnato",
   "Assigned: {time}": "Assegnato: {time}",
   "Assigns the next free future slot without changing your content or Channel settings.": "Assegna la prossima fascia oraria futura libera senza modificare i contenuti o le impostazioni dei canali.",
   "Choose a Queue": "Scegli una coda",
@@ -516,8 +515,6 @@
   "Brand Profile": "Profilo di marca",
   "Post status": "Stato pubblicazione",
   "Brand Profiles": "Profili di marca",
-  "{count} of {total} ordered": "{count} di {total} ordinati",
-  "{count} ordered": "{count} ordinati",
   "Cancel all pending": "Annulla tutto in sospeso",
   "Cancel pending channels?": "Annullare i canali in sospeso?",
   "Cancel channels": "Annulla canali",
@@ -1413,5 +1410,9 @@
   "Unique impressions": "Impression uniche",
   "Link clicks": "Clic sul link",
   "Reels plays": "Riproduzioni dei Reels",
-  "60-second video views": "Visualizzazioni video di 60 secondi"
+  "60-second video views": "Visualizzazioni video di 60 secondi",
+  "Drafted": "Bozza creata",
+  "Media uploaded": "File multimediali caricati",
+  "Not yet": "Non ancora",
+  "Post progress": "Avanzamento del post"
 }

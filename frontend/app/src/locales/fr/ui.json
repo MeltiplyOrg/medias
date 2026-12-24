@@ -153,7 +153,6 @@
   "UI preview · Synthetic data · Refresh resets changes": "Aperçu de l’interface · Données fictives · Actualiser réinitialise les modifications",
   "Add slot": "Ajouter un créneau",
   "Add to Queue": "Ajouter à la file",
-  "Assigned time": "Heure attribuée",
   "Assigned: {time}": "Attribué : {time}",
   "Assigns the next free future slot without changing your content or Channel settings.": "Attribue le prochain créneau libre à venir sans modifier votre contenu ni les paramètres des canaux.",
   "Choose a Queue": "Choisir une file",
@@ -516,8 +515,6 @@
   "Brand Profile": "Profil de marque",
   "Post status": "Statut de la publication",
   "Brand Profiles": "Profils de marque",
-  "{count} of {total} ordered": "{count} sur {total} réorganisés",
-  "{count} ordered": "Réorganisés : {count}",
   "Cancel all pending": "Tout annuler en attente",
   "Cancel pending channels?": "Annuler les canaux en attente ?",
   "Cancel channels": "Annuler les canaux",
@@ -1413,5 +1410,9 @@
   "Unique impressions": "Impressions uniques",
   "Link clicks": "Clics sur le lien",
   "Reels plays": "Lectures de Reels",
-  "60-second video views": "Vues de vidéo de 60 secondes"
+  "60-second video views": "Vues de vidéo de 60 secondes",
+  "Drafted": "Rédigée",
+  "Media uploaded": "Médias importés",
+  "Not yet": "Pas encore",
+  "Post progress": "Progression de la publication"
 }

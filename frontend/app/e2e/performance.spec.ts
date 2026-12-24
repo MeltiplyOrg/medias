@@ -82,7 +82,7 @@ async function findFirstPostMedia(page: Page): Promise<Locator> {
 
 async function openPostMedia(page: Page, entry: Locator): Promise<void> {
   await entry.click();
-  await expect(page.getByRole("heading", { name: /Attachments/i }).first()).toBeVisible({
+  await expect(page.getByRole("dialog").locator("[data-mockup-media]").first()).toBeVisible({
     timeout: 10_000,
   });
 }

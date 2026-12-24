@@ -31,6 +31,8 @@
     "./time-input": "./src/components/ui/time-input.tsx",
     "./command": "./src/components/ui/command.tsx",
     "./morph-popover": "./src/components/ui/morph-popover.tsx",
+    "./morph-height": "./src/components/ui/morph-height.tsx",
+    "./journey": "./src/components/ui/journey.tsx",
     "./toolbar": "./src/components/ui/toolbar.tsx",
     "./tooltip": "./src/components/ui/tooltip.tsx",
     "./segmented-control": "./src/components/atoms/segmented-control.tsx",

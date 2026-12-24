@@ -153,7 +153,6 @@
   "UI preview · Synthetic data · Refresh resets changes": "UI-Vorschau · Beispieldaten · Neuladen setzt Änderungen zurück",
   "Add slot": "Zeitfenster hinzufügen",
   "Add to Queue": "Zur Warteschlange hinzufügen",
-  "Assigned time": "Zugewiesene Zeit",
   "Assigned: {time}": "Zugewiesen: {time}",
   "Assigns the next free future slot without changing your content or Channel settings.": "Weist das nächste freie zukünftige Zeitfenster zu, ohne Ihre Inhalte oder Kanaleinstellungen zu ändern.",
   "Choose a Queue": "Warteschlange wählen",
@@ -516,8 +515,6 @@
   "Brand Profile": "Markenprofil",
   "Post status": "Beitragsstatus",
   "Brand Profiles": "Markenprofile",
-  "{count} of {total} ordered": "{count} von {total} sortiert",
-  "{count} ordered": "{count} sortiert",
   "Cancel all pending": "Alle ausstehenden abbrechen",
   "Cancel pending channels?": "Ausstehende Kanäle abbrechen?",
   "Cancel channels": "Kanäle abbrechen",
@@ -1413,5 +1410,9 @@
   "Unique impressions": "Einmalige Impressionen",
   "Link clicks": "Linkklicks",
   "Reels plays": "Reels-Wiedergaben",
-  "60-second video views": "60-Sekunden-Videoaufrufe"
+  "60-second video views": "60-Sekunden-Videoaufrufe",
+  "Drafted": "Entworfen",
+  "Media uploaded": "Medien hochgeladen",
+  "Not yet": "Noch nicht",
+  "Post progress": "Beitragsfortschritt"
 }

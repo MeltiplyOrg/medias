@@ -124,7 +124,17 @@ Run these while you go through the rest.
   - Checked: Shift-click selects a range; the pill counts; Select all and Invert work.
 - [ ] **Post drawer** · click a post · `new`
   - [ ] Slides in solid from the right
+  - [ ] The post reads as it will look on the selected platform, with its full caption
   - Checked: Clicking another post swaps the content; Escape and a click outside close it.
+- [ ] **Post drawer, progress line** · open a draft, a scheduled, a published and a failed post · `new`
+  - [ ] The line pours in and the knots pop; the current knot is the status, red when failed
+  - [ ] Press a knot (or use ← →): its time shows underneath
+  - [ ] A scheduled post shows how far it is to publishing; a post being published pulses
+  - [ ] A text-only post has no media step
+  - Checked: Draft, scheduled, queued, processing, published and failed, both palettes, phone and reduced motion.
+- [ ] **Post drawer, channels** · a post with two channels, such as “Labs roadmap” · `new`
+  - [ ] Switching channel changes the progress line, the actions and the preview together
+  - [ ] It opens on the failed channel when there is one
 - [ ] **Post drawer, analytics** · drawer of “Community dispatch · 01” · `new`
   - [ ] One chart shows every metric; each number above it turns its own line off and on
   - [ ] Hovering a number picks out its line
@@ -138,8 +148,8 @@ Run these while you go through the rest.
 - [ ] **Delete post and delete draft** · drawer → bin · `new`
   - [ ] Deleting a draft reads right
   - Checked: Confirm appears in the pill, the drawer closes, a toast appears; a published post warns that it stays live.
-- [ ] **Attachments** · post drawer · `inherits`
-  - [ ] Attachment thumbnails fill their squares without stretching (there is no full-size viewer, here or on master)
+- [ ] **Attachments** · post drawer · `new`
+  - [ ] Several files page inside the preview with the arrows; video does not play here (nor did it before)
 - [ ] **Empty** · `/posts?previewScenario=empty` · `new`
   - [ ] One clear message, no dead controls
   - Checked: No search field when there is nothing to search.

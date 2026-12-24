@@ -230,6 +230,18 @@ async function statusFilters(page: Page): Promise<Locator> {
   return group;
 }
 
+async function channelDetail(detail: Locator, name: string): Promise<Locator> {
+  await detail
+    .getByRole("tablist", { name: "Channels", exact: true })
+    .getByRole("tab", { name })
+    .click();
+  return detail.getByRole("article", { name, exact: true });
+}
+
+function currentStep(article: Locator): Locator {
+  return article.locator('[aria-current="step"]');
+}
+
 async function filterPostsByStatus(page: Page, status: RegExp): Promise<void> {
   const group = await statusFilters(page);
   await group.getByRole("checkbox", { name: status }).check();
@@ -419,24 +431,14 @@ test("publishes one Post to multiple Channels with independent outcomes, media, 
 
   const detail = await openPostDetails(page, postCaption);
   await expect(detail.getByText(postCaption)).toBeVisible();
-  await expect(
-    detail
-      .getByRole("article", { name: channelNames.instagram, exact: true })
-      .getByText("Published", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    detail
-      .getByRole("article", { name: channelNames.threads, exact: true })
-      .getByText("Failed", { exact: true }),
-  ).toBeVisible();
-  const firstPublishedStamp = await detail
-    .getByRole("article", { name: channelNames.instagram, exact: true })
-    .locator("dt")
-    .filter({ hasText: /^Published:$/ })
-    .locator("xpath=following-sibling::dd[1]")
-    .innerText();
+  const threadsDetail = await channelDetail(detail, channelNames.threads);
+  await expect(currentStep(threadsDetail)).toHaveText("Failed");
+  const instagramDetail = await channelDetail(detail, channelNames.instagram);
+  await expect(currentStep(instagramDetail)).toHaveText("Published");
+  const firstPublishedStamp = await instagramDetail.locator("time").innerText();
   expect(firstPublishedStamp.trim()).not.toBe("");
 
+  await channelDetail(detail, channelNames.threads);
   await detail.getByRole("button", { name: /^retry$/i }).click();
   await closePostDetails(page);
 
@@ -459,23 +461,11 @@ test("publishes one Post to multiple Channels with independent outcomes, media, 
 
   await waitForPostUnderStatus(page, postCaption, /^published$/i);
   const converged = await openPostDetails(page, postCaption);
-  await expect(converged.getByRole("article").getByText("Published", { exact: true })).toHaveCount(
-    2,
-  );
-  await expect(converged.getByRole("article").getByText("Failed", { exact: true })).toHaveCount(0);
-  expect(
-    await converged
-      .getByRole("article", { name: channelNames.instagram, exact: true })
-      .locator("dt")
-      .filter({ hasText: /^Published:$/ })
-      .locator("xpath=following-sibling::dd[1]")
-      .innerText(),
-  ).toBe(firstPublishedStamp);
-  await expect(
-    converged
-      .getByRole("article", { name: channelNames.threads, exact: true })
-      .getByText("Published", { exact: true }),
-  ).toBeVisible();
+  const publishedThreads = await channelDetail(converged, channelNames.threads);
+  await expect(currentStep(publishedThreads)).toHaveText("Published");
+  const publishedInstagram = await channelDetail(converged, channelNames.instagram);
+  await expect(currentStep(publishedInstagram)).toHaveText("Published");
+  expect(await publishedInstagram.locator("time").innerText()).toBe(firstPublishedStamp);
 });
 
 test("shows the same Post and order in Table, Grid, Calendar, and Details", async ({
@@ -643,11 +633,10 @@ test("edits a scheduled target without publishing it and preserves prior platfor
   await waitForPostUnderStatus(page, pendingEditCaption, /^scheduled$/i);
   const editedDetail = await openPostDetails(page, pendingEditCaption);
   await expect(editedDetail.getByText(pendingEditCaption, { exact: true })).toBeVisible();
-  await expect(
-    editedDetail
-      .getByRole("article", { name: channelNames.threads, exact: true })
-      .getByText("Scheduled", { exact: true }),
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(currentStep(await channelDetail(editedDetail, channelNames.threads))).toHaveText(
+    "Scheduled",
+    { timeout: 30_000 },
+  );
   await closePostDetails(page);
 
   expect(await readChannelLiveCopies(request, channels)).toEqual(historyBefore);
@@ -1152,11 +1141,9 @@ test("delivers video to every Platform through Now, Schedule, and Queue", async 
   for (const { caption } of submissions) {
     const detail = await openPostDetails(page, caption);
     for (const channel of channels) {
-      await expect(
-        detail
-          .getByRole("article", { name: channel.displayName, exact: true })
-          .getByText("Published", { exact: true }),
-      ).toBeVisible();
+      await expect(currentStep(await channelDetail(detail, channel.displayName))).toHaveText(
+        "Published",
+      );
     }
     await closePostDetails(page);
   }

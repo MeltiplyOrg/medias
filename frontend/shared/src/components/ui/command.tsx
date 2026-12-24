@@ -12,14 +12,9 @@ import {
   type CommandProps,
 } from "@ui-sdk/react/command";
 import { CornerDownLeft, Search } from "lucide-react";
-import { domAnimation, LazyMotion, m } from "motion/react";
 import { cn } from "@medias/ui/utils";
 import { SlidingHighlight } from "../primitives/sliding-highlight";
-import { useContentSize } from "../primitives/use-content-size";
-import { useReducedMotionPreference } from "../primitives/use-reduced-motion";
-
-const RESIZE_SPRING = { type: "spring", stiffness: 420, damping: 36 } as const;
-const INSTANT = { duration: 0 } as const;
+import { MorphHeight } from "./morph-height";
 
 export function CommandMenu({ className, ...props }: CommandProps & { className?: string }) {
   return (
@@ -64,35 +59,24 @@ export function CommandMenuBody({
   empty: string;
   children: React.ReactNode;
 }) {
-  const reducedMotion = useReducedMotionPreference();
-  const { contentRef, size } = useContentSize();
   const rowsRef = React.useRef<HTMLDivElement>(null);
   return (
     <div className="min-h-0 overflow-y-auto overscroll-contain" data-lenis-prevent="">
-      <LazyMotion features={domAnimation} strict>
-        <m.div
-          className="overflow-hidden"
-          initial={false}
-          animate={{ height: size?.height || "auto" }}
-          transition={reducedMotion ? INSTANT : RESIZE_SPRING}
-        >
-          <div ref={contentRef}>
-            <CommandEmpty className="px-3 py-10 text-center text-(length:--font-size-ui) text-ink-2 empty:hidden">
-              {empty}
-            </CommandEmpty>
-            <div ref={rowsRef} className="relative">
-              <SlidingHighlight
-                containerRef={rowsRef}
-                itemSelector="[data-command-item]"
-                activeSelector="[data-command-item][data-highlighted]"
-              />
-              <CommandList aria-label={label} className="relative outline-none">
-                {children}
-              </CommandList>
-            </div>
-          </div>
-        </m.div>
-      </LazyMotion>
+      <MorphHeight>
+        <CommandEmpty className="px-3 py-10 text-center text-(length:--font-size-ui) text-ink-2 empty:hidden">
+          {empty}
+        </CommandEmpty>
+        <div ref={rowsRef} className="relative">
+          <SlidingHighlight
+            containerRef={rowsRef}
+            itemSelector="[data-command-item]"
+            activeSelector="[data-command-item][data-highlighted]"
+          />
+          <CommandList aria-label={label} className="relative outline-none">
+            {children}
+          </CommandList>
+        </div>
+      </MorphHeight>
     </div>
   );
 }

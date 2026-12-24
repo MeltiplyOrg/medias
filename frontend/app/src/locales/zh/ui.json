@@ -153,7 +153,6 @@
   "UI preview · Synthetic data · Refresh resets changes": "界面预览 · 模拟数据 · 刷新将重置更改",
   "Add slot": "添加时段",
   "Add to Queue": "加入队列",
-  "Assigned time": "分配时间",
   "Assigned: {time}": "已分配：{time}",
   "Assigns the next free future slot without changing your content or Channel settings.": "分配下一个空闲的未来时段，不更改内容或频道设置。",
   "Choose a Queue": "选择队列",
@@ -516,8 +515,6 @@
   "Brand Profile": "品牌资料",
   "Post status": "帖子状态",
   "Brand Profiles": "品牌资料",
-  "{count} of {total} ordered": "{count} / {total} 已排序",
-  "{count} ordered": "{count} 已排序",
   "Cancel all pending": "取消所有待处理",
   "Cancel pending channels?": "取消待处理频道？",
   "Cancel channels": "取消频道",
@@ -1413,5 +1410,9 @@
   "Unique impressions": "独立展示次数",
   "Link clicks": "链接点击量",
   "Reels plays": "Reels 播放量",
-  "60-second video views": "60 秒视频观看量"
+  "60-second video views": "60 秒视频观看量",
+  "Drafted": "已起草",
+  "Media uploaded": "媒体已上传",
+  "Not yet": "尚未",
+  "Post progress": "帖子进度"
 }
