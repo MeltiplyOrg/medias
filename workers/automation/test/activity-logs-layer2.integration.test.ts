@@ -639,15 +639,20 @@ describe("activity log Layer 2 trace ingestion with PostgreSQL", () => {
     );
 
     const failingRegistry = youtubeRegistry({
-      publish: async () => ({
-        failure: {
-          classification: "deterministic",
-          code: "provider_rejected",
-          message: "Rejected by test provider",
-          retryable: false,
-        },
-        outcome: "confirmed_failure",
-      }),
+      publish: async () => (
+        await new Promise((resolve) => {
+          setTimeout(resolve, 300);
+        }),
+        {
+          failure: {
+            classification: "deterministic",
+            code: "provider_rejected",
+            message: "Rejected by test provider",
+            retryable: false,
+          },
+          outcome: "confirmed_failure",
+        }
+      ),
     });
     const failedOutcome = await Effect.runPromise(
       processDistributionMessage(env, distributionMessage(distributionId5, distributionEventId5), {
@@ -682,11 +687,12 @@ describe("activity log Layer 2 trace ingestion with PostgreSQL", () => {
         action: string;
         distribution_id: string | null;
         error_code: string | null;
+        duration_ms: number;
         request_id: string | null;
         status: string;
         trace_id: string;
       }>(
-        `SELECT action, distribution_id, error_code, request_id, status, trace_id
+        `SELECT action, distribution_id, duration_ms, error_code, request_id, status, trace_id
          FROM activity_logs
          WHERE org_id = $1 AND distribution_id = $2 AND action = 'distribution.publish'
          ORDER BY occurred_at DESC
@@ -703,6 +709,7 @@ describe("activity log Layer 2 trace ingestion with PostgreSQL", () => {
       status: "failed",
       trace_id: traceId,
     });
+    expect(failureLog?.duration_ms).toBeGreaterThanOrEqual(300);
 
     if (!notification) throw new Error("notification outbox row was not captured");
     const notificationMessage: OutboxMessage = {

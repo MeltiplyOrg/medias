@@ -61,12 +61,13 @@ export function recordTokenRefreshResult(input: {
   readonly now: Date;
   readonly row: TokenRefreshRecordRow;
   readonly startedAt: number;
+  readonly superseded: boolean;
 }): Effect.Effect<void> {
-  const { failure, now, row, startedAt } = input;
+  const { failure, now, row, startedAt, superseded } = input;
   const authorizationLost =
     failure !== null &&
     (failure.classification === "auth" || new Date(row.token_expires_at) <= now);
-  const status = tokenRefreshStatus(failure, authorizationLost);
+  const status = superseded ? "skipped" : tokenRefreshStatus(failure, authorizationLost);
   return recordActivitySpan({
     action: "channel.token_refresh",
     attempt: 1,

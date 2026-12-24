@@ -1038,13 +1038,18 @@ function recordTokenFailure(
   });
 }
 
+interface TokenRefreshSettlement {
+  readonly failure: ProviderFailure | null;
+  readonly superseded: boolean;
+}
+
 function recordTokenSuccess(
   env: AutomationEnv,
   row: TokenRefreshRow,
   execution: Extract<ProviderRefreshExecution, { outcome: "success" }>,
   now: Date,
   context: ProviderSyncWriteContext,
-): Effect.Effect<void, AutomationJobError, QueuePublisher> {
+): Effect.Effect<TokenRefreshSettlement, AutomationJobError, QueuePublisher> {
   const { transaction } = context;
   return Effect.gen(function* () {
     const encrypted = yield* Effect.catch(
@@ -1055,20 +1060,15 @@ function recordTokenSuccess(
       () => Effect.succeed(null),
     );
     if (encrypted === null) {
+      const failure = classifyProviderFailure({ code: "provider_token_encryption_failed" });
       yield* recordTokenFailure(
         env,
         row,
-        {
-          failure: classifyProviderFailure({
-            code: "provider_token_encryption_failed",
-          }),
-          outcome: "failure",
-          retryPolicy: execution.retryPolicy,
-        },
+        { failure, outcome: "failure", retryPolicy: execution.retryPolicy },
         now,
         context,
       );
-      return;
+      return { failure, superseded: false };
     }
     const expiresAt =
       execution.tokens.expiresAt !== undefined ? new Date(execution.tokens.expiresAt) : null;
@@ -1094,6 +1094,7 @@ function recordTokenSuccess(
     if (committed && nextEventId !== null && delay !== null) {
       yield* sendNextProviderTrigger(env, "token_refresh", row.id, nextEventId, delay, context);
     }
+    return { failure: null, superseded: !committed };
   });
 }
 
@@ -1123,13 +1124,15 @@ function processTokenRefresh(
       now,
     );
     const context = providerSyncWriteContext(message, transaction, dependencies);
+    let settlement: TokenRefreshSettlement;
     if (execution.outcome === "failure") {
       yield* recordTokenFailure(env, row, execution, now, context);
+      settlement = { failure: execution.failure, superseded: false };
     } else {
-      yield* recordTokenSuccess(env, row, execution, now, context);
+      settlement = yield* recordTokenSuccess(env, row, execution, now, context);
     }
     yield* recordTokenRefreshResult({
-      failure: execution.outcome === "failure" ? execution.failure : null,
+      ...settlement,
       now,
       row,
       startedAt,

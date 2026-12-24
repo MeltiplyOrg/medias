@@ -1,4 +1,8 @@
-import type { ActivityLogDetails, ActivityLogPlatform } from "@medias/observability";
+import {
+  elapsedMilliseconds,
+  type ActivityLogDetails,
+  type ActivityLogPlatform,
+} from "@medias/observability";
 import type { ProviderRetryPolicy } from "@medias/providers";
 import type { Effect } from "effect";
 
@@ -27,11 +31,11 @@ export interface DistributionSpanBase {
   readonly attempt: number;
   readonly brandProfileId: string;
   readonly distributionId: string;
-  readonly durationMs: number;
   readonly orgId: string;
   readonly platform: ActivityLogPlatform | null;
   readonly platformAccountId: string | null;
   readonly postId: string;
+  readonly startedAt: number;
 }
 
 function publishStatus(status: string, retryDelay: number | null): DistributionSpanStatus {
@@ -229,7 +233,7 @@ export function recordDistributionActivity(input: {
     category: "publishing",
     details: summary.details,
     distributionId: base.distributionId,
-    durationMs: base.durationMs,
+    durationMs: elapsedMilliseconds(base.startedAt),
     errorCode: summary.errorCode ?? null,
     errorMessage: summary.errorMessage ?? null,
     orgId: base.orgId,

@@ -551,19 +551,21 @@ export function registerPlatformRoutes(
           ...(platform ? { platform } : {}),
           ...(brandProfileId ? { brandProfileId } : {}),
         });
-        recordApiActivityEvent(c, {
-          action: "channel.disconnect",
-          category: "channel",
-          details: {
-            target_platform_account_id: accountId,
-            ...(metadata ? { target_platform: metadata.platform } : {}),
-            ...(brandProfileId ? { target_brand_profile_id: brandProfileId } : {}),
-          },
-          ...(platform ? { platform } : {}),
-          ...(brandProfileId ? { brandProfileId } : {}),
-          platformAccountId: accountId,
-          status: "succeeded",
-        });
+        if (!result.replayed) {
+          recordApiActivityEvent(c, {
+            action: "channel.disconnect",
+            category: "channel",
+            details: {
+              target_platform_account_id: accountId,
+              ...(metadata ? { target_platform: metadata.platform } : {}),
+              ...(brandProfileId ? { target_brand_profile_id: brandProfileId } : {}),
+            },
+            ...(platform ? { platform } : {}),
+            ...(brandProfileId ? { brandProfileId } : {}),
+            platformAccountId: accountId,
+            status: "succeeded",
+          });
+        }
         yield* recordWorkspaceAuditOnceBestEffort(
           {
             action: "channel.disconnected",
