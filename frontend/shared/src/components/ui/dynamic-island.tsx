@@ -364,17 +364,9 @@ export function DynamicIslandContent({
 }
 
 function layerMotion(active: boolean, painted: boolean) {
-  const block = { display: "block" };
-  if (active !== painted) {
-    return { animate: { ...(active ? GONE : SHOWN), ...block }, transition: INSTANT };
-  }
-  if (!active) {
-    return { animate: { ...GONE, transitionEnd: { display: "none" } }, transition: LEAVE };
-  }
-  return {
-    animate: { ...SHOWN, ...block },
-    transition: { default: REVEAL_SPRING, opacity: FADE, filter: FADE },
-  };
+  if (active !== painted) return { animate: active ? GONE : SHOWN, transition: INSTANT };
+  if (!active) return { animate: GONE, transition: LEAVE };
+  return { animate: SHOWN, transition: { default: REVEAL_SPRING, opacity: FADE, filter: FADE } };
 }
 
 export function DynamicIslandLayer({
@@ -384,7 +376,10 @@ export function DynamicIslandLayer({
 }: Pick<HTMLAttributes<HTMLDivElement>, "children" | "className"> & { active: boolean }) {
   const reducedMotion = useReducedMotionPreference();
   const painted = useAfterPaint(active);
-  const motion = layerMotion(active, reducedMotion ? active : painted);
+  const shown = reducedMotion ? active : painted;
+  const motion = layerMotion(active, shown);
+  const [left, setLeft] = useState(!active);
+  if (active && left) setLeft(false);
   return (
     <m.div
       className={cn(
@@ -394,8 +389,10 @@ export function DynamicIslandLayer({
       inert={!active}
       aria-hidden={active ? undefined : true}
       initial={false}
+      hidden={left}
       animate={motion.animate}
       transition={reducedMotion ? INSTANT : motion.transition}
+      onAnimationComplete={() => setLeft(!active && !shown)}
     >
       {children}
     </m.div>

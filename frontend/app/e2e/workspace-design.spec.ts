@@ -378,7 +378,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     .nth(4);
   const connectionButton = connectionCell.getByRole("button", { name: "Connected", exact: true });
   await expect(connectionButton).toBeVisible();
-  await expect(connectionButton).toHaveText("");
+  await expect(connectionButton.getByText("Connected", { exact: true })).toBeHidden();
   await expect.poll(async () => (await connectionCell.innerText()).trim()).toBe("");
   await page.screenshot({
     animations: "disabled",
@@ -464,12 +464,12 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     clip: { x: 240, y: 0, width: 280, height: 480 },
   });
   const settingsFadeSamples = await page.evaluateHandle(() => {
-    const nav = document.querySelector('[aria-label="Settings sections"]');
+    const nav = document.querySelector('nav[aria-label="Settings sections"]');
     const samples: number[] = [];
     nav?.addEventListener("pointerleave", () => {
       const read = () => {
         const pill = document.querySelector<HTMLElement>(
-          '[aria-label="Settings sections"] [data-glide-highlight]',
+          'nav[aria-label="Settings sections"] [data-glide-highlight]',
         );
         if (pill) samples.push(Number(getComputedStyle(pill).opacity));
       };
@@ -637,13 +637,15 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     0,
   );
   await expect(page.getByRole("columnheader", { name: "Status" })).toBeVisible();
-  const columnsPanel = await openFilters(page);
-  await columnsPanel
+  await page.getByRole("button", { name: "Post view: Table", exact: true }).click();
+  const viewPanel = page.getByRole("dialog", { name: "Post view", exact: true });
+  await viewPanel
     .getByRole("group", { name: "Columns", exact: true })
     .getByRole("checkbox", { name: "Status", exact: true })
     .uncheck();
   await expect(page.getByRole("columnheader", { name: "Status" })).toHaveCount(0);
-  await closeFilters(page);
+  await page.keyboard.press("Escape");
+  await expect(viewPanel).toBeHidden();
   await capturePostView("table");
   await page.locator("aside").getByRole("link", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Dark", exact: true }).click();
@@ -676,7 +678,7 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   if (!searchBox || !viewBox || !filterBox) {
     throw new Error("posts chrome controls must render before their rows can be verified");
   }
-  expect(searchBox.y + searchBox.height).toBeLessThan(filterBox.y);
+  expect(Math.abs(filterBox.y - searchBox.y)).toBeLessThan(6);
   expect(Math.abs(filterBox.y - viewBox.y)).toBeLessThan(6);
 
   await mobileViewMenu.click();

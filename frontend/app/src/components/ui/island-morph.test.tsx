@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { DynamicIsland, DynamicIslandContent } from "@medias/ui/dynamic-island";
+import { DynamicIsland, DynamicIslandContent, DynamicIslandLayer } from "@medias/ui/dynamic-island";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 afterEach(() => {
@@ -38,5 +38,46 @@ describe("the pill between pages", () => {
   it("does not clip its controls once it has settled", () => {
     const view = render(island("Channels"));
     expect(view.container.querySelector("[data-island]")).not.toHaveClass("overflow-hidden");
+  });
+});
+
+function layer(active: boolean) {
+  return (
+    <DynamicIsland>
+      <DynamicIslandLayer active={active}>
+        <p>Create post</p>
+      </DynamicIslandLayer>
+    </DynamicIsland>
+  );
+}
+
+function fadedOut(node: HTMLElement) {
+  return new Promise<void>((resolve) => {
+    const observer = new MutationObserver(() => {
+      if (node.style.opacity !== "0") return;
+      observer.disconnect();
+      resolve();
+    });
+    observer.observe(node, { attributeFilter: ["style"] });
+  });
+}
+
+describe("a layer of the pill", () => {
+  it("leaves the layout once it has faded out", async () => {
+    const view = render(layer(true));
+    view.rerender(layer(false));
+    await waitFor(() => expect(view.getByText("Create post")).not.toBeVisible());
+  });
+
+  it("stays when it is called back just as its fade ends", async () => {
+    const view = render(layer(true));
+    const node = view.getByText("Create post").parentElement;
+    if (!node) throw new Error("the label sits inside its layer");
+    const gone = fadedOut(node);
+    view.rerender(layer(false));
+    await gone;
+    view.rerender(layer(true));
+    await waitFor(() => expect(node.style.opacity).toBe("1"));
+    expect(view.getByText("Create post")).toBeVisible();
   });
 });

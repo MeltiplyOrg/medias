@@ -1204,3 +1204,19 @@ test("hovering the analytics chart does not redraw the whole overview", () => {
     "Chart hover state belongs in PerformanceSection, beside the chart and its readouts",
   );
 });
+
+test("frontend animations never settle state through transitionEnd", () => {
+  const roots = ["frontend/app/src", "frontend/shared/src", "frontend/public/src"];
+  const offenders = roots
+    .flatMap((root) => collectSourceFiles(join(repositoryRoot, root)))
+    .flatMap((file) =>
+      /\btransitionEnd\s*:/.test(readFileSync(file, "utf8"))
+        ? [relative(repositoryRoot, file)]
+        : [],
+    );
+  assert.deepEqual(
+    offenders,
+    [],
+    "Motion still applies transitionEnd after its animation is interrupted; keep that state in React",
+  );
+});
