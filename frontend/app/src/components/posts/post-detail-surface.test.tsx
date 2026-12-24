@@ -15,9 +15,10 @@ import { authSessionQueryKey } from "@/lib/auth-session";
 import { I18nProvider, useI18n, type Language } from "@/lib/i18n";
 import { contractSuccessBody } from "@/test/contract-fixtures";
 import { TestMemoryRouter } from "@/test/router";
-import type { Distribution, Post } from "@/types";
+import type { CalendarEvent, Distribution, Post } from "@/types";
 import { usePostDetailSurface } from "./post-detail-surface";
-import { toPostRow } from "./post-row";
+import { toCalendarRows, toPostRow } from "./post-row";
+import { useCompletePost } from "./use-complete-post";
 
 const server = setupServer(
   http.all("http://localhost:8787/api/*", ({ request }) => {
@@ -275,5 +276,76 @@ describe("rescheduling a queued Post", () => {
     fireEvent.click(reschedule);
     expect(screen.queryByLabelText(/New time|Publish date and time/i)).not.toBeInTheDocument();
     expect(reschedule).toHaveAttribute("aria-disabled", "true");
+  });
+});
+
+const signedIn = { isSignedIn: true, workspaceId: "org-1", brandProfileId: null };
+const noAccounts = new Map<string, never>();
+
+function OpenedFromCalendar({ row }: { row: ReturnType<typeof failedRow> }) {
+  const complete = useCompletePost(signedIn, row, noAccounts);
+  const surface = usePostDetailSurface({
+    post: complete,
+    canMutate: true,
+    canDelete: false,
+    onClose: () => {},
+  });
+  return surface?.body;
+}
+
+describe("Post detail opened from the calendar", () => {
+  it("loads a post that is not among the loaded ones before describing it", async () => {
+    server.use(
+      http.get("http://localhost:8787/api/v1/posts/:post_id", () =>
+        HttpResponse.json({
+          ...basePost,
+          attachments: [],
+          default_text: "The whole caption",
+          distributions: [
+            {
+              ...baseDistribution,
+              failure: null,
+              platform: "youtube",
+              publication: null,
+              status: "published",
+            },
+          ],
+          queue_membership: null,
+          status: "active",
+          targets: [],
+        }),
+      ),
+    );
+    const event: CalendarEvent = {
+      brand_profile_id: basePost.brand_profile_id,
+      id: baseDistribution.id,
+      platform: "youtube",
+      platform_account_id: baseDistribution.platform_account_id,
+      post_id: basePost.id,
+      post_title: "Only the title",
+      published_at: "2026-07-20T10:00:00.000Z",
+      scheduled_at: "2026-07-20T10:00:00.000Z",
+      status: "published",
+      updated_at: "2026-07-20T10:00:00.000Z",
+    };
+    const [row] = toCalendarRows([event], new Map(), new Map(), "UTC");
+    if (!row) throw new Error("the event makes a row");
+
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <I18nProvider>
+          <AppAuthProvider>
+            <WorkspaceProvider>
+              <TestMemoryRouter>
+                <OpenedFromCalendar row={row} />
+              </TestMemoryRouter>
+            </WorkspaceProvider>
+          </AppAuthProvider>
+        </I18nProvider>
+      </QueryClientProvider>,
+    );
+
+    expect(screen.queryByText(/not scheduled yet/)).not.toBeInTheDocument();
+    expect(await screen.findByText("The whole caption")).toBeInTheDocument();
   });
 });

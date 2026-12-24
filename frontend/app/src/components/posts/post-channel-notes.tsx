@@ -66,7 +66,7 @@ export function ChannelNotes({ item }: { item: PostDetailItem }) {
 
   return (
     <div className="flex flex-col gap-2 px-2 text-center empty:hidden">
-      {!distribution && (
+      {!distribution && !item.calendarEvent && (
         <p className="text-(length:--font-size-micro) text-ink-2">
           {t(
             "Saved destination — not scheduled yet. Scheduling or removing this Channel leaves every other Channel's result unchanged.",

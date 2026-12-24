@@ -42,6 +42,7 @@ import { PostsDrawer } from "./posts-drawer";
 import { DEFAULT_GRID_COLUMN_CLASS } from "./post-view-options";
 import { usePostComposerSurface } from "./post-composer-surface";
 import { usePostDetailSurface } from "./post-detail-surface";
+import { useCompletePost } from "./use-complete-post";
 import { PostsEmpty } from "./posts-empty";
 import { PostsToolbar } from "./posts-toolbar";
 import {
@@ -722,7 +723,11 @@ export function PostsView({
     );
   };
 
-  const detailPost = detailPostId ? (rowByPostId.get(detailPostId) ?? null) : null;
+  const detailPost = useCompletePost(
+    scope,
+    detailPostId ? (rowByPostId.get(detailPostId) ?? null) : null,
+    integrationById,
+  );
 
   const detailSurface = usePostDetailSurface({
     post: detailPost,
