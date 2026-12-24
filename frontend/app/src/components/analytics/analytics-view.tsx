@@ -35,7 +35,7 @@ import { AnalyticsRangeDock } from "./analytics-range-dock";
 import { AnalyticsLoadingSkeleton } from "./analytics-loading-skeleton";
 import { followerSummary } from "./analytics-trends";
 import { comparablePlatformRows } from "./platform-engagement-chart";
-import { TopPostsTable } from "./top-posts-table";
+import { AnalyticsPostsPanel } from "./analytics-posts-panel";
 import type { AnalyticsMetric, AnalyticsRangePreset, Platform } from "@/types";
 
 import { useChoicePreference } from "@/lib/use-view-preference";
@@ -378,7 +378,7 @@ export function AnalyticsView(): React.ReactElement {
               </TabsContent>
 
               <TabsContent value="posts" className="mt-0 min-w-0">
-                <TopPostsTable
+                <AnalyticsPostsPanel
                   posts={posts}
                   metric={metric}
                   limit={limit}

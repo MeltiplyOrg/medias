@@ -112,9 +112,9 @@ notice if that bound is reached. Failed history reads have a Retry action.
 
 Missing measurement is never displayed as zero:
 
-- **Not supported** means every destination in that row belongs to a platform
+- **Not supported** means every destination of that Post belongs to a platform
   whose Provider does not report analytics.
-- **Partial** means a row mixes supported and unsupported destinations; the
+- **Partial** means a Post mixes supported and unsupported destinations; the
   shown sum covers only the supported destinations.
 - **Awaiting sync** means a published destination has no stored snapshot yet.
 - **Awaiting first sync** lists supported platforms whose snapshots have not
@@ -159,14 +159,16 @@ measured Posts in a slot; it is historical evidence, not a forecast.
 Impressions, Engagement rate, Followers, Follower gain, and conditional
 Saves/Clicks columns. Supported platforms with no content snapshot show
 **Awaiting sync** rather than measured zeros; missing follower values remain
-unavailable. Its wide table scrolls within its own card on phones.
+unavailable. Choose a column to sort by it. The wide table scrolls within its
+own card on phones.
 
 **Top posts** ranks the cohort by the selected metric, then publication time,
-then Post identity. Each row shows the Post title or excerpt, platforms and
-destination count, publication time, and all four metrics. Metric column
-headers re-rank the table. **Load more** raises the top-N window in steps of ten
-up to fifty. On phones the table becomes stacked rows instead of scrolling the
-whole page sideways.
+then Post identity. Each row shows the Post's rank, media, title or excerpt,
+platforms, publication time, and all four metrics, with a bar comparing the
+ranked figure with the leader. Choose the **Views**, **Likes**, **Comments**, or
+**Shares** column to re-rank. Choose a row to read the Post beside the ranking,
+or use **Open Post** there to go to it. **Load more** raises the top-N window in
+steps of ten up to fifty. The wide table scrolls within its own card on phones.
 
 ## API consumers
 

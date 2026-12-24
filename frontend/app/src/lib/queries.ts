@@ -704,6 +704,19 @@ export function usePost(scope: SessionScope, id: string, enabled = true) {
   });
 }
 
+export function usePostsById(scope: SessionScope, ids: readonly string[]) {
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: queryKeys.post(id),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        runApiQuery(scope, (api) => api.getPost(id), signal),
+      staleTime: 60_000,
+      enabled: scope.isSignedIn,
+    })),
+    combine: (results) => results.flatMap((result) => (result.data ? [result.data] : [])),
+  });
+}
+
 export function useCreatePost(scope: SessionScope) {
   return useIdempotentMutation(
     scope,

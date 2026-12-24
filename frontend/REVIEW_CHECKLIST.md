@@ -245,9 +245,13 @@ Open with Create post.
   - Checked: Arrows move through the squares; Engagement, Likes and Views switch.
 - [ ] **Breakdown** · `/analytics` → Breakdown · `new`
   - [ ] Platforms compare clearly
-  - Checked: The table rows add up to the cards.
-- [ ] **Top posts table** · `/analytics` → Posts · `new`
-  - Checked: Changing the ranking metric changes the order.
+  - [ ] Sorting a column never moves the columns; rows glide into their new order
+  - Checked: The table rows add up to the cards; column widths match across sorts.
+- [ ] **Top posts** · `/analytics` → Posts · `new`
+  - [ ] Each row shows the post’s media beside its title
+  - [ ] Views, Likes, Comments and Shares column headers glide the rows into their new ranks
+  - [ ] A row opens the post beside the ranking; “Open Post” goes to it
+  - Checked: Sorting changes the order and keeps the columns still; Load more adds rows.
 - [ ] **Filter** · top right · `new`
   - [ ] Old numbers stay, dimmed, until new ones arrive
   - Checked: Brand Profile and platform change the numbers.

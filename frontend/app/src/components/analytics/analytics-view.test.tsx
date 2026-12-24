@@ -90,6 +90,7 @@ vi.mock("@/lib/queries", () => ({
     refetch: refetch.dashboard,
   }),
   useAnalyticsPosts: () => ({ ...state.posts, refetch: refetch.posts }),
+  usePostsById: () => [],
   useAnalyticsHistoricalPresence: () => state.historical,
 }));
 
@@ -514,7 +515,7 @@ describe("analytics view", () => {
   it("re-ranks from the Posts metric control", () => {
     renderView();
     openView("Posts");
-    fireEvent.click(screen.getByRole("radio", { name: "Likes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sort by Likes" }));
     expect(navigate).toHaveBeenCalledWith({ href: "/analytics?metric=likes&range=30d" });
   });
 
@@ -536,7 +537,10 @@ describe("analytics view", () => {
     renderView();
     expect(screen.getByText(/Last 7 days · measured as of/)).toBeInTheDocument();
     openView("Posts");
-    expect(screen.getByRole("radio", { name: "Comments" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Sort by Comments" }).closest("th")).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
     fireEvent.click(screen.getByRole("button", { name: /^Filter/ }));
     expect(screen.getByRole("group", { name: "Platform" })).toHaveTextContent("Threads");
   });

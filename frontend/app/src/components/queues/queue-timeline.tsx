@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { cn } from "@medias/ui/utils";
+import { OpenPostButton } from "@/components/posts/open-post-button";
 import { usePostDetailSurface } from "@/components/posts/post-detail-surface";
 import { PostsDrawer } from "@/components/posts/posts-drawer";
 import { useWorkspace } from "@/context/workspace.context";
@@ -17,19 +17,11 @@ const REMOVABLE = new Set(["scheduled", "queued", "cancelled"]);
 
 function DetailActions({ post, onRemove }: { post: Post; onRemove: (post: Post) => void }) {
   const { t } = useI18n();
-  const navigate = useNavigate();
   const { canWriteContent } = useWorkspace();
   const removable = post.distributions.every((outcome) => REMOVABLE.has(outcome.status));
   return (
     <>
-      <Button
-        variant="ghost"
-        size="sm"
-        className="h-7 text-(length:--font-size-control)"
-        onClick={() => void navigate({ href: `/posts?editPostId=${post.id}` })}
-      >
-        {t("Open Post")}
-      </Button>
+      <OpenPostButton postId={post.id} />
       {canWriteContent && removable && (
         <Button
           variant="ghost"

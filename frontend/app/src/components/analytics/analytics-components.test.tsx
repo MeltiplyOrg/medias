@@ -9,6 +9,7 @@ import { AnalyticsFilters } from "./analytics-toolbar";
 import { MetricCards } from "./metric-cards";
 import { PlatformEngagementChart } from "./platform-engagement-chart";
 import { TopPostsTable } from "./top-posts-table";
+import type { PostRow } from "@/components/posts/types";
 import type { AnalyticsPostRow, AnalyticsSummary, PlatformMetrics } from "@/types";
 
 beforeAll(() => {
@@ -109,6 +110,8 @@ describe("top posts localization", () => {
         <InGerman>
           <TopPostsTable
             posts={[postRow({ destination_count: 1234, synced_destination_count: 1234 })]}
+            media={new Map()}
+            onInspect={() => {}}
             metric="views"
             limit={10}
             hasMore={false}
@@ -168,7 +171,7 @@ describe("analytics KPI cards", () => {
   });
 });
 
-describe("top Posts table", () => {
+describe("top posts table", () => {
   it("renders measured values, Partial, Not supported, and Awaiting sync honestly", () => {
     render(
       <TopPostsTable
@@ -196,6 +199,8 @@ describe("top Posts table", () => {
             title: "Awaiting",
           }),
         ]}
+        media={new Map()}
+        onInspect={() => {}}
         metric="views"
         limit={10}
         hasMore={false}
@@ -204,13 +209,54 @@ describe("top Posts table", () => {
         onLoadMore={() => {}}
       />,
     );
-    const [podiumList] = screen.getAllByRole("list");
-    const podium = within(podiumList);
-    expect(podiumList).toHaveTextContent("1,200");
-    expect(podium.getAllByText("Partial")).toHaveLength(1);
-    expect(podium.getAllByText("Not supported")).toHaveLength(4);
-    const table = within(screen.getByRole("table"));
-    expect(table.getAllByText("Awaiting sync")).toHaveLength(4);
+    const [, first, mixed, unsupported, awaiting] = screen.getAllByRole("row");
+    expect(first).toHaveTextContent("1,200");
+    expect(within(mixed).getByText("Partial")).toBeInTheDocument();
+    expect(within(unsupported).getByRole("cell", { name: "Not supported" })).toHaveAttribute(
+      "colspan",
+      "4",
+    );
+    expect(within(awaiting).getByRole("cell", { name: "Awaiting sync" })).toHaveAttribute(
+      "colspan",
+      "4",
+    );
+  });
+
+  it("opens a post once its details have arrived", () => {
+    const onInspect = vi.fn();
+    const gallery = (media: ReadonlyMap<string, PostRow>) => (
+      <TopPostsTable
+        posts={[postRow()]}
+        media={media}
+        onInspect={onInspect}
+        metric="views"
+        limit={10}
+        hasMore={false}
+        loadingMore={false}
+        onMetricChange={() => {}}
+        onLoadMore={() => {}}
+      />
+    );
+    const view = render(gallery(new Map()));
+    expect(screen.getByRole("button", { name: "Launch notes" })).toBeDisabled();
+    view.rerender(
+      gallery(
+        new Map([
+          [
+            "post-1",
+            {
+              id: "post-1",
+              date: "2026-10-18T12:00:00Z",
+              status: "published",
+              brandProfileId: "brand-1",
+              channels: [],
+            },
+          ],
+        ]),
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Launch notes" }));
+    expect(onInspect).toHaveBeenCalledWith("post-1");
   });
 
   it("re-ranks from the metric control and loads more of the cohort", () => {
@@ -219,6 +265,8 @@ describe("top Posts table", () => {
     render(
       <TopPostsTable
         posts={[postRow()]}
+        media={new Map()}
+        onInspect={() => {}}
         metric="views"
         limit={10}
         hasMore
@@ -227,7 +275,7 @@ describe("top Posts table", () => {
         onLoadMore={onLoadMore}
       />,
     );
-    fireEvent.click(screen.getByRole("radio", { name: "Comments" }));
+    fireEvent.click(screen.getByRole("button", { name: "Sort by Comments" }));
     expect(onMetricChange).toHaveBeenCalledWith("comments");
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
     expect(onLoadMore).toHaveBeenCalledOnce();

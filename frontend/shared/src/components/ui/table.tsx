@@ -41,10 +41,12 @@ export function GlideTableRow({
   order,
   className,
   children,
+  onClick,
 }: {
   order: string;
   className?: string;
   children: React.ReactNode;
+  onClick?: () => void;
 }) {
   const reduced = useReducedMotionPreference();
   return (
@@ -54,6 +56,7 @@ export function GlideTableRow({
         layoutDependency={order}
         transition={ROW_GLIDE}
         className={cn(ROW, className)}
+        onClick={onClick}
       >
         {children}
       </m.tr>

@@ -67,24 +67,27 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
 
   await openTab("Posts");
   const posts = page.getByRole("tabpanel", { name: "Posts", exact: true });
-  const podium = posts.getByRole("listitem").filter({ hasText: "Analytics E2E" });
-  const table = posts.getByRole("table");
-  const rows = table.locator("tbody tr");
-  await expect(podium).toHaveCount(3);
-  await expect(podium.first()).toContainText("Analytics E2E older");
-  await expect(rows).toHaveCount(7);
+  const ranked = posts.locator("tbody tr").filter({ hasText: "Analytics E2E" });
+  await expect(ranked).toHaveCount(10);
+  await expect(ranked.first()).toContainText("Analytics E2E older");
   await page.getByRole("button", { name: "Load more" }).click();
-  await expect(rows).toHaveCount(9);
-  const tiktokOnly = posts.getByRole("row", { name: /Analytics E2E TikTok only/ });
+  await expect(ranked).toHaveCount(12);
+  const tiktokOnly = ranked.filter({ hasText: "Analytics E2E TikTok only" });
   await expect(tiktokOnly).toContainText("50");
-  await expect(table.getByText("Not supported")).toHaveCount(0);
-  await expect(table.getByText("Awaiting sync", { exact: true })).toHaveCount(4);
+  await expect(posts.getByText("Not supported")).toHaveCount(0);
+  await expect(posts.getByText("Awaiting sync", { exact: true })).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
+  await ranked.first().getByRole("button", { name: "Analytics E2E older" }).click();
+  const detail = page.getByRole("dialog");
+  await expect(detail.getByRole("button", { name: "Open Post" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(detail).toBeHidden();
 
-  const ranking = posts.getByRole("radiogroup", { name: "Metric", exact: true });
-  await ranking.getByRole("radio", { name: "Shares", exact: true }).click();
+  const sortBy = (metric: string) =>
+    posts.getByRole("button", { name: `Sort by ${metric}`, exact: true }).click();
+  await sortBy("Shares");
   await expect(page).toHaveURL(/metric=shares/);
-  await expect(podium.first()).toContainText("Analytics E2E launch");
+  await expect(ranked.first()).toContainText("Analytics E2E launch");
 
   await openTab("Overview");
   const range = page.getByRole("radiogroup", { name: "Range", exact: true });
@@ -108,14 +111,13 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
   await expect(page.getByLabel("Views: 200")).toBeVisible();
   await expect(page.getByLabel("Published destinations: 1")).toBeVisible();
   await openTab("Posts");
-  await expect(podium).toHaveCount(1);
+  await expect(ranked).toHaveCount(1);
   await page.goBack();
   await openTab("Overview");
   await expect(page.getByLabel("Views: 4,080")).toBeVisible();
 
   await openTab("Posts");
-  await ranking.getByRole("radio", { checked: true }).focus();
-  await page.keyboard.press("Home");
+  await sortBy("Views");
   await expect(page).toHaveURL(/metric=views/);
 
   await page.evaluate(() => {
