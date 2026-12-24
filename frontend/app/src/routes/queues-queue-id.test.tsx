@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vite-plus/test";
 
 import { I18nProvider } from "@/lib/i18n";
 import { TestMemoryRouter } from "@/test/router";
-import { redirectToQueueCalendar } from "@/lib/redirects";
+import { redirectToQueue } from "@/lib/redirects";
 import { validUuid } from "@/lib/queues-search";
 import { QueuePathNotFound } from "./_authenticated.queues_.$queueId";
 
@@ -25,7 +25,7 @@ function isRedirectTarget(cause: unknown): cause is { status: number; headers: H
 
 function captureQueueRedirect(queueId: string) {
   try {
-    redirectToQueueCalendar(queueId);
+    redirectToQueue(queueId);
   } catch (cause) {
     return isRedirectTarget(cause) ? cause : null;
   }
@@ -33,7 +33,7 @@ function captureQueueRedirect(queueId: string) {
 }
 
 describe("queue path links", () => {
-  it("redirects a UUID path to the addressable calendar query", () => {
+  it("redirects a UUID path to the addressable Queue query", () => {
     const id = "123e4567-e89b-42d3-a456-426614174000";
     const target = captureQueueRedirect(id);
 

@@ -41,3 +41,7 @@ export function calendarWindow(anchor: CalendarDate, period: CalendarPeriod, tim
     end: start.add({ days: count }).toDate(timeZone).toISOString(),
   };
 }
+
+export function byTime<Row extends { date: string }>(rows: readonly Row[]): Row[] {
+  return [...rows].sort((a, b) => a.date.localeCompare(b.date));
+}

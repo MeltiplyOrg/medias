@@ -566,7 +566,7 @@ function usePostProgress(scope: SessionScope, posts: readonly Post[], collection
     const collections = {
       queryKey: queryKeys.posts(),
       predicate: (query: { queryKey: QueryKey }) =>
-        query.queryKey.includes("pages") || query.queryKey.includes("queue-calendar"),
+        query.queryKey.includes("pages") || query.queryKey.includes("queue-posts"),
     };
     let published = false;
     for (const [, snapshot] of queryClient.getQueriesData<InfiniteData<PostListResponse, number>>(
@@ -875,8 +875,8 @@ export function useQueuesByProfile(scope: SessionScope, brandProfileIds: readonl
   });
 }
 
-export function useQueueCalendarPosts(scope: SessionScope, params: PostQueryParams) {
-  const collectionKey = [...queryKeys.posts(params), "queue-calendar"] as const;
+export function useQueuePosts(scope: SessionScope, params: PostQueryParams) {
+  const collectionKey = [...queryKeys.posts(params), "queue-posts"] as const;
   const query = useInfiniteQuery({
     queryKey: collectionKey,
     initialPageParam: 0,
@@ -887,6 +887,7 @@ export function useQueueCalendarPosts(scope: SessionScope, params: PostQueryPara
         signal,
       ),
     getNextPageParam: (page) => (page.has_more ? page.offset + page.limit : undefined),
+    placeholderData: keepPreviousData,
     enabled: scope.isSignedIn,
   });
   const posts = useMemo(() => query.data?.pages.flatMap((page) => page.posts) ?? [], [query.data]);

@@ -15,10 +15,6 @@
   }
 }
 
-[data-calendar-date] {
-  view-transition-name: var(--calendar-date-name);
-}
-
 ::view-transition-group(*) {
   animation-duration: 260ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);

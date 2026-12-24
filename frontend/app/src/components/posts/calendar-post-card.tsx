@@ -13,7 +13,7 @@ import { publicationStatusPresentation, PUBLICATION_ICON_TONE } from "./status-p
 import type { PostRow } from "./types";
 import { useFittingRows } from "./use-fitting-rows";
 
-function CardArt({ row, className }: { row: PostRow; className: string }) {
+export function PostArt({ row, className }: { row: PostRow; className: string }) {
   const preview = resolveRowPreviewAttachment(row);
   if (!preview) {
     return (
@@ -95,7 +95,7 @@ export function CalendarCellCard({ row, time }: { row: PostRow; time: string }) 
   const hasArt = resolveRowPreviewAttachment(row) !== null;
   return (
     <span className="flex size-full min-h-0 flex-col">
-      {hasArt && <CardArt row={row} className="min-h-0 w-full flex-1" />}
+      {hasArt && <PostArt row={row} className="min-h-0 w-full flex-1" />}
       <span
         className={cn(
           "flex min-w-0 flex-col gap-0.5 px-1.5 py-1 text-left",
@@ -145,7 +145,7 @@ export function CalendarFanFace({ row, time }: { row: PostRow; time: string }) {
   const { tone, Icon } = publicationStatusPresentation(status);
   return (
     <span className="flex size-full min-h-0 flex-col gap-1.5 p-2 text-left">
-      <CardArt row={row} className="min-h-0 w-full flex-1 overflow-hidden rounded-control" />
+      <PostArt row={row} className="min-h-0 w-full flex-1 overflow-hidden rounded-control" />
       <span className="flex items-center justify-between gap-1 text-(length:--font-size-micro) font-normal text-ink-3">
         <time dateTime={row.date} className="font-mono tabular-nums">
           {time}

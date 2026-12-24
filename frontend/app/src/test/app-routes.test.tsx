@@ -499,12 +499,11 @@ describe("application routes", () => {
     const network = useQueueWorkspace();
     const linked = routeQueues[1];
 
-    await renderApplicationRoute(`/queues?queue_id=${linked.id}&date=2028-02-29&period=month`);
+    await renderApplicationRoute(`/queues?queue_id=${linked.id}`);
 
-    const button = await screen.findByRole("button", { name: "Launch" });
-    await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
+    const tab = await screen.findByRole("tab", { name: /^Launch.*Beta$/ });
+    await waitFor(() => expect(tab).toHaveAttribute("aria-selected", "true"));
     expect(network.listedProfiles).toContain(queueBetaProfileId);
-    expect(screen.getByRole("group", { name: "Alpha" })).toBeInTheDocument();
     expect(screen.queryByText(/linked Queue is no longer available/)).not.toBeInTheDocument();
     expect(network.detailRequests).not.toContain(linked.id);
   });
@@ -515,11 +514,11 @@ describe("application routes", () => {
     writeCookieConsent({ functional: true });
     localStorage.setItem("medias.selected-brand-profile.user-1.personal", queueAlphaProfileId);
 
-    await renderApplicationRoute(`/queues?queue_id=${linked.id}&date=2028-02-29&period=month`);
+    await renderApplicationRoute(`/queues?queue_id=${linked.id}`);
 
     await waitFor(() => expect(network.detailRequests).toContain(linked.id));
-    const button = await screen.findByRole("button", { name: "Launch" });
-    await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
+    const tab = await screen.findByRole("tab", { name: "Launch" });
+    await waitFor(() => expect(tab).toHaveAttribute("aria-selected", "true"));
     expect(network.listedProfiles).toContain(queueBetaProfileId);
     expect(screen.queryByText(/linked Queue is no longer available/)).not.toBeInTheDocument();
   });
@@ -532,8 +531,8 @@ describe("application routes", () => {
       `/queues?queue_id=${linked.id}&brand_profile_id=${queueBetaProfileId}`,
     );
 
-    const button = await screen.findByRole("button", { name: "Launch" });
-    await waitFor(() => expect(button).toHaveAttribute("aria-pressed", "true"));
+    const tab = await screen.findByRole("tab", { name: "Launch" });
+    await waitFor(() => expect(tab).toHaveAttribute("aria-selected", "true"));
     expect(network.listedProfiles.at(-1)).toBe(queueBetaProfileId);
     expect(network.detailRequests).not.toContain(linked.id);
   });
@@ -543,10 +542,8 @@ describe("application routes", () => {
 
     await renderApplicationRoute("/queues");
 
-    const alpha = await screen.findByRole("group", { name: "Alpha" });
-    expect(within(alpha).getByRole("button", { name: "Weekly" })).toBeInTheDocument();
-    const beta = screen.getByRole("group", { name: "Beta" });
-    expect(within(beta).getByRole("button", { name: "Launch" })).toBeInTheDocument();
+    expect(await screen.findByRole("tab", { name: /^Weekly.*Alpha$/ })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /^Launch.*Beta$/ })).toBeInTheDocument();
     expect(new Set(network.listedProfiles)).toEqual(
       new Set([queueAlphaProfileId, queueBetaProfileId]),
     );
@@ -561,8 +558,8 @@ describe("application routes", () => {
 
     await renderApplicationRoute("/queues");
 
-    expect(await screen.findByRole("button", { name: "Weekly" })).toHaveAttribute(
-      "aria-pressed",
+    expect(await screen.findByRole("tab", { name: "Weekly" })).toHaveAttribute(
+      "aria-selected",
       "true",
     );
     expect(network.listedProfiles).toContain(queueAlphaProfileId);
@@ -574,35 +571,41 @@ describe("application routes", () => {
     await renderApplicationRoute("/queues");
 
     await chooseWorkspaceProfile("Beta");
-    expect(await screen.findByRole("button", { name: "Launch" })).toHaveAttribute(
-      "aria-pressed",
+    expect(await screen.findByRole("tab", { name: "Launch" })).toHaveAttribute(
+      "aria-selected",
       "true",
     );
     cleanup();
 
     await renderApplicationRoute("/queues");
 
-    expect(await screen.findByRole("button", { name: "Launch" })).toHaveAttribute(
-      "aria-pressed",
+    expect(await screen.findByRole("tab", { name: "Launch" })).toHaveAttribute(
+      "aria-selected",
       "true",
     );
-    expect(screen.queryByRole("button", { name: "Weekly" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Weekly/ })).not.toBeInTheDocument();
     expect(network.listedProfiles.at(-1)).toBe(queueBetaProfileId);
   });
 
-  it("carries the active Brand Profile into queue calendar links", async () => {
-    useQueueWorkspace();
+  it("carries the active Brand Profile into queue links", async () => {
+    const daily = routeQueue(
+      "123e4567-e89b-42d3-a456-426614174003",
+      queueAlphaProfileId,
+      "Daily",
+      "UTC",
+    );
+    useQueueWorkspace(undefined, [...routeQueues, daily]);
     const location = await renderApplicationRoute(
       `/queues?brand_profile_id=${queueAlphaProfileId}`,
     );
 
-    fireEvent.click(await screen.findByRole("button", { name: "Weekly" }));
+    fireEvent.click(await screen.findByRole("tab", { name: "Daily" }));
 
     await waitFor(() => {
       expect(location.router.state.location.searchStr).toContain(
         `brand_profile_id=${queueAlphaProfileId}`,
       );
-      expect(location.router.state.location.searchStr).toContain(`queue_id=${routeQueues[0].id}`);
+      expect(location.router.state.location.searchStr).toContain(`queue_id=${daily.id}`);
     });
   });
 
@@ -612,8 +615,8 @@ describe("application routes", () => {
     const location = await renderApplicationRoute(
       `/queues?queue_id=${linked.id}&brand_profile_id=${queueBetaProfileId}`,
     );
-    expect(await screen.findByRole("button", { name: "Launch" })).toHaveAttribute(
-      "aria-pressed",
+    expect(await screen.findByRole("tab", { name: "Launch" })).toHaveAttribute(
+      "aria-selected",
       "true",
     );
 
@@ -625,28 +628,10 @@ describe("application routes", () => {
       );
       expect(location.router.state.location.searchStr).not.toContain("queue_id=");
     });
-    expect(await screen.findByRole("button", { name: "Weekly" })).toHaveAttribute(
-      "aria-pressed",
+    expect(await screen.findByRole("tab", { name: "Weekly" })).toHaveAttribute(
+      "aria-selected",
       "true",
     );
-  });
-
-  it("keeps month-to-week navigation inside app history and restores month on Back", async () => {
-    useQueueWorkspace();
-    const linked = routeQueues[0];
-    const location = await renderApplicationRoute(
-      `/queues?queue_id=${linked.id}&date=2028-02-29&period=month`,
-    );
-
-    fireEvent.click(
-      await screen.findByRole("button", { name: "View posts on Tuesday, February 29, 2028" }),
-    );
-    await waitFor(() => expect(location.router.state.location.searchStr).toContain("period=week"));
-    expect(location.router.state.location.pathname).toBe("/queues");
-
-    act(() => location.router.history.back());
-    await waitFor(() => expect(location.router.state.location.searchStr).toContain("period=month"));
-    expect(location.router.state.location.pathname).toBe("/queues");
   });
 
   it("explains when a linked queue is unavailable instead of hiding the fallback", async () => {
@@ -657,7 +642,7 @@ describe("application routes", () => {
     );
 
     expect(await screen.findByText(/linked Queue is no longer available/)).toBeInTheDocument();
-    const fallback = screen.getByRole("button", { name: "Weekly" });
-    expect(fallback).toHaveAttribute("aria-pressed", "true");
+    const fallback = screen.getByRole("tab", { name: "Weekly" });
+    expect(fallback).toHaveAttribute("aria-selected", "true");
   });
 });

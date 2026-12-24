@@ -235,7 +235,7 @@ real Provider's quota or crash a live installation to complete this section.
 - [ ] The resulting CLI session has the approving member's current permissions, not
       requested extra privileges. Revoking it leaves the browser usable; suspension,
       password/factor changes, and session expiry enforce the documented revocation policy.
-- [ ] Exercise onboarding, connection, composition, scheduling, Queue calendars, Post
+- [ ] Exercise onboarding, connection, composition, scheduling, Queue lineups, Post
       outcomes, Settings, and recovery in both palettes at desktop and phone widths.
       Keyboard focus/escape/return, labels, screen-reader announcements, touch access,
       scrolling, long translations, and native reduced-motion behavior remain usable.

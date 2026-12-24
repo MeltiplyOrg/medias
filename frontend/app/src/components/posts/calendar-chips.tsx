@@ -6,7 +6,6 @@ import { normalizePostStatus, rowTitle } from "./posts-helpers";
 import { StatusBadge } from "./status-badge";
 import { publicationStatusPresentation, PUBLICATION_ICON_TONE } from "./status-presentation";
 import type { CalendarPeriod } from "./calendar-dates";
-import type { CalendarSlot } from "./calendar-slots";
 import type { PostRow } from "./types";
 
 const MONTH_CHIP_TONE_CLASS = `
@@ -17,35 +16,14 @@ const MONTH_CHIP_TONE_CLASS = `
   data-[tone=red]:border-red/20 data-[tone=red]:bg-red-tint data-[tone=red]:hover:bg-red-tint/70
 `;
 
-export function CalendarSlotChip({ slot, now }: { slot: CalendarSlot; now?: Date }) {
-  const { t } = useI18n();
-  const elapsed = now ? new Date(slot.instant) <= now : false;
-  return (
-    <div
-      data-slot-state="unfilled"
-      className={cn(
-        "flex min-w-0 items-center gap-1 rounded-control border border-dashed border-line-strong px-1 py-0.5 text-(length:--font-size-micro) text-ink-3",
-        elapsed && "opacity-60",
-      )}
-    >
-      <time dateTime={slot.instant} className="shrink-0 tabular-nums">
-        {slot.time}
-      </time>
-      <span className="truncate">{elapsed ? t("Unfilled slot") : t("Open slot")}</span>
-    </div>
-  );
-}
-
 export function CalendarPostChip({
   row,
   mode,
-  timed,
   time,
   onViewDetails,
 }: {
   row: PostRow;
   mode: CalendarPeriod;
-  timed: boolean;
   time: string;
   onViewDetails: (postId: string) => void;
 }) {
@@ -80,11 +58,6 @@ export function CalendarPostChip({
                   : "line-clamp-2 text-(length:--font-size-control) font-medium leading-snug",
               )}
             >
-              {timed && (
-                <time dateTime={row.date} className="mr-1 font-medium tabular-nums">
-                  {time}
-                </time>
-              )}
               {caption}
             </span>
           </span>

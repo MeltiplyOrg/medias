@@ -8,10 +8,7 @@ import { useI18n } from "@/lib/i18n";
 import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { toLocalDateKey } from "./posts-helpers";
 import type { PostRow, CalendarDayCell } from "./types";
-import { CalendarTimeGrid } from "./calendar-time-grid";
-import { calendarDateKey, type CalendarPeriod } from "./calendar-dates";
-import type { CalendarSlot } from "./calendar-slots";
-import { byTime } from "./calendar-month-entries";
+import { byTime, calendarDateKey, type CalendarPeriod } from "./calendar-dates";
 import { CalendarPostChip } from "./calendar-chips";
 import { CalendarMonthGrid } from "./calendar-month-grid";
 import { useCalendarFormats } from "./use-calendar-formats";
@@ -35,13 +32,6 @@ export interface PostCalendarGridViewProps {
   selectionActive?: boolean;
   openDate?: Date | null;
   onOpenDateClose?: () => void;
-  timeline?: {
-    mode: CalendarPeriod;
-    onModeChange: (mode: CalendarPeriod) => void;
-    timeZone: string;
-    now: Date;
-    slots: Map<string, CalendarSlot[]>;
-  };
   viewingPostId?: string | null;
   onCloseViewing?: () => void;
   composing?: boolean;
@@ -107,20 +97,12 @@ function rowsOnDay(postsByDay: Map<string, PostRow[]>, date: Date | undefined): 
   return date ? byTime(postsByDay.get(toLocalDateKey(date)) ?? []) : [];
 }
 
-function todayKey(timeline: PostCalendarGridViewProps["timeline"]): string {
-  return timeline ? calendarDateKey(timeline.now, timeline.timeZone) : toLocalDateKey(new Date());
-}
-
-function useCalendarPeriod(timeline: PostCalendarGridViewProps["timeline"]) {
-  const [localMode, setLocalMode] = useState<CalendarPeriod>("month");
-  const mode = timeline?.mode ?? localMode;
+function useCalendarPeriod() {
+  const [mode, setMode] = useState<CalendarPeriod>("month");
   function changeMode(next: CalendarPeriod) {
-    if (next === mode) return;
-    if (timeline) timeline.onModeChange(next);
-    else flushSync(() => setLocalMode(next));
+    if (next !== mode) flushSync(() => setMode(next));
   }
-  const publishingTimeZone = usePublishingTimeZone();
-  return { mode, changeMode, timeZone: timeline?.timeZone ?? publishingTimeZone };
+  return { mode, changeMode };
 }
 
 interface OpenFan {
@@ -181,10 +163,10 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
   viewingPostId = null,
   onCloseViewing,
   composing = false,
-  timeline,
 }: PostCalendarGridViewProps) {
   const { t, language } = useI18n();
-  const { mode, changeMode, timeZone } = useCalendarPeriod(timeline);
+  const { mode, changeMode } = useCalendarPeriod();
+  const timeZone = usePublishingTimeZone();
   const formats = useCalendarFormats(language, timeZone);
   const postsByDay = useMemo(() => {
     const grouped = new Map<string, PostRow[]>();
@@ -212,7 +194,7 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
     });
   }, [calendarMonth]);
   const days = mode === "month" ? calendarDays : weekDays;
-  const today = todayKey(timeline);
+  const today = toLocalDateKey(new Date());
   const label =
     mode === "month"
       ? formats.month.format(calendarMonth)
@@ -224,13 +206,11 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
   const fanRows = rowsOnDay(postsByDay, shownFan?.date);
   const fan = composing || fanRows.length === 0 ? null : shownFan;
   const formatTime = (date: string) => formats.time.format(new Date(date));
-  const postById = useMemo(() => new Map(posts.map((row) => [row.id, row])), [posts]);
   const renderPostChip = (row: PostRow) => (
     <CalendarPostChip
       key={row.id}
       row={row}
       mode={mode}
-      timed={Boolean(timeline)}
       time={formatTime(row.date)}
       onViewDetails={onViewDetails}
     />
@@ -249,45 +229,30 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
           onPrevious={() => (mode === "month" ? onPrevMonth() : onWeekNavigate(-1))}
           onNext={() => (mode === "month" ? onNextMonth() : onWeekNavigate(1))}
         />
-        {!timeline && !isLoading && posts.length === 0 && (
+        {!isLoading && posts.length === 0 && (
           <p className="border-b border-line px-4 py-2 text-xs text-ink-3 sm:px-6">
             {t("Unscheduled drafts remain in Table and Grid.")}
           </p>
         )}
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {timeline && mode !== "month" ? (
-            <CalendarTimeGrid
-              key={`${mode}:${toLocalDateKey(days[0].date)}:${timeline.timeZone}`}
-              days={days}
-              posts={posts}
-              now={timeline.now}
-              timeZone={timeline.timeZone}
-              isLoading={isLoading}
-              onViewDetails={onViewDetails}
-              slots={timeline.slots}
-            />
-          ) : (
-            <CalendarMonthGrid
-              days={days}
-              weekDays={weekDays}
-              mode={mode}
-              formats={formats}
-              timeline={timeline}
-              postsByDay={postsByDay}
-              postById={postById}
-              today={today}
-              liftedDays={fan ? [toLocalDateKey(fan.date), ...leaving] : []}
-              isLoading={isLoading}
-              canSchedule={canSchedule}
-              selectionActive={selectionActive}
-              formatTime={formatTime}
-              renderPost={renderPostChip}
-              onCellClick={onCellClick}
-              onOpenDay={openFan}
-              onScheduleDate={onScheduleDate}
-              onViewDetails={onViewDetails}
-            />
-          )}
+          <CalendarMonthGrid
+            days={days}
+            weekDays={weekDays}
+            mode={mode}
+            formats={formats}
+            postsByDay={postsByDay}
+            today={today}
+            liftedDays={fan ? [toLocalDateKey(fan.date), ...leaving] : []}
+            isLoading={isLoading}
+            canSchedule={canSchedule}
+            selectionActive={selectionActive}
+            formatTime={formatTime}
+            renderPost={renderPostChip}
+            onCellClick={onCellClick}
+            onOpenDay={openFan}
+            onScheduleDate={onScheduleDate}
+            onViewDetails={onViewDetails}
+          />
         </div>
         {fan && (
           <CalendarFanRing

@@ -4,7 +4,7 @@ The rework is done only when every box below is ticked by the reviewer. Nobody e
 
 A screen is ticked when all the boxes under it are. If something feels off, leave the box open and write what is wrong under it.
 
-Boxes are what needs a person: look, feel, motion and touch, plus what could not be run. A “Checked” line is what was run in a real browser against the mock preview on 2026-12-23. It is not a tick. A screen with no boxes under it only needs a look.
+Boxes are what needs a person: look, feel, motion and touch, plus what could not be run. A “Checked” line is what was run in a real browser against the mock preview on 2026-12-23 or later. It is not a tick. A screen with no boxes under it only needs a look.
 
 - App (mock data): `https://worker-1.tailc861a9.ts.net:3000`
 - Public site: `https://worker-1.tailc861a9.ts.net:4321`
@@ -279,17 +279,24 @@ Open with Create post.
 
 ## 6. Queues
 
-- [ ] **List and calendar** · `/queues` · `new`
-  - [ ] “Next in this view” matches the calendar
-  - Checked: Picking a queue highlights it and shows its slots; “Next in this view” opens the post; all seven days fit at 1280 and 1440 px.
-- [ ] **One queue** · click a queue · `new`
-  - [ ] Posts in slots open
-  - Checked: Remove from Queue confirms in the pill.
-- [ ] **Create and edit** · the pill, or Edit · `new`
-  - [ ] The time zone highlight slides
-  - [ ] Editing an existing queue saves
-  - Checked: Slots add and remove; time zone search works and Escape closes only the picker; an unnamed queue cannot be saved.
-- [ ] **Delete** · Delete Queue · `new`
+- [ ] **Tabs** · `/queues` · `new`
+  - [ ] The highlight glides and the page slides the way you moved
+  - Checked: With every Brand Profile shown each tab carries its face; the row scrolls sideways on a phone.
+- [ ] **Weekly slots** · top card · `new`
+  - [ ] The week reads at a glance
+  - Checked: Today is marked and the clock is in the Queue’s time zone; all seven days fit a phone.
+- [ ] **Lineup** · Upcoming and Sent · `new`
+  - [ ] The line and its knots read as one timeline
+  - [ ] Days rise in one after another
+  - Checked: Filled slots open the post; Remove from Queue confirms in the pill; Show later and Show earlier add two weeks.
+- [ ] **Add post** · the first free slot · `new`
+  - [ ] Lands in the slot you pressed
+  - Checked: Opens the composer on Queue with this Queue chosen; the new post appears in that slot and the button moves to the next free one.
+- [ ] **Create and edit** · the pill, or Edit Queue · `new`
+  - [ ] Adding and picking times feels quick
+  - [ ] The time field opens under its day
+  - Checked: + adds, Every day fills the week, Remove slot drops; time zone search works and Escape closes only the picker; an unnamed queue cannot be saved.
+- [ ] **Delete** · inside Edit Queue · `new`
   - Checked: Confirms in the pill.
 - [ ] **Empty** · `/queues?previewScenario=empty` · `inherits`
   - [ ] Says how to start

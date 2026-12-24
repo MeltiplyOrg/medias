@@ -3,28 +3,18 @@ import { Button } from "@medias/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@medias/ui/tooltip";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
-import { toLocalDateKey } from "./posts-helpers";
 import type { CalendarDayCell, PostRow } from "./types";
-import type { CalendarPeriod } from "./calendar-dates";
-import type { CalendarSlot } from "./calendar-slots";
-import { byTime, monthDayEntries } from "./calendar-month-entries";
+import { byTime, type CalendarPeriod } from "./calendar-dates";
 import { calendarCellClass, calendarEntriesClass } from "./calendar-day-layout";
 import { CalendarDayStack } from "./calendar-day-stack";
-import { CalendarSlotChip } from "./calendar-chips";
-
-const MONTH_ENTRIES = 3;
 
 export interface CalendarDayProps {
   cell: CalendarDayCell;
   mode: CalendarPeriod;
-  now?: Date;
   posts: PostRow[];
-  slots: CalendarSlot[];
-  postById: ReadonlyMap<string, PostRow>;
   isToday: boolean;
   isLoading: boolean;
   lifted: boolean;
-  morphs: boolean;
   canSchedule: boolean;
   fullDate: string;
   weekday: string;
@@ -34,31 +24,6 @@ export interface CalendarDayProps {
   onOpenDay: (date: Date, anchor: Element) => void;
   onScheduleDate: (date: Date) => void;
   onViewDetails: (postId: string) => void;
-}
-
-interface SlotCounts {
-  filled: number;
-  empty: number;
-}
-
-function countSlots(slots: CalendarSlot[]): SlotCounts {
-  const empty = slots.filter((slot) => !slot.postId).length;
-  return { filled: slots.length - empty, empty };
-}
-
-function DaySummary({ counts }: { counts: SlotCounts }) {
-  const { t } = useI18n();
-  return (
-    <span
-      className="inline-flex items-center gap-1 text-(length:--font-size-micro) sm:hidden"
-      aria-label={t("{filled} filled · {empty} unfilled", { ...counts })}
-    >
-      <span className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-      {counts.filled}
-      <span className="size-1.5 rounded-full border border-current" aria-hidden="true" />
-      {counts.empty}
-    </span>
-  );
 }
 
 function DayNumber(props: CalendarDayProps) {
@@ -90,50 +55,27 @@ function openDay({ cell, onCellClick, onOpenDay }: CalendarDayProps, opener: Ele
   onOpenDay(cell.date, dayAnchor(opener));
 }
 
-function morphAttributes({ cell, morphs }: CalendarDayProps) {
-  if (!morphs) return undefined;
-  return {
-    "data-calendar-date": "",
-    style: { "--calendar-date-name": `calendar-date-${toLocalDateKey(cell.date)}` },
-  };
-}
-
-function useDaySummary({ mode, now, posts, slots, isLoading, fullDate }: CalendarDayProps) {
-  const { t } = useI18n();
-  const view = t("View posts on {date}", { date: fullDate });
-  const summarised =
-    Boolean(now) && mode === "month" && !isLoading && (slots.length > 0 || posts.length > 0);
-  if (!summarised) return { counts: null, label: view };
-  const counts = countSlots(slots);
-  return { counts, label: `${view} · ${t("{filled} filled · {empty} unfilled", { ...counts })}` };
-}
-
 function DayOpener(props: CalendarDayProps) {
-  const { cell, mode, now, isToday } = props;
+  const { cell, mode, isToday, fullDate } = props;
+  const { t } = useI18n();
   const month = mode === "month";
-  const { counts, label } = useDaySummary(props);
   return (
     <Button
       variant="ghost"
       size="icon"
       data-day-fan={props.onCellClick || mode !== "month" ? undefined : ""}
-      aria-label={label}
+      aria-label={t("View posts on {date}", { date: fullDate })}
       aria-current={isToday ? "date" : undefined}
       onClick={(event) => openDay(props, event.currentTarget)}
-      {...morphAttributes(props)}
       className={cn(
         "tabular-nums",
         !month && "size-7 text-xl font-semibold tracking-tight",
-        month && !now && "size-5.5 rounded-full text-xs font-medium",
-        month &&
-          now &&
-          "h-auto min-h-16 w-full flex-col gap-1 rounded-control px-0 py-2 text-xs font-medium sm:size-5.5 sm:min-h-0 sm:rounded-full sm:p-0",
+        month && "size-5.5 rounded-full text-xs font-medium",
         isToday && (month ? "bg-accent text-accent-foreground hover:bg-accent/90" : "text-accent"),
         !cell.isCurrentMonth && month && "text-ink-3",
       )}
     >
       {cell.dayNumber}
-      {counts && <DaySummary counts={counts} />}
     </Button>
   );
 }
@@ -162,34 +104,6 @@ function ScheduleDayButton({ cell, mode, fullDate, onScheduleDate }: CalendarDay
   );
 }
 
-function TimelineMonthEntries({ cell, now, posts, slots, postById, ...props }: CalendarDayProps) {
-  const { t } = useI18n();
-  const entries = monthDayEntries(slots, posts, postById);
-  return (
-    <>
-      {entries
-        .slice(0, MONTH_ENTRIES)
-        .map((entry) =>
-          entry.row ? (
-            props.renderPost(entry.row)
-          ) : (
-            <CalendarSlotChip key={entry.slot.instant} slot={entry.slot} now={now} />
-          ),
-        )}
-      {entries.length > MONTH_ENTRIES && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-5 justify-start px-1.5 text-(length:--font-size-micro) font-normal text-ink-2"
-          onClick={() => props.onCellClick?.(cell.date)}
-        >
-          {t("+{count} more", { count: entries.length - MONTH_ENTRIES })}
-        </Button>
-      )}
-    </>
-  );
-}
-
 function DayStackEntry({ cell, posts, fullDate, formatTime, ...props }: CalendarDayProps) {
   const stacked = byTime(posts);
   if (stacked.length === 0) return null;
@@ -211,16 +125,15 @@ function DayStackEntry({ cell, posts, fullDate, formatTime, ...props }: Calendar
 }
 
 function DayEntries(props: CalendarDayProps) {
-  const { mode, now, posts, renderPost } = props;
+  const { mode, posts, renderPost } = props;
   const { t } = useI18n();
-  if (mode !== "week")
-    return now ? <TimelineMonthEntries {...props} /> : <DayStackEntry {...props} />;
+  if (mode !== "week") return <DayStackEntry {...props} />;
   if (posts.length > 0) return posts.map((row) => renderPost(row));
   return <p className="p-1 text-xs text-ink-3">{t("Nothing scheduled")}</p>;
 }
 
 export function CalendarDay(props: CalendarDayProps) {
-  const { cell, mode, now, posts, isLoading, canSchedule, fullDate } = props;
+  const { cell, mode, posts, isLoading, canSchedule, fullDate } = props;
   const opensDate = Boolean(props.onCellClick) || posts.length > 0;
   return (
     <div
@@ -228,7 +141,7 @@ export function CalendarDay(props: CalendarDayProps) {
       aria-label={fullDate}
       className={cn(
         "group/day relative",
-        calendarCellClass(mode, Boolean(now)),
+        calendarCellClass(mode),
         mode === "month" && !cell.isCurrentMonth && "bg-inset",
       )}
     >
@@ -239,9 +152,7 @@ export function CalendarDay(props: CalendarDayProps) {
         {mode === "week" && <span className="text-xs text-ink-3">{props.weekday}</span>}
         {canSchedule && <ScheduleDayButton {...props} />}
       </div>
-      <div className={calendarEntriesClass(mode, Boolean(now))}>
-        {!isLoading && <DayEntries {...props} />}
-      </div>
+      <div className={calendarEntriesClass(mode)}>{!isLoading && <DayEntries {...props} />}</div>
     </div>
   );
 }

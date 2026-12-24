@@ -47,6 +47,7 @@ export interface PostComposerSurfaceProps {
   open: boolean;
   initialPostId?: string;
   initialDate?: Date;
+  initialQueue?: ComposerModule.ComposerQueueSeed;
   sessionKey: number;
   onClose: () => void;
   onPostSuccess?: () => void;
@@ -57,6 +58,7 @@ export function usePostComposerSurface({
   open,
   initialPostId,
   initialDate,
+  initialQueue,
   sessionKey,
   onClose,
   onPostSuccess,
@@ -89,12 +91,23 @@ export function usePostComposerSurface({
             key={sessionKey}
             initialPostId={initialPostId}
             initialDate={initialDate}
+            initialQueue={initialQueue}
             onPostSuccess={onPostSuccess}
             onNavigate={onNavigate}
           />
         </Suspense>
       ),
     }),
-    [open, initialPostId, initialDate, sessionKey, onClose, onPostSuccess, onNavigate, t],
+    [
+      open,
+      initialPostId,
+      initialDate,
+      initialQueue,
+      sessionKey,
+      onClose,
+      onPostSuccess,
+      onNavigate,
+      t,
+    ],
   );
 }

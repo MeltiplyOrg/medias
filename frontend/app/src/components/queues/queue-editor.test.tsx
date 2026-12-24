@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-plus/test";
@@ -9,7 +9,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vite-p
 import { I18nProvider } from "@/lib/i18n";
 import { createSignedInQueryClient, createSignedInWrapper, signedInTestId } from "@/test/signed-in";
 import type { CreateQueueInput } from "@/types";
-import { QueueEditor } from "./page";
+import { QueueEditor } from "./queue-editor";
 
 const profileId = "123e4567-e89b-42d3-a456-426614174001";
 
@@ -105,7 +105,7 @@ describe("QueueEditor server validation", () => {
     const onSaved = await renderEditor();
 
     fireEvent.change(screen.getByLabelText("Queue name"), { target: { value: "Launch plan" } });
-    fireEvent.click(screen.getByRole("button", { name: "Add slot" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add slot on Tuesday" }));
     fireEvent.click(saveButton());
 
     await waitFor(() => expect(network.requests).toHaveLength(1));
@@ -122,10 +122,10 @@ describe("QueueEditor server validation", () => {
     expect(screen.getByLabelText("Queue name")).toHaveValue("Launch plan");
     expect(screen.getByRole("dialog")).toBeInTheDocument();
 
-    const minutes = screen.getAllByRole("spinbutton", { name: /minute/i });
-    minutes[1].focus();
-    typeDigit(minutes[1], "0");
-    typeDigit(minutes[1], "1");
+    const minute = screen.getByRole("spinbutton", { name: /minute/i });
+    minute.focus();
+    typeDigit(minute, "0");
+    typeDigit(minute, "1");
     await waitFor(() => expect(saveButton()).toBeEnabled());
     fireEvent.click(saveButton());
 
@@ -143,10 +143,44 @@ describe("QueueEditor server validation", () => {
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
+  it("drops an unfinished time when another slot takes the field", async () => {
+    await renderEditor();
+
+    fireEvent.change(screen.getByLabelText("Queue name"), { target: { value: "Launch plan" } });
+    const monday = within(screen.getByRole("group", { name: "Monday" }));
+    fireEvent.click(monday.getByText("09:00"));
+    const minute = screen.getByRole("spinbutton", { name: /minute/i });
+    minute.focus();
+    typeDigit(minute, "5");
+    expect(saveButton()).toBeDisabled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Add slot on Friday" }));
+
+    expect(saveButton()).toBeEnabled();
+    expect(monday.getByText("09:00")).toBeInTheDocument();
+  });
+
+  it("repeats a slot on every day of the week", async () => {
+    await renderEditor();
+
+    fireEvent.change(screen.getByLabelText("Queue name"), { target: { value: "Daily" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Monday" })).getByText("09:00"));
+    fireEvent.click(screen.getByRole("button", { name: "Every day" }));
+    fireEvent.click(saveButton());
+
+    await waitFor(() => expect(network.requests).toHaveLength(1));
+    expect(new Set(network.requests[0].slots.map((slot) => slot.weekday))).toEqual(
+      new Set([0, 1, 2, 3, 4, 5, 6]),
+    );
+    expect(network.requests[0].slots).toHaveLength(7);
+    expect(new Set(network.requests[0].slots.map((slot) => slot.time))).toEqual(new Set(["09:00"]));
+  });
+
   it("keeps save blocked after a rejected minute until the time is corrected", async () => {
     await renderEditor();
 
     fireEvent.change(screen.getByLabelText("Queue name"), { target: { value: "Launch plan" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Monday" })).getByText("09:00"));
     const minute = screen.getByRole("spinbutton", { name: /minute/i });
     minute.focus();
     typeDigit(minute, "9");

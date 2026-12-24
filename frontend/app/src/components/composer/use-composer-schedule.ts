@@ -64,21 +64,36 @@ function useScheduleDate(
   };
 }
 
+export interface ComposerQueueSeed {
+  id: string;
+  brandProfileId: string;
+}
+
+function initialPublishMode(
+  initialDate: Date | string | undefined,
+  initialQueueId: string | undefined,
+): PublishMode {
+  if (initialQueueId !== undefined) return "queue";
+  return initialDate !== undefined ? "schedule" : "draft";
+}
+
 export function useComposerSchedule({
   initialDate,
   initialPostId,
+  initialQueueId,
   timeZone,
   selectedProfileIds,
 }: {
   initialDate: Date | string | undefined;
   initialPostId: string | undefined;
+  initialQueueId?: string;
   timeZone: string;
   selectedProfileIds: readonly string[];
 }) {
-  const [publishMode, setPublishMode] = useState<PublishMode>(
-    initialDate !== undefined ? "schedule" : "draft",
+  const [publishMode, setPublishMode] = useState(() =>
+    initialPublishMode(initialDate, initialQueueId),
   );
-  const [selectedQueueId, setSelectedQueueId] = useState("");
+  const [selectedQueueId, setSelectedQueueId] = useState(initialQueueId ?? "");
   const date = useScheduleDate(initialDate, initialPostId, timeZone);
   const queueQuery = useQueues(
     useSessionScope(),

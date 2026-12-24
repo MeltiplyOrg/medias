@@ -30,21 +30,6 @@ function renderDay(overrides: Partial<PostCalendarGridViewProps> = {}) {
     onScheduleDate: () => {},
     onViewDetails: () => {},
     canSchedule: false,
-    timeline: {
-      mode: "month",
-      onModeChange: () => {},
-      timeZone: "UTC",
-      now: new Date("2026-10-23T00:00:00Z"),
-      slots: new Map([
-        [
-          "2026-10-23",
-          [
-            { instant: "2026-10-23T18:00:00Z", time: "18:00", postId: "18:00" },
-            { instant: "2026-10-23T10:00:00Z", time: "10:00", postId: undefined },
-          ],
-        ],
-      ]),
-    },
     ...overrides,
   };
   return render(
@@ -77,28 +62,22 @@ function statusPost(status: string): PostRow {
 
 describe("Calendar loading", () => {
   it("announces once, keeps day controls mounted and drops the placeholder when loaded", () => {
-    const { container } = renderDay({ isLoading: true, timeline: undefined, posts: [] });
+    const { container } = renderDay({ isLoading: true, posts: [] });
     expect(screen.getByRole("status")).toHaveTextContent("Loading posts…");
     expect(container.querySelectorAll("[data-measured-skeleton]")).toHaveLength(1);
     expect(screen.getByRole("button", { name: `View posts on ${fullDate}` })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Untitled post/ })).toBeNull();
     cleanup();
 
-    const loaded = renderDay({ timeline: undefined });
+    const loaded = renderDay();
     expect(loaded.container.querySelector("[data-measured-skeleton]")).toBeNull();
-    expect(screen.queryByRole("status")).toBeNull();
-  });
-
-  it("leaves the announcement to the Queue calendar", () => {
-    const { container } = renderDay({ isLoading: true });
-    expect(container.querySelector("[data-measured-skeleton]")).not.toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });
 });
 
 describe("Posts calendar empty state", () => {
   it("explains that unscheduled drafts are outside the calendar in Month and Week", () => {
-    renderDay({ posts: [], timeline: undefined });
+    renderDay({ posts: [] });
 
     expect(screen.getByText("Unscheduled drafts remain in Table and Grid.")).toBeInTheDocument();
 
@@ -125,21 +104,21 @@ const crowdedDay = Array.from({ length: 14 }, (_, index) => {
 describe("Posts Month entries", () => {
   it("opens a single Post straight from its date card", () => {
     const onViewDetails = vi.fn();
-    renderDay({ posts: [statusPost("scheduled")], timeline: undefined, onViewDetails });
+    renderDay({ posts: [statusPost("scheduled")], onViewDetails });
     fireEvent.click(screen.getByRole("button", { name: "Status probe" }));
     expect(onViewDetails).toHaveBeenCalledWith("status-scheduled");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
   it("lists a busy day inside one card and counts the rest", () => {
-    renderDay({ posts: busyDay, timeline: undefined, onCellClick: undefined });
+    renderDay({ posts: busyDay, onCellClick: undefined });
     expect(screen.getByText("+3 more")).toBeInTheDocument();
     expect(screen.queryAllByRole("button", { name: /Untitled post/ })).toHaveLength(0);
   });
 
   it("fans a busy day out twelve at a time and stays open while a post is viewed", () => {
     const onViewDetails = vi.fn();
-    renderDay({ posts: crowdedDay, timeline: undefined, onCellClick: undefined, onViewDetails });
+    renderDay({ posts: crowdedDay, onCellClick: undefined, onViewDetails });
     fireEvent.click(screen.getByRole("button", { name: `Show all 14 posts on ${fullDate}` }));
 
     const dialog = within(screen.getByRole("dialog"));
@@ -158,46 +137,8 @@ describe("Posts Month entries", () => {
   });
 
   it("leaves an empty date without a dead control", () => {
-    renderDay({ posts: [], timeline: undefined, onCellClick: undefined });
+    renderDay({ posts: [], onCellClick: undefined });
     expect(screen.queryByRole("button", { name: /View posts on/ })).toBeNull();
-  });
-});
-
-describe("Queue Month entries", () => {
-  it("shows the earliest three slots and off-plan Posts in chronological order", () => {
-    const { container } = renderDay();
-    expect([...container.querySelectorAll("time")].map((time) => time.dateTime)).toEqual([
-      "2026-10-23T08:00:00Z",
-      "2026-10-23T10:00:00Z",
-      "2026-10-23T11:00:00Z",
-    ]);
-  });
-
-  it("includes filled and unfilled counts in the date button name", () => {
-    renderDay();
-    expect(
-      screen.getByRole("button", {
-        name: `View posts on ${fullDate} · 1 filled · 1 unfilled`,
-      }),
-    ).toBeInTheDocument();
-  });
-
-  it.each([
-    { isLoading: true },
-    { timeline: undefined },
-    {
-      posts: [],
-      timeline: {
-        mode: "month" as const,
-        onModeChange: () => {},
-        timeZone: "UTC",
-        now: date,
-        slots: new Map(),
-      },
-    },
-  ])("keeps the date-only name without a visible summary: %j", (overrides) => {
-    renderDay(overrides);
-    expect(screen.getByRole("button", { name: `View posts on ${fullDate}` })).toBeInTheDocument();
   });
 });
 
@@ -215,7 +156,7 @@ describe("Calendar chip publication status", () => {
     { status: "cancelled", tone: "neutral", icon: "text-ink-3" },
     { status: "future_provider_status", tone: "neutral", icon: "text-ink-3" },
   ] as const)("renders $status with its canonical month tone", ({ status, tone, icon }) => {
-    renderDay({ posts: [statusPost(status)], timeline: undefined });
+    renderDay({ posts: [statusPost(status)] });
     const button = screen.getByRole("button", { name: "Status probe" });
     const iconElement = button.querySelector("svg");
     if (!iconElement) throw new Error("Calendar chip is missing its status icon");
@@ -225,7 +166,7 @@ describe("Calendar chip publication status", () => {
   });
 
   it("keeps Reconciliation caution distinct from a red failure on the month grid", () => {
-    renderDay({ posts: [statusPost("needs_reconciliation")], timeline: undefined });
+    renderDay({ posts: [statusPost("needs_reconciliation")] });
     const button = screen.getByRole("button", { name: "Status probe" });
 
     expect(button).toHaveAttribute("data-tone", "orange");
@@ -233,37 +174,12 @@ describe("Calendar chip publication status", () => {
   });
 
   it("locates a status chip by its shared caption while rendering the canonical week badge", () => {
-    renderDay({
-      posts: [statusPost("future_provider_status")],
-      timeline: {
-        mode: "week",
-        onModeChange: () => {},
-        timeZone: "UTC",
-        now: new Date("2026-10-23T00:00:00Z"),
-        slots: new Map(),
-      },
-    });
+    renderDay({ posts: [statusPost("future_provider_status")] });
+    fireEvent.click(screen.getByRole("radio", { name: "Week" }));
     const button = screen.getByRole("button", { name: /Status probe/ });
 
     expect(button).toHaveClass("bg-surface");
     expect(button.querySelector("svg")).toHaveClass("text-ink-3");
     expect(within(button).getByText(/Unknown/)).toBeInTheDocument();
-  });
-
-  it("keeps Reconciliation orange in the Week time canvas, never red", () => {
-    renderDay({
-      posts: [statusPost("needs_reconciliation")],
-      timeline: {
-        mode: "week",
-        onModeChange: () => {},
-        timeZone: "UTC",
-        now: new Date("2026-10-23T00:00:00Z"),
-        slots: new Map(),
-      },
-    });
-    const button = screen.getByRole("button", { name: /Status probe/ });
-
-    expect(button).toHaveAttribute("data-tone", "orange");
-    expect(button).not.toHaveAttribute("data-tone", "red");
   });
 });

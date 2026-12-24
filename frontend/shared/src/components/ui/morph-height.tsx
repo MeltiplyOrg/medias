@@ -21,7 +21,7 @@ export function MorphHeight({
       <m.div
         className={cn("overflow-hidden", className)}
         initial={false}
-        animate={{ height: size?.height || "auto" }}
+        animate={{ height: size?.height ?? "auto" }}
         transition={reducedMotion ? INSTANT : RESIZE_SPRING}
       >
         <div ref={contentRef} className="flow-root">

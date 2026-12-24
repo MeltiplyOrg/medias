@@ -1,6 +1,5 @@
 import type * as React from "react";
 import { cn } from "@medias/ui/utils";
-import { useI18n } from "@/lib/i18n";
 import { calendarCellClass, calendarEntriesClass, calendarRowsClass } from "./calendar-day-layout";
 import type { CalendarPeriod } from "./calendar-dates";
 import { SAMPLE_POST_ROWS } from "./post-sample";
@@ -11,27 +10,22 @@ const CHIPS_PER_DAY = [2, 1, 0] as const;
 export function CalendarSample({
   days,
   mode,
-  timeline,
   canSchedule,
-  hasSlots,
   renderChip,
   perDay = 2,
 }: {
   days: CalendarDayCell[];
   mode: CalendarPeriod;
-  timeline: boolean;
   canSchedule: boolean;
-  hasSlots: (date: Date) => boolean;
   renderChip: (row: PostRow) => React.ReactNode;
   perDay?: number;
 }) {
-  const { t } = useI18n();
   return (
-    <div className={cn("grid h-full grid-cols-7", calendarRowsClass(mode, timeline))}>
+    <div className={cn("grid h-full grid-cols-7", calendarRowsClass(mode))}>
       {days.map((cell, index) => (
         <div
           key={cell.date.toISOString()}
-          className={cn(calendarCellClass(mode, timeline), "border-transparent")}
+          className={cn(calendarCellClass(mode), "border-transparent")}
         >
           <div className={cn(mode === "week" && "border-b border-transparent p-2.5")}>
             <div
@@ -43,15 +37,10 @@ export function CalendarSample({
           </div>
           <div
             className={cn(
-              calendarEntriesClass(mode, timeline),
+              calendarEntriesClass(mode),
               mode === "month" && "pointer-coarse:[&>*+*]:hidden",
             )}
           >
-            {mode === "month" && hasSlots(cell.date) && (
-              <p className="px-1 text-(length:--font-size-micro)">
-                {t("{filled} filled · {empty} unfilled", { filled: 0, empty: 0 })}
-              </p>
-            )}
             {SAMPLE_POST_ROWS.slice(
               0,
               Math.min(perDay, CHIPS_PER_DAY[index % CHIPS_PER_DAY.length]),

@@ -289,23 +289,13 @@ export async function configurePublishingQueue(
     "Queue timezone: UTC",
   );
   await expect(timezoneSearch).toBeHidden();
-  for (const [index, instant] of instants.entries()) {
-    if (index > 0) await editor.getByRole("button", { name: "Add slot", exact: true }).click();
-    const weekday = editor.getByRole("combobox", { name: `Weekday ${index + 1}`, exact: true });
-    await weekday.click();
+  const slots = editor.getByRole("group", { name: "Weekly slots", exact: true });
+  for (const instant of instants) {
     const day = new Intl.DateTimeFormat("en-US", { weekday: "long", timeZone: "UTC" }).format(
       instant,
     );
-    const dayOption = page.getByRole("option", { name: day, exact: true });
-    await dayOption.click();
-    await expect(weekday).toHaveText(day);
-    await expect(dayOption)
-      .toBeHidden({ timeout: 500 })
-      .catch(async () => {
-        await page.keyboard.press("Escape");
-        await expect(dayOption).toBeHidden();
-      });
-    const time = editor.getByRole("group", { name: `Slot time ${index + 1}`, exact: true });
+    await slots.getByRole("button", { name: `Add slot on ${day}`, exact: true }).click();
+    const time = slots.getByRole("group", { name: `Time on ${day}`, exact: true });
     const hour = time.getByRole("spinbutton", { name: /hour/i });
     const minute = time.getByRole("spinbutton", { name: /minute/i });
     await hour.pressSequentially(instant.toISOString().slice(11, 13));
@@ -313,6 +303,12 @@ export async function configurePublishingQueue(
     await expect(hour).toHaveValue(instant.toISOString().slice(11, 13));
     await expect(minute).toHaveValue(instant.toISOString().slice(14, 16));
   }
+  await slots
+    .getByRole("group", { name: "Monday", exact: true })
+    .getByRole("button", { name: "09:00", exact: true })
+    .first()
+    .click();
+  await slots.getByRole("button", { name: "Remove slot", exact: true }).click();
   const submitted = page.waitForResponse(
     (response) =>
       response.url().endsWith("/api/v1/queues") && response.request().method() === "POST",
@@ -323,8 +319,8 @@ export async function configurePublishingQueue(
   await expect(editor).toBeHidden();
   await expect(
     page
-      .getByRole("region", { name: "Publishing Queues", exact: true })
-      .getByRole("button", { name: queueName, exact: true }),
+      .getByRole("tablist", { name: "Publishing Queues", exact: true })
+      .getByRole("tab", { name: queueName, exact: true }),
   ).toBeVisible();
   return response;
 }

@@ -1,19 +1,30 @@
-import { CalendarDateTime, parseTime, toZoned } from "@internationalized/date";
+import { CalendarDate, CalendarDateTime, parseTime, toZoned } from "@internationalized/date";
+import type { CalendarDayCell } from "@/components/posts/types";
+import { toLocalDateKey } from "@/components/posts/posts-helpers";
 import type { PublishingQueue } from "@/types";
-import type { CalendarDayCell } from "./types";
-import { toLocalDateKey } from "./posts-helpers";
 
-export interface CalendarSlot {
+export interface QueueSlotInstant {
   instant: string;
   time: string;
   postId: string | undefined;
 }
 
-export function calendarSlots(
-  queue: Pick<PublishingQueue, "timezone" | "slots">,
+export function queueDayCells(start: CalendarDate, count: number): CalendarDayCell[] {
+  return Array.from({ length: count }, (_, index) => {
+    const day = start.add({ days: index });
+    return {
+      date: new Date(day.year, day.month - 1, day.day, 12),
+      dayNumber: day.day,
+      isCurrentMonth: true,
+    };
+  });
+}
+
+export function queueSlotInstants(
+  queue: { timezone: string; slots: readonly Readonly<PublishingQueue["slots"][number]>[] },
   days: CalendarDayCell[],
   posts: readonly { id: string; date: string }[],
-): Map<string, CalendarSlot[]> {
+): Map<string, QueueSlotInstant[]> {
   const occupied = new Map(posts.map((post) => [new Date(post.date).getTime(), post.id]));
   const byWeekday = new Map<number, { time: string; hour: number; minute: number }[]>();
   for (const slot of queue.slots) {
@@ -22,9 +33,9 @@ export function calendarSlots(
     group.push({ time: slot.time, hour: time.hour, minute: time.minute });
     byWeekday.set(slot.weekday, group);
   }
-  const result = new Map<string, CalendarSlot[]>();
+  const result = new Map<string, QueueSlotInstant[]>();
   for (const { date } of days) {
-    const slots: CalendarSlot[] = [];
+    const slots: QueueSlotInstant[] = [];
     for (const slot of byWeekday.get(date.getDay()) ?? []) {
       const civil = new CalendarDateTime(
         date.getFullYear(),

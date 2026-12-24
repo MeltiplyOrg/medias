@@ -89,8 +89,9 @@ function useSavedRevision(postRevision: number | undefined) {
   return { revision, revisionRef, setRevision };
 }
 
-export function useComposerIdentity(initialPostId: string | undefined) {
-  const { brandProfiles, selectedBrandProfileId: collectionProfileId } = useWorkspace();
+export function useComposerIdentity(initialPostId: string | undefined, seededProfileId?: string) {
+  const { brandProfiles, selectedBrandProfileId } = useWorkspace();
+  const collectionProfileId = seededProfileId ?? selectedBrandProfileId;
   const scope = useSessionScope();
   const profileNames = useMemo(
     () => new Map(brandProfiles.map((profile) => [profile.id, profile.name])),

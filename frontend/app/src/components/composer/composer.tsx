@@ -10,11 +10,13 @@ import { LeaveDialog } from "./leave-dialog";
 import { DraftDirtyContext } from "./draft-dirty-context";
 import { PublishingSection } from "./publishing-section";
 import { useComposer } from "./use-composer";
+import type { ComposerQueueSeed } from "./use-composer-schedule";
 import { useLeaveGuard, type LeaveGuard } from "./use-leave-guard";
 
 export interface ComposerProps {
   initialPostId?: string;
   initialDate?: Date | string;
+  initialQueue?: ComposerQueueSeed;
   onPostSuccess?: () => void;
   onNavigate?: (view: WorkspaceView, options?: { search?: string }) => void;
 }
@@ -70,9 +72,17 @@ function composerAvailability({ state, recovery }: ComposerModel, isSignedIn: bo
   return { profileMismatch, isInitializing, submitBlocked };
 }
 
-export function Composer({ initialPostId, initialDate, onPostSuccess, onNavigate }: ComposerProps) {
+export type { ComposerQueueSeed };
+
+export function Composer({
+  initialPostId,
+  initialDate,
+  initialQueue,
+  onPostSuccess,
+  onNavigate,
+}: ComposerProps) {
   const { isSignedIn } = useSessionScope();
-  const model = useComposer({ initialPostId, initialDate, onPostSuccess });
+  const model = useComposer({ initialPostId, initialDate, initialQueue, onPostSuccess });
   const { state, channels, recovery, submit } = model;
   const { identity, status, outcome, schedule, targets } = state;
   const guard = useLeaveGuard({

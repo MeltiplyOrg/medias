@@ -1,4 +1,6 @@
+import { fromDate, toCalendarDate } from "@internationalized/date";
 import { Schema } from "effect";
+import { queueDayCells, queueSlotInstants } from "../components/queues/queue-slot-instants";
 import {
   previewObjectSchema,
   type PreviewObject,
@@ -148,13 +150,105 @@ export function activeInstallation(
   return { status: success.status, body: { ...body, workspace } };
 }
 
+const decodeWeeklyPlan = Schema.decodeUnknownSync(
+  Schema.Struct({
+    name: Schema.String,
+    timezone: Schema.String,
+    slots: Schema.Array(Schema.Struct({ weekday: Schema.Number, time: Schema.String })),
+  }),
+);
+const SLOT_SEARCH_DAYS = 370;
+
+function nextFreeInstant(
+  collections: Collections,
+  queueId: PreviewValue | undefined,
+  plan: ReturnType<typeof decodeWeeklyPlan>,
+): string | undefined {
+  const taken = collections
+    .flatMap(({ items }) => items)
+    .flatMap(({ id, queue_membership: membership }) =>
+      isObject(membership) && membership.queue_id === queueId
+        ? [{ id: String(id), date: String(membership.assigned_at) }]
+        : [],
+    );
+  const today = toCalendarDate(fromDate(new Date(), plan.timezone));
+  const days = queueDayCells(today, SLOT_SEARCH_DAYS);
+  return [...queueSlotInstants(plan, days, taken).values()]
+    .flat()
+    .find((slot) => !slot.postId && Date.parse(slot.instant) > Date.now())?.instant;
+}
+
+function scheduledDistribution(
+  collections: Collections,
+  post: PreviewObject,
+  accountId: PreviewValue,
+  scheduledAt: string,
+): PreviewObject {
+  const account = collections
+    .flatMap(({ items }) => items)
+    .find((item) => item.id === accountId && "platform" in item);
+  const now = new Date().toISOString();
+  return {
+    id: crypto.randomUUID(),
+    org_id: post.org_id ?? null,
+    brand_profile_id: post.brand_profile_id ?? null,
+    post_id: post.id ?? null,
+    platform_account_id: accountId,
+    platform: account?.platform ?? null,
+    status: "scheduled",
+    scheduled_at: scheduledAt,
+    published_at: null,
+    platform_post_id: null,
+    platform_url: null,
+    title_override: null,
+    description_override: null,
+    hashtags: [],
+    attempt_count: 0,
+    last_attempt_at: null,
+    next_attempt_at: null,
+    failure: null,
+    publication: null,
+    created_at: now,
+    updated_at: now,
+  };
+}
+
+function enqueue(
+  collections: Collections,
+  params: Parameters,
+  input: PreviewObject,
+  status: number,
+): PreviewResponse {
+  const post = postOf(collections, String(params.post_id));
+  const queue = collections
+    .flatMap(({ items }) => items)
+    .find((item) => item.id === input.queue_id && "slots" in item);
+  if (!post || !queue || queue.brand_profile_id !== post.brand_profile_id) return { status: 404 };
+  const plan = decodeWeeklyPlan(queue);
+  const assignedAt = nextFreeInstant(collections, queue.id, plan);
+  if (!assignedAt) return { status: 409 };
+  const targets = Array.isArray(input.targets) ? input.targets.filter(isObject) : [];
+  post.status = "active";
+  post.queue_membership = {
+    queue_id: queue.id ?? null,
+    queue_name: plan.name,
+    assigned_at: assignedAt,
+  };
+  post.distributions = targets.map((target) =>
+    scheduledDistribution(collections, post, target.platform_account_id ?? null, assignedAt),
+  );
+  return { status, body: post };
+}
+
 export function publishingMutation(
   collections: Collections,
-  { operationId }: PreviewOperation,
+  { operationId, success }: PreviewOperation,
   params: Parameters,
   input: PreviewObject,
 ): PreviewResponse | undefined {
   if (operationId === "removePostFromQueue") return releaseFromQueue(collections, params, input);
+  if (operationId === "schedulePost" && input.queue_id !== undefined)
+    return enqueue(collections, params, input, success.status);
   if (["createQueue", "updateQueue"].includes(operationId) && repeatsSlot(input))
     return repeatedSlots;
   if (

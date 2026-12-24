@@ -123,6 +123,37 @@ describe("preview publishing mutations", () => {
     expect(released.distributions.every((item) => item.status === "cancelled")).toBe(true);
   });
 
+  it("reserves the next free future slot when a Post is queued", async () => {
+    const member = (await allPosts()).find((post) => post.queue_membership);
+    const queueId = member?.queue_membership?.queue_id;
+    if (!member || !queueId) throw new Error("The seed has no queued Post");
+    const before = await allPosts(`&queue_id=${queueId}`);
+    const accountId = member.distributions[0]?.platform_account_id;
+    const created = await send("POST", "/posts", {
+      brand_profile_id: member.brand_profile_id,
+      default_text: "Queued in the preview",
+    });
+    const { post } = (await created.json()) as { post?: Post } & Post;
+    const id = post?.id ?? (await allPosts())[0]?.id;
+
+    const response = await send("POST", `/posts/${id}/schedule`, {
+      brand_profile_id: member.brand_profile_id,
+      queue_id: queueId,
+      targets: [{ platform_account_id: accountId }],
+    });
+    expect(response.ok).toBe(true);
+    const after = await allPosts(`&queue_id=${queueId}`);
+    const added = after.find((entry) => entry.id === id);
+    const assigned = added?.queue_membership?.assigned_at ?? "";
+
+    expect(after).toHaveLength(before.length + 1);
+    expect(Date.parse(assigned)).toBeGreaterThan(Date.now());
+    expect(before.map((entry) => entry.queue_membership?.assigned_at)).not.toContain(assigned);
+    expect(added?.distributions).toEqual([
+      expect.objectContaining({ status: "scheduled", scheduled_at: assigned }),
+    ]);
+  });
+
   it("refuses duplicate weekly slots like the API", async () => {
     const slot = { weekday: 1, time: "09:00" };
     const { items } = await read<{ items: { brand_profile_id: string }[] }>("/queues");

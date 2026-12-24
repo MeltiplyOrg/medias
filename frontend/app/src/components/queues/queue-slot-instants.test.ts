@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vite-plus/test";
 
-import { calendarSlots } from "./calendar-slots";
+import { queueSlotInstants } from "./queue-slot-instants";
 
 function day(year: number, month: number, date: number) {
   return { date: new Date(year, month - 1, date, 12), dayNumber: date, isCurrentMonth: true };
@@ -9,14 +9,14 @@ function day(year: number, month: number, date: number) {
 const newYork = { timezone: "America/New_York", slots: [{ weekday: 0, time: "01:30" }] };
 
 beforeAll(() => {
-  calendarSlots(newYork, [day(2026, 3, 8)], []);
+  queueSlotInstants(newYork, [day(2026, 3, 8)], []);
 });
 
-describe("calendarSlots", () => {
+describe("queueSlotInstants", () => {
   it("a slot in the spring-forward gap", () => {
     const queue = { timezone: "America/New_York", slots: [{ weekday: 0, time: "02:30" }] };
 
-    expect(calendarSlots(queue, [day(2026, 3, 8)], [])).toEqual(new Map([["2026-03-08", []]]));
+    expect(queueSlotInstants(queue, [day(2026, 3, 8)], [])).toEqual(new Map([["2026-03-08", []]]));
   });
 
   it.each([
@@ -25,7 +25,7 @@ describe("calendarSlots", () => {
   ])("%s", (_example, date, postId) => {
     const posts = [{ id: "post", date }];
 
-    expect(calendarSlots(newYork, [day(2026, 11, 1)], posts)).toEqual(
+    expect(queueSlotInstants(newYork, [day(2026, 11, 1)], posts)).toEqual(
       new Map([["2026-11-01", [{ instant: "2026-11-01T06:30:00.000Z", time: "01:30", postId }]]]),
     );
   });
@@ -34,7 +34,7 @@ describe("calendarSlots", () => {
     const queue = { timezone: "Asia/Kathmandu", slots: [{ weekday: 5, time: "00:15" }] };
     const posts = [{ id: "off-plan", date: "2026-10-22T18:45:00Z" }];
 
-    expect(calendarSlots(queue, [day(2026, 10, 23)], posts)).toEqual(
+    expect(queueSlotInstants(queue, [day(2026, 10, 23)], posts)).toEqual(
       new Map([
         ["2026-10-23", [{ instant: "2026-10-22T18:30:00.000Z", time: "00:15", postId: undefined }]],
       ]),
@@ -50,7 +50,7 @@ describe("calendarSlots", () => {
       ],
     };
 
-    expect(calendarSlots(queue, [day(2026, 10, 23)], [])).toEqual(
+    expect(queueSlotInstants(queue, [day(2026, 10, 23)], [])).toEqual(
       new Map([
         [
           "2026-10-23",
@@ -64,10 +64,12 @@ describe("calendarSlots", () => {
   });
 
   it("a weekday without slots", () => {
-    expect(calendarSlots(newYork, [day(2026, 10, 23)], [])).toEqual(new Map([["2026-10-23", []]]));
+    expect(queueSlotInstants(newYork, [day(2026, 10, 23)], [])).toEqual(
+      new Map([["2026-10-23", []]]),
+    );
   });
 
   it("no days", () => {
-    expect(calendarSlots(newYork, [], [])).toEqual(new Map());
+    expect(queueSlotInstants(newYork, [], [])).toEqual(new Map());
   });
 });

@@ -32,13 +32,14 @@ async function exercisePhoneQueueEditor(
   memberships: Locator,
   queueName: string,
 ): Promise<void> {
-  await expect(page.getByRole("combobox", { name: "Choose a Queue", exact: true })).toHaveText(
-    queueName,
+  await expect(page.getByRole("tab", { name: queueName, exact: true })).toHaveAttribute(
+    "aria-selected",
+    "true",
   );
-  await page.getByRole("button", { name: `Actions for ${queueName}`, exact: true }).click();
-  await page.getByRole("menuitem", { name: "Edit Queue", exact: true }).click();
+  await page.getByRole("button", { name: "Edit Queue", exact: true }).click();
   const phoneEditor = page.getByRole("dialog", { name: "Edit Queue", exact: true });
-  await phoneEditor.getByRole("button", { name: "Choose time", exact: true }).first().click();
+  await phoneEditor.locator("button[aria-pressed]").first().click();
+  await phoneEditor.getByRole("button", { name: "Choose time", exact: true }).click();
   const phonePicker = page.getByRole("dialog", { name: "Choose time", exact: true });
   await phonePicker.getByRole("button", { name: "Done", exact: true }).click();
   await expect(phonePicker).toBeHidden();
@@ -160,12 +161,12 @@ test("configures a Queue, preserves two Posts after reload, and delivers through
   await page.reload();
   await selectBreadcrumbProfile(page, profileName);
   await page
-    .getByRole("region", { name: "Publishing Queues", exact: true })
-    .getByRole("button", { name: queueName, exact: true })
+    .getByRole("tablist", { name: "Publishing Queues", exact: true })
+    .getByRole("tab", { name: queueName, exact: true })
     .click();
   const memberships = page.getByRole("region", { name: "Queue Posts", exact: true });
-  // A Week-canvas chip is named by the caption that Channel publishes — the
-  // per-Channel override, not the Post's shared text — plus its time and status.
+  // A lineup card is named by the caption that Channel publishes — the
+  // per-Channel override, not the Post's shared text — plus its status.
   for (const [index, post] of queuedPosts.entries()) {
     await expect(
       memberships.getByRole("button", { name: `Queue Channel caption ${index}` }),
@@ -192,7 +193,7 @@ test("configures a Queue, preserves two Posts after reload, and delivers through
         await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
       ).toBe(true);
       // A bounded document can still hide overflow in the workspace scroller,
-      // shifting the entire page when a calendar control receives focus.
+      // shifting the entire page when a lineup control receives focus.
       expect(
         await page.locator("main").evaluate((main) => main.scrollWidth <= main.clientWidth),
       ).toBe(true);

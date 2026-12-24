@@ -7,15 +7,16 @@ import { useAttachments } from "./use-attachments";
 import { useComposerContent } from "./use-composer-content";
 import { useComposerIdentity } from "./use-composer-identity";
 import { useComposerOutcome } from "./use-composer-outcome";
-import { useComposerSchedule } from "./use-composer-schedule";
+import { useComposerSchedule, type ComposerQueueSeed } from "./use-composer-schedule";
 import { useComposerTargets } from "./use-composer-targets";
 import { useDraftStatus } from "./use-draft-status";
 
 export function useComposerState(
   initialPostId: string | undefined,
   initialDate: Date | string | undefined,
+  initialQueue?: ComposerQueueSeed,
 ) {
-  const identity = useComposerIdentity(initialPostId);
+  const identity = useComposerIdentity(initialPostId, initialQueue?.brandProfileId);
   const { ownerProfileId, composerIdentity, composerIdentityRef, postIdRef } = identity;
   const preferences = usePublishingPreferences(useSessionScope()).data;
   const status = useDraftStatus();
@@ -35,6 +36,7 @@ export function useComposerState(
   const schedule = useComposerSchedule({
     initialDate,
     initialPostId,
+    initialQueueId: initialQueue?.id,
     timeZone: preferences?.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
     selectedProfileIds: targets.selectedProfileIds,
   });
