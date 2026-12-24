@@ -7,7 +7,7 @@ import { assertAllowedLicenses, javascriptCatalog } from "./supply-chain.mjs";
 const trailingWhitespacePattern = /[ \t]+$/gm;
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const projectLicensePath = join(repositoryRoot, "LICENSE.md");
+const projectLicensePath = join(repositoryRoot, "LICENSE");
 
 const SPDX_LICENSE_URLS = {
   "Apache-2.0": "https://spdx.org/licenses/Apache-2.0.html",
@@ -139,17 +139,17 @@ function projectLicenseSection() {
   return [
     "=".repeat(80),
     "Medias",
-    "License: PolyForm Noncommercial License 1.0.0",
+    "License: GNU Affero General Public License v3.0 or later",
     "-".repeat(80),
-    "Original Medias code and branding are licensed under the PolyForm",
-    "Noncommercial License 1.0.0. Personal and other noncommercial use is free.",
-    "Businesses and any other commercial use need a paid commercial license.",
+    "Copyright (C) 2026 Meltiply",
+    "Original Medias code and branding are licensed under the GNU Affero General",
+    "Public License, version 3 or (at your option) any later version. You may run,",
+    "modify, and share the software, including commercially. Section 13 requires",
+    "that users of a modified version over a network be offered its source.",
+    "Source: https://github.com/MeltiplyOrg/medias",
     "The third-party notices below do not relicense Medias material.",
     "",
     normalizeText(readFileSync(projectLicensePath, "utf8")),
-    "",
-    "The repository-relative links in the license text refer to the source",
-    "distribution; this bundle reproduces those notices and licenses below.",
   ].join("\n");
 }
 

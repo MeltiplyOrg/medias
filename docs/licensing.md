@@ -2,9 +2,11 @@
 
 ## What the repository license means
 
-Original Medias material is licensed under the [PolyForm Noncommercial License 1.0.0](../LICENSE.md). It is source-available, not OSI-approved open source: anyone may use, modify, and share it for noncommercial purposes. Businesses and any other commercial use need a paid commercial license from the maintainers ([ask in Discussions](https://github.com/MeltiplyOrg/medias/discussions)). Copies must carry the terms and the `Required Notice:` line. Versions published before the change remain available under the license that shipped with them.
+Original Medias material is licensed under the [GNU Affero General Public License version 3 or later](../LICENSE). It is OSI-approved open source: anyone may use, modify, and share it, including commercially. Distributing it requires providing the Corresponding Source under the same license, and section 13 requires that users interacting with a modified version over a network be offered that version's Corresponding Source. The maintainers may also sell separate commercial licenses ([ask in Discussions](https://github.com/MeltiplyOrg/medias/discussions)). Versions published before the change remain available under the license that shipped with them.
 
-Third-party material is excluded from that grant and keeps its own terms. Ship [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and the applicable [`LICENSES`](../LICENSES) files with source distributions. Do not describe the whole checkout or its dependencies as PolyForm-only, MIT-only, or cleared for unrestricted commercial redistribution.
+`LICENSE` holds only the verbatim license text so that GitHub can identify it. Keep the copyright line and any explanation in the README or this guide.
+
+Third-party material is excluded from that grant and keeps its own terms. Ship [THIRD_PARTY_NOTICES.md](../THIRD_PARTY_NOTICES.md) and the applicable [`LICENSES`](../LICENSES) files with source distributions. Do not describe the whole checkout or its dependencies as AGPL-only, MIT-only, or cleared for unrestricted commercial redistribution.
 
 ## Source publication
 
@@ -39,7 +41,7 @@ A source-only checkout does not include installed `node_modules`. A production b
 
 For each actual release artifact, preserve the copyright/license notices for the dependencies it contains, including bundled transitive code. Include required Apache notices and changes; provide source for modified MPL-covered files when required. Selecting Apache-2.0 for dual-licensed DOMPurify requires preserving its Apache terms and applicable notices, not simply deleting the MPL label. Keep development-only tools out of production artifacts.
 
-Run `bun run notices` to regenerate the checked-in browser and public-site bundles at `frontend/app/public/third-party-notices.txt` and `frontend/public/public/third-party-notices.txt`. The app HTML declares the bundle with `rel="license"`; the public footer links to it. Each bundle reproduces Medias's [GNU Affero General Public License](../LICENSE.md) first, so the permissive dependency notices cannot be mistaken for a grant to Medias material. The generator then reads the installed production graph, embeds shipped license files, includes copied interface code (shadcn, Lucide/Feather, and the permission-only Gr8r adaptation), and supplies canonical LGPL/GPL text for native `libvips`. Regenerate after every dependency change.
+Run `bun run notices` to regenerate the checked-in browser and public-site bundles at `frontend/app/public/third-party-notices.txt` and `frontend/public/public/third-party-notices.txt`. The app HTML declares the bundle with `rel="license"`; the public footer links to it. Each bundle reproduces Medias's [GNU Affero General Public License](../LICENSE) first, so the permissive dependency notices cannot be mistaken for a grant to Medias material. The generator then reads the installed production graph, embeds shipped license files, includes copied interface code (shadcn, Lucide/Feather, and the permission-only Gr8r adaptation), and supplies canonical LGPL/GPL text for native `libvips`. Regenerate after every dependency change.
 
 The JavaScript gate is a review aid, not artifact-level clearance. The generated bundles cover npm and copied-interface works; they do not certify native binaries or container base images. The SBOM alone is not a notice or source-compliance package.
 
@@ -50,7 +52,7 @@ JavaScript packages can install native components such as sharp/libvips. These a
 For every image/binary release:
 
 - Record the exact image digest, OS, architecture, installed package versions, build configuration, and dependencies from the **built artifact**, not just an Alpine release name.
-- Preserve copyright and license texts for native libraries and their transitive native libraries. Do not label the whole image LGPL or PolyForm. The canonical [`LGPL-3.0-or-later`](../LICENSES/LGPL-3.0-or-later.txt) and [`GPL-3.0-or-later`](../LICENSES/GPL-3.0-or-later.txt) texts cover the libvips fallback used by the notice generator; they do not replace the corresponding-source obligation.
+- Preserve copyright and license texts for native libraries and their transitive native libraries. Do not label the whole image LGPL or AGPL. The canonical [`LGPL-3.0-or-later`](../LICENSES/LGPL-3.0-or-later.txt) and [`GPL-3.0-or-later`](../LICENSES/GPL-3.0-or-later.txt) texts cover the libvips fallback used by the notice generator; they do not replace the corresponding-source obligation.
 - Provide the exact corresponding source, patches, build/install scripts, and any relinking/install information required by the applicable GPL/LGPL versions using a license-compliant distribution method. A package URL, generic upstream checkout, SBOM, or unsupported promise to supply source is not automatically sufficient.
 - Keep those third-party rights separate from Medias's terms. Review the actual subprocess/linking boundaries.
 - Review codec patents and trademark permissions separately from copyright licensing.
