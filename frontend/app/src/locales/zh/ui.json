@@ -728,6 +728,7 @@
   "Cumulative stored measurements, not live activity. Reach is not deduplicated across channels.": "已保存的累计测量值，非实时活动。覆盖人数不跨渠道去重。",
   "Showing the first 500 stored measurements per channel.": "显示每个渠道最早的 500 条已保存测量记录。",
   "Engagement over time": "互动随时间变化",
+  "Log scale": "对数刻度",
   "Metrics": "指标",
   "Best time to post": "最佳发布时间",
   "Engagement": "互动总量",

@@ -69,8 +69,10 @@ const summary: PostAnalyticsSummary = {
   untracked: ["saves", "clicks"],
   visible: true,
 };
+const measured = [...state.data[0].snapshots];
 afterEach(() => {
   cleanup();
+  state.data[0].snapshots = [...measured];
   state.isError = false;
   state.isPending = false;
   state.refetch.mockClear();
@@ -91,10 +93,10 @@ describe("Post analytics timelines", () => {
   });
   it("draws no timeline from a single measurement", () => {
     render(<PostAnalyticsSection analytics={summary} />);
-    expect(screen.queryByRole("group", { name: "Views" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Analytics" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Views/ })).not.toBeInTheDocument();
   });
-  it("draws one timeline, for the metric picked above it", () => {
+  it("draws every metric on one timeline and toggles each line by itself", () => {
     const [history] = state.data;
     const [first] = history.snapshots;
     history.snapshots.push({ ...first, id: "s2", likes: 20, snapshot_at: "2026-07-02T10:00:00Z" });
@@ -102,18 +104,37 @@ describe("Post analytics timelines", () => {
       <PostAnalyticsSection
         analytics={{
           ...summary,
-          metrics: [
-            { id: "views", value: 250 },
-            { id: "likes", value: 20 },
-          ],
+          metrics: (["likes", "comments", "shares", "views", "reach", "impressions"] as const).map(
+            (id) => ({ id, value: first[id] }),
+          ),
         }}
       />,
     );
-    expect(screen.getByRole("group", { name: "Views" })).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /Likes/ }));
-    expect(screen.getByRole("group", { name: "Likes" })).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Views" })).not.toBeInTheDocument();
-    history.snapshots.pop();
+    const toggle = (name: RegExp) => screen.getByRole("button", { name });
+    const pressed = () =>
+      screen.getAllByRole("button", { pressed: true }).map((button) => button.textContent);
+    expect(screen.getAllByRole("group", { name: "Analytics" })).toHaveLength(1);
+    expect(pressed()).toHaveLength(6);
+    expect(screen.getByText(/Log scale/)).toBeInTheDocument();
+    for (const name of [/Views/, /Impressions/, /Reach/]) fireEvent.click(toggle(name));
+    expect(pressed()).toHaveLength(3);
+    expect(toggle(/Views/)).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText(/Log scale/)).not.toBeInTheDocument();
+    fireEvent.click(toggle(/Views/));
+    expect(pressed()).toHaveLength(4);
+  });
+  it("reads every metric at the measurement under the cursor", () => {
+    const [history] = state.data;
+    const [first] = history.snapshots;
+    history.snapshots.push({ ...first, id: "s2", likes: 20, snapshot_at: "2026-07-02T10:00:00Z" });
+    render(
+      <PostAnalyticsSection analytics={{ ...summary, metrics: [{ id: "likes", value: 20 }] }} />,
+    );
+    const likes = () => screen.getByRole("button", { name: /Likes/ }).querySelector(".sr-only");
+    fireEvent.keyDown(screen.getByRole("group", { name: "Analytics" }), { key: "ArrowRight" });
+    expect(likes()).toHaveTextContent("12");
+    fireEvent.keyDown(screen.getByRole("group", { name: "Analytics" }), { key: "Escape" });
+    expect(likes()).toHaveTextContent("20");
   });
   it("holds the timeline open while history loads, without real measurements", () => {
     state.isPending = true;

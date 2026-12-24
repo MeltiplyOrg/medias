@@ -77,15 +77,14 @@ export function PeriodChart({
         onActiveChange={setActive}
         format={compact}
         className="min-h-32 flex-1"
-        points={buckets.map((item) => {
-          const all = overall(item);
-          return {
-            key: item.key,
-            label: item.label,
-            value: picked ? (item.values[picked] ?? 0) : all,
-            total: picked ? all : undefined,
-          };
-        })}
+        points={buckets}
+        series={[
+          { id: "total", tone: "context", hidden: !picked, values: buckets.map(overall) },
+          {
+            id: "value",
+            values: buckets.map((item) => (picked ? (item.values[picked] ?? 0) : overall(item))),
+          },
+        ]}
       />
     </div>
   );

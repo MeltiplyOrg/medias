@@ -1,8 +1,7 @@
 import { useMemo, useState } from "react";
 import { Button } from "@medias/ui/button";
-import { Card } from "@medias/ui/card";
 import { MorphingText } from "@medias/ui/morphing-text";
-import { LineChart } from "@medias/ui/line-chart";
+import { LineChart, SeriesSwatch, type LineSeries } from "@medias/ui/line-chart";
 import { cn } from "@medias/ui/utils";
 import {
   formatAnalyticsCompact,
@@ -15,9 +14,26 @@ import type { PostAnalyticsSummary } from "./posts-helpers";
 import type { PostAnalyticsPoint } from "./post-analytics-history";
 
 const MAX_POINTS = 30;
-const TILE = "flex h-auto min-w-0 items-center justify-between gap-2 rounded-control px-2 py-1.5";
+const LOG_SPREAD = 10;
+const TILE = "flex h-auto min-w-0 flex-col items-stretch justify-start rounded-control px-2 py-1";
 
 export type TimelineMetric = Exclude<keyof PostAnalyticsPoint, "timestamp">;
+
+const ICON_TONES = {
+  accent: "text-accent",
+  deep: "text-series-deep",
+  soft: "text-series-soft",
+  context: "text-ink-3",
+} as const;
+
+const STYLES: Record<TimelineMetric, Pick<LineSeries, "tone" | "dashed">> = {
+  views: { tone: "accent" },
+  likes: { tone: "deep" },
+  shares: { tone: "soft" },
+  comments: { tone: "accent", dashed: true },
+  impressions: { tone: "deep", dashed: true },
+  reach: { tone: "soft", dashed: true },
+};
 
 function useMetricLabels(): ReadonlyMap<string, string> {
   const { t } = useI18n();
@@ -32,45 +48,69 @@ function sampled(data: readonly PostAnalyticsPoint[]): PostAnalyticsPoint[] {
   );
 }
 
+interface SeriesToggles {
+  charted: readonly TimelineMetric[];
+  hidden: ReadonlySet<TimelineMetric>;
+  onToggle: (metric: TimelineMetric) => void;
+  onFocus: (metric: TimelineMetric | undefined) => void;
+}
+
 export function PostMetrics({
   metrics,
-  charted,
-  selected,
-  onSelect,
+  toggles,
 }: {
   metrics: PostAnalyticsSummary["metrics"];
-  charted?: readonly string[];
-  selected?: string;
-  onSelect?: (metric: string) => void;
+  toggles?: SeriesToggles;
 }) {
   const { language } = useI18n();
   const labels = useMetricLabels();
-  const chartable = new Set(charted);
   return (
     <div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
       {metrics.map(({ id, value }) => {
         const Icon = METRIC_ICONS[id];
+        const series = toggles?.charted.find((key) => key === id);
+        const on = !series || !toggles?.hidden.has(series);
         const content = (
-          <>
+          <span
+            className={cn(
+              "flex items-center justify-between gap-2 transition-opacity duration-300 motion-reduce:transition-none",
+              !on && "opacity-55",
+            )}
+          >
             <span className="flex min-w-0 items-center gap-2 text-(length:--font-size-control) text-ink-3">
-              <Icon className="size-3.5 shrink-0" aria-hidden="true" />
+              <Icon
+                className={cn(
+                  "size-3.5 shrink-0 transition-colors duration-300 motion-reduce:transition-none",
+                  series && on && ICON_TONES[STYLES[series].tone ?? "accent"],
+                )}
+                aria-hidden="true"
+              />
               <span className="truncate">{labels.get(id) ?? id}</span>
             </span>
             <span className="font-mono tabular-nums text-(length:--font-size-control) text-ink">
-              <MorphingText value={value} locale={language} />
+              <MorphingText
+                value={value}
+                locale={language}
+                accessibleValue={value.toLocaleString(language)}
+              />
             </span>
-          </>
+          </span>
         );
-        return onSelect && chartable.has(id) ? (
+        return toggles && series ? (
           <Button
             key={id}
             type="button"
             variant="bare"
-            aria-pressed={selected === id}
-            className={cn(TILE, "hover:bg-hover aria-pressed:bg-accent-tint")}
-            onClick={() => onSelect(id)}
+            aria-pressed={on}
+            className={cn(TILE, "hover:bg-hover")}
+            onClick={() => toggles.onToggle(series)}
+            onPointerEnter={() => toggles.onFocus(series)}
+            onPointerLeave={() => toggles.onFocus(undefined)}
+            onFocus={() => toggles.onFocus(series)}
+            onBlur={() => toggles.onFocus(undefined)}
           >
             {content}
+            <SeriesSwatch {...STYLES[series]} on={on} />
           </Button>
         ) : (
           <div key={id} className={TILE}>
@@ -82,17 +122,17 @@ export function PostMetrics({
   );
 }
 
-export function PostTimeline({
-  data,
-  metric,
-}: {
-  data: readonly PostAnalyticsPoint[];
-  metric: TimelineMetric;
-}) {
+function spansMagnitudes(series: readonly LineSeries[]): boolean {
+  const peaks = series.flatMap((item) => {
+    const peak = item.hidden ? 0 : Math.max(...item.values);
+    return peak > 0 ? [peak] : [];
+  });
+  return Math.max(...peaks) > Math.min(...peaks) * LOG_SPREAD;
+}
+
+function useAxisFormats(points: readonly PostAnalyticsPoint[]) {
   const { language } = useI18n();
-  const labels = useMetricLabels();
-  const [active, setActive] = useState<number | null>(null);
-  const { date, time, dateTime } = useMemo(
+  const formats = useMemo(
     () => ({
       date: new Intl.DateTimeFormat(language, { month: "short", day: "numeric" }),
       time: new Intl.DateTimeFormat(language, { timeStyle: "short" }),
@@ -100,33 +140,77 @@ export function PostTimeline({
     }),
     [language],
   );
-  const points = sampled(data);
+  const [first, last] = [points[0], points[points.length - 1]];
   const sameDay =
-    date.format(points[0].timestamp) === date.format(points[points.length - 1].timestamp);
-  const axis = sameDay ? time : date;
+    !first || formats.date.format(first.timestamp) === formats.date.format(last.timestamp);
+  return { axis: sameDay ? formats.time : formats.date, dateTime: formats.dateTime };
+}
+
+export function PostTimeline({
+  metrics,
+  data,
+  charted,
+}: {
+  metrics: PostAnalyticsSummary["metrics"];
+  data: readonly PostAnalyticsPoint[];
+  charted: readonly TimelineMetric[];
+}) {
+  const { t, language } = useI18n();
+  const [active, setActive] = useState<number | null>(null);
+  const [focus, setFocus] = useState<TimelineMetric>();
+  const [hidden, setHidden] = useState<ReadonlySet<TimelineMetric>>(() => new Set());
+  const points = sampled(data);
+  const { axis, dateTime } = useAxisFormats(points);
   const shown = (active === null ? undefined : points[active]) ?? points[points.length - 1];
+  const series = charted.map((key) => ({
+    id: key,
+    ...STYLES[key],
+    hidden: hidden.has(key),
+    values: points.map((point) => (hidden.has(key) ? 0 : point[key])),
+  }));
+  const logarithmic = spansMagnitudes(series);
+  const toggle = (key: TimelineMetric) =>
+    setHidden((current) => {
+      const next = new Set(current);
+      if (!next.delete(key)) next.add(key);
+      return next;
+    });
+  const scrubbed =
+    active === null || !shown
+      ? metrics
+      : metrics.map((metric) => {
+          const key = charted.find((item) => item === metric.id);
+          return key ? { ...metric, value: shown[key] } : metric;
+        });
   return (
-    <Card className="min-w-0 space-y-2 p-4">
-      <p className="flex justify-between gap-2 text-xs text-ink-3">
-        <span className="font-medium text-ink">{labels.get(metric)}</span>
-        <span className="tabular-nums">
-          {active !== null && `${formatAnalyticsInteger(shown[metric], language)} · `}
-          {dateTime.format(shown.timestamp)}
-        </span>
-      </p>
-      <LineChart
-        label={labels.get(metric) ?? metric}
-        active={active}
-        onActiveChange={setActive}
-        format={(value) => formatAnalyticsCompact(value, language)}
-        className="h-36"
-        points={points.map((point) => ({
-          key: String(point.timestamp),
-          label: axis.format(point.timestamp),
-          value: point[metric],
-        }))}
+    <div className="min-w-0 space-y-3">
+      <PostMetrics
+        metrics={scrubbed}
+        toggles={{ charted, hidden, onToggle: toggle, onFocus: setFocus }}
       />
-    </Card>
+      {charted.length > 0 && shown && (
+        <div className="relative">
+          <p className="absolute top-0 right-0 text-(length:--font-size-micro) tabular-nums text-ink-3">
+            {dateTime.format(shown.timestamp)}
+          </p>
+          <LineChart
+            label={t("Analytics")}
+            active={active}
+            onActiveChange={setActive}
+            format={(value) => formatAnalyticsCompact(value, language)}
+            logarithmic={logarithmic}
+            ceilingNote={logarithmic ? t("Log scale") : undefined}
+            focus={focus && !hidden.has(focus) ? focus : undefined}
+            className="h-44"
+            points={points.map((point) => ({
+              key: String(point.timestamp),
+              label: axis.format(point.timestamp),
+            }))}
+            series={series}
+          />
+        </div>
+      )}
+    </div>
   );
 }
 

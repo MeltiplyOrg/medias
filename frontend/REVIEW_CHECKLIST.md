@@ -114,10 +114,12 @@ Run these while you go through the rest.
   - [ ] Slides in solid from the right
   - Checked: Clicking another post swaps the content; Escape and a click outside close it.
 - [ ] **Post drawer, analytics** · drawer of “Community dispatch · 01” · `new`
-  - [ ] The line morph feels right
-  - [ ] Touch the line on a phone: value and time update
+  - [ ] One chart shows every metric; each number above it turns its own line off and on
+  - [ ] Hovering a number picks out its line
+  - [ ] The lines morph as the scale changes ("Log scale" shows only when the sizes differ a lot)
+  - [ ] Touch the chart on a phone: every number and the time update
   - [ ] A post with one measurement shows numbers and no chart
-  - Checked: Choosing a metric redraws the line; ← → update value and time.
+  - Checked: All lines on by default; toggles, hover, ← →, both palettes, phone and reduced motion.
 - [ ] **Reschedule, retry, cancel pending** · drawer of a scheduled or failed post · `inherits`
   - [ ] Reschedule a scheduled post that is not queued, and retry a failed one: busy label, toast, status updates
   - Checked: A queued post explains why it cannot be rescheduled. Cancel pending confirms in the pill, toasts and turns to Cancelled. A failed publication offers Retry.

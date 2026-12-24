@@ -1,15 +1,11 @@
 import { Card } from "@medias/ui/card";
 import { useI18n } from "@/lib/i18n";
 import type { PostAnalyticsSummary } from "./posts-helpers";
-import { postAnalyticsColumns } from "./post-view-options";
+import { postAnalyticsLabelMap } from "./post-view-options";
 import { PostMetrics } from "./post-timeline";
 
 export function PostTimelineSample() {
-  return (
-    <Card className="min-w-0 p-4">
-      <div className="h-40" skullet-block="" />
-    </Card>
-  );
+  return <div className="h-48 min-w-0" skullet-block="" />;
 }
 
 export function PostAnalyticsSectionSample({
@@ -22,9 +18,9 @@ export function PostAnalyticsSectionSample({
   untrackedIds: PostAnalyticsSummary["untracked"];
 }) {
   const { t } = useI18n();
-  const labels = new Map(postAnalyticsColumns(t).map((column) => [column.id, column.name]));
+  const labels = postAnalyticsLabelMap(t);
   return (
-    <section className="shrink-0">
+    <Card className="shrink-0 p-4">
       <h3 className="mb-2 text-(length:--font-size-ui) font-semibold">{t("Analytics")}</h3>
       {awaiting ? (
         <p className="text-(length:--font-size-ui)">
@@ -50,6 +46,6 @@ export function PostAnalyticsSectionSample({
           )}
         </>
       )}
-    </section>
+    </Card>
   );
 }

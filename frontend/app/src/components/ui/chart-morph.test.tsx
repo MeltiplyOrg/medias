@@ -27,15 +27,13 @@ describe("charts keep one path shape so data changes can morph", () => {
 
   it("draws the same line chart commands for any number of points", () => {
     const shapes = [2, 5, 30].map((count) => {
-      const points = series(count).map((value, index) => ({
-        key: String(index),
-        label: String(index),
-        value,
-      }));
+      const values = series(count);
+      const points = values.map((_, index) => ({ key: String(index), label: String(index) }));
       const view = render(
         <LineChart
           label="Views"
           points={points}
+          series={[{ id: "views", values }]}
           active={null}
           onActiveChange={() => {}}
           format={String}

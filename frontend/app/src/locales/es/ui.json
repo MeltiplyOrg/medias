@@ -728,6 +728,7 @@
   "Cumulative stored measurements, not live activity. Reach is not deduplicated across channels.": "Mediciones acumuladas guardadas, no actividad en directo. El alcance no se deduplica entre canales.",
   "Showing the first 500 stored measurements per channel.": "Se muestran las primeras 500 mediciones guardadas por canal.",
   "Engagement over time": "Interacción a lo largo del tiempo",
+  "Log scale": "Escala log.",
   "Metrics": "Métricas",
   "Best time to post": "Mejor momento para publicar",
   "Engagement": "Interacción",

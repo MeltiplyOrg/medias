@@ -63,6 +63,8 @@
   --color-accent-ink: var(--accent-ink);
   --color-accent-tint: var(--accent-tint);
   --color-accent-tint-solid: var(--accent-tint-solid);
+  --color-series-deep: var(--series-deep);
+  --color-series-soft: var(--series-soft);
   --color-on-accent: var(--on-accent);
   --color-green: var(--green);
   --color-green-tint: var(--green-tint);

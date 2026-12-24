@@ -1,14 +1,15 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { Button } from "@medias/ui/button";
+import { Card } from "@medias/ui/card";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { usePostAnalyticsHistory } from "@/lib/queries";
 import { useI18n } from "@/lib/i18n";
 import type { PostAnalyticsSummary } from "./posts-helpers";
-import { postAnalyticsColumns } from "./post-view-options";
+import { postAnalyticsLabelMap } from "./post-view-options";
 import { PostTimelineSample } from "./post-analytics-sample";
 import { postAnalyticsHistory } from "./post-analytics-history";
-import { MeasurementTable, PostMetrics, PostTimeline } from "./post-timeline";
+import { MeasurementTable, PostTimeline } from "./post-timeline";
 
 const ENGAGEMENT = ["likes", "comments", "shares"] as const;
 const EXPOSURE = ["views", "reach", "impressions"] as const;
@@ -24,19 +25,15 @@ export function PostAnalyticsSection({ analytics }: { analytics: PostAnalyticsSu
     () => postAnalyticsHistory(history.data?.flatMap((item) => item.snapshots) ?? []),
     [history.data],
   );
-  const [picked, setPicked] = useState<string>();
-  const labels = new Map(postAnalyticsColumns(t).map((column) => [column.id, column.name]));
+  const labels = postAnalyticsLabelMap(t);
   if (!analytics.visible) return null;
   const tracked = (key: (typeof ENGAGEMENT | typeof EXPOSURE)[number]) =>
     !analytics.untracked.includes(key);
   const engagement = ENGAGEMENT.filter(tracked);
   const exposure = EXPOSURE.filter(tracked);
   const charted = data.length > 1 ? [...exposure, ...engagement] : [];
-  const metric =
-    charted.find((key) => key === picked) ??
-    charted.find((key) => analytics.metrics.some((item) => item.id === key));
   return (
-    <section className="shrink-0">
+    <Card className="shrink-0 p-4">
       <h3 className="mb-2 text-(length:--font-size-ui) font-semibold">{t("Analytics")}</h3>
       {analytics.awaiting ? (
         <p className="text-(length:--font-size-ui) text-ink-2">
@@ -44,13 +41,8 @@ export function PostAnalyticsSection({ analytics }: { analytics: PostAnalyticsSu
         </p>
       ) : (
         <>
-          <PostMetrics
-            metrics={analytics.metrics}
-            charted={charted}
-            selected={metric}
-            onSelect={setPicked}
-          />
-          <div className="mt-3">
+          <PostTimeline metrics={analytics.metrics} data={data} charted={charted} />
+          <div className="mt-3 empty:mt-0">
             {history.isPending ? (
               <MeasuredSkeleton label={t("Loading…")} sample={<PostTimelineSample />} />
             ) : history.isError ? (
@@ -62,7 +54,6 @@ export function PostAnalyticsSection({ analytics }: { analytics: PostAnalyticsSu
               </div>
             ) : (
               <>
-                {metric && <PostTimeline data={data} metric={metric} />}
                 <MeasurementTable
                   title={t("Engagement over time")}
                   data={data}
@@ -95,6 +86,6 @@ export function PostAnalyticsSection({ analytics }: { analytics: PostAnalyticsSu
           )}
         </>
       )}
-    </section>
+    </Card>
   );
 }

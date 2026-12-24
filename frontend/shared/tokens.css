@@ -88,6 +88,8 @@
   --orange-tint: color-mix(in srgb, var(--orange) 12%, transparent);
   --red-tint: color-mix(in srgb, var(--red) 10%, transparent);
   --accent-tint-solid: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --series-deep: color-mix(in srgb, var(--accent) 55%, var(--ink));
+  --series-soft: color-mix(in srgb, var(--accent) 70%, var(--surface));
   --green-tint-solid: color-mix(in srgb, var(--green) 11%, var(--surface));
   --red-tint-solid: color-mix(in srgb, var(--red) 10%, var(--surface));
   --overlay: #141414;
@@ -179,6 +181,8 @@
   --orange-tint: color-mix(in srgb, var(--orange) 12%, transparent);
   --red-tint: color-mix(in srgb, var(--red) 10%, transparent);
   --accent-tint-solid: color-mix(in srgb, var(--accent) 10%, var(--surface));
+  --series-deep: color-mix(in srgb, var(--accent) 55%, var(--ink));
+  --series-soft: color-mix(in srgb, var(--accent) 70%, var(--surface));
   --green-tint-solid: color-mix(in srgb, var(--green) 11%, var(--surface));
   --red-tint-solid: color-mix(in srgb, var(--red) 10%, var(--surface));
   --overlay: #000000;
