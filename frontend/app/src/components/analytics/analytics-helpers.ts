@@ -29,9 +29,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3
 
 const DEFAULT_ANALYTICS_METRIC: AnalyticsMetric = "views";
 const DEFAULT_ANALYTICS_RANGE: AnalyticsRangePreset = "30d";
-const ANALYTICS_LIMIT_STEP = 10;
-export const ANALYTICS_INITIAL_LIMIT = 10;
-export const ANALYTICS_MAX_LIMIT = 50;
+export const ANALYTICS_PAGE_SIZE = 10;
 const ANALYTICS_STALE_AFTER_MS = 26 * 60 * 60 * 1_000;
 
 export type AnalyticsMetricState = "measured" | "partial" | "unsupported" | "awaiting-sync";
@@ -153,10 +151,6 @@ export function formatAnalyticsSearchParams(input: {
 
 export function isCompactOnPhone(value: number): boolean {
   return value >= 10_000_000;
-}
-
-export function nextAnalyticsLimit(current: number): number {
-  return Math.min(current + ANALYTICS_LIMIT_STEP, ANALYTICS_MAX_LIMIT);
 }
 
 export function analyticsRowMetricState(

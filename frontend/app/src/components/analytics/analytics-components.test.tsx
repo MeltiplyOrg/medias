@@ -113,11 +113,9 @@ describe("top posts localization", () => {
             media={new Map()}
             onInspect={() => {}}
             metric="views"
-            limit={10}
-            hasMore={false}
-            loadingMore={false}
+            start={0}
+            peak={1}
             onMetricChange={vi.fn()}
-            onLoadMore={vi.fn()}
           />
         </InGerman>
       </I18nProvider>,
@@ -202,11 +200,9 @@ describe("top posts table", () => {
         media={new Map()}
         onInspect={() => {}}
         metric="views"
-        limit={10}
-        hasMore={false}
-        loadingMore={false}
+        start={0}
+        peak={1200}
         onMetricChange={() => {}}
-        onLoadMore={() => {}}
       />,
     );
     const [, first, mixed, unsupported, awaiting] = screen.getAllByRole("row");
@@ -230,11 +226,9 @@ describe("top posts table", () => {
         media={media}
         onInspect={onInspect}
         metric="views"
-        limit={10}
-        hasMore={false}
-        loadingMore={false}
+        start={0}
+        peak={1200}
         onMetricChange={() => {}}
-        onLoadMore={() => {}}
       />
     );
     const view = render(gallery(new Map()));
@@ -259,26 +253,23 @@ describe("top posts table", () => {
     expect(onInspect).toHaveBeenCalledWith("post-1");
   });
 
-  it("re-ranks from the metric control and loads more of the cohort", () => {
+  it("re-ranks from the metric control and numbers rows from the page start", () => {
     const onMetricChange = vi.fn();
-    const onLoadMore = vi.fn();
     render(
       <TopPostsTable
         posts={[postRow()]}
         media={new Map()}
         onInspect={() => {}}
         metric="views"
-        limit={10}
-        hasMore
-        loadingMore={false}
+        start={9}
+        peak={1200}
         onMetricChange={onMetricChange}
-        onLoadMore={onLoadMore}
       />,
     );
     fireEvent.click(screen.getByRole("button", { name: "Sort by Comments" }));
     expect(onMetricChange).toHaveBeenCalledWith("comments");
-    fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-    expect(onLoadMore).toHaveBeenCalledOnce();
+    const [, row] = screen.getAllByRole("row");
+    expect(within(row).getAllByRole("cell")[0]).toHaveTextContent("10");
   });
 });
 

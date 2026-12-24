@@ -30,6 +30,7 @@
     "./textarea": "./src/components/ui/textarea.tsx",
     "./time-input": "./src/components/ui/time-input.tsx",
     "./command": "./src/components/ui/command.tsx",
+    "./morph-path": "./src/components/primitives/morph-path.ts",
     "./morph-popover": "./src/components/ui/morph-popover.tsx",
     "./morph-height": "./src/components/ui/morph-height.tsx",
     "./journey": "./src/components/ui/journey.tsx",

@@ -68,20 +68,27 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
   await openTab("Posts");
   const posts = page.getByRole("tabpanel", { name: "Posts", exact: true });
   const ranked = posts.locator("tbody tr").filter({ hasText: "Analytics E2E" });
-  await expect(ranked).toHaveCount(10);
   await expect(ranked.first()).toContainText("Analytics E2E older");
-  await page.getByRole("button", { name: "Load more" }).click();
-  await expect(ranked).toHaveCount(12);
-  const tiktokOnly = ranked.filter({ hasText: "Analytics E2E TikTok only" });
-  await expect(tiktokOnly).toContainText("50");
-  await expect(posts.getByText("Not supported")).toHaveCount(0);
-  await expect(posts.getByText("Awaiting sync", { exact: true })).toHaveCount(1);
-  await expect(page.getByRole("button", { name: "Load more" })).toHaveCount(0);
   await ranked.first().getByRole("button", { name: "Analytics E2E older" }).click();
   const detail = page.getByRole("dialog");
   await expect(detail.getByRole("button", { name: "Open Post" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(detail).toBeHidden();
+
+  const pager = posts.getByRole("navigation", { name: "Top posts" });
+  const seen: string[] = [];
+  for (let turn = 1, more = true; more; turn += 1) {
+    await expect(pager).toContainText(`Page ${turn}`);
+    await expect(posts.locator('[aria-busy="true"]')).toHaveCount(0);
+    seen.push(...(await ranked.allInnerTexts()));
+    const next = pager.getByRole("button", { name: "Next page" });
+    more = await next.isEnabled();
+    if (more) await next.click();
+  }
+  expect(seen).toHaveLength(12);
+  expect(seen.find((row) => row.includes("Analytics E2E TikTok only"))).toContain("50");
+  expect(seen.filter((row) => row.includes("Not supported"))).toHaveLength(0);
+  expect(seen.filter((row) => row.includes("Awaiting sync"))).toHaveLength(1);
 
   const sortBy = (metric: string) =>
     posts.getByRole("button", { name: `Sort by ${metric}`, exact: true }).click();

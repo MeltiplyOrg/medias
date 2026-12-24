@@ -19,11 +19,10 @@ import {
 } from "@/lib/queries";
 import {
   ANALYTICS_METRICS,
-  ANALYTICS_INITIAL_LIMIT,
+  ANALYTICS_PAGE_SIZE,
   formatAnalyticsSearchParams,
   formatAnalyticsTimestamp,
   isAnalyticsStale,
-  nextAnalyticsLimit,
   analyticsEmptyStateCopy,
   inspectAnalyticsSearchParams,
   resolveAnalyticsEmptyState,
@@ -43,7 +42,11 @@ import { AnalyticsBreakdownPanel, AnalyticsOverviewPanel } from "./analytics-pan
 
 function AnalyticsBody({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative min-h-0 flex-1 overflow-y-auto pb-16" data-lenis-prevent>
+    <div
+      className="relative min-h-0 flex-1 overflow-y-auto pb-16"
+      data-fit-region=""
+      data-lenis-prevent
+    >
       <div className="flex w-full flex-col gap-3 px-4 pb-8 pt-3 sm:px-6">{children}</div>
     </div>
   );
@@ -111,14 +114,6 @@ export function AnalyticsView(): React.ReactElement {
     }
   }, [navigate, pathname, searchInspection, searchParams]);
 
-  const limitKey = `${range}|${platform ?? ""}|${accountId ?? ""}|${format ?? ""}|${metric}|${scope.brandProfileId ?? ""}`;
-  const [limitState, setLimitState] = useState({
-    key: limitKey,
-    limit: ANALYTICS_INITIAL_LIMIT,
-  });
-  const limit = limitState.key === limitKey ? limitState.limit : ANALYTICS_INITIAL_LIMIT;
-  const setLimit = (nextLimit: number) => setLimitState({ key: limitKey, limit: nextLimit });
-
   const analyticsFilters = {
     account_id: accountId,
     format,
@@ -128,7 +123,7 @@ export function AnalyticsView(): React.ReactElement {
   const dashboardQuery = useAnalyticsDashboard(scope, analyticsFilters);
   const postsQuery = useAnalyticsPosts(scope, {
     ...analyticsFilters,
-    limit,
+    limit: ANALYTICS_PAGE_SIZE,
     metric,
     offset: 0,
   });
@@ -379,15 +374,12 @@ export function AnalyticsView(): React.ReactElement {
 
               <TabsContent value="posts" className="mt-0 min-w-0">
                 <AnalyticsPostsPanel
-                  posts={posts}
+                  filters={analyticsFilters}
+                  leaders={posts}
                   metric={metric}
-                  limit={limit}
-                  hasMore={postsQuery.data?.has_more ?? false}
-                  loadingMore={postsQuery.isFetching && !postsQuery.isPending}
                   onMetricChange={(nextMetric) =>
                     updateSearch({ accountId, format, metric: nextMetric, platform, range })
                   }
-                  onLoadMore={() => setLimit(nextAnalyticsLimit(limit))}
                 />
               </TabsContent>
             </div>

@@ -21,7 +21,6 @@ import { platformDisplayName } from "@/lib/platforms";
 import { useI18n } from "@/lib/i18n";
 import {
   ANALYTICS_METRICS,
-  ANALYTICS_MAX_LIMIT,
   analyticsRowMetricState,
   formatAnalyticsInteger,
   formatAnalyticsRelativeTime,
@@ -35,11 +34,9 @@ interface TopPostsTableProps {
   posts: readonly AnalyticsPostRow[];
   media: ReadonlyMap<string, PostRow>;
   metric: AnalyticsMetric;
-  limit: number;
-  hasMore: boolean;
-  loadingMore: boolean;
+  start: number;
+  peak: number;
   onMetricChange: (metric: AnalyticsMetric) => void;
-  onLoadMore: () => void;
   onInspect: (postId: string) => void;
 }
 
@@ -190,90 +187,70 @@ export function TopPostsTable({
   posts,
   media,
   metric,
-  limit,
-  hasMore,
-  loadingMore,
+  start,
+  peak,
   onMetricChange,
-  onLoadMore,
   onInspect,
 }: TopPostsTableProps): React.ReactElement {
   const { t } = useI18n();
-  const canLoadMore = hasMore && limit < ANALYTICS_MAX_LIMIT;
-  const peak = Math.max(0, ...posts.map((row) => row[metric]));
   return (
-    <div className="flex flex-col gap-3">
-      <Card>
-        <CardHeader className="p-4 pb-0">
-          <CardTitle className="text-sm">{t("Top posts")}</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0 pt-2">
-          {posts.length === 0 ? (
-            <Empty className="min-h-40">
-              <EmptyDescription>{t("No published posts in this range.")}</EmptyDescription>
-            </Empty>
-          ) : (
-            <div className="overflow-x-auto">
-              <Table variant="directory" className="min-w-[920px]">
-                <colgroup>
-                  <col className="w-14" />
-                  <col />
-                  <col className="w-32" />
+    <Card>
+      <CardHeader className="p-4 pb-0">
+        <CardTitle className="text-sm">{t("Top posts")}</CardTitle>
+      </CardHeader>
+      <CardContent className="p-0 pt-2">
+        {posts.length === 0 ? (
+          <Empty className="min-h-40">
+            <EmptyDescription>{t("No published posts in this range.")}</EmptyDescription>
+          </Empty>
+        ) : (
+          <div className="overflow-x-auto">
+            <Table variant="directory" className="min-w-[920px]">
+              <colgroup>
+                <col className="w-14" />
+                <col />
+                <col className="w-32" />
+                {ANALYTICS_METRICS.map((key) => (
+                  <col key={key} className="w-28" />
+                ))}
+              </colgroup>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>#</TableHead>
+                  <TableHead>{t("Post")}</TableHead>
+                  <TableHead>{t("Published")}</TableHead>
                   {ANALYTICS_METRICS.map((key) => (
-                    <col key={key} className="w-28" />
+                    <SortableTableHead
+                      key={key}
+                      align="right"
+                      sorted={key === metric ? "descending" : false}
+                      aria-label={t("Sort by {metric}", {
+                        metric: analyticsMetricLabel(key, t),
+                      })}
+                      onSort={() => onMetricChange(key)}
+                    >
+                      {analyticsMetricLabel(key, t)}
+                    </SortableTableHead>
                   ))}
-                </colgroup>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>#</TableHead>
-                    <TableHead>{t("Post")}</TableHead>
-                    <TableHead>{t("Published")}</TableHead>
-                    {ANALYTICS_METRICS.map((key) => (
-                      <SortableTableHead
-                        key={key}
-                        align="right"
-                        sorted={key === metric ? "descending" : false}
-                        aria-label={t("Sort by {metric}", {
-                          metric: analyticsMetricLabel(key, t),
-                        })}
-                        onSort={() => onMetricChange(key)}
-                      >
-                        {analyticsMetricLabel(key, t)}
-                      </SortableTableHead>
-                    ))}
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {posts.map((row, rank) => (
-                    <PostLine
-                      key={row.post_id}
-                      row={row}
-                      post={media.get(row.post_id)}
-                      rank={rank}
-                      metric={metric}
-                      peak={peak}
-                      onInspect={onInspect}
-                    />
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-      {canLoadMore && (
-        <div className="flex justify-center pb-1">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onLoadMore}
-            disabled={loadingMore}
-            aria-busy={loadingMore}
-          >
-            {loadingMore ? t("Loading…") : t("Load more")}
-          </Button>
-        </div>
-      )}
-    </div>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {posts.map((row, rank) => (
+                  <PostLine
+                    key={row.post_id}
+                    row={row}
+                    post={media.get(row.post_id)}
+                    rank={start + rank}
+                    metric={metric}
+                    peak={peak}
+                    onInspect={onInspect}
+                  />
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }

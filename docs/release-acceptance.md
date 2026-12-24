@@ -149,7 +149,7 @@ other advanced modes.
 - [ ] Compose for multiple Brand Profiles. Partial saves/queueing retain successful Post
       identities; retrying unchanged failed portions does not duplicate completed copies.
 - [ ] Compare Table, Calendar, Grid, and Post details for the same records. Exercise search,
-      filters, grouping/columns, selection, pagination/Load more, navigation, and reload;
+      filters, grouping/columns, selection, pagination, navigation, and reload;
       selection and counts refer to authorized records, not hidden or fabricated results.
 - [ ] Delete a fixture Post individually and in a partial-failure batch. Successful deletions
       disappear from all views after reload; failed rows remain actionable; retained

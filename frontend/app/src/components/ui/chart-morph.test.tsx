@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { LineChart } from "@medias/ui/line-chart";
+import { morphPath } from "@medias/ui/morph-path";
 import { Sparkline } from "@medias/ui/sparkline";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -44,6 +45,30 @@ describe("charts keep one path shape so data changes can morph", () => {
       return shape;
     });
     expect(new Set(shapes.map(String)).size).toBe(1);
+  });
+});
+
+describe("chart lines are curves through the measurements", () => {
+  const points = [
+    { x: 0, y: 90 },
+    { x: 10, y: 80 },
+    { x: 20, y: 20 },
+    { x: 30, y: 20 },
+  ];
+  const drawn = morphPath(points, 31)
+    .split(/[ML] /)
+    .filter(Boolean)
+    .map((pair) => pair.trim().split(" ").map(Number));
+  const heightAt = (x: number) => drawn[x]?.[1] ?? Number.NaN;
+
+  it("passes through every measurement without overshooting between them", () => {
+    expect([0, 10, 20, 30].map(heightAt)).toEqual([90, 80, 20, 20]);
+    expect(drawn.every(([, y = 0]) => y >= 20 && y <= 90)).toBe(true);
+  });
+
+  it("bends between measurements instead of joining them with straight segments", () => {
+    expect(Math.abs(heightAt(5) - 85)).toBeGreaterThan(0.5);
+    expect(Math.abs(heightAt(15) - 50)).toBeGreaterThan(0.5);
   });
 });
 

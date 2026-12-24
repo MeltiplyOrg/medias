@@ -73,10 +73,9 @@ In **Posts → Grid**, each card has a compact bottom row for views, likes,
 comments, and shares, with an icon before each value. Counts stay on one line;
 drafts, unpublished Posts, and unmeasured counters show a dash rather than zero.
 
-Posts loads 60 records at a time. In **Grid**, use **Previous page** and **Next
-page** beneath the cards; each page shows at most 60 cards. In **Table**, **Load
-more** appends the next batch without replacing existing rows. Filters apply to
-the loaded Posts and reset the Grid to page one. Fetched pages are reused only
+Posts loads 60 records at a time. In **Grid** and **Table**, use **Previous
+page** and **Next page** beneath the Posts; each page shows at most 60. Filters
+apply to the loaded Posts and return you to page one. Fetched pages are reused only
 in the signed-in browser's memory across view and route changes; each page is
 fresh for one minute and inactive pages expire after 30 minutes. Nothing is
 saved across reloads. Publishing progress and your mutations update cached data.
@@ -167,8 +166,9 @@ then Post identity. Each row shows the Post's rank, media, title or excerpt,
 platforms, publication time, and all four metrics, with a bar comparing the
 ranked figure with the leader. Choose the **Views**, **Likes**, **Comments**, or
 **Shares** column to re-rank. Choose a row to read the Post beside the ranking,
-or use **Open Post** there to go to it. **Load more** raises the top-N window in
-steps of ten up to fifty. The wide table scrolls within its own card on phones.
+or use **Open Post** there to go to it. **Previous page** and **Next page** turn
+the ranking; a page holds as many Posts as fit your window. The wide table
+scrolls within its own card on phones.
 
 ## API consumers
 

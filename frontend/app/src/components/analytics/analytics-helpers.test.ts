@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vite-plus/test";
+import { rowsThatFit } from "./use-rows-that-fit";
 
 import {
   analyticsRowMetricState,
@@ -13,7 +14,6 @@ import {
   inspectAnalyticsSearchParams,
   isAnalyticsStale,
   isCompactOnPhone,
-  nextAnalyticsLimit,
   resolveAnalyticsEmptyState,
 } from "./analytics-helpers";
 import type { AnalyticsSummary, PlatformMetrics } from "@/types";
@@ -135,17 +135,6 @@ describe("isCompactOnPhone", () => {
     [10_000_000, true],
   ])("a total of %i", (value, compact) => {
     expect(isCompactOnPhone(value)).toEqual(compact);
-  });
-});
-
-describe("nextAnalyticsLimit", () => {
-  it.each([
-    [10, 20],
-    [40, 50],
-    [45, 50],
-    [50, 50],
-  ])("a limit of %i", (current, next) => {
-    expect(nextAnalyticsLimit(current)).toEqual(next);
   });
 });
 
@@ -289,5 +278,15 @@ describe("formatAnalyticsRelativeTime", () => {
 
   it("two days ago in German", () => {
     expect(formatAnalyticsRelativeTime("2026-10-18T12:00:00Z", "de", NOW)).toEqual("vorgestern");
+  });
+});
+
+describe("top posts page size", () => {
+  it.each([
+    [660, 69, 9],
+    [120, 69, 3],
+    [9000, 69, 50],
+  ])("fills %i px with rows of %i px", (room, rowHeight, rows) => {
+    expect(rowsThatFit(room, rowHeight)).toEqual(rows);
   });
 });
