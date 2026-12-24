@@ -513,7 +513,7 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
   const corsMiddlewareFor = (allowCredentials: boolean) => {
     const exposedHeaders = allowCredentials
       ? "X-Request-ID, ETag, Retry-After, Idempotency-Replayed, Set-Auth-JWT, Set-Auth-Token"
-      : "X-Request-ID, ETag, Retry-After, Idempotency-Replayed";
+      : "X-Request-ID, ETag, Retry-After, Idempotency-Replayed, Content-Disposition";
     return async (c: Context<ApiWorkerEnvironment>, next: () => Promise<void>) => {
       const origin = c.req.header("Origin");
       if (origin && !allowedOriginsFor(c.env).has(origin)) {

@@ -113,7 +113,7 @@ function recordingService(overrides: Partial<LogsApiService> = {}) {
       const result: ActivityLogListResponse = {
         entries: [],
         has_more: false,
-        newest_cursor: null,
+        newest_cursor: "",
         next_cursor: null,
         retention_days: query.retentionDays,
       };
@@ -176,7 +176,7 @@ async function errorOf(response: Response): Promise<{ code: string; message: str
 
 type EncodedCursor = {
   readonly v: 1;
-  readonly k: "position" | "duration";
+  readonly k: "position" | "duration" | "tail";
   readonly t: string;
   readonly id: string;
   readonly d?: number | null;
@@ -490,9 +490,15 @@ describe("logs query resolution", () => {
     const { calls, service } = recordingService();
     const app = appWith(actorFor("admin"), service);
     const cursor = validCursor("2026-01-01T00:00:00.000001Z");
+    const tailCursor = encodeBase64Url({
+      v: 1,
+      k: "tail",
+      t: "2026-01-01T00:00:00.000001Z",
+      id: "00000000-0000-4000-8000-000000000901",
+    });
     const accepted = await get(
       app,
-      `/api/v1/logs?sort=occurred_at_asc&cursor=${encodeURIComponent(cursor)}&after=${encodeURIComponent(cursor)}`,
+      `/api/v1/logs?sort=occurred_at_asc&cursor=${encodeURIComponent(cursor)}&after=${encodeURIComponent(tailCursor)}`,
     );
     expect(accepted.status).toBe(200);
     expect(calls.list?.query.cursor).toEqual({
@@ -501,7 +507,7 @@ describe("logs query resolution", () => {
       id: "00000000-0000-4000-8000-000000000901",
     });
     expect(calls.list?.query.after).toEqual({
-      occurredAtRaw: "2026-01-01T00:00:00.000001Z",
+      insertedAtRaw: "2026-01-01T00:00:00.000001Z",
       id: "00000000-0000-4000-8000-000000000901",
     });
 
@@ -548,7 +554,16 @@ describe("logs query resolution", () => {
       const cursor = validCursor(timestamp);
       for (const param of ["cursor", "after"] as const) {
         for (const path of ["/api/v1/logs", "/api/v1/logs/export"]) {
-          const response = await get(app, `${path}?${param}=${encodeURIComponent(cursor)}`);
+          const token =
+            param === "cursor"
+              ? cursor
+              : encodeBase64Url({
+                  v: 1,
+                  k: "tail",
+                  t: timestamp,
+                  id: "00000000-0000-4000-8000-000000000901",
+                });
+          const response = await get(app, `${path}?${param}=${encodeURIComponent(token)}`);
           expect(response.status, `${path} ${param} ${timestamp}`).toBe(400);
           expect(await errorOf(response)).toEqual({
             code: "invalid_request",

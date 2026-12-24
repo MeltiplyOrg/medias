@@ -4539,6 +4539,9 @@ paths:
         included only when the caller also has `audit:read`; other callers never see
         `category=audit` even when explicitly requested. `from` is inclusive, `to`
         is exclusive, and the window cannot exceed 90 days.
+        To tail new entries, pass `newest_cursor` as `after`. Results then come in
+        insertion order, `next_cursor` continues the same tail as `after`, and recent
+        entries can be delivered again, so de-duplicate them by `id`.
       parameters:
         - $ref: "#/components/parameters/LogsFrom"
         - $ref: "#/components/parameters/LogsTo"
@@ -5439,7 +5442,7 @@ components:
         type: string
         maxLength: 1024
       required: false
-      description: Opaque incremental cursor from `newest_cursor`. Returns only rows strictly newer.
+      description: Opaque tail cursor from `newest_cursor`. Returns rows written after it. Cannot be combined with `cursor` when listing.
       name: after
       in: query
     LogsHistogramBuckets:
@@ -11420,9 +11423,7 @@ components:
         has_more:
           type: boolean
         newest_cursor:
-          type:
-            - string
-            - "null"
+          type: string
         retention_days:
           type: integer
           minimum: 7

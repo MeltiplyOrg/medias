@@ -1,7 +1,7 @@
 import type {
   LogsFilters,
   LogsKeysetCursor,
-  LogsPositionCursor,
+  LogsTailCursor,
   LogsSort,
   SqlParameter,
   WhereState,
@@ -254,8 +254,11 @@ export const RAW_SELECT = `
   l.source, l.service, l.http_method, l.http_status, l.route, l.platform,
   l.brand_profile_id, l.platform_account_id, l.api_key_id, l.actor_user_id,
   l.post_id, l.distribution_id, l.asset_id, l.duration_ms, l.attempt,
-  l.error_code, l.error_message, l.retryable, l.summary, l.details
+  l.error_code, l.error_message, l.retryable, l.summary, l.details,
+  to_char(l.inserted_at AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS inserted_at_raw
 `;
+
+export const TAIL_ORDER = "l.inserted_at ASC, l.id ASC";
 
 export function orderByClause(sort: LogsSort): string {
   if (sort === "occurred_at_asc") return "l.occurred_at ASC, l.id ASC";
@@ -298,9 +301,9 @@ export function addCursorPredicate(
   addClause(where, `(l.occurred_at, l.id) ${operator} (${time}::timestamptz, ${id}::uuid)`);
 }
 
-export function addAfterPredicate(where: WhereState, after: LogsPositionCursor | undefined): void {
+export function addAfterPredicate(where: WhereState, after: LogsTailCursor | undefined): void {
   if (!after) return;
-  const time = parameter(where, after.occurredAtRaw);
+  const time = parameter(where, after.insertedAtRaw);
   const id = parameter(where, after.id);
-  addClause(where, `(l.occurred_at, l.id) > (${time}::timestamptz, ${id}::uuid)`);
+  addClause(where, `(l.inserted_at, l.id) > (${time}::timestamptz, ${id}::uuid)`);
 }

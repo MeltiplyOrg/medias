@@ -2851,6 +2851,9 @@ export interface paths {
          *     included only when the caller also has `audit:read`; other callers never see
          *     `category=audit` even when explicitly requested. `from` is inclusive, `to`
          *     is exclusive, and the window cannot exceed 90 days.
+         *     To tail new entries, pass `newest_cursor` as `after`. Results then come in
+         *     insertion order, `next_cursor` continues the same tail as `after`, and recent
+         *     entries can be delivered again, so de-duplicate them by `id`.
          */
         get: operations["listActivityLogs"];
         put?: never;
@@ -5418,7 +5421,7 @@ export interface components {
             entries: components["schemas"]["ActivityLogEntry"][];
             next_cursor: string | null;
             has_more: boolean;
-            newest_cursor: string | null;
+            newest_cursor: string;
             retention_days: number;
         };
         ActivityLogEntry: {
@@ -5807,7 +5810,7 @@ export interface components {
         LogsListLimit: number;
         /** @description Opaque keyset cursor from a previous response's `next_cursor`. Never an OFFSET. */
         LogsCursor: string;
-        /** @description Opaque incremental cursor from `newest_cursor`. Returns only rows strictly newer. */
+        /** @description Opaque tail cursor from `newest_cursor`. Returns rows written after it. Cannot be combined with `cursor` when listing. */
         LogsAfter: string;
         /** @description Target number of histogram buckets (12 to 96, default 48). */
         LogsHistogramBuckets: number;
@@ -10285,7 +10288,7 @@ export interface operations {
                 limit?: components["parameters"]["LogsListLimit"];
                 /** @description Opaque keyset cursor from a previous response's `next_cursor`. Never an OFFSET. */
                 cursor?: components["parameters"]["LogsCursor"];
-                /** @description Opaque incremental cursor from `newest_cursor`. Returns only rows strictly newer. */
+                /** @description Opaque tail cursor from `newest_cursor`. Returns rows written after it. Cannot be combined with `cursor` when listing. */
                 after?: components["parameters"]["LogsAfter"];
             };
             header?: {
@@ -10549,7 +10552,7 @@ export interface operations {
                 limit?: components["parameters"]["LogsExportLimit"];
                 /** @description Opaque keyset cursor from a previous response's `next_cursor`. Never an OFFSET. */
                 cursor?: components["parameters"]["LogsCursor"];
-                /** @description Opaque incremental cursor from `newest_cursor`. Returns only rows strictly newer. */
+                /** @description Opaque tail cursor from `newest_cursor`. Returns rows written after it. Cannot be combined with `cursor` when listing. */
                 after?: components["parameters"]["LogsAfter"];
             };
             header?: {

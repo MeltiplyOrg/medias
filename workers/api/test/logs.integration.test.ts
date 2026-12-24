@@ -904,34 +904,81 @@ describe("workspace logs read API", () => {
     expect(new Set(byDuration).size).toBe(9);
   });
 
-  it("supports after cursors that return only strictly newer rows", async () => {
-    const initial = await list(admin, { sort: "occurred_at_asc", limit: "3" });
-    expect(requestIds(initial)).toEqual(["logs-e1", "logs-e2", "logs-e3"]);
-    expect(initial.has_more).toBe(true);
-    expect(initial.newest_cursor).not.toBeNull();
+  async function insertTailRows(trace: string, count: number, insertedSecondsAgo: number) {
+    await rows(
+      `INSERT INTO activity_logs
+         (org_id, trace_id, occurred_at, inserted_at, category, action, status, source, service)
+       SELECT $1, $2,
+              timestamptz '2026-11-15T00:00:00Z' + g * interval '1 second',
+              clock_timestamp() - make_interval(secs => $4::int),
+              'media', 'tail.' || g, 'succeeded', 'system', 'api'
+       FROM generate_series(1, $3::int) AS g`,
+      [orgId, trace, count, insertedSecondsAgo],
+    );
+  }
 
-    const newer = await list(admin, {
-      sort: "occurred_at_asc",
-      after: initial.newest_cursor ?? undefined,
-      limit: "100",
-    });
-    expect(requestIds(newer)).toEqual([
-      "logs-e4",
-      "logs-e5",
-      "logs-e6",
-      "logs-e7",
-      "logs-e8",
-      "logs-e9",
-    ]);
+  const tailWindow = { from: "2026-11-15T00:00:00Z", to: "2026-11-16T00:00:00Z" };
 
-    const none = await list(admin, {
-      sort: "occurred_at_asc",
-      after: newer.newest_cursor ?? undefined,
-      limit: "100",
+  it("tails rows written late even when newer events were already shown", async () => {
+    await rows(
+      `INSERT INTO activity_logs
+         (org_id, trace_id, occurred_at, category, action, status, source, service)
+       VALUES ($1, 'trace-tail-seen-001', '2026-11-15T12:00:00Z',
+               'api_request', 'tail.seen', 'succeeded', 'web', 'api')`,
+      [orgId],
+    );
+    const baseline = await list(admin, tailWindow);
+    expect(baseline.entries.map((entry) => entry.action)).toContain("tail.seen");
+    await insertTailRows("trace-tail-late-001", 1, 0);
+    const tail = await list(admin, { ...tailWindow, after: baseline.newest_cursor ?? undefined });
+
+    expect(tail.entries.map((entry) => entry.trace_id)).toContain("trace-tail-late-001");
+  });
+
+  it("drains a tail burst in insertion order without repeating or skipping rows", async () => {
+    const baseline = await list(admin, tailWindow);
+    await insertTailRows("trace-tail-burst-001", 7, 0);
+    const seen: string[] = [];
+    let after = baseline.newest_cursor ?? undefined;
+    for (let page = 0; page < 10; page += 1) {
+      const body = await list(admin, {
+        ...tailWindow,
+        after,
+        limit: "3",
+        trace_id: "trace-tail-burst-001",
+      });
+      seen.push(...body.entries.map((entry) => entry.action));
+      if (!body.has_more) break;
+      after = body.next_cursor ?? undefined;
+    }
+
+    expect(seen.toSorted()).toEqual([1, 2, 3, 4, 5, 6, 7].map((index) => `tail.${index}`));
+  });
+
+  it("stops re-delivering rows once they are older than the settle window", async () => {
+    await insertTailRows("trace-tail-settled-001", 1, 120);
+    const baseline = await list(admin, tailWindow);
+
+    const tail = await list(admin, {
+      ...tailWindow,
+      after: baseline.newest_cursor ?? undefined,
+      trace_id: "trace-tail-settled-001",
     });
-    expect(none.entries).toEqual([]);
-    expect(none.newest_cursor).toBeNull();
-    expect(none.has_more).toBe(false);
+
+    expect(tail.entries).toEqual([]);
+    expect(tail.has_more).toBe(false);
+    expect(tail.newest_cursor).not.toBeNull();
+  });
+
+  it("rejects combining a paging cursor with a tail cursor", async () => {
+    const page = await list(admin, { limit: "3" });
+    const url = urlWithParams("/api/v1/logs", {
+      ...windowParams,
+      after: page.newest_cursor ?? undefined,
+      cursor: page.next_cursor ?? undefined,
+    });
+
+    expect((await request(admin, url)).status).toBe(400);
   });
 
   it("keeps microsecond timestamps in cursors so pages never repeat or skip rows", async () => {

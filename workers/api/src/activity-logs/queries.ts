@@ -15,6 +15,7 @@ import {
   orderByClause,
   parameter,
   RAW_SELECT,
+  TAIL_ORDER,
 } from "./filters";
 import type {
   ActivityLogRow,
@@ -22,23 +23,28 @@ import type {
   HistogramGrid,
   LogsFilters,
   LogsKeysetCursor,
-  LogsPositionCursor,
+  LogsTailCursor,
   LogsSort,
   RawSummaryRow,
   SqlParameter,
   WhereState,
 } from "./types";
 
-export function fetchActivityRows(
+const TAIL_SETTLE_SECONDS = 10;
+
+interface ActivityRowsOptions {
+  readonly sort: LogsSort;
+  readonly fetchLimit: number;
+  readonly cursor?: LogsKeysetCursor;
+  readonly after?: LogsTailCursor;
+}
+
+function activityRowsQuery(
   actor: ResolvedActor,
   filters: LogsFilters,
-  options: {
-    readonly sort: LogsSort;
-    readonly fetchLimit: number;
-    readonly cursor?: LogsKeysetCursor;
-    readonly after?: LogsPositionCursor;
-  },
-): Effect.Effect<ActivityLogRow[], DatabaseError, Database> {
+  options: ActivityRowsOptions,
+  orderBy: string,
+) {
   const where = createWhere();
   addRawFilters(where, filters, actor.workspace.id);
   addRawTimeRange(where, filters.from, filters.to);
@@ -47,10 +53,45 @@ export function fetchActivityRows(
   const sql = `SELECT ${RAW_SELECT}
     FROM activity_logs l
     WHERE ${where.clauses.join(" AND ")}
-    ORDER BY ${orderByClause(options.sort)}
+    ORDER BY ${orderBy}
     LIMIT ${parameter(where, options.fetchLimit)}::int`;
+  return { sql, values: where.values };
+}
+
+export function fetchActivityRows(
+  actor: ResolvedActor,
+  filters: LogsFilters,
+  options: ActivityRowsOptions,
+): Effect.Effect<ActivityLogRow[], DatabaseError, Database> {
+  const { sql, values } = activityRowsQuery(actor, filters, options, orderByClause(options.sort));
   return withTenantTransactionEffect(actor.claims, (client) =>
-    client.query<ActivityLogRow>(sql, where.values).pipe(Effect.map((result) => result.rows)),
+    client.query<ActivityLogRow>(sql, values).pipe(Effect.map((result) => result.rows)),
+  );
+}
+
+export function fetchActivityPage(
+  actor: ResolvedActor,
+  filters: LogsFilters,
+  options: ActivityRowsOptions,
+): Effect.Effect<
+  { readonly rows: ActivityLogRow[]; readonly settledAtRaw: string },
+  DatabaseError,
+  Database
+> {
+  const orderBy = options.after === undefined ? orderByClause(options.sort) : TAIL_ORDER;
+  const { sql, values } = activityRowsQuery(actor, filters, options, orderBy);
+  return withTenantTransactionEffect(actor.claims, (client) =>
+    Effect.gen(function* () {
+      const settled = yield* client.query<{ settled_at_raw: string }>(
+        `SELECT to_char(
+           (clock_timestamp() - make_interval(secs => $1::int)) AT TIME ZONE 'UTC',
+           'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
+         ) AS settled_at_raw`,
+        [TAIL_SETTLE_SECONDS],
+      );
+      const result = yield* client.query<ActivityLogRow>(sql, values);
+      return { rows: result.rows, settledAtRaw: settled.rows[0]?.settled_at_raw ?? "" };
+    }),
   );
 }
 
