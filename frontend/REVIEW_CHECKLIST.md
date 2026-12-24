@@ -55,8 +55,15 @@ Run these while you go through the rest.
 - [ ] **Breadcrumb** · top bar · `new`
   - Checked: The Brand Profile crumb menu switches profile.
 - [ ] **Search** · Ctrl K (⌘K) · `new`
-  - [ ] One focus ring on the field (it looks faint)
+  - [ ] It grows out of the search button and shrinks back into it
+  - [ ] The field stays put while the list springs shorter and taller
+  - [ ] The highlight glides between rows, matched letters are marked
+  - [ ] The dim behind it is light enough
   - Checked: Arrows and Enter work, hover takes over the highlight, Brand Profiles are found, nonsense shows the empty message.
+- [ ] **Centre dialogs** · Add account, Create Queue, Brand Profile, Invite, Create API key · `new`
+  - [ ] Each grows out of the button that opened it and returns there
+  - [ ] Escape halfway through opening turns it around without a jump
+  - Checked: All five in both palettes; phone layout; reduced motion only fades.
 - [ ] **Bottom pill** · any page · `new`
   - [ ] Create post leans toward the cursor and grows a little; the black pill stays put
   - [ ] Press it: a small squash

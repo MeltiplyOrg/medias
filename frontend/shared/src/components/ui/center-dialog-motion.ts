@@ -40,7 +40,8 @@ function cloneAsElement(element: HTMLElement): HTMLElement {
 
 function measureBox(element: HTMLElement): RestingBox | null {
   const isAnimating =
-    typeof element.getAnimations === "function" && element.getAnimations().length > 0;
+    element.hasAttribute("data-starting-style") ||
+    (typeof element.getAnimations === "function" && element.getAnimations().length > 0);
   const target = isAnimating ? stripAnimation(element) : element;
   const rect = target.getBoundingClientRect();
   if (isAnimating) target.remove();
@@ -55,6 +56,8 @@ function stripAnimation(element: HTMLElement): HTMLElement {
   clone.style.pointerEvents = "none";
   clone.style.visibility = "hidden";
   clone.removeAttribute("data-dialog-motion");
+  clone.removeAttribute("data-starting-style");
+  clone.removeAttribute("data-ending-style");
   document.body.appendChild(clone);
   return clone;
 }

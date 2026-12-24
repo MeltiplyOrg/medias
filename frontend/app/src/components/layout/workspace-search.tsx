@@ -1,9 +1,15 @@
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
-import { ArrowRight, LayoutGrid, Search } from "lucide-react";
-import { Button } from "@medias/ui/button";
-import { Input } from "@medias/ui/input";
+import { useRef, useState, type RefObject } from "react";
+import { LayoutGrid } from "lucide-react";
+import {
+  CommandMenu,
+  CommandMenuBody,
+  CommandMenuField,
+  CommandMenuGroup,
+  CommandMenuItem,
+} from "@medias/ui/command";
 import {
   CenterDialog,
+  CenterDialogClose,
   CenterDialogContent,
   CenterDialogDescription,
   CenterDialogTitle,
@@ -26,58 +32,26 @@ export function WorkspaceSearch({
   const { brandProfiles, setSelectedBrandProfileId } = useWorkspace();
   const { t } = useI18n();
   const [query, setQuery] = useState("");
-  const [activeIndex, setActiveIndex] = useState(0);
   const returnFocus = useRef<HTMLElement | null>(null);
-  const listboxId = useId();
-  const normalized = query.trim().toLocaleLowerCase();
-  const destinations = WORKSPACE_NAV_ITEMS.filter((item) =>
-    t(item.label).toLocaleLowerCase().includes(normalized),
-  );
-  const profiles = brandProfiles.filter((profile) =>
-    profile.name.toLocaleLowerCase().includes(normalized),
-  );
-  // Options are numbered pages first, then Brand Profiles.
-  const optionCount = destinations.length + profiles.length;
-  const boundedActiveIndex = activeIndex < optionCount ? activeIndex : 0;
-  const activeOptionId = optionCount > 0 ? `${listboxId}-option-${boundedActiveIndex}` : undefined;
 
-  useEffect(() => {
-    if (!open || !activeOptionId) return;
-    document.getElementById(activeOptionId)?.scrollIntoView({ block: "nearest" });
-  }, [activeOptionId, open]);
-
-  const activateOption = (index: number) => {
-    const destination = destinations[index];
-    const profile = profiles[index - destinations.length];
-    if (destination) onNavigate(destination.id);
-    else if (profile) setSelectedBrandProfileId(profile.id);
-    else return;
-    onOpenChange(false);
-    setQuery("");
-    setActiveIndex(0);
+  const changeOpen = (next: boolean) => {
+    onOpenChange(next);
+    if (!next) setQuery("");
   };
 
-  const moveActive = (delta: number) => {
-    if (optionCount === 0) return;
-    setActiveIndex(
-      (current) => ((current < optionCount ? current : 0) + delta + optionCount) % optionCount,
-    );
+  const run = (value: string) => {
+    const destination = WORKSPACE_NAV_ITEMS.find((item) => item.id === value);
+    if (destination) onNavigate(destination.id);
+    else setSelectedBrandProfileId(value);
+    changeOpen(false);
   };
 
   return (
-    <CenterDialog
-      open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next);
-        if (!next) {
-          setQuery("");
-          setActiveIndex(0);
-        }
-      }}
-    >
+    <CenterDialog open={open} onOpenChange={changeOpen}>
       <CenterDialogContent
-        closeLabel={t("Close")}
-        className="flex max-w-xl flex-col gap-2 overflow-hidden p-2 sm:p-2"
+        close={false}
+        placement="top"
+        className="flex max-w-xl flex-col overflow-hidden p-2 sm:p-2"
         aria-describedby="workspace-search-description"
         onOpenAutoFocus={() => {
           const opener = document.activeElement;
@@ -101,112 +75,42 @@ export function WorkspaceSearch({
             "Find workspace pages and Brand Profiles. Search posts and channels from their page toolbar.",
           )}
         </CenterDialogDescription>
-        <div className="flex shrink-0 items-center gap-3 rounded-card border border-line-soft bg-surface px-4 py-1 pr-12 shadow-card focus-within:border-line-strong">
-          <Search className="size-4 shrink-0 text-ink-3" />
-          <Input
-            aria-label={t("Search pages and Brand Profiles")}
+        <CommandMenu query={query} onQueryChange={setQuery} onAction={run}>
+          <CommandMenuField
+            label={t("Search pages and Brand Profiles")}
             placeholder={t("Search pages and Brand Profiles…")}
-            value={query}
-            onChange={(event) => {
-              setQuery(event.target.value);
-              setActiveIndex(0);
-            }}
-            onKeyDown={(event) => {
-              if (event.nativeEvent.isComposing) return;
-              if (event.key === "ArrowDown") {
-                event.preventDefault();
-                moveActive(1);
-              } else if (event.key === "ArrowUp") {
-                event.preventDefault();
-                moveActive(-1);
-              } else if (event.key === "Enter") {
-                event.preventDefault();
-                activateOption(boundedActiveIndex);
-              }
-            }}
-            role="combobox"
-            aria-autocomplete="list"
-            aria-expanded="true"
-            aria-controls={listboxId}
-            aria-activedescendant={activeOptionId}
-            className="border-0 bg-transparent px-2 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-          />
-        </div>
-        <div
-          id={listboxId}
-          role="listbox"
-          aria-label={t("Pages and Brand Profiles")}
-          className="min-h-0 max-h-[55dvh] overflow-y-auto rounded-card border border-line-soft bg-surface p-2 shadow-card empty:hidden"
-          data-lenis-prevent
-        >
-          {destinations.length > 0 && (
-            <div role="group" aria-labelledby="workspace-search-pages">
-              <h2
-                id="workspace-search-pages"
-                className="px-2 pb-1 pt-2 text-(length:--font-size-micro) font-medium text-ink-3"
-              >
-                {t("Workspace")}
-              </h2>
-              {destinations.map((item, index) => {
+          >
+            <CenterDialogClose label={t("Close")} />
+          </CommandMenuField>
+          <CommandMenuBody
+            label={t("Pages and Brand Profiles")}
+            empty={t("No matching pages or Brand Profiles.")}
+          >
+            <CommandMenuGroup label={t("Workspace")}>
+              {WORKSPACE_NAV_ITEMS.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <Button
+                  <CommandMenuItem
                     key={item.id}
-                    id={`${listboxId}-option-${index}`}
-                    role="option"
-                    aria-selected={index === boundedActiveIndex}
-                    variant="ghost"
-                    className="h-10 w-full justify-start text-(length:--font-size-ui) aria-selected:bg-hover aria-selected:text-ink"
-                    tabIndex={-1}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onClick={() => activateOption(index)}
-                  >
-                    <Icon className="size-4" />
-                    {t(item.label)}
-                    <ArrowRight className="ml-auto size-3.5 text-ink-3" />
-                  </Button>
+                    value={item.id}
+                    label={t(item.label)}
+                    icon={<Icon className="size-4" />}
+                  />
                 );
               })}
-            </div>
-          )}
-          {profiles.length > 0 && (
-            <div role="group" aria-labelledby="workspace-search-profiles">
-              <h2
-                id="workspace-search-profiles"
-                className="px-2 pb-1 pt-3 text-(length:--font-size-micro) font-medium text-ink-3"
-              >
-                {t("Brand Profiles")}
-              </h2>
-              {profiles.map((profile, position) => {
-                const index = destinations.length + position;
-                return (
-                  <Button
-                    key={profile.id}
-                    id={`${listboxId}-option-${index}`}
-                    role="option"
-                    aria-selected={index === boundedActiveIndex}
-                    variant="ghost"
-                    className="h-auto min-h-10 w-full justify-start whitespace-normal py-2 text-left text-(length:--font-size-ui) aria-selected:bg-hover aria-selected:text-ink"
-                    tabIndex={-1}
-                    onMouseEnter={() => setActiveIndex(index)}
-                    onClick={() => activateOption(index)}
-                  >
-                    <LayoutGrid className="size-4 shrink-0" />
-                    <span className="min-w-0 flex-1 wrap-anywhere">{profile.name}</span>
-                  </Button>
-                );
-              })}
-            </div>
-          )}
-        </div>
-        {destinations.length === 0 && profiles.length === 0 && (
-          <p
-            role="status"
-            className="rounded-card border border-line-soft bg-surface px-3 py-10 text-center text-(length:--font-size-ui) text-ink-2 shadow-card"
-          >
-            {t("No matching pages or Brand Profiles.")}
-          </p>
-        )}
+            </CommandMenuGroup>
+            <CommandMenuGroup label={t("Brand Profiles")}>
+              {brandProfiles.map((profile) => (
+                <CommandMenuItem
+                  key={profile.id}
+                  value={profile.id}
+                  label={profile.name}
+                  icon={<LayoutGrid className="size-4" />}
+                />
+              ))}
+            </CommandMenuGroup>
+          </CommandMenuBody>
+        </CommandMenu>
       </CenterDialogContent>
     </CenterDialog>
   );

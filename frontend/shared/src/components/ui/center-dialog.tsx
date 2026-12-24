@@ -13,14 +13,11 @@ import { cn } from "@medias/ui/utils";
 import { renderOpenDiv } from "../primitives/state-render";
 import { useForwardedRef } from "../primitives/use-forwarded-ref";
 import { useCenterDialogMorph } from "./center-dialog-motion";
+import { useDialogOrigin } from "./dialog-origin";
 import { useDialogOpenerFocus, type DialogAutoFocusEventHandler } from "./dialog-opener-focus";
 import { Button } from "./button";
 import { dialogChrome } from "./dialog-chrome";
-
-interface DialogDismissHandlers {
-  onEscapeKeyDown?: (event: KeyboardEvent) => void;
-  onInteractOutside?: (event: Event) => void;
-}
+import { vetoesDismiss, type DialogDismissHandlers } from "./dialog-dismiss";
 
 const CenterDialogDismissContext =
   React.createContext<React.MutableRefObject<DialogDismissHandlers> | null>(null);
@@ -33,62 +30,15 @@ export interface CenterDialogProps extends Omit<DialogRootProps, "onOpenChange">
   onOpenChange?: (open: boolean, details: CenterDialogChangeDetails) => void;
 }
 
-function callWithOwnVeto<E extends Event>(handler: (event: E) => void, event: E): boolean {
-  let vetoed = false;
-  const originalPreventDefault = event.preventDefault;
-  const hasOwnPreventDefault = Object.prototype.hasOwnProperty.call(event, "preventDefault");
-  Object.defineProperty(event, "preventDefault", {
-    configurable: true,
-    writable: true,
-    value() {
-      vetoed = true;
-      originalPreventDefault.call(event);
-    },
-  });
-  try {
-    handler(event);
-  } finally {
-    if (hasOwnPreventDefault) {
-      Object.defineProperty(event, "preventDefault", {
-        configurable: true,
-        writable: true,
-        value: originalPreventDefault,
-      });
-    } else {
-      delete (event as { preventDefault?: () => void }).preventDefault;
-    }
-  }
-  return vetoed;
-}
-
 export function CenterDialog({ onOpenChange, children, ...props }: CenterDialogProps) {
   const dismissHandlersRef = React.useRef<DialogDismissHandlers>({});
   return (
     <CenterDialogDismissContext.Provider value={dismissHandlersRef}>
       <DialogRoot
         onOpenChange={(next, details) => {
-          if (
-            !next &&
-            details.reason === "escape-key" &&
-            dismissHandlersRef.current.onEscapeKeyDown
-          ) {
-            const event =
-              details.event ?? new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
-            if (callWithOwnVeto(dismissHandlersRef.current.onEscapeKeyDown, event)) {
-              details.cancel();
-              return;
-            }
-          }
-          if (
-            !next &&
-            details.reason === "outside-press" &&
-            dismissHandlersRef.current.onInteractOutside
-          ) {
-            const event = details.event ?? new Event("interact-outside", { cancelable: true });
-            if (callWithOwnVeto(dismissHandlersRef.current.onInteractOutside, event)) {
-              details.cancel();
-              return;
-            }
+          if (!next && vetoesDismiss(dismissHandlersRef.current, details)) {
+            details.cancel();
+            return;
           }
           onOpenChange?.(next, details);
         }}
@@ -150,6 +100,8 @@ export interface CenterDialogContentProps extends Omit<
   className?: string;
   children?: React.ReactNode;
   closeLabel?: string;
+  close?: boolean;
+  placement?: "center" | "top";
   onOpenAutoFocus?: DialogAutoFocusEventHandler;
   onCloseAutoFocus?: DialogAutoFocusEventHandler;
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
@@ -162,6 +114,8 @@ export const CenterDialogContent = React.forwardRef<HTMLDivElement, CenterDialog
       className,
       children,
       closeLabel = "Close",
+      close = true,
+      placement = "center",
       initialFocus,
       finalFocus,
       onOpenAutoFocus,
@@ -188,6 +142,7 @@ export const CenterDialogContent = React.forwardRef<HTMLDivElement, CenterDialog
       captureOpener,
       initialFocus: resolvedInitialFocus,
       finalFocus: resolvedFinalFocus,
+      openerRef,
     } = useDialogOpenerFocus({
       defaultInitialFocus: "auto",
       initialFocus,
@@ -197,12 +152,14 @@ export const CenterDialogContent = React.forwardRef<HTMLDivElement, CenterDialog
       contentRef,
     });
 
+    const originRef = useDialogOrigin(openerRef);
     const attachRef = React.useCallback(
       (node: HTMLDivElement | null) => {
         captureOpener(node);
+        originRef(node);
         boxRef(node);
       },
-      [boxRef, captureOpener],
+      [boxRef, captureOpener, originRef],
     );
 
     return (
@@ -215,29 +172,42 @@ export const CenterDialogContent = React.forwardRef<HTMLDivElement, CenterDialog
           render={renderOpenDiv}
           className={cn(dialogChrome.surface, "m-0 right-auto bottom-auto max-w-lg", className)}
           data-dialog-surface=""
+          data-dialog-top={placement === "top" ? "" : undefined}
           data-lenis-prevent=""
           {...props}
         >
           {children}
-          <DialogClosePrimitive
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                aria-label={closeLabel}
-                className="absolute right-2 top-2 size-8 pointer-coarse:size-11"
-              />
-            }
-          >
-            <X className="size-4" aria-hidden="true" />
-          </DialogClosePrimitive>
+          {close && <CenterDialogClose label={closeLabel} className="absolute right-2 top-2" />}
         </DialogContentPrimitive>
       </>
     );
   },
 );
 CenterDialogContent.displayName = "CenterDialogContent";
+
+export function CenterDialogClose({
+  label,
+  className,
+}: {
+  label: string;
+  className?: string;
+}): React.ReactElement {
+  return (
+    <DialogClosePrimitive
+      render={
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={label}
+          className={cn("size-8 shrink-0 pointer-coarse:size-11", className)}
+        />
+      }
+    >
+      <X className="size-4" aria-hidden="true" />
+    </DialogClosePrimitive>
+  );
+}
 
 export function NavigationDialogContent({
   children,

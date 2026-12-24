@@ -503,9 +503,10 @@ describe("workspace navigation selection", () => {
     fireEvent.change(input, { target: { value: profileName } });
 
     const option = screen.getByRole("option", { name: profileName });
-    expect(option).toHaveClass("whitespace-normal");
-    expect(within(option).getByText(profileName)).toHaveClass("wrap-anywhere");
-    expect(within(option).getByText(profileName)).not.toHaveClass("truncate");
+    const text = within(option).getByText(profileName).closest(".wrap-anywhere");
+    expect(option).not.toHaveClass("whitespace-nowrap");
+    expect(text).not.toBeNull();
+    expect(text).not.toHaveClass("truncate");
   });
 
   it("localizes the fallback workspace name and navigation labels", async () => {

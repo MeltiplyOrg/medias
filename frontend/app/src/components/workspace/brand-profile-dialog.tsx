@@ -61,7 +61,7 @@ function BrandProfileDialogActions({ children }: { children: ReactNode }) {
     <div
       ref={regionRef}
       data-brand-profile-dialog-actions=""
-      className="sticky bottom-0 z-20 -mx-3 flex flex-col gap-2.5 bg-canvas px-3 pb-3 pt-1 sm:-mx-4 sm:px-4 sm:pb-4"
+      className="sticky bottom-0 z-20 -mx-3 flex flex-col gap-2.5 bg-surface px-3 pb-3 pt-1 sm:-mx-4 sm:px-4 sm:pb-4"
     >
       {children}
     </div>
@@ -205,7 +205,7 @@ function BrandProfileDialogForm({
             placeholder={t("e.g. Acme Corp")}
             aria-describedby="brand-profile-dialog-name-count brand-profile-dialog-name-error"
             aria-invalid={nameError !== null}
-            className="h-9 rounded-control border-line bg-page text-sm text-ink"
+            className="h-9 rounded-control border-line text-sm text-ink"
           />
           <InputError id="brand-profile-dialog-name-error" message={nameError} />
         </div>
@@ -231,7 +231,7 @@ function BrandProfileDialogForm({
             placeholder={t("Optional")}
             aria-describedby="brand-profile-dialog-description-count brand-profile-dialog-description-error"
             aria-invalid={descriptionError !== null}
-            className="h-9 rounded-control border-line bg-page text-sm text-ink"
+            className="h-9 rounded-control border-line text-sm text-ink"
           />
           <InputError id="brand-profile-dialog-description-error" message={descriptionError} />
         </div>

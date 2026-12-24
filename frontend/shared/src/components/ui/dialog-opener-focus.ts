@@ -200,6 +200,7 @@ export function useDialogOpenerFocus({
     captureOpener,
     initialFocus: resolvedInitialFocus,
     finalFocus: resolvedFinalFocus,
+    openerRef,
     restoreOpenerFocus,
   };
 }

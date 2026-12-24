@@ -804,10 +804,13 @@ test("router boundaries use redirects, route errors, and native preloading", () 
 test("app dialogs supply a localized close label", () => {
   for (const file of collectSourceFiles(join(repositoryRoot, "frontend/app/src"))) {
     if (!file.endsWith(".tsx")) continue;
-    for (const [tag] of readFileSync(file, "utf8").matchAll(
-      /<CenterDialogContent\b(?:[^>]|(?<==)>)*>/g,
-    )) {
-      assert.match(tag, /\bcloseLabel=\{t\(/, relative(repositoryRoot, file));
+    const code = readFileSync(file, "utf8");
+    for (const [tag] of code.matchAll(/<CenterDialogContent\b(?:[^>]|(?<==)>)*>/g)) {
+      if (tag.includes("close={false}")) {
+        assert.match(code, /<CenterDialogClose label=\{t\(/, relative(repositoryRoot, file));
+      } else {
+        assert.match(tag, /\bcloseLabel=\{t\(/, relative(repositoryRoot, file));
+      }
     }
   }
 });

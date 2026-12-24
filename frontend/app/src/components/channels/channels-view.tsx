@@ -800,7 +800,7 @@ export function ChannelsView() {
             <CenterDialogTitle>{t("Connect social account")}</CenterDialogTitle>
           </CenterDialogHeader>
 
-          <div className="min-w-0 space-y-4 py-2">
+          <div className="min-w-0 space-y-4 px-2 py-2">
             <div className="space-y-3">
               <TopToolbarSearch
                 id="platform-search"

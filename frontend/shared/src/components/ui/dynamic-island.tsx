@@ -41,6 +41,7 @@ const LEAN_Y = 3;
 const PULL_X = 64;
 const PULL_Y = 44;
 const GROWTH = 0.2;
+const BEHIND_DIALOG = "[data-dialog-surface], [data-dialog-backdrop], [data-stage-dialog]";
 
 const SHIFT_SPRING = { type: "spring", stiffness: 300, damping: 26 } as const;
 const REST = { x: 0, y: 0 };
@@ -236,6 +237,7 @@ export function DynamicIslandMagnet({ children }: { children: ReactNode }) {
     };
     const follow = (event: PointerEvent) => {
       if (event.pointerType === "touch") return;
+      if (event.target instanceof Element && event.target.closest(BEHIND_DIALOG)) return release();
       const box = anchor.getBoundingClientRect();
       if (!box.width) return;
       const x = event.clientX - (box.left + box.width / 2);

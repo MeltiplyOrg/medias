@@ -198,11 +198,17 @@ describe("workspace search shortcut", () => {
     expect(screen.getByRole("dialog", { name: "Search and jump to" })).toBeInTheDocument();
   });
 
-  it.each(["Home", "End"])("leaves %s caret movement native", (key) => {
+  it.each(["Home", "End"])("leaves %s caret movement native", async (key) => {
     const { trigger } = renderShell();
     fireEvent.click(trigger);
 
-    const input = screen.getByRole("combobox", { name: "Search pages and Brand Profiles" });
+    const input = await screen.findByRole("combobox", { name: "Search pages and Brand Profiles" });
+    await waitFor(() =>
+      expect(screen.getByRole("option", { name: "Posts" })).toHaveAttribute(
+        "aria-selected",
+        "true",
+      ),
+    );
     const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
     fireEvent(input, event);
 
