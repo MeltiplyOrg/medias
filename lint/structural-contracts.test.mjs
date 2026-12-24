@@ -454,7 +454,7 @@ test("analytics filtering preserves history and reports URL normalization visibl
   ].join("\n");
   assert.match(
     source,
-    /inspectAnalyticsSearchParams\(searchParams, analyticsPlatforms\)/,
+    /inspectAnalyticsSearchParams\(searchParams, analyticsPlatforms\b/,
     "analytics must inspect invalid and repeated share-link filters",
   );
   assert.match(

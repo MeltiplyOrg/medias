@@ -20,6 +20,7 @@ import {
 } from "@/lib/platforms";
 import { platformAccountName, platformAccountUnavailableReason } from "@/lib/platform-accounts";
 import { useI18n } from "@/lib/i18n";
+import { useChoicePreference } from "@/lib/use-view-preference";
 import { userFacingErrorMessage } from "@/lib/frontend-errors";
 import {
   channelsBulkDisconnectConfirmMessage,
@@ -70,6 +71,8 @@ import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";
 import { IslandAction, PageIsland } from "@/components/layout/page-island";
 import { Check, Plus, Share2, Unplug, UserPlus } from "lucide-react";
 import { cn } from "@medias/ui/utils";
+
+const DIRECTORY_TABS = ["accounts", "profiles"] as const;
 
 const PLATFORM_CATALOG = PLATFORM_IDS.map((id) => ({
   id,
@@ -237,15 +240,12 @@ export function ChannelsView() {
   const [profileEditorOpen, setProfileEditorOpen] = useState(false);
   const [editingProfile, setEditingProfile] = useState<BrandProfile | null>(null);
   const shouldShowProfiles = tabParam === "profiles";
-  const [directoryTab, setDirectoryTab] = useState<"accounts" | "profiles">(
-    shouldShowProfiles ? "profiles" : "accounts",
+  const [rememberedTab, rememberTab] = useChoicePreference(
+    "channels-tab",
+    DIRECTORY_TABS,
+    "accounts",
   );
-  const [prevShouldShowProfiles, setPrevShouldShowProfiles] = useState(shouldShowProfiles);
-
-  if (shouldShowProfiles !== prevShouldShowProfiles) {
-    setPrevShouldShowProfiles(shouldShowProfiles);
-    if (shouldShowProfiles) setDirectoryTab("profiles");
-  }
+  const directoryTab = shouldShowProfiles ? "profiles" : rememberedTab;
 
   const dropTabParam = () => {
     const next = new URLSearchParams(searchParams);
@@ -255,7 +255,7 @@ export function ChannelsView() {
   };
 
   const selectDirectoryTab = (tab: "accounts" | "profiles") => {
-    setDirectoryTab(tab);
+    rememberTab(tab);
     if (tab === "accounts" && shouldShowProfiles) dropTabParam();
   };
 

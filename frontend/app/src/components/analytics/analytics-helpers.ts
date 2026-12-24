@@ -88,6 +88,7 @@ function inspectParameter<T extends string>(
 export function inspectAnalyticsSearchParams(
   searchParams: URLSearchParams,
   availablePlatforms?: readonly Platform[],
+  remembered: { metric?: AnalyticsMetric; range?: AnalyticsRangePreset } = {},
 ): AnalyticsSearchParamsInspection {
   const range = inspectParameter(searchParams, "range", (value) =>
     isAnalyticsRangePreset(value) ? value : undefined,
@@ -125,9 +126,9 @@ export function inspectAnalyticsSearchParams(
   const filters = {
     accountId: account.value,
     format: format.value,
-    metric: metric.value ?? DEFAULT_ANALYTICS_METRIC,
+    metric: metric.value ?? remembered.metric ?? DEFAULT_ANALYTICS_METRIC,
     platform: platform.value,
-    range: range.value ?? DEFAULT_ANALYTICS_RANGE,
+    range: range.value ?? remembered.range ?? DEFAULT_ANALYTICS_RANGE,
   };
   return {
     filters,

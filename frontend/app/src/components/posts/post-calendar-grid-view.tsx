@@ -9,6 +9,7 @@ import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { toLocalDateKey } from "./posts-helpers";
 import type { PostRow, CalendarDayCell } from "./types";
 import { byTime, calendarDateKey, type CalendarPeriod } from "./calendar-dates";
+import { useChoicePreference } from "@/lib/use-view-preference";
 import { CalendarPostChip } from "./calendar-chips";
 import { CalendarMonthGrid } from "./calendar-month-grid";
 import { useCalendarFormats } from "./use-calendar-formats";
@@ -97,8 +98,14 @@ function rowsOnDay(postsByDay: Map<string, PostRow[]>, date: Date | undefined): 
   return date ? byTime(postsByDay.get(toLocalDateKey(date)) ?? []) : [];
 }
 
+const CALENDAR_PERIODS: readonly CalendarPeriod[] = ["month", "week"];
+
 function useCalendarPeriod() {
-  const [mode, setMode] = useState<CalendarPeriod>("month");
+  const [mode, setMode] = useChoicePreference<CalendarPeriod>(
+    "calendar-period",
+    CALENDAR_PERIODS,
+    "month",
+  );
   function changeMode(next: CalendarPeriod) {
     if (next !== mode) flushSync(() => setMode(next));
   }

@@ -3,6 +3,7 @@ import { LineChart, SeriesSwatch } from "@medias/ui/line-chart";
 import { SegmentedControl } from "@medias/ui/segmented-control";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
+import { useChoicePreference } from "@/lib/use-view-preference";
 import type { AnalyticsDashboard } from "@/types";
 import {
   GROUPINGS,
@@ -19,9 +20,14 @@ import { useSeriesToggles, type SeriesToggles } from "./use-series-toggles";
 
 export function usePerformance(dashboard: AnalyticsDashboard | undefined, followers: boolean) {
   const { language } = useI18n();
-  const [grouping, setGrouping] = useState<Grouping>("week");
+  const [grouping, setGrouping] = useChoicePreference<Grouping>(
+    "analytics-grouping",
+    GROUPINGS,
+    "week",
+  );
   const [active, setActive] = useState<number | null>(null);
   const toggles = useSeriesToggles<Measure>(
+    "analytics-hidden-lines",
     followers ? MEASURES : MEASURES.filter((measure) => measure !== "followers"),
   );
   const buckets = useMemo(

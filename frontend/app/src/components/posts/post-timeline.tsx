@@ -135,7 +135,7 @@ export function PostTimeline({
 }) {
   const { t, language } = useI18n();
   const [active, setActive] = useState<number | null>(null);
-  const toggles = useSeriesToggles(charted);
+  const toggles = useSeriesToggles("post-hidden-lines", charted);
   const { hidden, focus } = toggles;
   const points = sampled(data);
   const { axis, dateTime } = useAxisFormats(points);

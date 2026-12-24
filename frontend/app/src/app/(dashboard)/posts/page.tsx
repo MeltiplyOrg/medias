@@ -5,10 +5,10 @@ import { PostsView } from "@/components/posts/posts-view";
 import type { PostViewMode } from "@/components/posts/types";
 import { resolvePostsStatusFilter } from "@/lib/posts-search";
 
-function resolveViewMode(viewParam: string | null): PostViewMode {
+function resolveViewMode(viewParam: string | null): PostViewMode | undefined {
   return viewParam === "table" || viewParam === "calendar" || viewParam === "grid"
     ? viewParam
-    : "grid";
+    : undefined;
 }
 
 const resolveStatusFilter = resolvePostsStatusFilter;

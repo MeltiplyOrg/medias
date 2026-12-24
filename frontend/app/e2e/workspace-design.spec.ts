@@ -340,6 +340,8 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await search.getByRole("combobox").fill("nothing-matches-this-query");
   await expect(search.getByRole("status")).toBeVisible();
   await page.keyboard.press("Escape");
+  await expect(search.getByRole("combobox")).toHaveValue("");
+  await page.keyboard.press("Escape");
   await expect(searchTrigger).toBeFocused();
   await page.keyboard.press("Control+k");
   await search.getByRole("combobox").fill(workspace.profileName);

@@ -17,6 +17,7 @@ import {
   usePosts,
   POSTS_PAGE_SIZE,
 } from "@/lib/queries";
+import { usePostViewPreferences } from "./use-post-view-preferences";
 import { useI18n } from "@/lib/i18n";
 import {
   postsBulkDeleteConfirmMessage,
@@ -36,7 +37,6 @@ import { PostCalendarGridView } from "./post-calendar-grid-view";
 import { toCalendarRows, toPostRow } from "./post-row";
 import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { PostGridCardView } from "./post-grid-card-view";
-import type { PostGroupBy } from "./post-groups";
 import { PostsDrawer } from "./posts-drawer";
 import { DEFAULT_GRID_COLUMN_CLASS } from "./post-view-options";
 import { usePostComposerSurface } from "./post-composer-surface";
@@ -53,9 +53,7 @@ import {
 import { calendarScheduleDate } from "./calendar-dates";
 import { isDeleteProtectedPublicationStatus } from "@/lib/publication-status";
 import type {
-  PostViewMode,
   PostStatusFilter,
-  PostSortKey,
   PostsViewProps,
   CalendarDayCell,
   PostRow,
@@ -90,7 +88,7 @@ async function runBounded<TItem, TResult>(
 }
 
 export function PostsView({
-  initialViewMode = "grid",
+  initialViewMode,
   initialStatusFilter = "all",
   initialPostId,
   initialComposerOpen = false,
@@ -112,7 +110,19 @@ export function PostsView({
   const publishingTimeZone = usePublishingTimeZone();
   const searchParams = useSearchParams();
 
-  const [viewMode, setViewMode] = useState<PostViewMode>(initialViewMode);
+  const {
+    viewMode,
+    followViewLink,
+    setViewMode,
+    sortKey,
+    setSortKey,
+    columns,
+    changeColumns,
+    groupBy,
+    setGroupBy,
+    hiddenColumns,
+    toggleColumn,
+  } = usePostViewPreferences(initialViewMode);
   const [statusFilter, setStatusFilter] = useState<Exclude<PostStatusFilter, "all">[]>(() =>
     initialStatusFilter === "all" ? [] : [initialStatusFilter],
   );
@@ -135,10 +145,6 @@ export function PostsView({
   );
   const [dateFilter, setDateFilter] = useState<string>("all");
   const [searchQuery, setSearchQuery] = useState<string>("");
-  const [sortKey, setSortKey] = useState<PostSortKey>("date-desc");
-  const [columns, setColumns] = useState<number>(4);
-  const [groupBy, setGroupBy] = useState<PostGroupBy>("none");
-  const [hiddenColumns, setHiddenColumns] = useState<ReadonlySet<string>>(new Set());
   const [requestedGridPage, setRequestedGridPage] = useState(0);
   const gridCriteria = JSON.stringify([
     scope.workspaceId,
@@ -192,7 +198,7 @@ export function PostsView({
       prevInputs.initialPostId !== initialPostId ||
       prevInputs.initialComposerOpen !== initialComposerOpen;
     setPrevInputs({ initialViewMode, initialStatusFilter, initialPostId, initialComposerOpen });
-    if (initialViewMode) setViewMode(initialViewMode);
+    followViewLink(initialViewMode);
     if (initialStatusFilter) {
       setStatusFilter(initialStatusFilter === "all" ? [] : [initialStatusFilter]);
     }
@@ -345,7 +351,7 @@ export function PostsView({
       if (!isNaN(parsed.getTime())) {
         setCalendarMonth(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
         setSelectedCalendarDate(parsed);
-        setViewMode("calendar");
+        followViewLink("calendar");
       }
     }
   }
@@ -922,16 +928,9 @@ export function PostsView({
         groupBy={groupBy}
         onGroupByChange={setGroupBy}
         hiddenColumns={hiddenColumns}
-        onToggleColumn={(column) =>
-          setHiddenColumns((previous) => {
-            const next = new Set(previous);
-            if (next.has(column)) next.delete(column);
-            else next.add(column);
-            return next;
-          })
-        }
+        onToggleColumn={toggleColumn}
         columns={columns}
-        onColumnsChange={setColumns}
+        onColumnsChange={changeColumns}
         statusFilter={statusFilter}
         onStatusChange={setStatusFilter}
         platformFilter={selectedPlatforms}

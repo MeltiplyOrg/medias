@@ -18,6 +18,7 @@ import {
   usePlatforms,
 } from "@/lib/queries";
 import {
+  ANALYTICS_METRICS,
   ANALYTICS_INITIAL_LIMIT,
   formatAnalyticsSearchParams,
   formatAnalyticsTimestamp,
@@ -35,8 +36,9 @@ import { AnalyticsLoadingSkeleton } from "./analytics-loading-skeleton";
 import { followerSummary } from "./analytics-trends";
 import { comparablePlatformRows } from "./platform-engagement-chart";
 import { TopPostsTable } from "./top-posts-table";
-import type { Platform } from "@/types";
+import type { AnalyticsMetric, AnalyticsRangePreset, Platform } from "@/types";
 
+import { useChoicePreference } from "@/lib/use-view-preference";
 import { AnalyticsBreakdownPanel, AnalyticsOverviewPanel } from "./analytics-panels";
 
 function AnalyticsBody({ children }: { children: React.ReactNode }) {
@@ -45,6 +47,28 @@ function AnalyticsBody({ children }: { children: React.ReactNode }) {
       <div className="flex w-full flex-col gap-3 px-4 pb-8 pt-3 sm:px-6">{children}</div>
     </div>
   );
+}
+
+const VIEWS = ["overview", "breakdown", "posts"] as const;
+const RANGES: readonly AnalyticsRangePreset[] = ["7d", "30d", "90d", "366d"];
+
+function useRememberedAnalytics() {
+  const [range, setRange] = useChoicePreference<AnalyticsRangePreset>(
+    "analytics-range",
+    RANGES,
+    "30d",
+  );
+  const [metric, setMetric] = useChoicePreference<AnalyticsMetric>(
+    "analytics-metric",
+    ANALYTICS_METRICS,
+    "views",
+  );
+  const [remembered] = useState(() => ({ range, metric }));
+  const remember = (next: { range: AnalyticsRangePreset; metric: AnalyticsMetric }) => {
+    setRange(next.range);
+    setMetric(next.metric);
+  };
+  return { remembered, remember };
 }
 
 export function AnalyticsView(): React.ReactElement {
@@ -64,9 +88,10 @@ export function AnalyticsView(): React.ReactElement {
         .map((capability) => capability.platform),
     [capabilitiesQuery.data],
   );
+  const { remembered, remember } = useRememberedAnalytics();
   const searchInspection = useMemo(
-    () => inspectAnalyticsSearchParams(searchParams, analyticsPlatforms),
-    [analyticsPlatforms, searchParams],
+    () => inspectAnalyticsSearchParams(searchParams, analyticsPlatforms, remembered),
+    [analyticsPlatforms, remembered, searchParams],
   );
   const { accountId, format, range, platform, metric } = searchInspection.filters;
   const [filterNormalizationNotice, setFilterNormalizationNotice] = useState(false);
@@ -116,6 +141,7 @@ export function AnalyticsView(): React.ReactElement {
     range: typeof range;
   }) => {
     setFilterNormalizationNotice(false);
+    remember(next);
     void navigate({ href: `${pathname}?${formatAnalyticsSearchParams(next)}` });
   };
 
@@ -173,7 +199,7 @@ export function AnalyticsView(): React.ReactElement {
     : 0;
   const showComparison = platform === undefined && comparableRowCount > 1;
   const rangeLabel = analyticsRangeLabel(range, t);
-  const [view, setView] = useState("overview");
+  const [view, setView] = useChoicePreference("analytics-tab", VIEWS, "overview");
   const dashboard = dashboardQuery.data;
   const followers = dashboard ? followerSummary(dashboard, language) : undefined;
   const posts = postsQuery.data?.posts ?? [];
@@ -255,7 +281,11 @@ export function AnalyticsView(): React.ReactElement {
             )}
           </Alert>
         )}
-        <Tabs value={view} onValueChange={setView} className="flex min-w-0 flex-col gap-3">
+        <Tabs
+          value={view}
+          onValueChange={(next) => setView(VIEWS.find((item) => item === next) ?? view)}
+          className="flex min-w-0 flex-col gap-3"
+        >
           {(filters || loading) && (
             <div className="flex flex-wrap items-center justify-between gap-2">
               {viewable && (

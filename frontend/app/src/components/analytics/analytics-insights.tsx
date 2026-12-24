@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { GalleryHorizontal, Image as ImageIcon, Type, Video } from "lucide-react";
 import { PLATFORM_IDS } from "@medias/domain";
 import { Badge } from "@medias/ui/badge";
@@ -17,6 +17,7 @@ import { EmptyInsight, InsightCard } from "./analytics-insight-card";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { platformDisplayName } from "@/lib/platforms";
 import { useI18n } from "@/lib/i18n";
+import { useChoicePreference } from "@/lib/use-view-preference";
 import type { Language } from "@/lib/i18n";
 import { formatAnalyticsDecimal, formatAnalyticsInteger } from "./analytics-helpers";
 import { analyticsFormatLabel } from "./analytics-toolbar";
@@ -172,17 +173,25 @@ export function ContentFormatBreakdown({ dashboard }: { dashboard: AnalyticsDash
   );
 }
 
-type PlatformSortKey =
-  | "posts"
-  | "views"
-  | "likes"
-  | "comments"
-  | "shares"
-  | "reach"
-  | "impressions"
-  | "engagement_rate"
-  | "followers"
-  | "follower_gain";
+const PLATFORM_SORT_KEYS = [
+  "posts",
+  "views",
+  "likes",
+  "comments",
+  "shares",
+  "reach",
+  "impressions",
+  "engagement_rate",
+  "followers",
+  "follower_gain",
+] as const;
+
+type PlatformSortKey = (typeof PLATFORM_SORT_KEYS)[number];
+
+const PLATFORM_SORTS = PLATFORM_SORT_KEYS.flatMap((key) => [
+  `${key}-asc` as const,
+  `${key}-desc` as const,
+]);
 
 const CONTENT_METRIC_KEYS: ReadonlySet<PlatformSortKey> = new Set([
   "views",
@@ -283,10 +292,11 @@ function PlatformBreakdownRow({
 
 export function PlatformBreakdownTable({ dashboard }: { dashboard: AnalyticsDashboard }) {
   const { t } = useI18n();
-  const [sort, setSort] = useState<{ key: PlatformSortKey; direction: "asc" | "desc" }>({
-    direction: "desc",
-    key: "views",
-  });
+  const [sortChoice, setSort] = useChoicePreference("platform-sort", PLATFORM_SORTS, "views-desc");
+  const sort = {
+    key: PLATFORM_SORT_KEYS.find((key) => sortChoice.startsWith(`${key}-`)) ?? "views",
+    direction: sortChoice.endsWith("-asc") ? ("asc" as const) : ("desc" as const),
+  };
   const rows = platformRows(dashboard);
   if (rows.length === 0) return <EmptyInsight message={t("No published posts in this range.")} />;
   const sorted = [...rows].sort((left, right) => {
@@ -319,10 +329,7 @@ export function PlatformBreakdownTable({ dashboard }: { dashboard: AnalyticsDash
     ]),
   );
   const sortBy = (key: PlatformSortKey) =>
-    setSort((current) => ({
-      direction: current.key === key && current.direction === "desc" ? "asc" : "desc",
-      key,
-    }));
+    setSort(sort.key === key && sort.direction === "desc" ? `${key}-asc` : `${key}-desc`);
   return (
     <div>
       <div className="overflow-x-auto">

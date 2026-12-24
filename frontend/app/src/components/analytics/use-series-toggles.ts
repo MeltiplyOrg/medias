@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSetPreference } from "@/lib/use-view-preference";
 
 export interface SeriesToggles<Key extends string> {
   charted: readonly Key[];
@@ -8,19 +9,18 @@ export interface SeriesToggles<Key extends string> {
   onFocus: (key: Key | undefined) => void;
 }
 
-export function useSeriesToggles<Key extends string>(charted: readonly Key[]): SeriesToggles<Key> {
-  const [hidden, setHidden] = useState<ReadonlySet<Key>>(() => new Set());
+export function useSeriesToggles<Key extends string>(
+  name: string,
+  charted: readonly Key[],
+): SeriesToggles<Key> {
+  const [stored, onToggle] = useSetPreference(name);
   const [focus, setFocus] = useState<Key>();
+  const hidden = new Set(charted.filter((key) => stored.has(key)));
   return {
     charted,
     hidden,
     focus: focus && !hidden.has(focus) ? focus : undefined,
     onFocus: setFocus,
-    onToggle: (key) =>
-      setHidden((current) => {
-        const next = new Set(current);
-        if (!next.delete(key)) next.add(key);
-        return next;
-      }),
+    onToggle,
   };
 }

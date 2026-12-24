@@ -1,9 +1,9 @@
-import { useState } from "react";
 import { DynamicIslandSwap } from "@medias/ui/dynamic-island";
 import { SegmentedControl } from "@medias/ui/segmented-control";
 import { PostsDrawer } from "@/components/posts/posts-drawer";
 import { useWorkspace } from "@/context/workspace.context";
 import { useI18n } from "@/lib/i18n";
+import { useChoicePreference } from "@/lib/use-view-preference";
 import type { Post, PublishingQueue } from "@/types";
 import { QueueRhythm } from "./queue-rhythm";
 import { QueueTimeline } from "./queue-timeline";
@@ -24,7 +24,7 @@ export function QueueView({
   const { t } = useI18n();
   const { canWriteContent } = useWorkspace();
   const now = useQueueClock();
-  const [view, setView] = useState<LineupView>("upcoming");
+  const [view, setView] = useChoicePreference<LineupView>("queue-lineup", VIEWS, "upcoming");
   const composer = useQueueComposer(queue);
   return (
     <div className="space-y-5">

@@ -33,8 +33,10 @@ import {
   type PostCollectionMode,
 } from "./post-view-options";
 
-const GRID_COLUMN_MIN = 2;
-const GRID_COLUMN_MAX = 5;
+import { GRID_COLUMN_CHOICES } from "./use-post-view-preferences";
+
+const GRID_COLUMN_MIN = GRID_COLUMN_CHOICES[0];
+const GRID_COLUMN_MAX = GRID_COLUMN_CHOICES[GRID_COLUMN_CHOICES.length - 1];
 const SORT_OPTIONS = ["date-desc", "date-asc"] as const;
 const STATUS_OPTIONS = ["scheduled", "published", "draft", "failed"] as const;
 const GROUP_OPTIONS = ["none", "status", "profile"] as const;

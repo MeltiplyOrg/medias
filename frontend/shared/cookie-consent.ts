@@ -22,6 +22,7 @@ export const functionalStoragePrefixes = [
   "medias.selected-workspace.",
   "medias.upload.v1.",
   "medias.upload.create.v1.",
+  "medias.view.",
 ] as const;
 const consentChangeEvent = "medias:cookie-consent";
 let volatileConsent: CookieConsent | null = null;

@@ -8,6 +8,7 @@ import { SlotGrid, type Slot } from "@medias/ui/slot-grid";
 import { TickBar, TickGauge } from "@medias/ui/tick-gauge";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { useI18n } from "@/lib/i18n";
+import { useChoicePreference } from "@/lib/use-view-preference";
 import { platformDisplayName } from "@/lib/platforms";
 import {
   bestSlot,
@@ -58,11 +59,19 @@ function MorphingValue({ value }: { value: string }) {
   return <MorphingText value={value} locale={language} morphDigits accessibleValue={value} />;
 }
 
+function useSlotMetric() {
+  return useChoicePreference<(typeof SLOT_METRICS)[number]>(
+    "best-time-metric",
+    SLOT_METRICS,
+    "avg_engagement",
+  );
+}
+
 export function BestTimes({ dashboard }: { dashboard: AnalyticsDashboard }) {
   const { t, language } = useI18n();
   const weekdays = useWeekdayLabels(language);
   const [active, setActive] = useState<Slot | null>(null);
-  const [metric, setMetric] = useState<(typeof SLOT_METRICS)[number]>("avg_engagement");
+  const [metric, setMetric] = useSlotMetric();
   const cells = new Map(dashboard.best_times.map((row) => [`${row.day_of_week}:${row.hour}`, row]));
   const { best, max } = bestSlot(dashboard.best_times, metric);
   const scale = best?.[metric] ?? max;

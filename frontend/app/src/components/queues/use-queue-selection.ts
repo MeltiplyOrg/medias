@@ -6,6 +6,7 @@ import { useSessionScope } from "@/hooks/use-session-scope";
 import { useSearchParams } from "@/lib/navigation";
 import { useQueue } from "@/lib/queries";
 import { queueParams } from "@/lib/queues-search";
+import { useViewPreference } from "@/lib/use-view-preference";
 import { useQueueList } from "./use-queue-list";
 
 function useLinkedProfile(queueId: string | undefined, brandProfileId: string | undefined) {
@@ -63,9 +64,12 @@ export function useQueueSelection() {
   const { activeProfileId, resolving } = useLinkedProfile(queueId, brandProfileId);
   const list = useQueueList({ activeProfileId, linkedQueueId: queueId, resolving });
   useProfileSwitch(searchParams);
-  const selected = list.queues.find((queue) => queue.id === queueId) ?? list.queues[0] ?? null;
+  const [lastQueueId, setLastQueueId] = useViewPreference("queue");
+  const wanted = queueId ?? lastQueueId;
+  const selected = list.queues.find((queue) => queue.id === wanted) ?? list.queues[0] ?? null;
   const select = useCallback(
     (next: string | null, replace = false) => {
+      setLastQueueId(next);
       const params = new URLSearchParams(searchParams);
       if (next === null) params.delete("queue_id");
       else params.set("queue_id", next);
@@ -74,7 +78,7 @@ export function useQueueSelection() {
       const query = params.toString();
       void navigate({ href: `/queues${query ? `?${query}` : ""}`, replace });
     },
-    [activeProfileId, navigate, searchParams],
+    [activeProfileId, navigate, searchParams, setLastQueueId],
   );
   return { ...list, activeProfileId, selected, select };
 }

@@ -50,6 +50,12 @@ Run these while you go through the rest.
   - [ ] Dragging far left folds it to icons; dragging out opens it again
   - [ ] Double-click folds and restores it; the width survives a reload
   - Checked: Arrow keys and Enter work on the focused edge; resizing the window keeps the width.
+- [ ] **Remembered choices** · allow functional storage, change these, reload · `new`
+  - [ ] Posts keep the view, sort, group, columns and calendar Month or Week
+  - [ ] Analytics keeps the tab, range, ranking metric, Day/Week/Month, hidden lines and table sort
+  - [ ] Queues keep the last Queue and Upcoming or Sent; Channels keep their tab
+  - [ ] Filters and search start clean, so nothing is hidden by surprise
+  - Checked: A link that names a view or range wins over the remembered one; withdrawing consent forgets everything.
 - [ ] **Brand Profile folders** · `/posts` · `new`
   - [ ] Chevron turns with a little bounce; channels unfold smoothly
   - [ ] Manage and “Show channels” buttons appear on hover
