@@ -1,5 +1,5 @@
 import React from "react";
-import { ChevronDown, Minus, Plus } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { SegmentedControl } from "@medias/ui/segmented-control";
 import { ChoiceList } from "@medias/ui/listbox";
@@ -28,15 +28,11 @@ import type { PostViewMode, PostStatusFilter, PostSortKey, BrandProfile } from "
 import {
   POST_COLLECTION_MODES,
   POST_VIEW_OPTIONS,
-  postAnalyticsColumns,
   postViewLabel,
   type PostCollectionMode,
 } from "./post-view-options";
+import { GridColumnStepper, TableColumnChecklist } from "./post-view-columns";
 
-import { GRID_COLUMN_CHOICES } from "./use-post-view-preferences";
-
-const GRID_COLUMN_MIN = GRID_COLUMN_CHOICES[0];
-const GRID_COLUMN_MAX = GRID_COLUMN_CHOICES[GRID_COLUMN_CHOICES.length - 1];
 const SORT_OPTIONS = ["date-desc", "date-asc"] as const;
 const STATUS_OPTIONS = ["scheduled", "published", "draft", "failed"] as const;
 const GROUP_OPTIONS = ["none", "status", "profile"] as const;
@@ -70,6 +66,7 @@ export interface PostsToolbarProps {
 function usePostViewPanel(
   value: PostCollectionMode,
   onChange: (mode: PostCollectionMode) => void,
+  settings: React.ReactNode,
 ): MorphPanel {
   const { t, language } = useI18n();
   const CurrentIcon = POST_VIEW_OPTIONS[value].icon;
@@ -90,22 +87,25 @@ function usePostViewPanel(
       </Button>
     ),
     content: (close) => (
-      <ChoiceList
-        label={t("Post view")}
-        value={value}
-        options={POST_COLLECTION_MODES.map((mode) => {
-          const Icon = POST_VIEW_OPTIONS[mode].icon;
-          return {
-            value: mode,
-            label: postViewLabel(mode, t),
-            icon: <Icon className="size-3.75" aria-hidden="true" />,
-          };
-        })}
-        onSelect={(mode) => {
-          onChange(mode);
-          close();
-        }}
-      />
+      <>
+        <ChoiceList
+          label={t("Post view")}
+          value={value}
+          options={POST_COLLECTION_MODES.map((mode) => {
+            const Icon = POST_VIEW_OPTIONS[mode].icon;
+            return {
+              value: mode,
+              label: postViewLabel(mode, t),
+              icon: <Icon className="size-3.75" aria-hidden="true" />,
+            };
+          })}
+          onSelect={(mode) => {
+            onChange(mode);
+            close();
+          }}
+        />
+        {settings}
+      </>
     ),
   };
 }
@@ -135,15 +135,16 @@ export const PostsToolbar = React.memo(function PostsToolbar({
   brandProfiles,
   unresolvedProfileIds,
 }: PostsToolbarProps) {
-  const { t, tStatus, language } = useI18n();
-  const viewPanel = usePostViewPanel(viewMode, onViewModeChange);
-  const columnOptions = [
-    { id: "status", label: t("Status") },
-    { id: "channels", label: t("Channels") },
-    { id: "date", label: t("Publish date") },
-    { id: "profile", label: t("Brand Profile") },
-    ...postAnalyticsColumns(t).map((column) => ({ id: column.id, label: column.name })),
-  ];
+  const { t, tStatus } = useI18n();
+  const viewPanel = usePostViewPanel(
+    viewMode,
+    onViewModeChange,
+    viewMode === "grid" ? (
+      <GridColumnStepper columns={columns} onColumnsChange={onColumnsChange} />
+    ) : viewMode === "table" ? (
+      <TableColumnChecklist hiddenColumns={hiddenColumns} onToggleColumn={onToggleColumn} />
+    ) : null,
+  );
   const activeCount =
     Number(statusFilter.length > 0) +
     Number(platformFilter.length > 0) +
@@ -187,81 +188,38 @@ export const PostsToolbar = React.memo(function PostsToolbar({
               activeCount={activeCount}
               onClearAll={reset}
               options={
-                <>
-                  {viewMode === "grid" && (
-                    <TopToolbarOption label={t("Sort")}>
-                      <SegmentedControl
-                        options={SORT_OPTIONS}
-                        value={sortKey === "date-asc" ? "date-asc" : "date-desc"}
-                        onChange={(key) => onSortChange(key)}
-                        label={t("Sort")}
-                        renderOption={(key) => (key === "date-desc" ? t("Newest") : t("Oldest"))}
-                      />
-                    </TopToolbarOption>
-                  )}
-                  {viewMode === "table" && (
-                    <TopToolbarOption label={t("Group")}>
-                      <SegmentedControl
-                        options={GROUP_OPTIONS}
-                        value={groupBy}
-                        onChange={onGroupByChange}
-                        label={t("Group")}
-                        renderOption={(group) =>
-                          group === "status"
-                            ? t("Status")
-                            : group === "profile"
-                              ? t("Brand Profile")
-                              : t("None")
-                        }
-                      />
-                    </TopToolbarOption>
-                  )}
-                  {viewMode === "table" && (
-                    <TopToolbarOption label={t("Columns")}>
-                      <TopToolbarChecklist
-                        options={columnOptions.map((column) => ({
-                          value: column.id,
-                          label: column.label,
-                        }))}
-                        selected={(column) => !hiddenColumns.has(column)}
-                        onToggle={onToggleColumn}
-                      />
-                    </TopToolbarOption>
-                  )}
-                  {viewMode === "grid" && (
-                    <TopToolbarOption label={t("Columns")}>
-                      <div className="flex items-center gap-1 text-xs tabular-nums">
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          className="size-6.5"
-                          aria-label={t("Decrease grid columns")}
-                          disabled={columns <= GRID_COLUMN_MIN}
-                          onClick={() =>
-                            onColumnsChange((count) => Math.max(GRID_COLUMN_MIN, count - 1))
+                viewMode !== "calendar" && (
+                  <>
+                    {viewMode === "grid" && (
+                      <TopToolbarOption label={t("Sort")}>
+                        <SegmentedControl
+                          options={SORT_OPTIONS}
+                          value={sortKey === "date-asc" ? "date-asc" : "date-desc"}
+                          onChange={(key) => onSortChange(key)}
+                          label={t("Sort")}
+                          renderOption={(key) => (key === "date-desc" ? t("Newest") : t("Oldest"))}
+                        />
+                      </TopToolbarOption>
+                    )}
+                    {viewMode === "table" && (
+                      <TopToolbarOption label={t("Group")}>
+                        <SegmentedControl
+                          options={GROUP_OPTIONS}
+                          value={groupBy}
+                          onChange={onGroupByChange}
+                          label={t("Group")}
+                          renderOption={(group) =>
+                            group === "status"
+                              ? t("Status")
+                              : group === "profile"
+                                ? t("Brand Profile")
+                                : t("None")
                           }
-                        >
-                          <Minus className="size-3" />
-                        </Button>
-                        <span className="w-5 text-center">
-                          <MorphingText value={columns} locale={language} />
-                        </span>
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          className="size-6.5"
-                          aria-label={t("Increase grid columns")}
-                          disabled={columns >= GRID_COLUMN_MAX}
-                          onClick={() =>
-                            onColumnsChange((count) => Math.min(GRID_COLUMN_MAX, count + 1))
-                          }
-                        >
-                          <Plus className="size-3" />
-                        </Button>
-                      </div>
-                    </TopToolbarOption>
-                  )}
-                </>
+                        />
+                      </TopToolbarOption>
+                    )}
+                  </>
+                )
               }
               fields={[
                 {

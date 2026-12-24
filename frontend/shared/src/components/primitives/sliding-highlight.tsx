@@ -104,11 +104,11 @@ function attachInteractionListeners(
   };
   container.addEventListener("pointermove", handlePointerMove);
   container.addEventListener("pointerleave", handlePointerLeave);
-  document.addEventListener("keydown", handleKeyDown);
+  document.addEventListener("keydown", handleKeyDown, true);
   return () => {
     container.removeEventListener("pointermove", handlePointerMove);
     container.removeEventListener("pointerleave", handlePointerLeave);
-    document.removeEventListener("keydown", handleKeyDown);
+    document.removeEventListener("keydown", handleKeyDown, true);
   };
 }
 

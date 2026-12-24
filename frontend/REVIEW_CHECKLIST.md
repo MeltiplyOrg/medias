@@ -101,6 +101,7 @@ Run these while you go through the rest.
   - [ ] Hover changes the border or lifts, never the fill
   - [ ] Published cards show views, likes, comments and shares
   - [ ] The column number rolls
+  - [ ] Columns sits under Table, Calendar and Grid in the view menu; hovering a view slides the highlight to it
   - Checked: Newest first; ⋯ opens without the drawer; plus and minus change the column count.
 - [ ] **Table** · view button → Table · `new`
   - [ ] Sort arrow and order agree

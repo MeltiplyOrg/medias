@@ -97,7 +97,11 @@ export function ChoiceList<Value extends string>({
   const containerRef = React.useRef<HTMLDivElement>(null);
   return (
     <div ref={containerRef} className="relative min-w-36 p-1">
-      <SlidingHighlight containerRef={containerRef} itemSelector="[data-menu-item]" />
+      <SlidingHighlight
+        containerRef={containerRef}
+        itemSelector="[data-menu-item]"
+        deferUntilInteraction
+      />
       <Listbox
         aria-label={label}
         activation="manual"
@@ -108,7 +112,12 @@ export function ChoiceList<Value extends string>({
         }
       >
         {options.map((option) => (
-          <ListboxItem key={option.value} value={option.value} label={option.label}>
+          <ListboxItem
+            key={option.value}
+            value={option.value}
+            label={option.label}
+            className="focus-visible:bg-hover"
+          >
             {option.icon}
             {option.label}
             <ListboxItemIndicator>

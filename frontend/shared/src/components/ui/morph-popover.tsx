@@ -5,6 +5,7 @@ import { cn } from "@medias/ui/utils";
 import { renderPopupDiv } from "../primitives/state-render";
 import { useContentSize } from "../primitives/use-content-size";
 import { useReducedMotionPreference } from "../primitives/use-reduced-motion";
+import { useLatchedValue } from "@medias/ui/use-latched-value";
 
 const RESIZE_SPRING = { type: "spring", stiffness: 420, damping: 36 } as const;
 const SLIDE_SPRING = { type: "spring", stiffness: 420, damping: 34 } as const;
@@ -126,6 +127,7 @@ export function MorphPopover({
   const [active, setActive] = React.useState("");
   const [anchor, setAnchor] = React.useState<HTMLDivElement | null>(null);
   const close = React.useCallback(() => setOpen(false), []);
+  const staged = useLatchedValue(open ? panels : null) ?? panels;
   return (
     <Popover
       open={open}
@@ -154,7 +156,7 @@ export function MorphPopover({
         data-lenis-prevent=""
         className="z-50 max-h-[min(36rem,70dvh)] max-w-[calc(100vw-2rem)] p-0"
       >
-        <MorphStage panels={panels} active={active} close={close} />
+        <MorphStage panels={staged} active={active} close={close} />
       </PopoverContent>
     </Popover>
   );

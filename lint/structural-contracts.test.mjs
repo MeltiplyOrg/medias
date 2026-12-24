@@ -1114,3 +1114,16 @@ test("a sortable table keeps its column widths whatever it is sorted by", () => 
     "Give the table a <colgroup> and leave it table-fixed",
   );
 });
+
+test("a menu's sliding highlight follows the pointer", () => {
+  const still = ["frontend/shared/src", "frontend/app/src"].flatMap((root) =>
+    collectSourceFiles(join(repositoryRoot, root)).flatMap((file) => {
+      const highlights = readFileSync(file, "utf8").matchAll(/<SlidingHighlight\b[^<]*?\/>/g);
+      return Array.from(highlights, ([element]) => element)
+        .filter((element) => element.includes("[data-menu-item]"))
+        .filter((element) => !element.includes("deferUntilInteraction"))
+        .map(() => relative(repositoryRoot, file));
+    }),
+  );
+  assert.deepEqual(still, [], "A listbox never marks a hovered item; pass deferUntilInteraction");
+});
