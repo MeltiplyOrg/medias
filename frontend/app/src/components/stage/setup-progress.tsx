@@ -16,14 +16,16 @@ export function SetupProgress({
       ? [t("You"), t("Workspace"), t("Secret"), t("Reports"), t("Start")]
       : [t("You"), t("Workspace"), t("Verify"), t("Start")];
   return (
-    <Journey
-      label={t("Setup progress")}
-      steps={steps.map((label, index) => ({ id: String(index), label, detail: null }))}
-      current={current}
-      tone="accent"
-      progress={0}
-      unfinished
-      onSelect={onSelect ?? (() => {})}
-    />
+    <div className="-mx-4 sm:mx-0">
+      <Journey
+        label={t("Setup progress")}
+        steps={steps.map((label, index) => ({ id: String(index), label, detail: null }))}
+        current={current}
+        tone="accent"
+        progress={0}
+        unfinished
+        onSelect={onSelect ?? (() => {})}
+      />
+    </div>
   );
 }

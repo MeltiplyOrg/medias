@@ -34,6 +34,13 @@ Run these while you go through the rest.
   - [ ] Dialogs and drawers share one look, buttons are pills, one accent, nothing repeats itself
   - [ ] Colour means something: red for sign out, disconnect and delete, one tint per sidebar section, green and red for follower changes
   - Checked: Every app screen, including empty, loading, error and read-only, in light and dark at 1280 and 390 px: no sideways overflow, nothing under the pill, no console errors. 15 screens at 200% zoom: no overflow. Focus rings show on page controls. Escape closes menus and popovers and returns focus.
+- [ ] **On your own phone** · any screen · `new`
+  - [ ] Dialogs rise from the bottom and the main action sits under your thumb
+  - [ ] Calendar: picking a day lists its posts; week reads day by day
+  - [ ] Composer: save or schedule stays reachable while the keyboard is open
+  - [ ] Analytics and Channels read as cards; dragging a finger across a chart reads its values
+  - [ ] Info marks open on tap
+  - Checked: In phone emulation no route scrolls sideways at 320 or 390 px. Not tried on a real iPhone or Android phone.
 - [ ] **Reduced motion** · turn on the system setting, then reload · `new`
   - [ ] No travelling, bouncing or looping animation on anything not listed below
   - Checked: Menus, filter, composer, post drawer, search, sidebar collapse, tabs and Add account: nothing travels and they show the same things.

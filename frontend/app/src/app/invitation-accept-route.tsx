@@ -23,6 +23,7 @@ import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { InvitationSample } from "@/components/auth/invitation-sample";
 import { Alert } from "@medias/ui/alert";
 import { StandalonePage, StandalonePanel } from "@medias/ui/standalone-page";
+import { useStageRoom } from "@/components/stage/use-stage-room";
 import { WorkspaceStage } from "@/components/stage/workspace-stage";
 
 export default function InvitationAcceptRoute(): React.ReactElement {
@@ -145,6 +146,7 @@ function InvitationAcceptance(): React.ReactElement {
   const [accepted, setAccepted] = useState(false);
   const acceptStarted = useRef(false);
   const [focused, setFocused] = useState("");
+  const stageRoom = useStageRoom();
 
   const status = preview.data?.status;
   const pending = status === "pending";
@@ -220,13 +222,16 @@ function InvitationAcceptance(): React.ReactElement {
 
   return (
     <StandalonePage
+      className={stageRoom ? undefined : "sm:py-6"}
       stage={
-        <InvitationStage
-          typedName={name}
-          focusedName={focused === "invite-name"}
-          invitation={preview.data}
-          user={user}
-        />
+        stageRoom && (
+          <InvitationStage
+            typedName={name}
+            focusedName={focused === "invite-name"}
+            invitation={preview.data}
+            user={user}
+          />
+        )
       }
     >
       <div

@@ -72,19 +72,21 @@ export function QueueRhythm({
         )
       }
     >
-      <ol className="grid grid-cols-7 gap-1">
-        {WEEK_ORDER.map((weekday) => (
-          <RhythmDay
-            key={weekday}
-            name={names[weekday]}
-            today={weekday === today}
-            times={queue.slots
-              .filter((slot) => slot.weekday === weekday)
-              .map((slot) => slot.time)
-              .sort()}
-          />
-        ))}
-      </ol>
+      <div className="@container">
+        <ol className="grid grid-cols-4 gap-1 @2xs:grid-cols-7">
+          {WEEK_ORDER.map((weekday) => (
+            <RhythmDay
+              key={weekday}
+              name={names[weekday]}
+              today={weekday === today}
+              times={queue.slots
+                .filter((slot) => slot.weekday === weekday)
+                .map((slot) => slot.time)
+                .sort()}
+            />
+          ))}
+        </ol>
+      </div>
     </SectionCard>
   );
 }

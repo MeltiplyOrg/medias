@@ -6,6 +6,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { QueryClientContext } from "@tanstack/react-query";
 import { ArrowRight } from "lucide-react";
 import { StandalonePage, StandalonePanel } from "@medias/ui/standalone-page";
+import { useStageRoom } from "@/components/stage/use-stage-room";
 import { Button } from "@medias/ui/button";
 import { AuthField } from "@/components/auth/auth-field";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
@@ -417,6 +418,7 @@ export function SignInForm(props: SignInFormProps): React.ReactElement {
     backToSignIn,
   } = useOwnerEntry(props);
   const isCloud = deploymentMode === "cloud";
+  const stageRoom = useStageRoom();
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (mode !== "loading") headingRef.current?.focus({ preventScroll: true });
@@ -445,18 +447,21 @@ export function SignInForm(props: SignInFormProps): React.ReactElement {
 
   return (
     <StandalonePage
+      className={stageRoom ? undefined : "sm:py-6"}
       stage={
-        <SignInStage
-          mode={mode}
-          step={step}
-          focused={focused}
-          name={name}
-          email={email}
-          workspaceName={workspaceNameValue}
-          secretLength={setupSecret.length}
-          code={code}
-          backup={backup}
-        />
+        stageRoom && (
+          <SignInStage
+            mode={mode}
+            step={step}
+            focused={focused}
+            name={name}
+            email={email}
+            workspaceName={workspaceNameValue}
+            secretLength={setupSecret.length}
+            code={code}
+            backup={backup}
+          />
+        )
       }
     >
       <div

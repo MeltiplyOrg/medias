@@ -141,7 +141,7 @@ export function DynamicIsland({
       <m.div
         ref={layerRef}
         className={cn(
-          "pointer-events-none fixed inset-x-0 top-16 bottom-4 flex h-auto flex-col justify-end overflow-visible border-0 bg-transparent p-0 z-(--z-selection-bar) mx-auto mb-(--safe-area-bottom) w-max",
+          "pointer-events-none fixed inset-x-0 top-16 bottom-0 flex h-auto flex-col justify-end overflow-visible border-0 bg-transparent p-0 z-(--z-selection-bar) mx-auto mb-(--safe-control-bottom) w-max sm:mb-[max(1rem,var(--safe-area-bottom))]",
           className,
         )}
         inert={inert}

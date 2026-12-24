@@ -41,7 +41,7 @@ export function PostArt({ row, className }: { row: PostRow; className: string })
   );
 }
 
-function CardPlatforms({ row }: { row: PostRow }) {
+export function CardPlatforms({ row }: { row: PostRow }) {
   return (
     <span className="flex shrink-0 items-center gap-1">
       {resolveRowProviders(row)

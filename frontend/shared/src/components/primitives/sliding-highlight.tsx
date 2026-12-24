@@ -182,7 +182,7 @@ export interface SlidingHighlightProps {
   containerRef: React.RefObject<HTMLElement | null>;
   itemSelector?: string;
   activeSelector?: string;
-  axis?: "x" | "y";
+  axis?: "x" | "y" | "both";
   deferUntilInteraction?: boolean;
   className?: string;
 }
@@ -260,6 +260,15 @@ function useSlidingHighlightController({
   return { highlightRef, ...placement };
 }
 
+function highlightTarget(
+  axis: "x" | "y" | "both",
+  box: { top: number; left: number; width: number },
+) {
+  if (axis === "x") return { x: box.left, width: box.width };
+  if (axis === "y") return { y: box.top };
+  return { x: box.left, y: box.top, width: box.width };
+}
+
 export function SlidingHighlight({
   containerRef,
   itemSelector = "[data-dropdown-item]",
@@ -276,6 +285,7 @@ export function SlidingHighlight({
     deferUntilInteraction,
   });
   const move = travelling && !prefersReducedMotion ? TRAVEL_SPRING : NO_TRAVEL;
+  const wraps = axis === "both";
   const { top, left, width, height } = box ?? { top: 0, left: 0, width: 0, height: 0 };
 
   return (
@@ -287,10 +297,14 @@ export function SlidingHighlight({
           "pointer-events-none absolute z-0 rounded-control border border-line-soft bg-hover shadow-xs",
           className,
         )}
-        style={axis === "y" ? { top: 0, left, width, height } : { left: 0 }}
+        style={
+          axis === "y"
+            ? { top: 0, left, width, height }
+            : { left: 0, top: wraps ? 0 : undefined, height: wraps ? height : undefined }
+        }
         initial={false}
         animate={{
-          ...(axis === "y" ? { y: top } : { x: left, width }),
+          ...highlightTarget(axis, { top, left, width }),
           opacity: visible && box ? 1 : 0,
         }}
         transition={{

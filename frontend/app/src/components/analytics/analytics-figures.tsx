@@ -48,23 +48,31 @@ export function ToggleChip({
 
 export function BarRow({
   as: Row = "div",
+  stacked = false,
   leading,
   value,
   valueTitle,
   children,
 }: {
   as?: "div" | "li";
+  stacked?: boolean;
   leading: ReactNode;
   value: ReactNode;
   valueTitle?: string;
   children: ReactNode;
 }) {
   return (
-    <Row className="flex items-center gap-2.5">
+    <Row
+      className={cn("flex items-center gap-2.5", stacked && "@max-sm:flex-wrap @max-sm:gap-y-1")}
+    >
       {leading}
-      {children}
       <span
-        className="w-14 shrink-0 text-right font-mono text-xs tabular-nums text-ink"
+        className={cn("flex min-w-0 flex-1", stacked && "@max-sm:order-last @max-sm:basis-full")}
+      >
+        {children}
+      </span>
+      <span
+        className="ml-auto w-14 shrink-0 text-right font-mono text-xs tabular-nums text-ink"
         title={valueTitle}
       >
         {value}

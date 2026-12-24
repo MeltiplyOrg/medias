@@ -1138,6 +1138,28 @@ test("the posts table never forces a sideways scroll", () => {
   );
 });
 
+test("no layout demands more width than a phone has", () => {
+  const widest = 288;
+  const forced = ["frontend/app/src", "frontend/shared/src"].flatMap((root) =>
+    collectSourceFiles(join(repositoryRoot, root))
+      .filter((file) => !file.includes(".test.") && !file.includes("/devbox/"))
+      .flatMap((file) =>
+        Array.from(
+          readFileSync(file, "utf8").matchAll(
+            /(?<![\w-])min-w-(?:(\d+(?:\.\d+)?)|\[(\d+(?:\.\d+)?)(px|rem)\]|(?:xs|sm|md|lg|[2-7]?xl))(?![\w-])/g,
+          ),
+        )
+          .filter(([, steps, value, unit]) => {
+            if (steps) return steps * 4 > widest;
+            if (value) return value * (unit === "rem" ? 16 : 1) > widest;
+            return true;
+          })
+          .map(([utility]) => `${relative(repositoryRoot, file)}: ${utility}`),
+      ),
+  );
+  assert.deepEqual(forced, [], "Reflow by the container's width instead of scrolling sideways");
+});
+
 test("a menu's sliding highlight follows the pointer", () => {
   const still = ["frontend/shared/src", "frontend/app/src"].flatMap((root) =>
     collectSourceFiles(join(repositoryRoot, root)).flatMap((file) => {

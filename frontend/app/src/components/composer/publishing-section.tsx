@@ -46,23 +46,25 @@ export function PublishingSection({
   const { publishMode, setPublishMode } = schedule;
   return (
     <ComposerSection icon={Send} title={t("Publishing")}>
-      <SegmentedControl
-        options={PUBLISH_MODES}
-        value={publishMode}
-        onChange={setPublishMode}
-        label={t("Publishing")}
-        fill
-        className="w-full"
-        renderOption={(mode) => {
-          const Icon = PUBLISH_MODE_ICONS[mode];
-          return (
-            <>
-              <Icon className="size-3.5" />
-              <span>{publishModeOption(mode, t)}</span>
-            </>
-          );
-        }}
-      />
+      <div className="@container">
+        <SegmentedControl
+          options={PUBLISH_MODES}
+          value={publishMode}
+          onChange={setPublishMode}
+          label={t("Publishing")}
+          wrap
+          className="w-full *:grow *:basis-2/5 @sm:*:basis-auto"
+          renderOption={(mode) => {
+            const Icon = PUBLISH_MODE_ICONS[mode];
+            return (
+              <>
+                <Icon className="size-3.5 shrink-0" />
+                <span>{publishModeOption(mode, t)}</span>
+              </>
+            );
+          }}
+        />
+      </div>
 
       {publishMode === "schedule" && (
         <ScheduleDateTime

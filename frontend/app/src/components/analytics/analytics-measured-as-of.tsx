@@ -19,14 +19,14 @@ export function AnalyticsMeasuredAsOf({
   const { t, language } = useI18n();
   return (
     <div className={cn("contents", end === undefined && "invisible")}>
-      <p className="min-w-0 text-right">
+      <p className="min-w-0 text-right @max-xl:mr-auto @max-xl:text-left">
         {t("{range} · measured as of {end}", {
           end: formatAnalyticsTimestamp(end ?? new Date().toISOString(), language),
           range: rangeLabel,
         })}
       </p>
       <TooltipProvider>
-        <Tooltip>
+        <Tooltip toggleable>
           <TooltipTrigger asChild>
             <Button
               type="button"

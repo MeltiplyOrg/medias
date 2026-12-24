@@ -92,7 +92,7 @@ function ChoiceList({
     <fieldset
       disabled={disabled}
       data-lenis-prevent
-      className="-m-1 max-h-64 min-w-0 space-y-2 overflow-y-auto overscroll-contain p-1"
+      className="-m-1 min-w-0 space-y-2 p-1 sm:max-h-64 sm:overflow-y-auto sm:overscroll-contain"
     >
       <legend className="sr-only">{legend}</legend>
       {children}
@@ -169,6 +169,7 @@ function AccountChoices({
           />
           <ChannelIdentityLines
             inlineMetadata
+            nameClassName="whitespace-normal wrap-break-word"
             name={account.display_name ?? t("Unnamed account")}
             usernameLabel={formatUsername(account.username) ?? undefined}
             idLabel={t("ID: {id}", { id: account.id })}

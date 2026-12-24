@@ -14,7 +14,7 @@ export function InsightCard({
 }) {
   return (
     <Card className="flex h-full flex-col">
-      <CardHeader className="flex-row items-start justify-between gap-2 space-y-0 p-4 pb-0">
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-2 space-y-0 p-4 pb-0">
         <div className="flex min-w-0 flex-col gap-1">
           <CardTitle className="text-sm">{title}</CardTitle>
           {description && <p className="text-xs text-ink-3">{description}</p>}

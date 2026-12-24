@@ -155,7 +155,7 @@ export function DynamicIslandConfirm({
         className="w-96 max-w-full outline-none"
       >
         <DynamicIslandContent arrives={false}>
-          <div className="flex flex-col gap-4 p-5">
+          <div className="flex max-h-[calc(100dvh-6rem)] flex-col gap-4 overflow-y-auto overscroll-contain p-5">
             <ConfirmHeader title={title} description={description} icon={Icon} />
             {children}
             <ConfirmActions

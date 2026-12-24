@@ -118,15 +118,15 @@ function TileHeading({
 }) {
   const { t, language } = useI18n();
   return (
-    <dt className="pointer-events-none relative flex items-center gap-1.5 text-(length:--font-size-micro) font-medium text-ink-3">
+    <dt className="pointer-events-none relative flex flex-wrap items-center gap-x-1.5 text-(length:--font-size-micro) font-medium text-ink-3">
       {tile.definition ? (
-        <Tooltip>
+        <Tooltip toggleable>
           <TooltipTrigger asChild>
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="pointer-events-auto size-6 min-w-0 p-0"
+              className="pointer-events-auto size-6 min-w-0 p-0 pointer-coarse:-m-2.5 pointer-coarse:size-11"
               aria-label={t("About {metric}", { metric: tile.label })}
             >
               {badge}
@@ -137,7 +137,7 @@ function TileHeading({
       ) : (
         badge
       )}
-      <span className="line-clamp-2 min-w-0 leading-tight" title={tile.label}>
+      <span className="line-clamp-2 min-w-min flex-1 leading-tight" title={tile.label}>
         {tile.label}
       </span>
       {tile.gain !== null && showGain && (
@@ -244,8 +244,8 @@ export const MetricCards = memo(function MetricCards({
     <TooltipProvider>
       <dl
         className={cn(
-          "grid grid-cols-2 gap-3 sm:grid-cols-3",
-          followers ? "xl:grid-cols-6" : "lg:grid-cols-5",
+          "grid grid-cols-2 gap-3 @lg:grid-cols-3",
+          followers ? "@4xl:grid-cols-6" : "@3xl:grid-cols-5",
         )}
       >
         {tiles.map((tile) => (

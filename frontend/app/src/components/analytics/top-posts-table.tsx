@@ -2,16 +2,7 @@ import { Badge } from "@medias/ui/badge";
 import { Button } from "@medias/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@medias/ui/card";
 import { Empty, EmptyDescription } from "@medias/ui/empty";
-import {
-  GlideTableRow,
-  SortableTableHead,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@medias/ui/table";
+import { Table, SortableTableHead, TableHead } from "@medias/ui/table";
 import { TickBar } from "@medias/ui/tick-gauge";
 import { cn } from "@medias/ui/utils";
 import { PostArt } from "@/components/posts/calendar-post-card";
@@ -28,6 +19,14 @@ import {
   analyticsPostTitle,
 } from "./analytics-helpers";
 import { analyticsMetricLabel } from "./analytics-toolbar";
+import {
+  CardCell,
+  CardGlideRow,
+  CardLabel,
+  CardSortSelect,
+  CardTableBody,
+  CardTableHeader,
+} from "./card-table";
 import type { AnalyticsMetric, AnalyticsPostRow } from "@/types";
 
 interface TopPostsTableProps {
@@ -91,21 +90,25 @@ function MetricCells({
   const state = analyticsRowMetricState(row);
   if (state === "unsupported" || state === "awaiting-sync") {
     return (
-      <TableCell colSpan={ANALYTICS_METRICS.length} className="text-right text-xs text-ink-3">
+      <CardCell
+        colSpan={ANALYTICS_METRICS.length}
+        className="text-right text-xs text-ink-3 @max-4xl:col-span-12"
+      >
         {state === "unsupported" ? t("Not supported") : t("Awaiting sync")}
-      </TableCell>
+      </CardCell>
     );
   }
   return ANALYTICS_METRICS.map((key) => (
-    <TableCell
+    <CardCell
       key={key}
       className={cn(
-        "whitespace-nowrap text-right font-mono tabular-nums",
+        "whitespace-nowrap text-right font-mono tabular-nums @max-4xl:col-span-6 @max-4xl:@xs:col-span-3",
         key === metric && row[key] > 0 && row[key] === peak && "font-semibold text-accent-ink",
       )}
     >
+      <CardLabel>{analyticsMetricLabel(key, t)}</CardLabel>
       {formatAnalyticsInteger(row[key], language)}
-    </TableCell>
+    </CardCell>
   ));
 }
 
@@ -128,13 +131,13 @@ function PostLine({
   const state = analyticsRowMetricState(row);
   const measured = state !== "unsupported" && state !== "awaiting-sync";
   return (
-    <GlideTableRow
+    <CardGlideRow
       order={`${metric}:${rank}`}
-      className={post && "cursor-pointer"}
+      className={cn(post && "cursor-pointer")}
       onClick={post && (() => onInspect(row.post_id))}
     >
-      <TableCell className="font-mono text-ink-3">{rank + 1}</TableCell>
-      <TableCell>
+      <CardCell className="font-mono text-ink-3 @max-4xl:col-span-1">{rank + 1}</CardCell>
+      <CardCell className="@max-4xl:col-span-11">
         <span className="flex min-w-0 items-center gap-3">
           {post ? (
             <PostArt row={post} className="size-12 shrink-0 overflow-hidden rounded-control" />
@@ -153,15 +156,7 @@ function PostLine({
             >
               <span className="truncate">{analyticsPostTitle(row, t)}</span>
             </Button>
-            <span className="flex min-w-0 items-center gap-2">
-              <Destinations row={row} />
-              {measured && (
-                <span className="whitespace-nowrap font-mono text-xs tabular-nums text-ink sm:hidden">
-                  {formatAnalyticsInteger(row[metric], language)}{" "}
-                  <span className="font-sans text-ink-3">{analyticsMetricLabel(metric, t)}</span>
-                </span>
-              )}
-            </span>
+            <Destinations row={row} />
             <TickBar
               value={measured && peak > 0 ? row[metric] / peak : 0}
               ticks={16}
@@ -169,17 +164,17 @@ function PostLine({
             />
           </span>
         </span>
-      </TableCell>
-      <TableCell className="whitespace-nowrap text-xs text-ink-3">
+      </CardCell>
+      <CardCell className="whitespace-nowrap text-xs text-ink-3 @max-4xl:col-span-11 @max-4xl:col-start-2">
         <time
           dateTime={row.published_at}
           title={formatAnalyticsTimestamp(row.published_at, language)}
         >
           {formatAnalyticsRelativeTime(row.published_at, language)}
         </time>
-      </TableCell>
+      </CardCell>
       <MetricCells row={row} metric={metric} peak={peak} />
-    </GlideTableRow>
+    </CardGlideRow>
   );
 }
 
@@ -194,9 +189,19 @@ export function TopPostsTable({
 }: TopPostsTableProps): React.ReactElement {
   const { t } = useI18n();
   return (
-    <Card>
-      <CardHeader className="p-4 pb-0">
+    <Card className="@container">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-4 pb-0">
         <CardTitle className="text-sm">{t("Top posts")}</CardTitle>
+        {posts.length > 0 && (
+          <CardSortSelect
+            value={metric}
+            options={ANALYTICS_METRICS.map((key) => ({
+              value: key,
+              label: analyticsMetricLabel(key, t),
+            }))}
+            onChange={onMetricChange}
+          />
+        )}
       </CardHeader>
       <CardContent className="p-0 pt-2">
         {posts.length === 0 ? (
@@ -204,9 +209,9 @@ export function TopPostsTable({
             <EmptyDescription>{t("No published posts in this range.")}</EmptyDescription>
           </Empty>
         ) : (
-          <div className="overflow-x-auto">
-            <Table variant="directory" className="min-w-[920px]">
-              <colgroup>
+          <div>
+            <Table variant="directory" className="@max-4xl:block">
+              <colgroup className="@max-4xl:hidden">
                 <col className="w-14" />
                 <col />
                 <col className="w-32" />
@@ -214,27 +219,25 @@ export function TopPostsTable({
                   <col key={key} className="w-28" />
                 ))}
               </colgroup>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>#</TableHead>
-                  <TableHead>{t("Post")}</TableHead>
-                  <TableHead>{t("Published")}</TableHead>
-                  {ANALYTICS_METRICS.map((key) => (
-                    <SortableTableHead
-                      key={key}
-                      align="right"
-                      sorted={key === metric ? "descending" : false}
-                      aria-label={t("Sort by {metric}", {
-                        metric: analyticsMetricLabel(key, t),
-                      })}
-                      onSort={() => onMetricChange(key)}
-                    >
-                      {analyticsMetricLabel(key, t)}
-                    </SortableTableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
+              <CardTableHeader>
+                <TableHead>#</TableHead>
+                <TableHead>{t("Post")}</TableHead>
+                <TableHead>{t("Published")}</TableHead>
+                {ANALYTICS_METRICS.map((key) => (
+                  <SortableTableHead
+                    key={key}
+                    align="right"
+                    sorted={key === metric ? "descending" : false}
+                    aria-label={t("Sort by {metric}", {
+                      metric: analyticsMetricLabel(key, t),
+                    })}
+                    onSort={() => onMetricChange(key)}
+                  >
+                    {analyticsMetricLabel(key, t)}
+                  </SortableTableHead>
+                ))}
+              </CardTableHeader>
+              <CardTableBody>
                 {posts.map((row, rank) => (
                   <PostLine
                     key={row.post_id}
@@ -246,7 +249,7 @@ export function TopPostsTable({
                     onInspect={onInspect}
                   />
                 ))}
-              </TableBody>
+              </CardTableBody>
             </Table>
           </div>
         )}

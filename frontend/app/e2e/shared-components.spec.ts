@@ -516,42 +516,24 @@ test.describe("coarse pointer segmented chrome", () => {
     await expect(languageTrack).toBeVisible();
     await page.setViewportSize({ width: 320, height: 568 });
     await expect
-      .poll(() => languageTrack.evaluate((track) => track.scrollWidth > track.clientWidth + 1))
+      .poll(() => languageTrack.evaluate((track) => track.scrollWidth <= track.clientWidth + 1))
       .toBe(true);
 
-    const startGeometry = await languageTrack.evaluate((track) => {
-      const items = Array.from(track.querySelectorAll<HTMLElement>('[role="radio"]'));
+    const geometry = await languageTrack.evaluate((track) => {
       const trackBox = track.getBoundingClientRect();
-      return {
-        scrollLeft: track.scrollLeft,
-        trackLeft: trackBox.left,
-        firstLeft: items[0]?.getBoundingClientRect().left ?? Number.NEGATIVE_INFINITY,
-        heights: items.map((item) => item.getBoundingClientRect().height),
-      };
+      return Array.from(track.querySelectorAll<HTMLElement>('[role="radio"]'), (item) => {
+        const box = item.getBoundingClientRect();
+        return {
+          height: box.height,
+          inside: box.left >= trackBox.left - 0.5 && box.right <= trackBox.right + 0.5,
+        };
+      });
     });
-    expect(startGeometry.scrollLeft).toBe(0);
-    expect(startGeometry.firstLeft).toBeGreaterThanOrEqual(startGeometry.trackLeft - 0.5);
-    for (const height of startGeometry.heights) {
+    expect(geometry.length).toBe(8);
+    for (const { height, inside } of geometry) {
       expect(height).toBeGreaterThanOrEqual(43.5);
+      expect(inside).toBe(true);
     }
-
-    await languageTrack.evaluate((track) => {
-      track.scrollLeft = track.scrollWidth;
-    });
-    await expect.poll(() => languageTrack.evaluate((track) => track.scrollLeft)).toBeGreaterThan(0);
-    const endGeometry = await languageTrack.evaluate((track) => {
-      const items = Array.from(track.querySelectorAll<HTMLElement>('[role="radio"]'));
-      const trackBox = track.getBoundingClientRect();
-      const last = items.at(-1)?.getBoundingClientRect();
-      return {
-        lastLeft: last?.left ?? Number.POSITIVE_INFINITY,
-        lastRight: last?.right ?? Number.POSITIVE_INFINITY,
-        trackLeft: trackBox.left,
-        trackRight: trackBox.right,
-      };
-    });
-    expect(endGeometry.lastLeft).toBeGreaterThanOrEqual(endGeometry.trackLeft - 0.5);
-    expect(endGeometry.lastRight).toBeLessThanOrEqual(endGeometry.trackRight + 0.5);
 
     await expectNoHorizontalOverflow(page);
     await page.screenshot({

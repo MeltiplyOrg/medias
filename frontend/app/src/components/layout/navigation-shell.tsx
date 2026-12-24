@@ -10,7 +10,7 @@ import { SidebarSplit } from "@medias/ui/sidebar-split";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { MobileNavigationSidebar } from "./mobile-navigation-sidebar";
 import { Toaster } from "@medias/ui/toast";
-import { formatHotkey, hotkeys, useHotkey } from "@/lib/hotkeys";
+import { hotkeys, useHotkey } from "@/lib/hotkeys";
 import { useI18n } from "@/lib/i18n";
 import { WorkspaceSearch } from "./workspace-search";
 import { RecoverableText } from "./recoverable-text";
@@ -107,8 +107,8 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
           />
         }
       >
-        <header className="flex h-13 shrink-0 items-center gap-2 border-b border-line bg-surface px-3 sm:h-topbar sm:px-6">
-          <div className="flex min-w-0 flex-1 items-center gap-2">
+        <header className="flex h-13 shrink-0 items-center gap-1 border-b border-line bg-surface px-2 sm:h-topbar sm:gap-2 sm:px-6">
+          <div className="@container flex min-w-0 flex-1 items-center gap-2">
             <Button
               variant="ghost"
               size="icon"
@@ -146,19 +146,15 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
             </nav>
           </div>
           <Button
-            variant="outline"
-            size="sm"
-            className="shrink-0 border-transparent bg-inset font-normal text-ink-3 shadow-none pointer-coarse:min-w-11 lg:hidden"
+            variant="ghost"
+            size="icon"
+            className="shrink-0 rounded-full text-ink-3 lg:hidden"
             onClick={(event) => openSearch(event.currentTarget)}
             aria-label={t("Search and jump to")}
           >
-            <Search className="size-3.5" />
-            <span className="hidden sm:inline">{t("Search or jump to…")}</span>
-            <kbd className="ml-3 hidden font-mono text-(length:--font-size-micro) sm:inline">
-              {formatHotkey(hotkeys.commandMenu)}
-            </kbd>
+            <Search className="size-4" aria-hidden="true" />
           </Button>
-          <div ref={setActionsSlot} className="flex items-center justify-end gap-2" />
+          <div ref={setActionsSlot} className="flex items-center justify-end gap-2 empty:hidden" />
           <HelpMenu />
         </header>
 
@@ -167,7 +163,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
           id="workspace-content"
           aria-label={pageTitle}
           tabIndex={-1}
-          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface"
+          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-surface pb-(--safe-area-bottom)"
         >
           <div className="flex h-full min-h-0 w-full min-w-0 flex-col">
             <TopBarActionsContext.Provider value={actionsSlot}>

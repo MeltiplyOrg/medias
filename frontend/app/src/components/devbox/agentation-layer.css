@@ -10,3 +10,9 @@
   background: transparent;
   color: inherit;
 }
+
+@media (width < 40rem) {
+  :is([data-agentation-toolbar], [data-devbox]:has(> button)) {
+    translate: 0 -4rem;
+  }
+}

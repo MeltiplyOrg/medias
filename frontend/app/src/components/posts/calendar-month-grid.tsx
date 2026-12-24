@@ -139,7 +139,7 @@ export function CalendarMonthGrid({
         selectionActive && "pb-32",
       )}
     >
-      <div className="flex min-h-160 min-w-196 flex-1 flex-col">
+      <div className="flex min-h-160 flex-1 flex-col">
         {mode === "month" && <WeekdayHeader days={weekDays} format={formats.weekday} />}
         <div className="relative flex flex-1 flex-col">
           <CalendarDayCells {...cellProps} />

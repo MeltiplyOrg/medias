@@ -130,15 +130,20 @@ export function ChannelHealthControl({
       type="button"
       variant="ghost"
       size="icon"
-      className={cn(channelActionClass, healthy ? "text-green hover:text-green" : blockedTone)}
+      className={cn(
+        channelActionClass,
+        "@max-4xl:h-auto @max-4xl:w-auto @max-4xl:max-w-full @max-4xl:justify-start @max-4xl:gap-1.5 @max-4xl:text-left @max-4xl:whitespace-normal",
+        healthy ? "text-green hover:text-green" : blockedTone,
+      )}
       aria-label={healthDescription}
     >
       {healthy ? <Check aria-hidden="true" /> : <TriangleAlert aria-hidden="true" />}
+      <span className="text-xs @4xl:hidden">{healthDescription}</span>
     </Button>
   );
   if (healthy || onReconnect === undefined) {
     return (
-      <Tooltip>
+      <Tooltip toggleable>
         <TooltipTrigger asChild>{statusControl}</TooltipTrigger>
         <TooltipContent className="max-w-64">{healthDescription}</TooltipContent>
       </Tooltip>

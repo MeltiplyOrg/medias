@@ -111,6 +111,23 @@ describe("SegmentedControl single-select semantics", () => {
     expect(screen.queryAllByRole("button")).toHaveLength(0);
   });
 
+  it.each([false, true])("never lets a label shrink when fill is %s", (fill) => {
+    render(
+      <SegmentedControl
+        options={["a", "b"]}
+        value="a"
+        onChange={() => {}}
+        label="Range"
+        fill={fill}
+      />,
+    );
+
+    for (const radio of screen.getAllByRole("radio")) {
+      expect(radio).toHaveClass("shrink-0");
+      expect(radio).not.toHaveClass("min-w-0");
+    }
+  });
+
   it("selects on click and moves the roving tab stop without extra focusing", () => {
     const onSelect = vi.fn();
     render(<GroupingSelector onSelect={onSelect} />);

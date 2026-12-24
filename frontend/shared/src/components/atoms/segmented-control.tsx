@@ -6,6 +6,7 @@ import {
   SEGMENTED_ITEM,
   SEGMENTED_SELECTED,
   SEGMENTED_TRACK,
+  SEGMENTED_WRAP,
 } from "../primitives/segmented-chrome";
 import { cn } from "@medias/ui/utils";
 
@@ -16,6 +17,7 @@ export function SegmentedControl<T extends string>({
   label,
   renderOption,
   fill = false,
+  wrap = false,
   tone = "surface",
   className,
 }: {
@@ -25,6 +27,7 @@ export function SegmentedControl<T extends string>({
   label: string;
   renderOption?: (value: T) => ReactNode;
   fill?: boolean;
+  wrap?: boolean;
   tone?: "surface" | "island";
   className?: string;
 }) {
@@ -75,14 +78,23 @@ export function SegmentedControl<T extends string>({
       aria-label={label}
       aria-orientation="horizontal"
       onKeyDown={handleKeyDown}
-      className={cn(SEGMENTED_TRACK, tone === "island" && SEGMENTED_ISLAND.track, className)}
+      className={cn(
+        SEGMENTED_TRACK,
+        wrap && SEGMENTED_WRAP,
+        tone === "island" && SEGMENTED_ISLAND.track,
+        className,
+      )}
     >
       <SlidingHighlight
         containerRef={trackRef}
         itemSelector='[role="radio"]'
         activeSelector='[role="radio"][aria-checked="true"]'
-        axis="x"
-        className={cn(SEGMENTED_INDICATOR, tone === "island" && SEGMENTED_ISLAND.indicator)}
+        axis={wrap ? "both" : "x"}
+        className={cn(
+          SEGMENTED_INDICATOR,
+          wrap && "inset-y-auto",
+          tone === "island" && SEGMENTED_ISLAND.indicator,
+        )}
       />
       {options.map((option, index) => {
         const selected = value === option;
@@ -96,7 +108,7 @@ export function SegmentedControl<T extends string>({
             onClick={(event) => onChange(option, event.currentTarget)}
             className={cn(
               SEGMENTED_ITEM,
-              fill && "min-w-0 flex-1 justify-center",
+              fill && "grow justify-center",
               tone === "island" && SEGMENTED_ISLAND.item,
               selected && SEGMENTED_SELECTED,
               selected && tone === "island" && SEGMENTED_ISLAND.selected,

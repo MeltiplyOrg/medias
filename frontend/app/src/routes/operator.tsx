@@ -8,10 +8,10 @@ function OperatorLayout() {
   const { t } = useI18n();
   return (
     <OperatorHostGate>
-      <div className="min-h-screen bg-canvas text-foreground">
+      <div className="min-h-dvh bg-canvas text-foreground">
         <header className="mx-auto w-full max-w-2xl px-4 pt-6">
           <Link
-            className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight"
+            className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight pointer-coarse:min-h-11"
             to="/operator"
             aria-label={t("Operator Console")}
           >

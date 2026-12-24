@@ -253,42 +253,30 @@ function BrandProfileDialogForm({
           </p>
         ) : null}
 
-        <CenterDialogFooter className="flex items-center justify-between gap-2 sm:justify-between">
-          {isEditing ? (
+        <CenterDialogFooter>
+          {isEditing && (
             <Button
               variant="danger"
-              size="sm"
               type="button"
+              className="sm:mr-auto"
               onClick={() => setDeleteConfirmOpen(true)}
               disabled={isSubmitting}
             >
-              <Trash2 className="size-3.5" />
+              <Trash2 className="size-3.5" aria-hidden="true" />
               {t("Delete profile")}
             </Button>
-          ) : (
-            <div />
           )}
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              type="button"
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              {t("Cancel")}
-            </Button>
-            <Button
-              variant="default"
-              size="sm"
-              type="button"
-              onClick={handleSave}
-              disabled={!name.trim() || isSubmitting || inputError !== null}
-            >
-              {submitLabel}
-            </Button>
-          </div>
+          <Button variant="outline" type="button" onClick={onClose} disabled={isSubmitting}>
+            {t("Cancel")}
+          </Button>
+          <Button
+            variant="default"
+            type="button"
+            onClick={handleSave}
+            disabled={!name.trim() || isSubmitting || inputError !== null}
+          >
+            {submitLabel}
+          </Button>
         </CenterDialogFooter>
       </BrandProfileDialogActions>
 

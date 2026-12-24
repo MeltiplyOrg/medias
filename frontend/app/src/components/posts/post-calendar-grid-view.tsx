@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@medias/ui/button";
@@ -10,9 +10,11 @@ import { toLocalDateKey } from "./posts-helpers";
 import type { PostRow, CalendarDayCell } from "./types";
 import { byTime, calendarDateKey, type CalendarPeriod } from "./calendar-dates";
 import { useChoicePreference } from "@/lib/use-view-preference";
+import { CalendarAgenda } from "./calendar-agenda";
 import { CalendarPostChip } from "./calendar-chips";
 import { CalendarMonthGrid } from "./calendar-month-grid";
 import { useCalendarFormats } from "./use-calendar-formats";
+import { useCompactCalendar } from "./use-compact-calendar";
 import type { FanOrigin } from "./calendar-fan-geometry";
 import { CalendarFanRing } from "./calendar-fan-ring";
 import { CalendarCellFace } from "./calendar-post-card";
@@ -56,7 +58,7 @@ function CalendarToolbar({
   const { t } = useI18n();
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-4 py-2.5 sm:px-6">
+    <div className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-line px-3 py-2 sm:px-6 sm:py-2.5 short:py-1">
       <h2 aria-live="polite" className="mr-auto text-lg font-semibold tracking-tight">
         {label}
       </h2>
@@ -88,6 +90,8 @@ function CalendarToolbar({
         value={mode}
         onChange={onModeChange}
         label={t("Calendar period")}
+        fill
+        className="w-full @lg:w-auto"
         renderOption={(value) => (value === "month" ? t("Month") : t("Week"))}
       />
     </div>
@@ -211,7 +215,9 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
     onOpenDateClose,
   );
   const fanRows = rowsOnDay(postsByDay, shownFan?.date);
-  const fan = composing || fanRows.length === 0 ? null : shownFan;
+  const sectionRef = useRef<HTMLElement>(null);
+  const compact = useCompactCalendar(sectionRef);
+  const fan = compact || composing || fanRows.length === 0 ? null : shownFan;
   const formatTime = (date: string) => formats.time.format(new Date(date));
   const renderPostChip = (row: PostRow) => (
     <CalendarPostChip
@@ -225,8 +231,9 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
   return (
     <TooltipProvider>
       <section
+        ref={sectionRef}
         aria-label={t("Publishing calendar")}
-        className="flex min-h-0 min-w-0 flex-1 flex-col bg-surface"
+        className="@container flex min-h-0 min-w-0 flex-1 flex-col bg-surface"
       >
         <CalendarToolbar
           mode={mode}
@@ -241,26 +248,46 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
             {t("Unscheduled drafts remain in Table and Grid.")}
           </p>
         )}
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-          <CalendarMonthGrid
+        {compact ? (
+          <CalendarAgenda
+            mode={mode}
+            periodKey={label}
             days={days}
             weekDays={weekDays}
-            mode={mode}
             formats={formats}
             postsByDay={postsByDay}
             today={today}
-            liftedDays={fan ? [toLocalDateKey(fan.date), ...leaving] : []}
+            openDate={openDate}
+            onOpenDateClose={onOpenDateClose}
             isLoading={isLoading}
             canSchedule={canSchedule}
             selectionActive={selectionActive}
             formatTime={formatTime}
-            renderPost={renderPostChip}
-            onCellClick={onCellClick}
-            onOpenDay={openFan}
             onScheduleDate={onScheduleDate}
             onViewDetails={onViewDetails}
           />
-        </div>
+        ) : (
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+            <CalendarMonthGrid
+              days={days}
+              weekDays={weekDays}
+              mode={mode}
+              formats={formats}
+              postsByDay={postsByDay}
+              today={today}
+              liftedDays={fan ? [toLocalDateKey(fan.date), ...leaving] : []}
+              isLoading={isLoading}
+              canSchedule={canSchedule}
+              selectionActive={selectionActive}
+              formatTime={formatTime}
+              renderPost={renderPostChip}
+              onCellClick={onCellClick}
+              onOpenDay={openFan}
+              onScheduleDate={onScheduleDate}
+              onViewDetails={onViewDetails}
+            />
+          </div>
+        )}
         {fan && (
           <CalendarFanRing
             dateKey={toLocalDateKey(fan.date)}

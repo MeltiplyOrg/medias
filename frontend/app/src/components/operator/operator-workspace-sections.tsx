@@ -57,7 +57,9 @@ export function ListsSection({ workspace }: { workspace: OperatorWorkspaceDetail
             <SettingRow
               key={member.user_id}
               label={member.display_name ?? member.email}
-              description={`${member.email} · ${workspaceRoleLabel(t, member.role)}`}
+              description={
+                <span className="wrap-anywhere">{`${member.email} · ${workspaceRoleLabel(t, member.role)}`}</span>
+              }
               control={<StatusPill tone="neutral">{tStatus(member.status)}</StatusPill>}
             />
           ))}
@@ -75,7 +77,11 @@ export function ListsSection({ workspace }: { workspace: OperatorWorkspaceDetail
           ))}
         </SettingList>
       </SectionCard>
-      <SectionCard aria-label={t("Failed publishes")} title={t("Failed publishes")}>
+      <SectionCard
+        aria-label={t("Failed publishes")}
+        className="@container"
+        title={t("Failed publishes")}
+      >
         {workspace.recent_failed_distributions.length === 0 ? (
           <p className="text-sm text-ink-3">{t("No failed publishes.")}</p>
         ) : (
@@ -86,7 +92,10 @@ export function ListsSection({ workspace }: { workspace: OperatorWorkspaceDetail
                 label={failed.failure_code ?? t("None")}
                 description={platformDisplayName(failed.platform)}
                 control={
-                  <time className="shrink-0 text-xs text-ink-3" dateTime={failed.created_at}>
+                  <time
+                    className="block max-w-24 text-right text-xs text-ink-3 @sm:max-w-none"
+                    dateTime={failed.created_at}
+                  >
                     {new Date(failed.created_at).toLocaleString()}
                   </time>
                 }

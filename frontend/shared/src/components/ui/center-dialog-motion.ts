@@ -74,11 +74,17 @@ function restingBox(surface: DialogSurface): RestingBox | null {
   return surface.resting;
 }
 
-function sharesCenter(from: RestingBox, to: RestingBox): boolean {
-  return (
-    Math.abs(from.centerX - to.centerX) <= CENTER_EPSILON_PX &&
-    Math.abs(from.centerY - to.centerY) <= CENTER_EPSILON_PX
-  );
+function near(from: number, to: number): boolean {
+  return Math.abs(from - to) <= CENTER_EPSILON_PX;
+}
+
+function restsOnBottomEdge(box: RestingBox): boolean {
+  return near(box.centerY + box.height / 2, window.innerHeight);
+}
+
+function sharesAnchor(from: RestingBox, to: RestingBox): boolean {
+  if (!near(from.centerX, to.centerX)) return false;
+  return near(from.centerY, to.centerY) || (restsOnBottomEdge(from) && restsOnBottomEdge(to));
 }
 
 function neighbourSurface(
@@ -216,7 +222,7 @@ function handleDialogStateMutation(surface: DialogSurface): void {
     );
     const to = restingBox(surface);
     const from = previous === undefined ? null : restingBox(previous);
-    if (previous !== undefined && from !== null && to !== null && sharesCenter(from, to)) {
+    if (previous !== undefined && from !== null && to !== null && sharesAnchor(from, to)) {
       morphHandoff(surface, previous, from, to);
     }
     return;
@@ -229,7 +235,7 @@ function handleDialogStateMutation(surface: DialogSurface): void {
   if (successor === undefined) return;
   const from = restingBox(surface);
   const to = restingBox(successor);
-  if (from === null || to === null || !sharesCenter(from, to)) return;
+  if (from === null || to === null || !sharesAnchor(from, to)) return;
   morphHandoff(successor, surface, from, to);
 }
 
@@ -278,7 +284,7 @@ export function useCenterDialogMorph<T extends HTMLElement>(
     const replaced = neighbourSurface(surface, () => true);
     if (own !== null && replaced !== undefined) {
       const from = restingBox(replaced);
-      if (from !== null && sharesCenter(from, own)) {
+      if (from !== null && sharesAnchor(from, own)) {
         morphHandoff(surface, replaced, from, own);
       }
     }

@@ -154,7 +154,7 @@ export function MorphPopover({
         aria-label={panels.find((panel) => panel.id === active)?.label}
         data-menu-surface=""
         data-lenis-prevent=""
-        className="z-50 max-h-[min(36rem,70dvh)] max-w-[calc(100vw-2rem)] p-0"
+        className="z-50 max-h-[min(36rem,var(--available-height))] max-w-[calc(100vw-2rem)] p-0"
       >
         <MorphStage panels={staged} active={active} close={close} />
       </PopoverContent>

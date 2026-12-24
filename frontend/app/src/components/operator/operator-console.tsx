@@ -53,7 +53,7 @@ function ResultsStatus({ query, empty }: { query: UseQueryResult<unknown>; empty
 function WorkspaceLink({ id, name }: { id: string; name: string }) {
   return (
     <Link
-      className="text-primary hover:underline"
+      className="inline-flex items-center text-primary pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:underline"
       params={{ workspaceId: id }}
       to="/operator/workspaces/$workspaceId"
     >
@@ -75,7 +75,7 @@ function UserResultsSection({ query }: { query: UseQueryResult<OperatorUserSearc
               key={user.id}
               label={
                 <Link
-                  className="text-primary hover:underline"
+                  className="inline-flex items-center text-primary wrap-anywhere pointer-coarse:min-h-11 pointer-coarse:min-w-11 hover:underline"
                   params={{ userId: user.id }}
                   to="/operator/users/$userId"
                 >
@@ -158,19 +158,27 @@ export function OperatorSearchPage() {
   return (
     <OperatorPage title={t("Operator Console")}>
       <form
-        className="flex gap-2"
+        className="space-y-2"
         onSubmit={(event) => {
           event.preventDefault();
           setSubmitted(draft.trim());
         }}
       >
-        <Input
-          aria-label={t("Search by email, ID, or social handle.")}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder={t("Search by email, ID, or social handle.")}
-          value={draft}
-        />
-        <Button type="submit">{t("Search")}</Button>
+        <label className="block text-sm text-ink-2" htmlFor="operator-search">
+          {t("Search by email, ID, or social handle.")}
+        </label>
+        <div className="flex gap-2">
+          <Input
+            autoCapitalize="none"
+            autoCorrect="off"
+            enterKeyHint="search"
+            id="operator-search"
+            onChange={(event) => setDraft(event.target.value)}
+            type="search"
+            value={draft}
+          />
+          <Button type="submit">{t("Search")}</Button>
+        </div>
       </form>
       {submitted.length > 0 ? (
         <>

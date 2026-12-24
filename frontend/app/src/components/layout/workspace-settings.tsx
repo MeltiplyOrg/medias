@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
   CreditCard,
   Database,
@@ -18,6 +18,13 @@ import { useSearchParamsState } from "@/lib/navigation";
 import { Button } from "@medias/ui/button";
 import { SectionCard, Field, FieldList } from "@medias/ui/section-card";
 import { SegmentedControl } from "@medias/ui/segmented-control";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectSeparator,
+  SelectTrigger,
+} from "@medias/ui/select";
 import { SidebarGlideHighlight } from "@medias/ui/sidebar-glide-highlight";
 import { cn } from "@medias/ui/utils";
 import { useWorkspaceSignOut } from "@/hooks/use-workspace-sign-out";
@@ -87,7 +94,7 @@ function LanguageSection() {
         value={language}
         onChange={setLanguage}
         label={t("Language")}
-        className="max-w-full overflow-x-auto"
+        wrap
         renderOption={(code) =>
           supportedLanguages.find((option) => option.code === code)?.label ?? code
         }
@@ -127,7 +134,7 @@ function AppearanceSection() {
       title={t("Theme")}
       description={t("Saving your preference across visits requires functional cookie consent.")}
     >
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 @md:gap-3">
         {(["light", "dark", "system"] as const).map((theme) => {
           const Icon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
           return (
@@ -137,24 +144,24 @@ function AppearanceSection() {
               aria-pressed={requestedTheme === theme}
               onClick={() => setTheme(theme)}
               className={cn(
-                "h-auto w-full flex-col items-stretch gap-3 rounded-card p-3",
+                "h-auto w-full min-w-0 flex-col items-stretch gap-2 rounded-card p-2 @md:gap-3 @md:p-3",
                 requestedTheme === theme &&
                   "border-accent bg-accent-tint shadow-none hover:bg-accent-tint",
               )}
             >
               <span
                 data-palette={theme === "system" ? undefined : theme}
-                className="grid h-22 grid-cols-[28%_1fr] overflow-hidden rounded-chip border border-line"
+                className="grid h-16 grid-cols-[28%_1fr] overflow-hidden rounded-chip border border-line @md:h-22"
                 aria-hidden="true"
               >
-                <span className="flex flex-col gap-2 bg-canvas px-2 py-3">
+                <span className="flex flex-col gap-2 bg-canvas px-1 py-3 @md:px-2">
                   <PreviewLines />
                 </span>
-                <span className="flex flex-col gap-2 bg-page px-2 py-3">
+                <span className="flex flex-col gap-2 bg-page px-1 py-3 @md:px-2">
                   <PreviewLines />
                 </span>
               </span>
-              <span className="flex items-center gap-2">
+              <span className="flex flex-col items-center gap-1 @md:flex-row @md:gap-2">
                 <Icon className="size-4" />
                 {theme === "light" ? t("Light") : theme === "dark" ? t("Dark") : t("System")}
               </span>
@@ -173,7 +180,7 @@ export default function WorkspaceSettings() {
     workspaces,
     isLoading: workspaceLoading,
   } = useWorkspace();
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const sections = useMemo<
     Record<SettingsSection, { label: string; navLabel: string; icon: typeof Palette; tint: string }>
   >(
@@ -250,22 +257,7 @@ export default function WorkspaceSettings() {
   const current = sections[section];
   const navRef = useRef<HTMLElement | null>(null);
   const contentRef = useRef<HTMLDivElement | null>(null);
-
-  const centerActiveSection = useCallback(() => {
-    const railElement = navRef.current;
-    if (!railElement) return;
-    const maxScrollLeft = railElement.scrollWidth - railElement.clientWidth;
-    if (maxScrollLeft <= 0) return;
-    const activeSection = railElement.querySelector<HTMLElement>('[aria-current="page"]');
-    if (!activeSection) return;
-    const centeredOffset =
-      activeSection.offsetLeft + activeSection.offsetWidth / 2 - railElement.clientWidth / 2;
-    railElement.scrollLeft = Math.min(Math.max(centeredOffset, 0), maxScrollLeft);
-  }, []);
-
-  useLayoutEffect(() => {
-    centerActiveSection();
-  }, [canManageSettings, centerActiveSection, section, language]);
+  const CurrentIcon = current.icon;
 
   useEffect(() => {
     if (requestedSection === null || requestedSection === section) return;
@@ -281,38 +273,6 @@ export default function WorkspaceSettings() {
     workspaceLoading,
   ]);
 
-  useEffect(() => {
-    window.addEventListener("resize", centerActiveSection);
-    return () => window.removeEventListener("resize", centerActiveSection);
-  }, [centerActiveSection]);
-
-  useEffect(() => {
-    if (typeof ResizeObserver === "undefined") return;
-    const railElement = navRef.current;
-    if (!railElement) return;
-    const observer = new ResizeObserver(centerActiveSection);
-    observer.observe(railElement);
-    for (const sectionButton of railElement.querySelectorAll<HTMLElement>("[data-sidebar-item]")) {
-      observer.observe(sectionButton);
-    }
-    return () => observer.disconnect();
-  }, [canManageSettings, centerActiveSection, section, language]);
-
-  useEffect(() => {
-    const fonts: FontFaceSet | undefined = document.fonts;
-    if (!fonts) return;
-    const canListen = typeof fonts.addEventListener === "function";
-    if (canListen) fonts.addEventListener("loadingdone", centerActiveSection);
-    let cancelled = false;
-    void fonts.ready.then(() => {
-      if (!cancelled) centerActiveSection();
-    });
-    return () => {
-      cancelled = true;
-      if (canListen) fonts.removeEventListener("loadingdone", centerActiveSection);
-    };
-  }, [centerActiveSection]);
-
   const previousSectionRef = useRef(section);
   useLayoutEffect(() => {
     if (previousSectionRef.current === section) return;
@@ -320,75 +280,107 @@ export default function WorkspaceSettings() {
     if (contentRef.current) contentRef.current.scrollTop = 0;
   }, [section]);
   return (
-    <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] bg-surface md:grid-cols-[220px_minmax(0,1fr)] md:grid-rows-1">
-      <nav
-        ref={navRef}
-        aria-label={t("Settings sections")}
-        className="relative flex gap-1 overflow-x-auto bg-surface px-3 py-3 md:flex-col md:overflow-y-auto md:px-2.5 md:py-5"
-      >
-        <SidebarGlideHighlight containerRef={navRef} snapThreshold={12} />
-        {visibleGroups.map((group, groupIndex) => (
-          <div
-            key={group.id}
-            role="group"
-            aria-label={t(group.label)}
-            className="contents md:flex md:flex-col md:gap-1"
+    <div className="@container h-full min-h-0 bg-surface">
+      <div className="grid h-full min-h-0 grid-rows-[auto_minmax(0,1fr)] @2xl:grid-cols-[220px_minmax(0,1fr)] @2xl:grid-rows-1">
+        <div className="px-4 pt-3 @2xl:hidden">
+          <Select
+            value={section}
+            onValueChange={(value) => {
+              const next = sectionIds.find((id) => id === value);
+              if (next) setSearchParams({ section: next });
+            }}
           >
-            {groupIndex > 0 && (
-              <span
-                aria-hidden="true"
-                className="mx-1 my-1 h-5 w-px shrink-0 self-center bg-line md:hidden"
-              />
-            )}
-            <span className="hidden px-2 pb-1 pt-2 text-(length:--font-size-micro) font-semibold uppercase tracking-wide text-ink-3 md:block">
-              {t(group.label)}
-            </span>
-            {group.sections.map((id) => {
-              const Icon = sections[id].icon;
-              const isCurrent = section === id;
-              return (
-                <Button
-                  key={id}
-                  variant={isCurrent ? "secondary" : "ghost"}
-                  data-sidebar-item=""
-                  className={cn(
-                    "relative z-10 h-8 shrink-0 justify-start px-2 text-(length:--font-size-control) font-normal",
-                    isCurrent ? "hover:bg-secondary" : "hover:bg-transparent",
-                  )}
-                  aria-current={isCurrent ? "page" : undefined}
-                  onClick={() => setSearchParams({ section: id })}
-                >
-                  <Icon className={cn("size-3.5", sections[id].tint)} />
-                  {sections[id].navLabel}
-                </Button>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
-      <div
-        ref={contentRef}
-        className={cn(
-          "min-h-0 min-w-0 px-4 pt-4 sm:px-6 sm:pt-6",
-          section === "administration" ? "overflow-hidden pb-4 sm:pb-6" : "overflow-y-auto pb-20",
-        )}
-      >
+            <SelectTrigger aria-label={t("Settings sections")}>
+              <div className="flex min-w-0 items-center gap-2">
+                <CurrentIcon className={cn("size-4 shrink-0", current.tint)} aria-hidden="true" />
+                <span className="truncate">{current.navLabel}</span>
+              </div>
+            </SelectTrigger>
+            <SelectContent aria-label={t("Settings sections")}>
+              {visibleGroups.map((group, groupIndex) => (
+                <Fragment key={group.id}>
+                  {groupIndex > 0 && <SelectSeparator />}
+                  {group.sections.map((id) => {
+                    const Icon = sections[id].icon;
+                    return (
+                      <SelectItem key={id} value={id}>
+                        <span className="flex items-center gap-2">
+                          <Icon className={cn("size-4", sections[id].tint)} aria-hidden="true" />
+                          {sections[id].navLabel}
+                        </span>
+                      </SelectItem>
+                    );
+                  })}
+                </Fragment>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <nav
+          ref={navRef}
+          aria-label={t("Settings sections")}
+          className="relative hidden flex-col gap-1 overflow-y-auto bg-surface px-2.5 py-5 @2xl:flex"
+        >
+          <SidebarGlideHighlight containerRef={navRef} snapThreshold={12} />
+          {visibleGroups.map((group) => (
+            <div
+              key={group.id}
+              role="group"
+              aria-label={t(group.label)}
+              className="flex flex-col gap-1"
+            >
+              <span className="block px-2 pb-1 pt-2 text-(length:--font-size-micro) font-semibold uppercase tracking-wide text-ink-3">
+                {t(group.label)}
+              </span>
+              {group.sections.map((id) => {
+                const Icon = sections[id].icon;
+                const isCurrent = section === id;
+                return (
+                  <Button
+                    key={id}
+                    variant={isCurrent ? "secondary" : "ghost"}
+                    data-sidebar-item=""
+                    className={cn(
+                      "relative z-10 h-8 shrink-0 justify-start px-2 text-(length:--font-size-control) font-normal",
+                      isCurrent ? "hover:bg-secondary" : "hover:bg-transparent",
+                    )}
+                    aria-current={isCurrent ? "page" : undefined}
+                    onClick={() => setSearchParams({ section: id })}
+                  >
+                    <Icon className={cn("size-3.5", sections[id].tint)} />
+                    {sections[id].navLabel}
+                  </Button>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
         <div
+          ref={contentRef}
           className={cn(
-            "w-full",
-            section === "administration" ? "flex h-full min-h-0 max-w-300 flex-col" : "max-w-2xl",
+            "min-h-0 min-w-0 overflow-y-auto px-4 pt-4 @2xl:px-6 @2xl:pt-6",
+            section === "administration" ? "pb-20 @2xl:pb-6" : "pb-20",
           )}
         >
-          <h1 className="sr-only">{current.label}</h1>
-          {section === "appearance" && <AppearanceSection />}
-          {section === "language" && <LanguageSection />}
-          {section === "account" && <AccountSection />}
-          {section === "security" && <AccountSecurity />}
-          {section === "privacy" && <PrivacySettings />}
-          {section === "data" && <DataSettingsSection />}
-          {section === "publishing" && <PublishingPreferencesSection />}
-          {section === "billing" && <BillingSettingsSection />}
-          {section === "administration" && <SettingsPage />}
+          <div
+            className={cn(
+              "w-full",
+              section === "administration"
+                ? "max-w-300 @2xl:flex @2xl:h-full @2xl:min-h-120 @2xl:flex-col"
+                : "max-w-2xl",
+            )}
+          >
+            <h1 className="sr-only">{current.label}</h1>
+            {section === "appearance" && <AppearanceSection />}
+            {section === "language" && <LanguageSection />}
+            {section === "account" && <AccountSection />}
+            {section === "security" && <AccountSecurity />}
+            {section === "privacy" && <PrivacySettings />}
+            {section === "data" && <DataSettingsSection />}
+            {section === "publishing" && <PublishingPreferencesSection />}
+            {section === "billing" && <BillingSettingsSection />}
+            {section === "administration" && <SettingsPage />}
+          </div>
         </div>
       </div>
     </div>

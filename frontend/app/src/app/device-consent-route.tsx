@@ -6,6 +6,7 @@ import { CheckCircle2, Loader2, ShieldAlert, XCircle } from "lucide-react";
 import { Alert } from "@medias/ui/alert";
 import { StandalonePage, StandalonePanel } from "@medias/ui/standalone-page";
 import { TerminalWindow } from "@/components/stage/stage-windows";
+import { useStageRoom } from "@/components/stage/use-stage-room";
 import { WorkspaceStage } from "@/components/stage/workspace-stage";
 import { Button } from "@medias/ui/button";
 import { Input } from "@medias/ui/input";
@@ -201,6 +202,7 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
   const navigate = useNavigate();
   const [, setParams] = useSearchParamsState();
   const { user } = useMediasAuth();
+  const stageRoom = useStageRoom();
   const scope = useSessionScope();
   const currentUser = useCurrentUser(scope);
   const [code, setCode] = useState(initialCode);
@@ -336,6 +338,7 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
     <StandalonePage
       className="lg:py-4"
       stage={
+        stageRoom &&
         !review && (
           <WorkspaceStage
             spot="terminal"
@@ -434,25 +437,29 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
                 </div>
 
                 <dl className="divide-y divide-line overflow-hidden rounded-card border border-line text-sm">
-                  <div className="flex items-baseline justify-between gap-3 px-3 py-2.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2.5">
                     <dt className="text-xs text-ink-3">{t("Requesting client")}</dt>
-                    <dd className="min-w-0 truncate font-mono font-medium text-ink">
+                    <dd className="ml-auto min-w-0 text-right font-mono font-medium text-ink wrap-anywhere">
                       {review.client_id}
                     </dd>
                   </div>
-                  <div className="flex items-baseline justify-between gap-3 px-3 py-2.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2.5">
                     <dt className="text-xs text-ink-3">{t("Approving account")}</dt>
-                    <dd className="min-w-0 truncate font-medium text-ink">
+                    <dd className="ml-auto min-w-0 text-right font-medium text-ink wrap-anywhere">
                       {user?.email ?? t("Current account")}
                     </dd>
                   </div>
-                  <div className="flex items-baseline justify-between gap-3 px-3 py-2.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2.5">
                     <dt className="text-xs text-ink-3">{t("Workspace")}</dt>
-                    <dd className="min-w-0 truncate font-medium text-ink">{workspaceName}</dd>
+                    <dd className="ml-auto min-w-0 text-right font-medium text-ink wrap-anywhere">
+                      {workspaceName}
+                    </dd>
                   </div>
-                  <div className="flex items-baseline justify-between gap-3 px-3 py-2.5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-3 py-2.5">
                     <dt className="text-xs text-ink-3">{t("Workspace role")}</dt>
-                    <dd className="min-w-0 truncate font-medium text-ink">{roleLabel}</dd>
+                    <dd className="ml-auto min-w-0 text-right font-medium text-ink wrap-anywhere">
+                      {roleLabel}
+                    </dd>
                   </div>
                 </dl>
 

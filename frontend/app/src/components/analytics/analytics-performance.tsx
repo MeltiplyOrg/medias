@@ -76,7 +76,10 @@ function PointReadout({
 }) {
   const { language } = useI18n();
   return (
-    <div aria-hidden="true" className="flex flex-col gap-1.5 pb-3 sm:hidden">
+    <div
+      aria-hidden="true"
+      className="flex flex-col gap-1.5 pb-3 sm:hidden max-lg:landscape:pointer-coarse:flex"
+    >
       <p className="text-(length:--font-size-micro) tabular-nums text-ink-3">{bucket.label}</p>
       <div className="grid grid-cols-3 gap-x-3 gap-y-1.5">
         {toggles.charted.map((measure) => {

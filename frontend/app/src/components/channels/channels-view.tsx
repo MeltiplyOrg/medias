@@ -613,13 +613,13 @@ export function ChannelsView() {
         onValueChange={(value) => {
           if (value === "accounts" || value === "profiles") selectDirectoryTab(value);
         }}
-        className="flex min-h-0 flex-1 flex-col"
+        className="@container flex min-h-0 flex-1 flex-col"
       >
         <TabsList
           aria-label={t("Channel directory sections")}
-          className="mx-4 mt-3 self-start sm:mx-6"
+          className="mx-4 mt-3 self-start sm:mx-6 @max-xl:self-stretch"
         >
-          <TabsTrigger value="accounts">
+          <TabsTrigger value="accounts" className="@max-xl:grow">
             {t("Accounts")}
             {!isLoading && !queryError && (
               <span className="rounded-chip bg-hover-2 px-1 text-(length:--font-size-micro) text-ink-3">
@@ -627,7 +627,7 @@ export function ChannelsView() {
               </span>
             )}
           </TabsTrigger>
-          <TabsTrigger value="profiles">
+          <TabsTrigger value="profiles" className="@max-xl:grow">
             {t("Brand Profiles")}
             {!workspaceLoading && (
               <span className="rounded-chip bg-hover-2 px-1 text-(length:--font-size-micro) text-ink-3">
@@ -808,7 +808,6 @@ export function ChannelsView() {
                 value={search}
                 onChange={setSearch}
                 placeholder={t("Search platforms…")}
-                className="sm:w-full"
               />
 
               {filteredPlatforms.length === 0 ? (
@@ -818,7 +817,7 @@ export function ChannelsView() {
                   </EmptyDescription>
                 </Empty>
               ) : (
-                <div className="flex flex-col gap-2.5 sm:max-h-[48dvh] sm:overflow-y-auto sm:overscroll-contain sm:pr-1">
+                <div className="flex flex-col gap-2.5 lg:max-h-[48dvh] lg:overflow-y-auto lg:overscroll-contain lg:pr-1">
                   {filteredPlatforms.map((platform) => {
                     const capability = capabilityByPlatform.get(platform.id);
                     const platformChannelCount =
@@ -847,12 +846,12 @@ export function ChannelsView() {
                           </div>
                         </div>
 
-                        <div className="flex min-w-0 flex-col items-start gap-2 sm:max-w-[45%] sm:shrink-0 sm:items-end">
+                        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:max-w-[45%] sm:shrink-0 sm:flex-col sm:items-end">
                           {platformChannelCount > 0 && (
                             <ConnectedAccountCount count={platformChannelCount} />
                           )}
                           {(connectUnavailable || noEligibleProfile) && (
-                            <div className="max-w-64 space-y-1 text-xs text-ink-3 sm:text-right">
+                            <div className="basis-full space-y-1 text-xs text-ink-3 sm:max-w-64 sm:basis-auto sm:text-right">
                               {connectUnavailable && (
                                 <ProviderConfigurationCopy
                                   notes={unavailableNotes}
@@ -870,6 +869,7 @@ export function ChannelsView() {
                           <Button
                             size="sm"
                             variant="default"
+                            className="ml-auto sm:ml-0"
                             disabled={connectUnavailable || isConnecting || noEligibleProfile}
                             onClick={() => void handleConnect(platform.id)}
                           >

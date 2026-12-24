@@ -60,6 +60,7 @@ function NumericOverrideField({
       </label>
       <Input
         id={id}
+        inputMode="numeric"
         min={0}
         onChange={(event) => onValueChange(event.target.value)}
         step={1}

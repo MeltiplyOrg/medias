@@ -43,24 +43,38 @@ function BillingActions({
 }) {
   const { t } = useI18n();
   const rank = planRank(data.plan_tier);
+  const actions = [
+    {
+      key: "portal",
+      label: t("Manage subscription"),
+      shown: Boolean(data.billing.polar_customer_id),
+      variant: "outline" as const,
+      run: onPortal,
+    },
+    { key: "pro", label: t("Upgrade to Pro"), shown: rank < 2, run: () => onCheckout("pro") },
+    { key: "team", label: t("Upgrade to Team"), shown: rank < 3, run: () => onCheckout("team") },
+  ];
   return (
     <>
-      <p className="mr-auto text-xs text-ink-3">{t("Prices are shown during checkout.")}</p>
-      {data.billing.polar_customer_id ? (
-        <Button disabled={busy} onClick={onPortal} type="button" variant="outline">
-          {t("Manage subscription")}
-        </Button>
-      ) : null}
-      {rank < 2 ? (
-        <Button disabled={busy} onClick={() => onCheckout("pro")} type="button">
-          {t("Upgrade to Pro")}
-        </Button>
-      ) : null}
-      {rank < 3 ? (
-        <Button disabled={busy} onClick={() => onCheckout("team")} type="button">
-          {t("Upgrade to Team")}
-        </Button>
-      ) : null}
+      <p className="mr-auto w-full text-xs text-ink-3 @sm:w-auto">
+        {t("Prices are shown during checkout.")}
+      </p>
+      {actions.flatMap((action) =>
+        action.shown ? (
+          <Button
+            key={action.key}
+            className="w-full @sm:w-auto"
+            disabled={busy}
+            onClick={action.run}
+            type="button"
+            variant={action.variant}
+          >
+            {action.label}
+          </Button>
+        ) : (
+          []
+        ),
+      )}
     </>
   );
 }
@@ -120,6 +134,7 @@ function BillingSectionView({
   return (
     <SectionCard
       aria-label={t("Billing")}
+      className="@container"
       title={t("Plan")}
       description={isAdmin ? undefined : t("Only workspace admins can change the plan.")}
       footer={

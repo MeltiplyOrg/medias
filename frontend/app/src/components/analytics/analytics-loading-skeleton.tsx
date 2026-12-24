@@ -35,24 +35,24 @@ export function AnalyticsLoadingSkeleton() {
               impressions: 2048,
             }}
           />
-          <div className="grid gap-3 xl:grid-cols-3">
-            <Card className="h-80 xl:col-span-2 xl:h-104 2xl:h-88">
+          <div className="grid gap-3 @4xl:grid-cols-3">
+            <Card className="h-80 @4xl:col-span-2 @4xl:h-104 2xl:h-88">
               <CardHeader className="p-4">
                 <CardTitle>{t("Analytics")}</CardTitle>
               </CardHeader>
               <CardContent className="p-4 pt-0">
-                <div className="h-56 rounded-control bg-muted xl:h-80 2xl:h-64" />
+                <div className="h-56 rounded-control bg-muted @4xl:h-80 2xl:h-64" />
               </CardContent>
             </Card>
-            <Card className="h-96 xl:h-104 2xl:h-88">
+            <Card className="h-96 @4xl:h-104 2xl:h-88">
               <CardHeader className="p-4">
                 <CardTitle>{t("Analytics")}</CardTitle>
               </CardHeader>
             </Card>
           </div>
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 @2xl:grid-cols-2 @4xl:grid-cols-4">
             {SAMPLE_CARDS.map((card) => (
-              <Card key={card} className="h-56 xl:h-72 2xl:h-76">
+              <Card key={card} className="h-56 @4xl:h-72 2xl:h-76">
                 <CardHeader className="p-4">
                   <CardTitle>{t("Analytics")}</CardTitle>
                 </CardHeader>

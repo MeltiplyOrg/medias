@@ -43,14 +43,14 @@ function ChannelTabs({ channels }: { channels: PostDetailItem[] }) {
   const { t, tStatus } = useI18n();
   const channelName = useChannelName();
   return (
-    <div className="shrink-0 overflow-x-auto">
+    <div className="min-w-0 shrink-0">
       <TabsList aria-label={t("Channels")}>
         {channels.map((item) => {
           const status = resolvePublicationStatus(item.status);
           const tone = publicationStatusPresentation(status).tone;
           const provider = item.integration?.platform ?? item.distribution?.platform ?? "";
           return (
-            <TabsTrigger key={item.id} value={item.id} className="gap-1.5">
+            <TabsTrigger key={item.id} value={item.id} className="shrink-0 gap-1.5">
               <PlatformIcon provider={provider} className="size-3.5" />
               {channelName(item)}
               <span

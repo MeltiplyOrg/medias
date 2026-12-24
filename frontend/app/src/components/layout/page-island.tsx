@@ -30,7 +30,7 @@ export function IslandAction({
   const button = (
     <Button
       variant="island-solid"
-      className="h-7 px-3 text-xs font-semibold pointer-coarse:min-h-9"
+      className="h-7 px-3 text-xs font-semibold pointer-coarse:min-h-11 pointer-coarse:px-5"
       {...props}
     >
       <span data-magnet-label="" className="inline-flex items-center gap-1.5">

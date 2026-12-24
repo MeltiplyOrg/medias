@@ -218,6 +218,24 @@ describe("top posts table", () => {
     );
   });
 
+  it("re-ranks from the sort control the card layout shows instead of column headers", async () => {
+    const onMetricChange = vi.fn();
+    render(
+      <TopPostsTable
+        posts={[postRow()]}
+        media={new Map()}
+        onInspect={() => {}}
+        metric="views"
+        start={0}
+        peak={1200}
+        onMetricChange={onMetricChange}
+      />,
+    );
+    fireEvent.click(screen.getByRole("combobox", { name: "Sort by Views" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Likes" }));
+    expect(onMetricChange).toHaveBeenCalledExactlyOnceWith("likes");
+  });
+
   it("opens a post once its details have arrived", () => {
     const onInspect = vi.fn();
     const gallery = (media: ReadonlyMap<string, PostRow>) => (

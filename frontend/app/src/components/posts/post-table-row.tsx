@@ -69,7 +69,11 @@ function PostRowCell({
   );
 }
 
-function PostTitle({ post, onViewDetails }: Pick<PostTableRowProps, "post" | "onViewDetails">) {
+function PostTitle({
+  post,
+  onViewDetails,
+  className,
+}: Pick<PostTableRowProps, "post" | "onViewDetails"> & { className?: string }) {
   const { t } = useI18n();
   const attachments = post.post?.attachments.length ?? 0;
   return (
@@ -77,7 +81,10 @@ function PostTitle({ post, onViewDetails }: Pick<PostTableRowProps, "post" | "on
       <Button
         data-post-details
         variant="bare"
-        className="block h-auto min-w-0 truncate p-0 text-left text-(length:--font-size-ui) font-normal hover:underline"
+        className={cn(
+          "block h-auto min-w-0 truncate p-0 text-left text-(length:--font-size-ui) font-normal hover:underline",
+          className,
+        )}
         title={t("View details")}
         onClick={(event) => {
           event.stopPropagation();
@@ -142,6 +149,13 @@ function MetricValue({ value }: { value: number | null | undefined }) {
     : formatAnalyticsInteger(value, language);
 }
 
+function hasMeasurement({ post, analyticsColumns }: PostTableRowProps) {
+  const analytics = resolveRowAnalytics(post);
+  return analyticsColumns.some(
+    (column) => analytics?.[column.id] !== null && analytics?.[column.id] !== undefined,
+  );
+}
+
 function StackedSummary(props: PostTableRowProps) {
   const analytics = resolveRowAnalytics(props.post);
   return (
@@ -160,22 +174,24 @@ function StackedSummary(props: PostTableRowProps) {
         )}
         {props.showProfile && <Profile {...props} />}
       </span>
-      <span className="grid w-full grid-cols-4 gap-x-2 gap-y-0.5">
-        {props.analyticsColumns.map((column) => {
-          const Icon = METRIC_ICONS[column.id];
-          return (
-            <span
-              key={column.id}
-              title={column.name}
-              className="flex items-center gap-1 font-mono text-(length:--font-size-micro) tabular-nums"
-            >
-              <Icon className="size-3 shrink-0 text-ink-3" aria-hidden="true" />
-              <span className="sr-only">{column.name}</span>
-              <MetricValue value={analytics?.[column.id]} />
-            </span>
-          );
-        })}
-      </span>
+      {hasMeasurement(props) && (
+        <span className="grid w-full grid-cols-4 gap-x-2 gap-y-0.5">
+          {props.analyticsColumns.map((column) => {
+            const Icon = METRIC_ICONS[column.id];
+            return (
+              <span
+                key={column.id}
+                title={column.name}
+                className="flex items-center gap-1 font-mono text-(length:--font-size-micro) tabular-nums"
+              >
+                <Icon className="size-3 shrink-0 text-ink-3" aria-hidden="true" />
+                <span className="sr-only">{column.name}</span>
+                <MetricValue value={analytics?.[column.id]} />
+              </span>
+            );
+          })}
+        </span>
+      )}
     </>
   );
 }
@@ -261,7 +277,14 @@ export const PostTableRow = React.memo(function PostTableRow(props: PostTableRow
         <PostRowCell className="min-w-0 px-2">
           <span className="flex w-full min-w-0 flex-col items-start gap-1">
             <span className="flex max-w-full items-center gap-2">
-              <PostTitle post={post} onViewDetails={onViewDetails} />
+              <PostTitle
+                post={post}
+                onViewDetails={onViewDetails}
+                className={cn(
+                  "pointer-coarse:min-h-0",
+                  !hasMeasurement(props) && "line-clamp-2 whitespace-normal break-words",
+                )}
+              />
             </span>
             <StackedSummary {...props} />
           </span>

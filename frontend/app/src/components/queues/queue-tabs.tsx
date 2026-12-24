@@ -15,19 +15,17 @@ export function QueueTabs({
   const { brandProfiles } = useWorkspace();
   const names = new Map(brandProfiles.map((profile) => [profile.id, profile.name]));
   return (
-    <div className="relative min-w-0 overflow-x-auto overscroll-x-contain">
-      <TabsList aria-label={t("Publishing Queues")} className="w-max">
-        {queues.map((queue) => {
-          const profile = names.get(queue.brand_profile_id) ?? "";
-          return (
-            <TabsTrigger key={queue.id} value={queue.id} className="gap-1.5 whitespace-nowrap">
-              {showProfile && <ProfileFace name={profile} className="size-4" />}
-              {queue.name}
-              {showProfile && <span className="sr-only">, {profile}</span>}
-            </TabsTrigger>
-          );
-        })}
-      </TabsList>
-    </div>
+    <TabsList aria-label={t("Publishing Queues")}>
+      {queues.map((queue) => {
+        const profile = names.get(queue.brand_profile_id) ?? "";
+        return (
+          <TabsTrigger key={queue.id} value={queue.id} className="shrink-0 gap-1.5">
+            {showProfile && <ProfileFace name={profile} className="size-4" />}
+            {queue.name}
+            {showProfile && <span className="sr-only">, {profile}</span>}
+          </TabsTrigger>
+        );
+      })}
+    </TabsList>
   );
 }

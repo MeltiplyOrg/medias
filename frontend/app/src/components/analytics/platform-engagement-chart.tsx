@@ -74,7 +74,7 @@ export function PlatformEngagementChart({
   const peak = Math.max(1, ...data.map(amount));
 
   return (
-    <div className="flex flex-1 flex-col gap-3">
+    <div className="@container flex flex-1 flex-col gap-3">
       <div className="flex flex-wrap gap-1">
         {ENGAGEMENT_METRICS.map((metric) => {
           return (
@@ -102,6 +102,7 @@ export function PlatformEngagementChart({
       >
         {data.map((row) => (
           <BarRow
+            stacked
             key={row.platform}
             leading={
               <span className="flex w-24 shrink-0 items-center gap-2 text-xs text-ink-2">

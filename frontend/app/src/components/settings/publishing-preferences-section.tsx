@@ -848,10 +848,10 @@ export function PublishingPreferencesSection(): React.ReactElement {
             {draft.signature_templates.map((template, index) => (
               <li
                 key={template.id}
-                className="space-y-3 rounded-control border border-line-soft bg-inset p-4"
+                className="space-y-3 rounded-control border border-line-soft bg-inset p-3 sm:p-4"
               >
-                <div className="flex flex-wrap items-end gap-3">
-                  <div className="flex min-w-48 flex-1 flex-col gap-1.5">
+                <div className="flex flex-wrap items-end gap-2 sm:gap-3">
+                  <div className="flex min-w-0 flex-1 basis-full flex-col gap-1.5 sm:basis-48">
                     <label
                       htmlFor={templateFieldId(template, "name")}
                       className="text-xs font-medium text-ink-3"
@@ -902,7 +902,7 @@ export function PublishingPreferencesSection(): React.ReactElement {
                   >
                     {t("Default")}
                   </Button>
-                  <div className="flex items-center gap-1">
+                  <div className="ml-auto flex items-center gap-1 sm:ml-0">
                     <Button
                       type="button"
                       variant="ghost"

@@ -47,7 +47,7 @@ function AnalyticsBody({ children }: { children: React.ReactNode }) {
       data-fit-region=""
       data-lenis-prevent
     >
-      <div className="flex w-full flex-col gap-3 px-4 pb-8 pt-3 sm:px-6">{children}</div>
+      <div className="@container flex w-full flex-col gap-3 px-4 pb-8 pt-3 sm:px-6">{children}</div>
     </div>
   );
 }
@@ -284,13 +284,19 @@ export function AnalyticsView(): React.ReactElement {
           {(filters || loading) && (
             <div className="flex flex-wrap items-center justify-between gap-2">
               {viewable && (
-                <TabsList aria-label={t("Analytics views")}>
-                  <TabsTrigger value="overview">{t("Overview")}</TabsTrigger>
-                  <TabsTrigger value="breakdown">{t("Breakdown")}</TabsTrigger>
-                  <TabsTrigger value="posts">{t("Posts")}</TabsTrigger>
+                <TabsList aria-label={t("Analytics views")} className="@max-xl:w-full">
+                  <TabsTrigger value="overview" className="@max-xl:grow">
+                    {t("Overview")}
+                  </TabsTrigger>
+                  <TabsTrigger value="breakdown" className="@max-xl:grow">
+                    {t("Breakdown")}
+                  </TabsTrigger>
+                  <TabsTrigger value="posts" className="@max-xl:grow">
+                    {t("Posts")}
+                  </TabsTrigger>
                 </TabsList>
               )}
-              <div className="ml-auto flex min-w-0 items-center gap-1 text-xs text-ink-3">
+              <div className="ml-auto flex min-w-0 items-center justify-end gap-1 text-xs text-ink-3 @max-xl:w-full">
                 {viewable && (summary || loading) && (
                   <AnalyticsMeasuredAsOf
                     end={summary?.range.end}

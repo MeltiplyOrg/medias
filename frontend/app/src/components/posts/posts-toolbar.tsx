@@ -82,7 +82,9 @@ function usePostViewPanel(
         className="font-normal data-popup-open:bg-hover pointer-coarse:min-w-11"
       >
         <CurrentIcon className="size-3.5" aria-hidden="true" />
-        <MorphingText value={activeLabel} locale={language} />
+        <span className="@max-md/toolbar:sr-only">
+          <MorphingText value={activeLabel} locale={language} />
+        </span>
         <ChevronDown className="size-3" aria-hidden="true" />
       </Button>
     ),

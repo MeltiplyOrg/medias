@@ -67,7 +67,7 @@ export function LineupDays({
             reducedMotion ? INSTANT : { ...RISE, delay: Math.min(order, MAX_STAGGERED) * STAGGER }
           }
         >
-          <div className="flex gap-3">
+          <div className="flex gap-2 sm:gap-3">
             <span className="w-11 shrink-0" />
             <LineupRail />
             <h3 className="pt-4 pb-1 text-xs font-semibold text-ink-2">{title(day)}</h3>

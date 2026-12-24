@@ -184,7 +184,7 @@ export function DestinationSelector({
 
                   if (!isAvailable) {
                     return (
-                      <Tooltip key={channel.id}>
+                      <Tooltip key={channel.id} toggleable>
                         <TooltipTrigger asChild>
                           <Button
                             type="button"

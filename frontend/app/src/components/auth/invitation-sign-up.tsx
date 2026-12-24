@@ -70,12 +70,15 @@ export function InvitationSignUp({
         {busy ? t("Please wait…") : t("Create account")}
         <ArrowRight className="size-4" aria-hidden="true" />
       </Button>
-      <div className="flex items-center justify-between gap-2 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs">
         <span className="inline-flex items-center gap-1.5 text-ink-3">
           <MailCheck className="size-3.5" aria-hidden="true" />
           {t("Email verification is required before joining.")}
         </span>
-        <Link className="font-medium text-ink underline-offset-4 hover:underline" to={signInTo}>
+        <Link
+          className="inline-flex items-center font-medium text-ink underline-offset-4 pointer-coarse:min-h-11 hover:underline"
+          to={signInTo}
+        >
           {t("I already have an account")}
         </Link>
       </div>

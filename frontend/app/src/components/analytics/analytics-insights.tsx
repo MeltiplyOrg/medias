@@ -2,19 +2,19 @@ import { useMemo } from "react";
 import { GalleryHorizontal, Image as ImageIcon, Type, Video } from "lucide-react";
 import { PLATFORM_IDS } from "@medias/domain";
 import { Badge } from "@medias/ui/badge";
-import {
-  SortableTableHead,
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-  GlideTableRow,
-} from "@medias/ui/table";
+import { Card, CardContent, CardHeader, CardTitle } from "@medias/ui/card";
+import { Table, SortableTableHead, TableHead } from "@medias/ui/table";
 import { TickBar } from "@medias/ui/tick-gauge";
 import { cn } from "@medias/ui/utils";
 import { BUCKET_DAY_FORMATS, cachedDateFormat } from "./analytics-buckets";
+import {
+  CardCell,
+  CardGlideRow,
+  CardLabel,
+  CardSortSelect,
+  CardTableBody,
+  CardTableHeader,
+} from "./card-table";
 import { EmptyInsight, InsightCard } from "./analytics-insight-card";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
 import { platformDisplayName } from "@/lib/platforms";
@@ -132,45 +132,47 @@ export function ContentFormatBreakdown({ dashboard }: { dashboard: AnalyticsDash
       title={t("Content format breakdown")}
       description={t("Average engagement per post.")}
     >
-      <ul className="grid flex-1 gap-2 sm:grid-cols-2">
-        {sorted.map((row) => {
-          const Icon = FORMAT_ICONS[row.format];
-          return (
-            <li key={row.format} className="flex flex-col gap-2 rounded-control bg-hover p-3">
-              <div className="flex items-center gap-2">
-                <Icon className="size-4 shrink-0 text-ink-2" aria-hidden="true" />
-                <span className="truncate text-xs font-medium text-ink">
-                  {analyticsFormatLabel(row.format, t)}
-                </span>
-                {row === sorted[0] && (
-                  <Badge className="ml-auto text-(length:--font-size-micro)">{t("Best")}</Badge>
-                )}
-              </div>
-              <p className="font-mono text-2xl font-semibold leading-none tabular-nums text-ink">
-                {formatAnalyticsDecimal(row.avg_engagement, language)}
-              </p>
-              <TickBar value={row.avg_engagement / max} />
-              <p className="text-(length:--font-size-micro) text-ink-3">
-                {t("{count} posts", { count: formatAnalyticsInteger(row.posts, language) })}
-              </p>
-              <dl className="flex flex-wrap gap-x-3 text-(length:--font-size-micro)">
-                <div className="flex gap-1">
-                  <dt className="text-ink-3">{t("Avg views")}</dt>
-                  <dd className="font-mono tabular-nums text-ink">
-                    {formatAnalyticsDecimal(row.avg_views, language)}
-                  </dd>
+      <div className="@container flex flex-1 flex-col">
+        <ul className="grid flex-1 gap-2 @md:grid-cols-2">
+          {sorted.map((row) => {
+            const Icon = FORMAT_ICONS[row.format];
+            return (
+              <li key={row.format} className="flex flex-col gap-2 rounded-control bg-hover p-3">
+                <div className="flex items-center gap-2">
+                  <Icon className="size-4 shrink-0 text-ink-2" aria-hidden="true" />
+                  <span className="truncate text-xs font-medium text-ink">
+                    {analyticsFormatLabel(row.format, t)}
+                  </span>
+                  {row === sorted[0] && (
+                    <Badge className="ml-auto text-(length:--font-size-micro)">{t("Best")}</Badge>
+                  )}
                 </div>
-                <div className="flex gap-1">
-                  <dt className="text-ink-3">{t("Total engagement")}</dt>
-                  <dd className="font-mono tabular-nums text-ink">
-                    {formatAnalyticsInteger(row.engagement, language)}
-                  </dd>
-                </div>
-              </dl>
-            </li>
-          );
-        })}
-      </ul>
+                <p className="font-mono text-2xl font-semibold leading-none tabular-nums text-ink">
+                  {formatAnalyticsDecimal(row.avg_engagement, language)}
+                </p>
+                <TickBar value={row.avg_engagement / max} />
+                <p className="text-(length:--font-size-micro) text-ink-3">
+                  {t("{count} posts", { count: formatAnalyticsInteger(row.posts, language) })}
+                </p>
+                <dl className="flex flex-wrap gap-x-3 text-(length:--font-size-micro)">
+                  <div className="flex gap-1">
+                    <dt className="text-ink-3">{t("Avg views")}</dt>
+                    <dd className="font-mono tabular-nums text-ink">
+                      {formatAnalyticsDecimal(row.avg_views, language)}
+                    </dd>
+                  </div>
+                  <div className="flex gap-1">
+                    <dt className="text-ink-3">{t("Total engagement")}</dt>
+                    <dd className="font-mono tabular-nums text-ink">
+                      {formatAnalyticsInteger(row.engagement, language)}
+                    </dd>
+                  </div>
+                </dl>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </InsightCard>
   );
 }
@@ -191,15 +193,15 @@ const PLATFORM_SORT_KEYS = [
 type PlatformSortKey = (typeof PLATFORM_SORT_KEYS)[number];
 
 const PLATFORM_COLUMN_WIDTHS: Record<PlatformSortKey, string> = {
-  posts: "w-[8%]",
-  views: "w-[8.5%]",
-  likes: "w-[7.5%]",
-  comments: "w-[9.5%]",
-  shares: "w-[9%]",
+  posts: "w-[7%]",
+  views: "w-[8%]",
+  likes: "w-[7%]",
+  comments: "w-[10%]",
+  shares: "w-[7.5%]",
   reach: "w-[8%]",
   impressions: "w-[10.5%]",
-  engagement_rate: "w-[10%]",
-  followers: "w-[9.5%]",
+  engagement_rate: "w-[11%]",
+  followers: "w-[9%]",
   follower_gain: "w-[9%]",
 };
 
@@ -255,8 +257,8 @@ function PlatformBreakdownRow({
     <span className="whitespace-normal font-sans text-xs text-ink-3">{t("Awaiting sync")}</span>
   );
   return (
-    <GlideTableRow order={order}>
-      <TableCell>
+    <CardGlideRow order={order}>
+      <CardCell className="@max-4xl:col-span-12">
         <span className="flex items-center gap-2">
           <PlatformIcon provider={row.platform} className="size-4" />
           <span className="truncate">{platformDisplayName(row.platform)}</span>
@@ -266,43 +268,46 @@ function PlatformBreakdownRow({
           ticks={16}
           className="mt-1 h-1.5 w-full max-w-28"
         />
-      </TableCell>
+      </CardCell>
       {columns.map((column) => {
         const awaiting = awaitingSync && CONTENT_METRIC_KEYS.has(column.key);
         const value = Number(row[column.key] ?? 0);
         const peak = peaks.get(column.key) ?? 0;
         const ranked = column.key === sortKey;
         return (
-          <TableCell
+          <CardCell
             key={column.key}
             className={cn(
-              "whitespace-nowrap text-right font-mono tabular-nums",
+              "whitespace-nowrap text-right font-mono tabular-nums @max-4xl:col-span-4",
               ranked && value > 0 && value === peak && "font-semibold text-accent-ink",
             )}
           >
+            <CardLabel>{column.label}</CardLabel>
             {awaiting ? pending : formatBreakdownCell(row, column.key, language)}
-          </TableCell>
+          </CardCell>
         );
       })}
       {showSaves && (
-        <TableCell className="whitespace-nowrap text-right font-mono tabular-nums">
+        <CardCell className="whitespace-nowrap text-right font-mono tabular-nums @max-4xl:col-span-4">
+          <CardLabel>{t("Saves")}</CardLabel>
           {awaitingSync
             ? pending
             : row.saves === null
               ? t("Not tracked")
               : formatAnalyticsInteger(row.saves, language)}
-        </TableCell>
+        </CardCell>
       )}
       {showClicks && (
-        <TableCell className="whitespace-nowrap text-right font-mono tabular-nums">
+        <CardCell className="whitespace-nowrap text-right font-mono tabular-nums @max-4xl:col-span-4">
+          <CardLabel>{t("Clicks")}</CardLabel>
           {awaitingSync
             ? pending
             : row.clicks === null
               ? t("Not tracked")
               : formatAnalyticsInteger(row.clicks, language)}
-        </TableCell>
+        </CardCell>
       )}
-    </GlideTableRow>
+    </CardGlideRow>
   );
 }
 
@@ -314,7 +319,13 @@ export function PlatformBreakdownTable({ dashboard }: { dashboard: AnalyticsDash
     direction: sortChoice.endsWith("-asc") ? ("asc" as const) : ("desc" as const),
   };
   const rows = platformRows(dashboard);
-  if (rows.length === 0) return <EmptyInsight message={t("No published posts in this range.")} />;
+  if (rows.length === 0)
+    return (
+      <EmptyInsight
+        title={t("Platform breakdown")}
+        message={t("No published posts in this range.")}
+      />
+    );
   const sorted = [...rows].sort((left, right) => {
     const leftValue = left[sort.key] ?? -1;
     const rightValue = right[sort.key] ?? -1;
@@ -347,10 +358,18 @@ export function PlatformBreakdownTable({ dashboard }: { dashboard: AnalyticsDash
   const sortBy = (key: PlatformSortKey) =>
     setSort(sort.key === key && sort.direction === "desc" ? `${key}-asc` : `${key}-desc`);
   return (
-    <div>
-      <div className="overflow-x-auto">
-        <Table className="min-w-[960px]">
-          <colgroup>
+    <Card className="@container">
+      <CardHeader className="flex-row flex-wrap items-center justify-between gap-2 space-y-0 p-4 pb-0">
+        <CardTitle className="text-sm">{t("Platform breakdown")}</CardTitle>
+        <CardSortSelect
+          value={sort.key}
+          options={columns.map((column) => ({ value: column.key, label: column.label }))}
+          onChange={(key) => setSort(`${key}-desc`)}
+        />
+      </CardHeader>
+      <CardContent className="p-0 pt-2">
+        <Table className="@max-4xl:block">
+          <colgroup className="@max-4xl:hidden">
             <col className="w-[13%]" />
             {columns.map((column) => (
               <col key={column.key} className={PLATFORM_COLUMN_WIDTHS[column.key]} />
@@ -358,33 +377,31 @@ export function PlatformBreakdownTable({ dashboard }: { dashboard: AnalyticsDash
             {showSaves && <col className="w-[7%]" />}
             {showClicks && <col className="w-[7%]" />}
           </colgroup>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="h-10">{t("Platform")}</TableHead>
-              {columns.map((column) => (
-                <SortableTableHead
-                  key={column.key}
-                  align="right"
-                  sorted={
-                    sort.key === column.key
-                      ? sort.direction === "asc"
-                        ? "ascending"
-                        : "descending"
-                      : false
-                  }
-                  aria-label={t("Sort by {metric}", { metric: column.label })}
-                  onSort={() => sortBy(column.key)}
-                  className="h-10"
-                  buttonClassName="h-auto min-h-6 max-w-full whitespace-normal text-right leading-tight"
-                >
-                  <span className="min-w-0 hyphens-auto wrap-anywhere">{column.label}</span>
-                </SortableTableHead>
-              ))}
-              {showSaves && <TableHead className="h-10 text-right">{t("Saves")}</TableHead>}
-              {showClicks && <TableHead className="h-10 text-right">{t("Clicks")}</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
+          <CardTableHeader>
+            <TableHead className="h-10">{t("Platform")}</TableHead>
+            {columns.map((column) => (
+              <SortableTableHead
+                key={column.key}
+                align="right"
+                sorted={
+                  sort.key === column.key
+                    ? sort.direction === "asc"
+                      ? "ascending"
+                      : "descending"
+                    : false
+                }
+                aria-label={t("Sort by {metric}", { metric: column.label })}
+                onSort={() => sortBy(column.key)}
+                className="h-10"
+                buttonClassName="h-auto min-h-6 max-w-full whitespace-normal text-right leading-tight"
+              >
+                <span className="min-w-0 hyphens-auto wrap-anywhere">{column.label}</span>
+              </SortableTableHead>
+            ))}
+            {showSaves && <TableHead className="h-10 text-right">{t("Saves")}</TableHead>}
+            {showClicks && <TableHead className="h-10 text-right">{t("Clicks")}</TableHead>}
+          </CardTableHeader>
+          <CardTableBody>
             {sorted.map((row) => (
               <PlatformBreakdownRow
                 key={row.platform}
@@ -397,16 +414,16 @@ export function PlatformBreakdownTable({ dashboard }: { dashboard: AnalyticsDash
                 order={sortChoice}
               />
             ))}
-          </TableBody>
+          </CardTableBody>
         </Table>
-      </div>
-      {untracked.length > 0 && (
-        <p className="px-4 pb-3 pt-2 text-(length:--font-size-micro) text-ink-3">
-          {t("Not tracked by the connected providers: {metrics}.", {
-            metrics: untracked.join(", "),
-          })}
-        </p>
-      )}
-    </div>
+        {untracked.length > 0 && (
+          <p className="px-4 pb-3 pt-2 text-(length:--font-size-micro) text-ink-3">
+            {t("Not tracked by the connected providers: {metrics}.", {
+              metrics: untracked.join(", "),
+            })}
+          </p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

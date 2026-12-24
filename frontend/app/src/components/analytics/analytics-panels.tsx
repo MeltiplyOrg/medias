@@ -54,8 +54,8 @@ function PerformanceSection({
         period={chart.period}
       />
       {dashboard && (
-        <div className="grid gap-3 xl:grid-cols-3">
-          <div className="min-w-0 xl:col-span-2">
+        <div className="grid gap-3 @4xl:grid-cols-3">
+          <div className="min-w-0 @4xl:col-span-2">
             <PerformanceChart chart={chart} />
           </div>
           {aside}
@@ -89,7 +89,7 @@ export function AnalyticsOverviewPanel({
         aside={dashboard && <BestTimes dashboard={dashboard} />}
       />
       {dashboard && (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid gap-3 @2xl:grid-cols-2 @4xl:grid-cols-4">
           <EngagementGauge dashboard={dashboard} />
           <PlatformShare dashboard={dashboard} />
           <FormatShare dashboard={dashboard} />
@@ -114,15 +114,8 @@ export function AnalyticsBreakdownPanel({
   const { t } = useI18n();
   return (
     <>
-      <Card>
-        <CardHeader className="p-4 pb-0">
-          <CardTitle className="text-sm">{t("Platform breakdown")}</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0 pt-2">
-          <PlatformBreakdownTable dashboard={dashboard} />
-        </CardContent>
-      </Card>
-      <div className="grid gap-3 lg:grid-cols-2">
+      <PlatformBreakdownTable dashboard={dashboard} />
+      <div className="grid gap-3 @3xl:grid-cols-2">
         {showComparison && (
           <Card className="flex h-full flex-col">
             <CardHeader className="p-4 pb-0">

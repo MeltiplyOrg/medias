@@ -21,7 +21,8 @@ export interface BulkSelectionBarProps {
   busy?: boolean;
 }
 
-const DOCK_BUTTON = "shrink-0 opacity-85 hover:opacity-100";
+const DOCK_BUTTON = "shrink-0 opacity-85 hover:opacity-100 pointer-coarse:min-w-11";
+const DOCK_DIVIDER = "mx-1 hidden h-4.5 w-px shrink-0 bg-island-ink/20 sm:block";
 
 function SelectionButton({
   icon: Icon,
@@ -95,9 +96,9 @@ export function BulkSelectionBar({
   if (!active) return null;
   const content = (
     <div data-selection-dock="" role="region" aria-label={t("Selection actions")}>
-      <div className="flex min-w-0 items-center gap-1 p-1.5 pl-3.5">
+      <div className="flex min-w-0 items-center p-1 pl-3 sm:gap-1 sm:p-1.5 sm:pl-3.5">
         <span
-          className="shrink-0 text-(length:--font-size-control) font-semibold tabular-nums"
+          className="mr-1 shrink-0 text-(length:--font-size-control) font-semibold tabular-nums sm:mr-0"
           role="status"
           aria-live="polite"
         >
@@ -108,7 +109,7 @@ export function BulkSelectionBar({
             components={{ count: <MorphingText value={count} locale={language} /> }}
           />
         </span>
-        <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-island-ink/20" />
+        <span aria-hidden="true" className={DOCK_DIVIDER} />
         <SelectionButton
           icon={ListChecks}
           label={t("Select all")}
@@ -121,7 +122,7 @@ export function BulkSelectionBar({
           busy={busy}
           onClick={onInvertSelection}
         />
-        <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-island-ink/20" />
+        <span aria-hidden="true" className={DOCK_DIVIDER} />
         <Button
           type="button"
           variant="island"
@@ -135,9 +136,9 @@ export function BulkSelectionBar({
           ) : (
             <ActionIcon className="size-3.5 shrink-0" aria-hidden="true" />
           )}
-          <span className="truncate">{busy ? busyLabel : actionLabel}</span>
+          <span className="truncate max-xs:sr-only">{busy ? busyLabel : actionLabel}</span>
         </Button>
-        <span aria-hidden="true" className="mx-1 h-4.5 w-px shrink-0 bg-island-ink/20" />
+        <span aria-hidden="true" className={DOCK_DIVIDER} />
         <DeselectButton busy={busy} onClick={onClear} />
       </div>
     </div>

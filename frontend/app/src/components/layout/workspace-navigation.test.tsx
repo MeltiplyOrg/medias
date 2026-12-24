@@ -202,6 +202,13 @@ describe("workspace navigation selection", () => {
     expect(screen.getByRole("navigation", { name: "Breadcrumb" })).toHaveTextContent("Posts");
   });
 
+  it("shows the search shortcut on the sidebar search row", async () => {
+    await renderWorkspace();
+    const rail = screen.getByRole("complementary", { name: "Workspace navigation" });
+    const search = within(rail).getByRole("button", { name: "Search and jump to" });
+    expect(search.textContent).toMatch(/(Ctrl |⌘)K/);
+  });
+
   it("shares destinations and theme preferences with the mobile drawer", async () => {
     await renderWorkspace();
     const opener = screen.getByRole("button", { name: "Open navigation menu" });

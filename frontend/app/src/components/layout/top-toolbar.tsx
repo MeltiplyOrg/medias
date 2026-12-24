@@ -11,7 +11,7 @@ export function TopToolbar({ children, className }: { children: ReactNode; class
     <div
       role="toolbar"
       className={cn(
-        "relative flex min-h-11 shrink-0 flex-wrap items-center gap-1 px-4 py-2 sm:px-6",
+        "@container/toolbar relative flex min-h-11 shrink-0 flex-wrap items-center gap-1 px-4 py-2 sm:px-6 short:py-0.5",
         className,
       )}
     >
@@ -37,7 +37,7 @@ export function TopToolbarSearch({
 }) {
   const { t } = useI18n();
   return (
-    <div className={cn("relative w-full shrink-0 sm:w-auto sm:min-w-0 sm:flex-1", className)}>
+    <div className={cn("relative min-w-0 flex-1", className)}>
       <Search className="pointer-events-none absolute left-2 top-1/2 size-3 -translate-y-1/2 text-ink-3" />
       <Input
         id={id}
@@ -45,7 +45,7 @@ export function TopToolbarSearch({
         onChange={(event) => onChange(event.target.value)}
         placeholder={placeholder}
         aria-label={ariaLabel === undefined ? placeholder : (ariaLabel ?? undefined)}
-        className="h-control-sm border-transparent bg-inset pl-7 pr-7 text-xs shadow-none"
+        className="h-control-sm border-transparent bg-inset pl-7 pr-7 text-xs shadow-none pointer-coarse:pr-11"
       />
       {value && (
         <Button
@@ -92,7 +92,7 @@ export function TopToolbarFilters({
     label: triggerLabel,
     frameClassName: activeCount > 0 ? "bg-hover" : undefined,
     adornment: <TopToolbarReset hasActiveFilters={activeCount > 0} onReset={onClearAll} />,
-    className: "flex w-96 max-w-[calc(100vw-2rem)] flex-col",
+    className: "flex w-96 max-w-[calc(100vw-2rem)] flex-col short:md:w-160",
     trigger: (
       <Button
         variant="ghost"
@@ -103,7 +103,7 @@ export function TopToolbarFilters({
         )}
       >
         <ListFilter className="size-3.5" aria-hidden="true" />
-        {triggerLabel}
+        <span className="@max-md/toolbar:sr-only">{triggerLabel}</span>
         {activeCount > 0 && (
           <span className="rounded-chip bg-accent-tint px-1 text-(length:--font-size-micro) text-accent-ink">
             {activeCount}
@@ -154,9 +154,9 @@ function TopToolbarSection({
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 border-t border-line px-4 pb-4 pt-3 first:border-t-0"
+      className="flex flex-col gap-3 border-t border-line px-4 pb-4 pt-3 first:border-t-0 short:md:grid short:md:grid-cols-2"
     >
-      <div className="flex min-h-7 items-center justify-between gap-2">
+      <div className="col-span-full flex min-h-7 items-center justify-between gap-2">
         <h2 id={titleId} className="text-(length:--font-size-ui) font-semibold text-ink">
           {title}
         </h2>
@@ -172,9 +172,12 @@ export function TopToolbarOption({ label, children }: { label: string; children:
     <div
       role="group"
       aria-label={label}
-      className="grid items-start gap-1 sm:grid-cols-[96px_minmax(0,1fr)] sm:gap-3"
+      className="grid content-start items-start gap-1 sm:grid-cols-[96px_minmax(0,1fr)] sm:gap-3 short:md:grid-cols-1 short:md:gap-1"
     >
-      <span aria-hidden="true" className="flex items-center text-xs text-ink-2 sm:min-h-control-sm">
+      <span
+        aria-hidden="true"
+        className="flex items-center text-xs text-ink-2 sm:min-h-control-sm short:md:min-h-0"
+      >
         {label}
       </span>
       <div className="flex min-w-0 items-center">{children}</div>

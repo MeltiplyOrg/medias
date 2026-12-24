@@ -6,6 +6,7 @@ import { AuthBoundary } from "@/components/auth/auth-boundary";
 import { RequireAuth } from "@/components/auth/require-auth";
 import { ReadyScreen } from "@/components/onboarding/ready-screen";
 import { SetupProgress } from "@/components/stage/setup-progress";
+import { useStageRoom } from "@/components/stage/use-stage-room";
 import { WorkspaceStage, type StageView } from "@/components/stage/workspace-stage";
 import { useWorkspace, WorkspaceProvider } from "@/context/workspace.context";
 import { useI18n } from "@/lib/i18n";
@@ -15,17 +16,20 @@ function Welcome() {
   const navigate = useNavigate();
   const { workspaceName, user } = useWorkspace();
   const [preview, setPreview] = useState<StageView | null>(null);
+  const stageRoom = useStageRoom();
   const headingRef = useRef<HTMLHeadingElement>(null);
   useEffect(() => headingRef.current?.focus({ preventScroll: true }), []);
   return (
     <StandalonePage
       stage={
-        <WorkspaceStage
-          spot={preview ? null : "workspace"}
-          workspace={workspaceName ?? t("Workspace")}
-          account={{ name: user?.name ?? "", email: user?.email ?? "" }}
-          view={preview ?? "posts"}
-        />
+        stageRoom && (
+          <WorkspaceStage
+            spot={preview ? null : "workspace"}
+            workspace={workspaceName ?? t("Workspace")}
+            account={{ name: user?.name ?? "", email: user?.email ?? "" }}
+            view={preview ?? "posts"}
+          />
+        )
       }
     >
       <StandalonePanel

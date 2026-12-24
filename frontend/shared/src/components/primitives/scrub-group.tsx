@@ -23,11 +23,14 @@ export function ScrubGroup({
         if (onArrow(event.key)) event.preventDefault();
       }}
       onBlur={onReset}
+      onGotPointerCapture={(event) => {
+        if (event.target instanceof Element) event.target.releasePointerCapture(event.pointerId);
+      }}
       onPointerLeave={(event) => {
         if (event.pointerType !== "touch") onReset();
       }}
       className={cn(
-        "flex min-w-0 flex-col rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "flex min-w-0 touch-pan-y select-none flex-col rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,
       )}
     >

@@ -31,17 +31,19 @@ function ProfileFlow(): React.ReactElement {
   );
 }
 
+function measureAs(rect: (element: Element) => DOMRect) {
+  vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (this: Element) {
+    return rect(this);
+  });
+}
+
 afterEach(async () => {
   await act(async () => cleanup());
   vi.restoreAllMocks();
 });
 
 describe("centered dialog handoff accessibility", () => {
-  beforeEach(() => {
-    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue(
-      new DOMRect(200, 200, 400, 200),
-    );
-  });
+  beforeEach(() => measureAs(() => new DOMRect(200, 200, 400, 200)));
 
   it("keeps the edited input alive and excludes outgoing copies from accessible content", async () => {
     render(<ProfileFlow />);
@@ -106,5 +108,22 @@ describe("centered dialog handoff accessibility", () => {
     await act(async () => fireEvent.click(screen.getByRole("button", { name: "Close third" })));
     expect(screen.queryByRole("dialog", { name: "Third dialog" })).not.toBeInTheDocument();
     expect(screen.getByRole("dialog", { name: "Second dialog" })).toBeInTheDocument();
+  });
+});
+
+describe("phone sheet handoff", () => {
+  it("morphs between sheets of different heights that share the bottom edge", async () => {
+    measureAs((element) => {
+      const height = element.textContent?.startsWith("Delete profile?") ? 200 : 500;
+      return new DOMRect(0, window.innerHeight - height, 390, height);
+    });
+    render(<ProfileFlow />);
+
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Delete profile" })));
+
+    expect(screen.getByRole("dialog", { name: "Delete profile?" })).toHaveAttribute(
+      "data-dialog-motion",
+      "morph-in",
+    );
   });
 });

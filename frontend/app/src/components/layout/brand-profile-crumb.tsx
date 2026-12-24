@@ -27,8 +27,8 @@ export function BrandProfileCrumb() {
       <>
         <span aria-hidden="true" className="invisible flex shrink-0 items-center gap-2 px-1.5">
           <span className="size-6" />
-          <span className="hidden sm:block">{t("All Brand Profiles")}</span>
-          <span className="hidden size-3.5 sm:block" />
+          <span className="hidden @sm:block">{t("All Brand Profiles")}</span>
+          <span className="hidden size-3.5 @3xs:block" />
         </span>
         {SEPARATOR}
       </>
@@ -41,18 +41,22 @@ export function BrandProfileCrumb() {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="sm" className="min-w-0 shrink gap-2 px-1.5 text-base">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="min-w-0 shrink gap-2 px-1.5 text-base pointer-coarse:min-w-11"
+          >
             <span
               key={selection}
               className="flex shrink-0 transition duration-300 ease-out starting:scale-75 starting:opacity-0 motion-reduce:transition-none"
             >
               <ProfileFace name={selectedBrandProfile?.name ?? null} className="size-6" />
             </span>
-            <span className="truncate sm:hidden">{label}</span>
-            <span className="hidden min-w-0 overflow-hidden whitespace-nowrap sm:block">
+            <span className="sr-only @sm:hidden">{label}</span>
+            <span className="hidden min-w-0 overflow-hidden whitespace-nowrap @sm:block">
               <MorphingText value={label} locale={language} morphDigits={false} />
             </span>
-            <ChevronsUpDown className="hidden size-3.5 text-ink-3 sm:block" aria-hidden="true" />
+            <ChevronsUpDown className="hidden size-3.5 text-ink-3 @3xs:block" aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" aria-label={t("Brand Profiles")}>

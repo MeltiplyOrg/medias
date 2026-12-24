@@ -3,11 +3,19 @@ import { ChevronDown, RefreshCw } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { FilterSelect } from "@medias/ui/select";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@medias/ui/table";
+import { TableHead, TableRow } from "@medias/ui/table";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 import { TopToolbarReset, TopToolbarSearch } from "@/components/layout/top-toolbar";
 import { TopToolbarButton } from "@/components/primitives/top-toolbar-button";
+import {
+  StackedBody,
+  StackedCell,
+  StackedColumns,
+  StackedHeader,
+  StackedRow,
+  StackedTable,
+} from "@/components/settings/stacked-table";
 import type { AuditEntry } from "@/types";
 
 export const AUDIT_PAGE_SIZE = 100;
@@ -129,68 +137,74 @@ export function AuditLogTable({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
-        <TopToolbarSearch
-          value={search}
-          onChange={changeSearch}
-          placeholder={t("Search audit log")}
-          ariaLabel={t("Search audit log")}
-          className="sm:w-64"
-        />
-        <div className="w-52 max-w-full">
-          <FilterSelect
-            value={filters.action || "all"}
-            onValueChange={(value) => onActionChange(value === "all" ? "" : value)}
-            aggregateOption={{ value: "all", label: t("All actions") }}
-            options={AUDIT_ACTIONS.map((action) => ({ value: action, label: action }))}
-            trigger={
-              <TopToolbarButton label={filters.action || t("All actions")} className="w-full" />
-            }
-            ariaLabel={t("Action")}
-            contentClassName="max-w-72"
-          />
-        </div>
-        <div className="w-44 max-w-full">
-          <FilterSelect
-            value={filters.targetType || "all"}
-            onValueChange={(value) => onTargetTypeChange(value === "all" ? "" : value)}
-            aggregateOption={{ value: "all", label: t("All targets") }}
-            options={AUDIT_TARGET_TYPES.map((targetType) => ({
-              value: targetType,
-              label: targetType,
-            }))}
-            trigger={
-              <TopToolbarButton label={filters.targetType || t("All targets")} className="w-full" />
-            }
-            ariaLabel={t("Target")}
-          />
-        </div>
-        <div className="ml-auto flex items-center gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={isRefreshing}
-            onClick={onRefresh}
-          >
-            <RefreshCw className={cn("size-3.5", isRefreshing && "animate-spin")} />
-            {t("Refresh")}
-          </Button>
-          <TopToolbarReset hasActiveFilters={hasActiveFilters} onReset={resetFilters} />
+      <div className="@container shrink-0">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex min-w-0 basis-full @3xl:flex-1 @3xl:basis-0">
+            <TopToolbarSearch
+              value={search}
+              onChange={changeSearch}
+              placeholder={t("Search audit log")}
+              ariaLabel={t("Search audit log")}
+            />
+          </div>
+          <div className="min-w-0 flex-1 basis-32 @xl:w-52 @xl:flex-none">
+            <FilterSelect
+              value={filters.action || "all"}
+              onValueChange={(value) => onActionChange(value === "all" ? "" : value)}
+              aggregateOption={{ value: "all", label: t("All actions") }}
+              options={AUDIT_ACTIONS.map((action) => ({ value: action, label: action }))}
+              trigger={
+                <TopToolbarButton label={filters.action || t("All actions")} className="w-full" />
+              }
+              ariaLabel={t("Action")}
+              contentClassName="max-w-72"
+            />
+          </div>
+          <div className="min-w-0 flex-1 basis-32 @xl:w-44 @xl:flex-none">
+            <FilterSelect
+              value={filters.targetType || "all"}
+              onValueChange={(value) => onTargetTypeChange(value === "all" ? "" : value)}
+              aggregateOption={{ value: "all", label: t("All targets") }}
+              options={AUDIT_TARGET_TYPES.map((targetType) => ({
+                value: targetType,
+                label: targetType,
+              }))}
+              trigger={
+                <TopToolbarButton
+                  label={filters.targetType || t("All targets")}
+                  className="w-full"
+                />
+              }
+              ariaLabel={t("Target")}
+            />
+          </div>
+          <div className="ml-auto flex items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={isRefreshing}
+              onClick={onRefresh}
+            >
+              <RefreshCw className={cn("size-3.5", isRefreshing && "animate-spin")} />
+              {t("Refresh")}
+            </Button>
+            <TopToolbarReset hasActiveFilters={hasActiveFilters} onReset={resetFilters} />
+          </div>
         </div>
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col rounded-card border border-line bg-surface">
-        <div className="min-h-0 flex-1 overflow-auto">
-          <Table variant="spreadsheet" className="min-w-220" aria-label={t("Audit log")}>
-            <colgroup>
-              <col className="w-44" />
-              <col className="w-68" />
-              <col className="w-64" />
+        <div className="@container min-h-0 flex-1 overflow-auto">
+          <StackedTable variant="spreadsheet" aria-label={t("Audit log")}>
+            <StackedColumns>
+              <col className="w-28" />
+              <col className="w-52" />
               <col />
-              <col className="w-10" />
-            </colgroup>
-            <TableHeader>
+              <col />
+              <col className="w-12" />
+            </StackedColumns>
+            <StackedHeader>
               <TableRow>
                 <TableHead>{t("Time")}</TableHead>
                 <TableHead>{t("Action")}</TableHead>
@@ -200,13 +214,13 @@ export function AuditLogTable({
                   <span className="sr-only">{t("Details")}</span>
                 </TableHead>
               </TableRow>
-            </TableHeader>
-            <TableBody>
+            </StackedHeader>
+            <StackedBody>
               {isPending ? (
                 <></>
               ) : entries.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={5} className="h-16 text-sm text-ink-2">
+                <StackedRow>
+                  <StackedCell colSpan={5} className="h-16 text-sm text-ink-2">
                     <span className="flex flex-wrap items-center gap-2">
                       {hasActiveFilters
                         ? t("No audit entries match these filters.")
@@ -217,8 +231,8 @@ export function AuditLogTable({
                         </Button>
                       )}
                     </span>
-                  </TableCell>
-                </TableRow>
+                  </StackedCell>
+                </StackedRow>
               ) : (
                 entries.map((entry) => {
                   const expanded = expandedIds.has(entry.id);
@@ -226,29 +240,29 @@ export function AuditLogTable({
                   const hasState = entry.before !== null || entry.after !== null;
                   const createdAt = new Date(entry.created_at);
                   return [
-                    <TableRow key={entry.id} data-testid={`audit-entry-${entry.id}`}>
-                      <TableCell className="align-top">
+                    <StackedRow key={entry.id} data-testid={`audit-entry-${entry.id}`}>
+                      <StackedCell className="align-top @max-xl:w-full">
                         <time dateTime={entry.created_at} className="block text-xs">
-                          <span className="block whitespace-nowrap tabular-nums text-ink-2">
+                          <span className="block whitespace-nowrap tabular-nums text-ink-2 @max-xl:mr-1 @max-xl:inline">
                             {dateFormat.format(createdAt)}
                           </span>
-                          <span className="block whitespace-nowrap tabular-nums text-ink-3">
+                          <span className="block whitespace-nowrap tabular-nums text-ink-3 @max-xl:inline">
                             {timeFormat.format(createdAt)}
                           </span>
                         </time>
-                      </TableCell>
-                      <TableCell className="align-top">
+                      </StackedCell>
+                      <StackedCell className="align-top @max-xl:w-full @max-xl:pr-12">
                         <span className="break-all font-mono text-xs text-ink" title={entry.action}>
                           {entry.action}
                         </span>
-                      </TableCell>
-                      <TableCell className="align-top">
+                      </StackedCell>
+                      <StackedCell className="align-top @max-xl:w-full">
                         <div className="min-w-0">
                           <p className="truncate text-sm text-ink">{actorName}</p>
                           <p className="truncate text-xs text-ink-3">{entry.actor.email}</p>
                         </div>
-                      </TableCell>
-                      <TableCell className="align-top">
+                      </StackedCell>
+                      <StackedCell className="align-top @max-xl:w-full">
                         <div className="min-w-0">
                           <p className="text-xs text-ink-2">{entry.target_type}</p>
                           <p
@@ -258,12 +272,12 @@ export function AuditLogTable({
                             {entry.target_id}
                           </p>
                         </div>
-                      </TableCell>
-                      <TableCell className="align-top text-right">
+                      </StackedCell>
+                      <StackedCell className="align-top text-right @max-xl:absolute @max-xl:top-2 @max-xl:right-2">
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="size-7"
+                          className="size-7 pointer-coarse:size-11"
                           aria-expanded={expanded}
                           aria-controls={`audit-details-${entry.id}`}
                           aria-label={expanded ? t("Hide details") : t("Show details")}
@@ -276,15 +290,15 @@ export function AuditLogTable({
                             )}
                           />
                         </Button>
-                      </TableCell>
-                    </TableRow>,
+                      </StackedCell>
+                    </StackedRow>,
                     ...(expanded
                       ? [
-                          <TableRow key={`${entry.id}-details`}>
-                            <TableCell
+                          <StackedRow key={`${entry.id}-details`}>
+                            <StackedCell
                               id={`audit-details-${entry.id}`}
                               colSpan={5}
-                              className="h-auto bg-inset py-3"
+                              className="h-auto bg-inset py-3 @max-xl:w-full @max-xl:p-3"
                             >
                               {hasState ? (
                                 <div className="grid gap-3 sm:grid-cols-2">
@@ -314,56 +328,56 @@ export function AuditLogTable({
                                 <span className="font-medium">{t("Request ID")}: </span>
                                 <span className="break-all font-mono">{entry.request_id}</span>
                               </p>
-                            </TableCell>
-                          </TableRow>,
+                            </StackedCell>
+                          </StackedRow>,
                         ]
                       : []),
                   ];
                 })
               )}
-            </TableBody>
-          </Table>
+            </StackedBody>
+          </StackedTable>
           {isPending && (
             <MeasuredSkeleton
               label={t("Loading audit entries…")}
               sample={
-                <Table variant="spreadsheet" className="min-w-220" aria-hidden="true">
-                  <colgroup>
-                    <col className="w-44" />
-                    <col className="w-68" />
-                    <col className="w-64" />
+                <StackedTable variant="spreadsheet" aria-hidden="true">
+                  <StackedColumns>
+                    <col className="w-28" />
+                    <col className="w-52" />
                     <col />
-                    <col className="w-10" />
-                  </colgroup>
-                  <TableBody>
+                    <col />
+                    <col className="w-12" />
+                  </StackedColumns>
+                  <StackedBody>
                     {[0, 1, 2, 3].map((key) => (
-                      <TableRow key={key}>
-                        <TableCell>
+                      <StackedRow key={key}>
+                        <StackedCell className="@max-xl:w-full">
                           <span className="block h-3.5 w-28 rounded-chip bg-muted" />
-                        </TableCell>
-                        <TableCell>
+                        </StackedCell>
+                        <StackedCell className="@max-xl:w-full">
                           <span className="block h-3.5 w-32 rounded-chip bg-muted" />
-                        </TableCell>
-                        <TableCell>
+                        </StackedCell>
+                        <StackedCell className="@max-xl:w-full">
                           <span className="block h-3.5 w-36 rounded-chip bg-muted" />
-                        </TableCell>
-                        <TableCell>
+                        </StackedCell>
+                        <StackedCell className="@max-xl:w-full">
                           <span className="block h-3.5 w-24 rounded-chip bg-muted" />
-                        </TableCell>
-                        <TableCell>
+                        </StackedCell>
+                        <StackedCell className="@max-xl:w-full">
                           <span className="ml-auto block size-7 rounded-control bg-muted" />
-                        </TableCell>
-                      </TableRow>
+                        </StackedCell>
+                      </StackedRow>
                     ))}
-                  </TableBody>
-                </Table>
+                  </StackedBody>
+                </StackedTable>
               }
             />
           )}
         </div>
         {!isPending && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-3 py-2 text-xs text-ink-3">
-            <span className="tabular-nums">
+            <span className="whitespace-nowrap tabular-nums">
               {entries.length > 0
                 ? `${offset + 1}–${offset + entries.length}`
                 : t("No entries on this page")}

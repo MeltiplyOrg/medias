@@ -58,7 +58,7 @@ import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { StatusPill } from "@medias/ui/status-pill";
 import { Switch } from "@medias/ui/switch";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@medias/ui/table";
+import { TableHead, TableRow } from "@medias/ui/table";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@medias/ui/tabs";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
 import {
@@ -72,6 +72,15 @@ import {
   type AuditFilters,
 } from "@/components/settings/audit-log-table";
 import { RuntimeSettings } from "@/components/settings/runtime-settings";
+import {
+  StackedBody,
+  StackedCell,
+  StackedColumns,
+  StackedHeader,
+  StackedLabel,
+  StackedRow,
+  StackedTable,
+} from "@/components/settings/stacked-table";
 import type { WorkspaceMember, WorkspaceRole } from "@/types";
 
 const ROLE_ORDER: readonly WorkspaceRole[] = ["admin", "editor", "viewer"];
@@ -283,14 +292,27 @@ export default function SettingsPage(): React.ReactElement {
       )}
 
       <Tabs defaultValue="members" className="flex min-h-0 flex-1 flex-col gap-4">
-        <TabsList id="settings-tabs" className="self-start justify-start">
-          <TabsTrigger value="members">{t("Members")}</TabsTrigger>
-          <TabsTrigger value="workspace">{t("Workspace")}</TabsTrigger>
-          <TabsTrigger value="audit">{t("Audit")}</TabsTrigger>
-          {isInstallationOwner && <TabsTrigger value="runtime">{t("Runtime")}</TabsTrigger>}
+        <TabsList id="settings-tabs" className="w-full justify-start @md:w-auto @md:self-start">
+          <TabsTrigger value="members" className="flex-auto px-1 @md:px-2.5">
+            {t("Members")}
+          </TabsTrigger>
+          <TabsTrigger value="workspace" className="flex-auto px-1 @md:px-2.5">
+            {t("Workspace")}
+          </TabsTrigger>
+          <TabsTrigger value="audit" className="flex-auto px-1 @md:px-2.5">
+            {t("Audit")}
+          </TabsTrigger>
+          {isInstallationOwner && (
+            <TabsTrigger value="runtime" className="flex-auto px-1 @md:px-2.5">
+              {t("Runtime")}
+            </TabsTrigger>
+          )}
         </TabsList>
 
-        <TabsContent value="members" className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 pr-1">
+        <TabsContent
+          value="members"
+          className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 @2xl:pr-1"
+        >
           <div className="max-w-2xl space-y-4">
             <SectionCard
               title={t("Members")}
@@ -315,20 +337,20 @@ export default function SettingsPage(): React.ReactElement {
                 </Button>
               }
             >
-              <div className="-mx-5 -mb-4 overflow-x-auto rounded-b-card border-t border-line-soft">
+              <div className="@container -mx-5 -mb-4 overflow-x-auto rounded-b-card border-t border-line-soft">
                 <TooltipProvider>
-                  <Table
+                  <StackedTable
                     variant="spreadsheet"
-                    className="min-w-130"
+
                     aria-label={t("Workspace members")}
                   >
-                    <colgroup>
+                    <StackedColumns>
                       <col />
                       <col className="w-33" />
                       <col className="w-40" />
                       <col className="w-12" />
-                    </colgroup>
-                    <TableHeader>
+                    </StackedColumns>
+                    <StackedHeader>
                       <TableRow>
                         <TableHead>{t("Member")}</TableHead>
                         <TableHead>{t("Role")}</TableHead>
@@ -337,16 +359,16 @@ export default function SettingsPage(): React.ReactElement {
                           <span className="sr-only">{t("Actions")}</span>
                         </TableHead>
                       </TableRow>
-                    </TableHeader>
-                    <TableBody>
+                    </StackedHeader>
+                    <StackedBody>
                       {membersQuery.isPending ? (
                         <></>
                       ) : members.length === 0 ? (
-                        <TableRow>
-                          <TableCell colSpan={4} className="h-10 text-sm text-ink-2">
+                        <StackedRow>
+                          <StackedCell colSpan={4} className="h-10 text-sm text-ink-2">
                             {t("No members yet.")}
-                          </TableCell>
-                        </TableRow>
+                          </StackedCell>
+                        </StackedRow>
                       ) : (
                         members.map((member) => (
                           <MemberRow
@@ -407,23 +429,23 @@ export default function SettingsPage(): React.ReactElement {
                           />
                         ))
                       )}
-                    </TableBody>
-                  </Table>
+                    </StackedBody>
+                  </StackedTable>
                   {membersQuery.isPending && (
                     <MeasuredSkeleton
                       label={t("Loading members…")}
                       sample={
-                        <Table variant="spreadsheet" className="min-w-130" aria-hidden="true">
-                          <colgroup>
+                        <StackedTable variant="spreadsheet" aria-hidden="true">
+                          <StackedColumns>
                             <col />
                             <col className="w-33" />
                             <col className="w-40" />
                             <col className="w-12" />
-                          </colgroup>
-                          <TableBody>
+                          </StackedColumns>
+                          <StackedBody>
                             {[0, 1, 2].map((key) => (
-                              <TableRow key={key}>
-                                <TableCell>
+                              <StackedRow key={key}>
+                                <StackedCell className="@max-xl:w-full">
                                   <div className="flex items-center gap-3">
                                     <span className="size-8 rounded-full bg-muted" />
                                     <div className="space-y-1.5">
@@ -431,20 +453,20 @@ export default function SettingsPage(): React.ReactElement {
                                       <span className="block h-3 w-44 rounded-chip bg-muted" />
                                     </div>
                                   </div>
-                                </TableCell>
-                                <TableCell>
+                                </StackedCell>
+                                <StackedCell>
                                   <span className="block h-7 w-24 rounded-chip bg-muted" />
-                                </TableCell>
-                                <TableCell>
+                                </StackedCell>
+                                <StackedCell>
                                   <span className="block h-5 w-16 rounded-chip bg-muted" />
-                                </TableCell>
-                                <TableCell>
+                                </StackedCell>
+                                <StackedCell className="@max-xl:ml-auto">
                                   <span className="ml-auto block size-7 rounded-control bg-muted" />
-                                </TableCell>
-                              </TableRow>
+                                </StackedCell>
+                              </StackedRow>
                             ))}
-                          </TableBody>
-                        </Table>
+                          </StackedBody>
+                        </StackedTable>
                       }
                     />
                   )}
@@ -458,59 +480,60 @@ export default function SettingsPage(): React.ReactElement {
                 "Pending invitations reserve a Seat until they are accepted or revoked.",
               )}
             >
-              <div className="-mx-5 -mb-4 overflow-x-auto rounded-b-card border-t border-line-soft">
-                <Table
+              <div className="@container -mx-5 -mb-4 overflow-x-auto rounded-b-card border-t border-line-soft">
+                <StackedTable
                   variant="spreadsheet"
-                  className="min-w-160"
+
                   aria-label={t("Pending invitations")}
                 >
-                  <colgroup>
+                  <StackedColumns>
                     <col />
                     <col className="w-33" />
                     <col className="w-32" />
                     <col className="w-48" />
-                  </colgroup>
-                  <TableHeader>
+                  </StackedColumns>
+                  <StackedHeader>
                     <TableRow>
                       <TableHead>{t("Email")}</TableHead>
                       <TableHead>{t("Role")}</TableHead>
                       <TableHead>{t("Expires")}</TableHead>
                       <TableHead>{t("Actions")}</TableHead>
                     </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                  </StackedHeader>
+                  <StackedBody>
                     {invitations.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={4} className="h-10 text-sm text-ink-2">
+                      <StackedRow>
+                        <StackedCell colSpan={4} className="h-10 text-sm text-ink-2">
                           {t("No pending invitations.")}
-                        </TableCell>
-                      </TableRow>
+                        </StackedCell>
+                      </StackedRow>
                     ) : (
                       invitations.map((invitation) => (
-                        <TableRow key={invitation.id}>
-                          <TableCell>
+                        <StackedRow key={invitation.id}>
+                          <StackedCell className="@max-xl:w-full">
                             <span
                               title={invitation.email}
-                              className="block max-w-56 truncate text-sm font-medium text-ink"
+                              className="block max-w-56 truncate text-sm font-medium text-ink @max-xl:max-w-none"
                             >
                               {invitation.email}
                             </span>
-                          </TableCell>
-                          <TableCell>
+                          </StackedCell>
+                          <StackedCell>
                             <StatusPill tone="neutral">
                               {workspaceRoleLabel(t, invitation.role)}
                             </StatusPill>
-                          </TableCell>
-                          <TableCell>
+                          </StackedCell>
+                          <StackedCell>
+                            <StackedLabel>{t("Expires")}</StackedLabel>
                             <time
                               dateTime={invitation.expires_at}
                               className="whitespace-nowrap text-xs text-ink-3"
                             >
                               {new Date(invitation.expires_at).toLocaleDateString(language)}
                             </time>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex flex-wrap items-center gap-2">
+                          </StackedCell>
+                          <StackedCell className="@max-xl:w-full">
+                            <div className="flex flex-wrap items-center gap-2 @max-xl:justify-end">
                               <Button
                                 type="button"
                                 variant="outline"
@@ -558,18 +581,21 @@ export default function SettingsPage(): React.ReactElement {
                                 {t("Revoke")}
                               </Button>
                             </div>
-                          </TableCell>
-                        </TableRow>
+                          </StackedCell>
+                        </StackedRow>
                       ))
                     )}
-                  </TableBody>
-                </Table>
+                  </StackedBody>
+                </StackedTable>
               </div>
             </SectionCard>
           </div>
         </TabsContent>
 
-        <TabsContent value="workspace" className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 pr-1">
+        <TabsContent
+          value="workspace"
+          className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 @2xl:pr-1"
+        >
           <div className="max-w-2xl space-y-4">
             <SectionCard
               title={t("General")}
@@ -662,7 +688,10 @@ export default function SettingsPage(): React.ReactElement {
           </div>
         </TabsContent>
 
-        <TabsContent value="runtime" className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 pr-1">
+        <TabsContent
+          value="runtime"
+          className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 @2xl:pr-1"
+        >
           <RuntimeSettings enabled={isInstallationOwner} />
         </TabsContent>
 
@@ -936,8 +965,8 @@ function MemberRow({
   const canDelete = canLifecycle;
   const active = member.status === "active";
   return (
-    <TableRow data-testid={`member-row-${member.user_id}`}>
-      <TableCell>
+    <StackedRow data-testid={`member-row-${member.user_id}`}>
+      <StackedCell className="@max-xl:w-full @max-xl:pr-12">
         <div className="flex min-w-0 items-center gap-2">
           <AvatarGenerated
             seed={member.user_id}
@@ -945,29 +974,33 @@ function MemberRow({
             label={memberLabel(member)}
             className="size-6"
           />
-          <span className="truncate text-(length:--font-size-ui) font-medium text-ink">
-            {memberLabel(member)}
-            {isSelf ? ` · ${t("You")}` : ""}
-          </span>
-          {isOwnerRow && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <span
-                  tabIndex={0}
-                  role="img"
-                  aria-label={t("Installation Owner")}
-                  className="inline-flex shrink-0 items-center rounded-chip outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Crown className="size-3.5 text-orange" aria-hidden="true" />
-                </span>
-              </TooltipTrigger>
-              <TooltipContent>{t("Installation Owner")}</TooltipContent>
-            </Tooltip>
-          )}
-          <span className="hidden truncate text-xs text-ink-3 sm:inline">{member.email}</span>
+          <div className="flex min-w-0 flex-col @xl:flex-row @xl:items-center @xl:gap-2">
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate text-(length:--font-size-ui) font-medium text-ink">
+                {memberLabel(member)}
+                {isSelf ? ` · ${t("You")}` : ""}
+              </span>
+              {isOwnerRow && (
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span
+                      tabIndex={0}
+                      role="img"
+                      aria-label={t("Installation Owner")}
+                      className="inline-flex shrink-0 items-center rounded-chip outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <Crown className="size-3.5 text-orange" aria-hidden="true" />
+                    </span>
+                  </TooltipTrigger>
+                  <TooltipContent>{t("Installation Owner")}</TooltipContent>
+                </Tooltip>
+              )}
+            </span>
+            <span className="truncate text-xs text-ink-3">{member.email}</span>
+          </div>
         </div>
-      </TableCell>
-      <TableCell>
+      </StackedCell>
+      <StackedCell>
         <Select
           value={member.role}
           onValueChange={(value) => {
@@ -993,8 +1026,8 @@ function MemberRow({
             )}
           </SelectContent>
         </Select>
-      </TableCell>
-      <TableCell>
+      </StackedCell>
+      <StackedCell className="@max-xl:ml-auto">
         <span className="flex items-center gap-2">
           <Switch
             checked={active}
@@ -1007,8 +1040,8 @@ function MemberRow({
           />
           <span className="text-xs text-ink-2">{active ? t("Active") : t("Suspended")}</span>
         </span>
-      </TableCell>
-      <TableCell className="text-right">
+      </StackedCell>
+      <StackedCell className="text-right @max-xl:absolute @max-xl:top-2 @max-xl:right-2">
         {(canRemove || canDelete) && (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
@@ -1035,7 +1068,7 @@ function MemberRow({
             </DropdownMenuContent>
           </DropdownMenu>
         )}
-      </TableCell>
-    </TableRow>
+      </StackedCell>
+    </StackedRow>
   );
 }

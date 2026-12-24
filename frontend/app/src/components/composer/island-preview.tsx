@@ -1,3 +1,4 @@
+import type React from "react";
 import { useContext, useLayoutEffect, useState } from "react";
 import { Schema } from "effect";
 import { Eye, X } from "lucide-react";
@@ -21,6 +22,7 @@ interface IslandPreviewProps {
   attachments: readonly AttachmentEntry[];
   channelId?: string;
   onChannelChange?: (channelId: string) => void;
+  action?: React.ReactNode;
 }
 
 export function IslandPreview(props: IslandPreviewProps) {
@@ -41,15 +43,18 @@ export function IslandPreview(props: IslandPreviewProps) {
   if (compact && !expanded) {
     return (
       <IslandPortal slot={slot}>
-        <div className="p-1">
+        <div className="flex items-center gap-1 p-1">
           <Button
             variant="island"
-            className="h-8 w-26 text-xs font-semibold"
+            size={props.action ? "icon" : "default"}
+            className={cn("text-xs font-semibold", !props.action && "h-8 w-26")}
+            aria-label={t("Preview")}
             onClick={() => setExpanded(true)}
           >
             <Eye className="size-3.5" aria-hidden="true" />
-            {t("Preview")}
+            {!props.action && t("Preview")}
           </Button>
+          {props.action}
         </div>
       </IslandPortal>
     );

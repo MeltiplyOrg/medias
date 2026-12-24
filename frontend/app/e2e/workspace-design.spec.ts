@@ -782,14 +782,17 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     .getByRole("dialog", { name: "Workspace navigation", exact: true })
     .getByRole("link", { name: "Settings", exact: true })
     .click();
-  await page.getByRole("button", { name: "Account", exact: true }).click();
+  const settingsPicker = page.getByRole("combobox", { name: "Settings sections", exact: true });
+  await settingsPicker.click();
+  await page.getByRole("option", { name: "Account", exact: true }).click();
   await expect(page.getByRole("button", { name: "Sign out", exact: true })).toBeVisible();
   await page.screenshot({
     animations: "disabled",
     path: testInfo.outputPath("settings-mobile.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Security", exact: true }).click();
+  await settingsPicker.click();
+  await page.getByRole("option", { name: "Security", exact: true }).click();
   await expect(security.getByLabel("Current password", { exact: true })).toBeVisible();
   await expect(security.getByLabel("New password", { exact: true })).toBeVisible();
   await page.screenshot({
@@ -797,7 +800,8 @@ test("keeps publishing work reachable through the redesigned workspace", async (
     path: testInfo.outputPath("settings-security-mobile.png"),
     fullPage: true,
   });
-  await page.getByRole("button", { name: "Appearance", exact: true }).click();
+  await settingsPicker.click();
+  await page.getByRole("option", { name: "Appearance", exact: true }).click();
   await page.getByRole("button", { name: "Light", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))

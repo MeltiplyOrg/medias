@@ -61,7 +61,7 @@ function ReservationCard({ row, onOpen }: { row: PostRow; onOpen: () => void }) 
     >
       <PostArt row={row} className="size-14 shrink-0 overflow-hidden rounded-control" />
       <span className="flex min-w-0 flex-1 flex-col justify-between gap-1 py-0.5">
-        <span className="line-clamp-1 break-words text-sm font-medium text-ink">
+        <span className="line-clamp-2 break-words text-sm font-medium text-ink">
           {rowTitle(row, t)}
         </span>
         <span className="flex min-w-0 items-center gap-2">
@@ -114,7 +114,7 @@ export function LineupRow({
 }) {
   const { row } = entry;
   return (
-    <li className="flex min-w-0 items-stretch gap-3">
+    <li className="flex min-w-0 items-stretch gap-2 sm:gap-3">
       <time
         dateTime={entry.instant}
         className={cn(

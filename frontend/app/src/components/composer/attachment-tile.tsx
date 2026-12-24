@@ -76,7 +76,7 @@ function TileAction({
       title={label}
       onClick={onClick}
       className={cn(
-        "size-5 rounded-full bg-surface/80 text-ink shadow",
+        "size-5 rounded-full bg-surface/80 text-ink shadow pointer-coarse:size-11 pointer-coarse:shadow-none",
         danger ? "hover:bg-red hover:text-ink-inverse" : "hover:bg-accent-tint",
       )}
     >
@@ -102,7 +102,7 @@ function TileActions({ attachment, index, count, attachments, canReplace, onRepl
   const reselect = needsFileReselection(attachment);
   const cancellable = uploadStatus !== null && !terminalUploadStatuses.has(uploadStatus);
   return (
-    <div className="absolute top-1 right-1 flex max-w-full flex-wrap justify-end gap-0.5 opacity-100">
+    <div className="absolute top-1 right-1 flex max-w-full flex-wrap justify-end gap-0.5 pointer-coarse:static pointer-coarse:justify-between pointer-coarse:border-t pointer-coarse:border-line pointer-coarse:bg-surface pointer-coarse:p-1">
       <TileAction
         label={t("Move attachment {index} earlier", position)}
         disabled={index === 0}
@@ -171,7 +171,7 @@ export function AttachmentTile({ pollAsset, ...props }: TileProps & { pollAsset:
   const isActive =
     attachment.uploadStatus !== null && activeUploadStatuses.has(attachment.uploadStatus);
   return (
-    <div className="group self-start overflow-hidden rounded-control border border-line bg-hover">
+    <div className="group relative self-start overflow-hidden rounded-control border border-line bg-hover">
       {attachment.assetId !== null && pollAsset && (
         <AttachmentStatusPoller
           assetId={attachment.assetId}
@@ -179,7 +179,7 @@ export function AttachmentTile({ pollAsset, ...props }: TileProps & { pollAsset:
           onAssetUpdate={attachments.applyAssetUpdate}
         />
       )}
-      <div className="relative aspect-square">
+      <div className="relative aspect-square pointer-coarse:aspect-video">
         <MediaPreview
           assetId={attachment.assetId ?? ""}
           assetType={attachment.assetType ?? undefined}
@@ -227,8 +227,8 @@ export function AttachmentTile({ pollAsset, ...props }: TileProps & { pollAsset:
             />
           </div>
         )}
-        <TileActions {...props} />
       </div>
+      <TileActions {...props} />
       {phase.message && (
         <p
           className={`border-t border-line bg-surface px-2 py-1 text-(length:--font-size-micro) leading-snug break-words ${

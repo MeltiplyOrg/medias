@@ -99,17 +99,6 @@ describe("breadcrumb loading", () => {
 });
 
 describe("workspace search shortcut", () => {
-  it("shows the platform modifier and follows it when the platform changes", () => {
-    setPlatform("Win32");
-    const { trigger } = renderShell();
-    expect(trigger).toHaveTextContent("Ctrl K");
-
-    cleanup();
-    setPlatform("MacIntel");
-    const mac = renderShell();
-    expect(mac.trigger).toHaveTextContent("⌘K");
-  });
-
   it("opens from the pointer with focus on the search field and returns focus on Escape", async () => {
     const { trigger } = renderShell();
     fireEvent.click(trigger);

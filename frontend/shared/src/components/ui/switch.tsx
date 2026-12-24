@@ -28,7 +28,7 @@ function renderCheckedSpan(
 
 export const Switch = React.forwardRef<HTMLButtonElement, SwitchProps>(
   ({ className, onCheckedChange, ...props }, ref) => (
-    <span className="inline-flex shrink-0 items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11">
+    <span className="relative inline-flex shrink-0 items-center justify-center pointer-coarse:min-h-11 pointer-coarse:min-w-11">
       <SwitchRoot
         ref={ref}
         render={renderCheckedButton}

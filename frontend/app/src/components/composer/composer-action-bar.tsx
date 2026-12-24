@@ -1,3 +1,4 @@
+import type React from "react";
 import { useContext, useLayoutEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { Loader2 } from "lucide-react";
@@ -56,21 +57,7 @@ function SavedStatus({
   );
 }
 
-export function ComposerActionBar({
-  savedAt,
-  isDirty,
-  functionalConsent,
-  publishMode,
-  postId,
-  profileCount,
-  disabled,
-  isSubmitting,
-  providerError,
-  onSubmit,
-}: {
-  savedAt: string | null;
-  isDirty: boolean;
-  functionalConsent: boolean;
+interface ComposerSubmitProps {
   publishMode: PublishMode;
   postId: string | null;
   profileCount: number;
@@ -78,17 +65,24 @@ export function ComposerActionBar({
   isSubmitting: boolean;
   providerError: string | undefined;
   onSubmit: () => void;
-}) {
+}
+
+export function ComposerSubmit({
+  publishMode,
+  postId,
+  profileCount,
+  disabled,
+  isSubmitting,
+  providerError,
+  onSubmit,
+  docked = false,
+}: ComposerSubmitProps & { docked?: boolean }) {
   const { t } = useI18n();
-  const header = useContext(ComposerHeaderContext);
   const PublishModeIcon = PUBLISH_MODE_ICONS[publishMode];
-  const status = (
-    <SavedStatus savedAt={savedAt} isDirty={isDirty} functionalConsent={functionalConsent} />
-  );
-  const submit = (
+  return (
     <Button
       type="button"
-      variant="default"
+      variant={docked ? "island-solid" : "default"}
       size="sm"
       onClick={onSubmit}
       disabled={disabled}
@@ -103,6 +97,26 @@ export function ComposerActionBar({
       {submitLabel(publishMode, postId, profileCount, t)}
     </Button>
   );
+}
+
+export function ComposerActionBar({
+  savedAt,
+  isDirty,
+  functionalConsent,
+  submit,
+  docked,
+}: {
+  docked: boolean;
+  savedAt: string | null;
+  isDirty: boolean;
+  functionalConsent: boolean;
+  submit: React.ReactNode;
+}) {
+  const header = useContext(ComposerHeaderContext);
+  const status = (
+    <SavedStatus savedAt={savedAt} isDirty={isDirty} functionalConsent={functionalConsent} />
+  );
+  if (docked) return status;
   if (!header) {
     return (
       <>

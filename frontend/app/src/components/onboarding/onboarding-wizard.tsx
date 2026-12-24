@@ -7,6 +7,7 @@ import { Button } from "@medias/ui/button";
 import { StandalonePage, StandalonePanel } from "@medias/ui/standalone-page";
 import { ReportWindow } from "@/components/stage/report-window";
 import { SetupProgress } from "@/components/stage/setup-progress";
+import { useStageRoom } from "@/components/stage/use-stage-room";
 import { WorkspaceStage, type StageView } from "@/components/stage/workspace-stage";
 import {
   ReportingCategoryRows,
@@ -118,6 +119,7 @@ export function OnboardingWizard({
   const policy = useReportingPolicy(scope);
   const [choiceOverride, setChoiceOverride] = useState<ReportingChoices | null>(null);
   const [preview, setPreview] = useState<StageView | null>(null);
+  const stageRoom = useStageRoom();
   const [step, setStep] = useState<WizardStep>(progress.step);
   const [error, setError] = useState<string | null>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -152,15 +154,17 @@ export function OnboardingWizard({
   return (
     <StandalonePage
       stage={
-        <WorkspaceStage
-          spot={reporting ? "report" : preview && "view"}
-          workspace={workspaceName ?? t("Workspace")}
-          account={account}
-          view={preview ?? "posts"}
-          covered={reporting}
-        >
-          {reporting && <ReportWindow choices={draftChoices(choiceOverride, policy.data)} />}
-        </WorkspaceStage>
+        stageRoom && (
+          <WorkspaceStage
+            spot={reporting ? "report" : preview && "view"}
+            workspace={workspaceName ?? t("Workspace")}
+            account={account}
+            view={preview ?? "posts"}
+            covered={reporting}
+          >
+            {reporting && <ReportWindow choices={draftChoices(choiceOverride, policy.data)} />}
+          </WorkspaceStage>
+        )
       }
     >
       <StandalonePanel

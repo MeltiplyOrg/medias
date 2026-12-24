@@ -248,7 +248,7 @@ export function NavigationDialogContent({
         render={renderOpenDiv}
         data-navigation-panel=""
         data-lenis-prevent=""
-        className="fixed inset-y-0 left-0 right-auto z-50 m-0 flex h-dvh w-80 max-w-full flex-col overflow-hidden border-r border-line bg-canvas pt-(--safe-area-top) pb-(--safe-area-bottom) shadow-overlay outline-none lg:hidden"
+        className="fixed inset-y-0 left-0 right-auto z-50 m-0 flex h-dvh w-80 max-w-[calc(100%-3rem)] flex-col overflow-hidden border-r border-line bg-canvas pt-(--safe-area-top) pb-(--safe-area-bottom) pl-(--safe-area-left) shadow-overlay outline-none lg:hidden"
       >
         <DialogTitlePrimitive className="sr-only">{title}</DialogTitlePrimitive>
         <DialogClosePrimitive
@@ -257,7 +257,7 @@ export function NavigationDialogContent({
               type="button"
               variant="ghost"
               size="icon"
-              className="absolute right-2 top-[calc(var(--safe-area-top)+0.5rem)] z-10 size-8"
+              className="absolute right-2 top-[calc(var(--safe-area-top)+0.4375rem)] z-10 size-8 pointer-coarse:top-[calc(var(--safe-area-top)+0.0625rem)]"
               aria-label={closeLabel}
             />
           }

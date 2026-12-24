@@ -27,7 +27,7 @@ function AttachmentGrid({
   const { isSignedIn } = useSessionScope();
   const rows = attachments.attachments;
   return (
-    <div className="grid grid-cols-2 gap-3 @sm:grid-cols-3 @xl:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 pointer-coarse:grid-cols-1 @sm:grid-cols-3 pointer-coarse:@sm:grid-cols-2 @xl:grid-cols-4 pointer-coarse:@xl:grid-cols-3">
       {rows.map((attachment, index) => (
         <AttachmentTile
           key={attachment.key}
@@ -45,7 +45,7 @@ function AttachmentGrid({
         variant="outline"
         onClick={() => onPick(null)}
         disabled={!hasOwner || !isSignedIn}
-        className="aspect-square h-auto w-full flex-col gap-1.5 rounded-control border-dashed font-normal text-ink-3 hover:text-ink"
+        className="aspect-square h-auto w-full pointer-coarse:aspect-video flex-col gap-1.5 rounded-control border-dashed font-normal text-ink-3 hover:text-ink"
       >
         <Plus className="size-4" />
         <span className="text-(length:--font-size-micro)">{t("Add Media")}</span>

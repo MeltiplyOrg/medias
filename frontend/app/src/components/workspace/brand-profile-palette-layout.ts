@@ -7,9 +7,9 @@ export type PaletteLayout =
   | "grid-2"
   | "grid-1";
 
-const PALETTE_GAP_REM = 0.375;
+const PALETTE_GAP_REM = 0.25;
 
-const PALETTE_CELL_REM = 2.625;
+const PALETTE_CELL_REM = 2.75;
 
 const PALETTE_MIN_CONTENT_WIDTH_REM = {
   honeycomb: 9 * PALETTE_CELL_REM + 8 * PALETTE_GAP_REM,

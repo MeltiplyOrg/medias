@@ -1,9 +1,10 @@
 import { useContext, useEffect, useState } from "react";
+import { IslandContext } from "@/components/layout/island-context";
 import { DestinationSelector } from "@/components/workspace/destination-selector";
 import { useSessionScope } from "@/hooks/use-session-scope";
 import type { WorkspaceView } from "@/lib/navigation";
 import { ChannelTabs, SHARED_TAB } from "./channel-tabs";
-import { ComposerActionBar } from "./composer-action-bar";
+import { ComposerActionBar, ComposerSubmit } from "./composer-action-bar";
 import { ComposerFeedback } from "./composer-feedback";
 import { IslandPreview } from "./island-preview";
 import { LeaveDialog } from "./leave-dialog";
@@ -12,6 +13,7 @@ import { PublishingSection } from "./publishing-section";
 import { useComposer } from "./use-composer";
 import type { ComposerQueueSeed } from "./use-composer-schedule";
 import { useLeaveGuard, type LeaveGuard } from "./use-leave-guard";
+import { usePhoneViewport } from "./use-phone-viewport";
 
 export interface ComposerProps {
   initialPostId?: string;
@@ -72,6 +74,35 @@ function composerAvailability({ state, recovery }: ComposerModel, isSignedIn: bo
   return { profileMismatch, isInitializing, submitBlocked };
 }
 
+function SubmitControl({
+  model,
+  docked,
+  blocked,
+}: {
+  model: ComposerModel;
+  docked: boolean;
+  blocked: boolean;
+}) {
+  const { state, channels, submit } = model;
+  const { publishMode, scheduleDate } = state.schedule;
+  return (
+    <ComposerSubmit
+      docked={docked}
+      publishMode={publishMode}
+      postId={state.identity.postId}
+      profileCount={state.targets.selectedProfileIds.length}
+      disabled={
+        blocked ||
+        (publishMode !== "draft" && channels.providerErrors.length > 0) ||
+        (publishMode === "schedule" && !scheduleDate)
+      }
+      isSubmitting={state.outcome.isSubmitting}
+      providerError={channels.providerErrors[0]}
+      onSubmit={() => void submit(publishMode)}
+    />
+  );
+}
+
 export type { ComposerQueueSeed };
 
 export function Composer({
@@ -84,7 +115,7 @@ export function Composer({
   const { isSignedIn } = useSessionScope();
   const model = useComposer({ initialPostId, initialDate, initialQueue, onPostSuccess });
   const { state, channels, recovery, submit } = model;
-  const { identity, status, outcome, schedule, targets } = state;
+  const { status, outcome } = state;
   const guard = useLeaveGuard({
     onNavigate,
     blocked: status.isDirty && !recovery.functionalConsent,
@@ -99,12 +130,15 @@ export function Composer({
     model,
     isSignedIn,
   );
-  const { publishMode, scheduleDate } = schedule;
   const busy = isInitializing || outcome.isSubmitting;
   const [pickedTab, setPickedTab] = useState(SHARED_TAB);
   const activeTab = channels.drafts.some((draft) => draft.channel.id === pickedTab)
     ? pickedTab
     : SHARED_TAB;
+
+  const phone = usePhoneViewport();
+  const docked = useContext(IslandContext) !== null && phone;
+  const submitButton = <SubmitControl model={model} docked={docked} blocked={submitBlocked} />;
 
   return (
     <fieldset
@@ -130,17 +164,8 @@ export function Composer({
         savedAt={status.savedAt}
         isDirty={status.isDirty}
         functionalConsent={recovery.functionalConsent}
-        publishMode={publishMode}
-        postId={identity.postId}
-        profileCount={targets.selectedProfileIds.length}
-        disabled={
-          submitBlocked ||
-          (publishMode !== "draft" && channels.providerErrors.length > 0) ||
-          (publishMode === "schedule" && !scheduleDate)
-        }
-        isSubmitting={outcome.isSubmitting}
-        providerError={channels.providerErrors[0]}
-        onSubmit={() => void submit(publishMode)}
+        submit={submitButton}
+        docked={docked}
       />
 
       <LeaveDialog guard={guard} />
@@ -150,6 +175,7 @@ export function Composer({
         attachments={state.attachments.attachments}
         channelId={activeTab}
         onChannelChange={setPickedTab}
+        action={docked ? submitButton : undefined}
       />
     </fieldset>
   );
