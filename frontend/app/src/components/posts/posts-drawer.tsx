@@ -5,8 +5,10 @@ import { DraftDirtyContext } from "@/components/composer/draft-dirty-context";
 import { DrawerSectionActiveContext } from "@/components/layout/island-context";
 import { IslandConfirm } from "@/components/layout/island-confirm";
 import { useI18n } from "@/lib/i18n";
+import { DynamicIslandSwap } from "@medias/ui/dynamic-island";
 import { SideDialog } from "@medias/ui/side-dialog";
 import { useLatchedValue } from "@medias/ui/use-latched-value";
+import { useTravelDirection } from "./use-travel-direction";
 
 export interface PostDrawerSurface {
   open: boolean;
@@ -19,12 +21,25 @@ export interface PostDrawerSurface {
   body: React.ReactNode;
 }
 
+export interface PostDetailDrawerSurface extends PostDrawerSurface {
+  date: string;
+}
+
 export interface PostsDrawerProps {
-  detail: PostDrawerSurface | null;
+  detail: PostDetailDrawerSurface | null;
   composer?: PostDrawerSurface | null;
 }
 
 type DrawerSection = "detail" | "composer" | null;
+
+function TravellingTitle({ surface }: { surface: PostDetailDrawerSurface }) {
+  const [direction] = useTravelDirection(surface.contentKey, surface.date);
+  return (
+    <DynamicIslandSwap id={surface.title} direction={direction}>
+      <span className="line-clamp-2">{surface.title}</span>
+    </DynamicIslandSwap>
+  );
+}
 
 function DrawerSections({
   composer,
@@ -58,7 +73,7 @@ function DrawerSections({
         </div>
       )}
       {shown === "detail" && detail && (
-        <div key={detail.contentKey} data-side-dialog-section="" className="contents">
+        <div data-side-dialog-section="" className="contents">
           {detail.body}
         </div>
       )}
@@ -93,7 +108,7 @@ export function PostsDrawer({ detail, composer }: PostsDrawerProps): React.React
     <SideDialog
       open={requested !== null}
       onOpenChange={(open) => !open && requestClose()}
-      title={surface.title}
+      title={shown === "detail" && detail ? <TravellingTitle surface={detail} /> : surface.title}
       description={surface.description}
       subtitle={shown === "composer" ? <div ref={setStatusSlot} /> : undefined}
       actions={

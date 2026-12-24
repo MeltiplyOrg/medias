@@ -40,7 +40,11 @@ export function PostAnalyticsSection({ analytics }: { analytics: PostAnalyticsSu
           {t("Metrics appear after the first provider sync.")}
         </p>
       ) : (
-        <>
+        <div
+          aria-busy={history.isPlaceholderData}
+          inert={history.isPlaceholderData}
+          className="transition-opacity aria-busy:opacity-60 aria-busy:delay-150"
+        >
           <PostTimeline metrics={analytics.metrics} data={data} charted={charted} />
           <div className="mt-3 empty:mt-0">
             {history.isPending ? (
@@ -84,7 +88,7 @@ export function PostAnalyticsSection({ analytics }: { analytics: PostAnalyticsSu
               })}
             </p>
           )}
-        </>
+        </div>
       )}
     </Card>
   );

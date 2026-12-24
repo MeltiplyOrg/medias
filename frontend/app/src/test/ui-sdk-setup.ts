@@ -1,6 +1,21 @@
+import { afterEach } from "vite-plus/test";
+
 declare global {
   var __UI_SDK_STRICT__: boolean | undefined;
 }
+
+const duplicateKeys: string[] = [];
+const reportError = console.error;
+console.error = (...args: unknown[]) => {
+  if (String(args[0]).includes("two children with the same key")) {
+    duplicateKeys.push(args.map(String).join(" "));
+  }
+  reportError(...args);
+};
+afterEach(() => {
+  const found = duplicateKeys.splice(0);
+  if (found.length > 0) throw new Error(found.join("\n"));
+});
 
 type AnimateOptions = number | KeyframeAnimationOptions | undefined;
 
@@ -138,6 +153,17 @@ export function installMatchMedia(matches: boolean) {
   window.matchMedia = (query: string) => mediaQueryList(query, matches);
   return () => {
     window.matchMedia = original;
+  };
+}
+
+export function installElementWidth(width: number) {
+  const original = Object.getOwnPropertyDescriptor(Element.prototype, "clientWidth");
+  Object.defineProperty(Element.prototype, "clientWidth", {
+    configurable: true,
+    get: () => width,
+  });
+  return () => {
+    if (original) Object.defineProperty(Element.prototype, "clientWidth", original);
   };
 }
 

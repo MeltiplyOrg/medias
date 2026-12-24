@@ -8,7 +8,7 @@ import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { PostDetailBody } from "./post-detail-body";
 import { formatPostDate, resolveCancellableDistributionIds } from "./posts-helpers";
 import type { PostDestructiveRequest, PostRow } from "./types";
-import type { PostDrawerSurface } from "./posts-drawer";
+import type { PostDetailDrawerSurface } from "./posts-drawer";
 
 export interface PostDetailSurfaceProps {
   post: PostRow | null;
@@ -28,7 +28,7 @@ export function usePostDetailSurface({
   onEdit,
   onRequestDelete,
   extraActions,
-}: PostDetailSurfaceProps): PostDrawerSurface | null {
+}: PostDetailSurfaceProps): PostDetailDrawerSurface | null {
   const { t, language } = useI18n();
   const timeZone = usePublishingTimeZone();
   const post = useLatchedValue(livePost);
@@ -43,6 +43,7 @@ export function usePostDetailSurface({
     return {
       open: livePost !== null,
       contentKey: `post:${post.id}`,
+      date: post.date,
       title: post.post?.title || t("Post details"),
       description: dateLabel
         ? t("Channels: {count} · {date}", { count: post.channels.length, date: dateLabel })
@@ -109,7 +110,6 @@ export function usePostDetailSurface({
       onClose,
       body: (
         <PostDetailBody
-          key={post.id}
           post={post}
           canMutate={canMutate}
           onCancelChannel={(ids) =>

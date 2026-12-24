@@ -77,6 +77,13 @@ function useStageLabels(progress: PostProgress): string[] {
   );
 }
 
+function useOpenedAt(postId: string) {
+  const read = () => ({ postId, now: Date.now() });
+  const [opened, setOpened] = useState(read);
+  if (opened.postId !== postId) setOpened(read);
+  return opened.now;
+}
+
 export function PostJourneyCard({
   post,
   item,
@@ -87,12 +94,13 @@ export function PostJourneyCard({
   children?: React.ReactNode;
 }) {
   const { t } = useI18n();
-  const [now] = useState(() => Date.now());
+  const now = useOpenedAt(post.id);
   const progress = resolvePostProgress(post, item, now);
   const labels = useStageLabels(progress);
   return (
     <Card className="flex shrink-0 flex-col gap-3 px-2 py-4">
       <Journey
+        subject={`${post.id}:${item?.id ?? ""}`}
         label={t("Post progress")}
         current={progress.current}
         tone={progress.tone}

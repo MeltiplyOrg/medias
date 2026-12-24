@@ -16,6 +16,7 @@ export interface JourneyStep {
 }
 
 export interface JourneyProps {
+  subject?: string;
   label: string;
   steps: readonly JourneyStep[];
   current: number;
@@ -32,7 +33,6 @@ const FILL: Record<JourneyTone, string> = {
   neutral: "bg-ink-3",
 };
 const ICON: Partial<Record<JourneyTone, LucideIcon>> = { red: X, orange: TriangleAlert };
-const PATH_FILL = "bg-accent";
 const POUR = { type: "spring", stiffness: 260, damping: 32 } as const;
 const POP = { type: "spring", stiffness: 500, damping: 18 } as const;
 const INSTANT = { duration: 0 } as const;
@@ -40,38 +40,49 @@ const BREATHE = { duration: 1.4, ease: "easeInOut", repeat: Infinity } as const;
 const STAGGER = 0.07;
 const SETTLE = 0.12;
 
-function Half({
-  side,
-  order,
-  filled,
+function Track({
+  count,
+  current,
+  reached,
   busy,
 }: {
-  side: string;
-  order: number;
-  filled: number;
+  count: number;
+  current: number;
+  reached: number;
   busy: boolean;
 }) {
   const reducedMotion = useReducedMotionPreference();
+  const step = 100 / count;
+  const start = `${step / 2}%`;
+  const filled = `${Math.min(count - 1, Math.max(0, reached)) * step}%`;
   return (
-    <span
+    <svg
       aria-hidden="true"
-      className={cn("absolute top-3 h-0.5 -translate-y-1/2 overflow-hidden bg-line", side)}
+      className="pointer-events-none absolute inset-x-0 top-3 h-0.5 w-full -translate-y-1/2"
     >
-      <m.span
-        className={cn("absolute inset-0 origin-left", PATH_FILL)}
-        animate={{ scaleX: filled }}
-        transition={reducedMotion ? INSTANT : { ...POUR, delay: SETTLE + order * STAGGER }}
+      <rect className="fill-line" x={start} width={`${100 - step}%`} height="100%" />
+      <m.rect
+        data-journey-fill=""
+        className="fill-accent"
+        x={start}
+        height="100%"
+        initial={{ width: "0%" }}
+        animate={{ width: filled }}
+        transition={reducedMotion ? INSTANT : { ...POUR, delay: SETTLE }}
       />
-      {busy && (
-        <m.span
+      {busy && current < count - 1 && (
+        <m.rect
           data-journey-busy=""
-          className={cn("absolute inset-0", PATH_FILL)}
+          className="fill-accent"
+          x={`${(current + 0.5) * step}%`}
+          width={`${step}%`}
+          height="100%"
           initial={false}
           animate={{ opacity: reducedMotion ? 0.4 : [0.15, 0.6, 0.15] }}
-          transition={reducedMotion ? INSTANT : { ...BREATHE, delay: order * STAGGER }}
+          transition={reducedMotion ? INSTANT : BREATHE}
         />
       )}
-    </span>
+    </svg>
   );
 }
 
@@ -102,10 +113,10 @@ function Knot({
       )}
       <m.span
         className={cn(
-          "relative flex items-center justify-center rounded-full text-surface",
+          "relative flex items-center justify-center rounded-full text-surface transition-[width,height,background-color,border-color] duration-300 motion-reduce:transition-none",
           state === "upcoming" && "size-3 border-2 border-line-strong bg-surface",
           state === "done" && "size-4 bg-accent",
-          state === "current" && cn("size-6 ring-4 ring-surface", FILL[tone]),
+          state === "current" && cn("size-6", FILL[tone]),
         )}
         animate={{ scale: shown ? 1 : 0.4 }}
         transition={reducedMotion ? INSTANT : { ...POP, delay: SETTLE + order * STAGGER }}
@@ -121,28 +132,18 @@ function Knot({
   );
 }
 
-function clamp(value: number): number {
-  return Math.min(1, Math.max(0, value));
-}
-
 function StepTab({
   step,
   index,
-  count,
   current,
-  reached,
   tone,
-  busy,
   live,
   shown,
 }: {
   step: JourneyStep;
   index: number;
-  count: number;
   current: number;
-  reached: number;
   tone: JourneyTone;
-  busy: boolean;
   live: boolean;
   shown: boolean;
 }) {
@@ -153,22 +154,6 @@ function StepTab({
       aria-current={state === "current" ? "step" : undefined}
       className="group/step relative flex min-w-0 flex-col items-center gap-1.5 rounded-control pb-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      {index > 0 && (
-        <Half
-          side="left-0 right-1/2"
-          order={index * 2 - 1}
-          filled={clamp((reached - index + 0.5) * 2)}
-          busy={busy && index === current + 1}
-        />
-      )}
-      {index < count - 1 && (
-        <Half
-          side="left-1/2 right-0"
-          order={index * 2}
-          filled={clamp((reached - index) * 2)}
-          busy={busy && index === current}
-        />
-      )}
       <Knot state={state} tone={tone} order={index * 2} live={live} shown={shown} />
       <span
         data-journey-label=""
@@ -184,6 +169,7 @@ function StepTab({
 }
 
 export function Journey({
+  subject = "",
   label,
   steps,
   current,
@@ -191,8 +177,9 @@ export function Journey({
   progress,
   live = false,
 }: JourneyProps): React.ReactElement {
-  const [picked, setPicked] = React.useState<{ current: number; id: string } | null>(null);
-  const value = picked?.current === current ? picked.id : steps[current]?.id;
+  const [picked, setPicked] = React.useState<{ of: string; id: string } | null>(null);
+  const shownFor = `${subject}:${current}`;
+  const value = picked?.of === shownFor ? picked.id : steps[current]?.id;
   const listRef = React.useRef<HTMLDivElement>(null);
   const [shown, setShown] = React.useState(false);
   React.useEffect(() => {
@@ -205,7 +192,7 @@ export function Journey({
       <Tabs
         value={value ?? null}
         onValueChange={(next) => {
-          if (next !== null) setPicked({ current, id: String(next) });
+          if (next !== null) setPicked({ of: shownFor, id: String(next) });
         }}
       >
         <TabsList
@@ -219,16 +206,19 @@ export function Journey({
             activeSelector='[aria-selected="true"] [data-journey-label]'
             className="border-transparent bg-hover shadow-none"
           />
+          <Track
+            count={steps.length}
+            current={current}
+            reached={reached}
+            busy={progress === "busy"}
+          />
           {steps.map((step, index) => (
             <StepTab
               key={step.id}
               step={step}
               index={index}
-              count={steps.length}
               current={current}
-              reached={reached}
               tone={tone}
-              busy={progress === "busy"}
               live={live}
               shown={shown}
             />

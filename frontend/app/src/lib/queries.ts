@@ -1447,7 +1447,9 @@ export function useAnalyticsDashboard(scope: SessionScope, params: AnalyticsScop
 
 export function usePostAnalyticsHistory(scope: SessionScope, distributionIds: readonly string[]) {
   const ids = [...distributionIds].sort();
+  const placeholderData = useCachedPlaceholder();
   return useQuery({
+    placeholderData: ids.length > 0 ? placeholderData : undefined,
     queryKey: ["posts", "analytics-history", scope.workspaceId, ids],
     queryFn: ({ signal }) =>
       runApiQuery(
