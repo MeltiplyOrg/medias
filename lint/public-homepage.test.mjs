@@ -82,3 +82,17 @@ test("Tailwind on the public site scans the shared components it renders", () =>
   for (const name of ["primary", "primary-foreground", "ring"])
     assert.ok(theme.includes(`--color-${name}: var(--${name});`), name);
 });
+
+test("homepage hover styles only apply where a pointer can hover", () => {
+  const open = [];
+  const stuck = [];
+  for (const [, prelude, brace] of stylesheet.matchAll(/([^{};]*)([{}])/g)) {
+    if (brace === "}") open.pop();
+    else {
+      open.push(prelude.trim());
+      if (prelude.includes(":hover") && !open.some((rule) => rule.includes("(hover: hover)")))
+        stuck.push(prelude.trim());
+    }
+  }
+  assert.deepEqual(stuck, []);
+});
