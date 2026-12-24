@@ -20,6 +20,7 @@ import { StatusPill } from "@medias/ui/status-pill";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@medias/ui/tabs";
 
 import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
+import { getApiBaseUrl } from "@/lib/env";
 import { useI18n } from "@/lib/i18n";
 import { platformDisplayName } from "@/lib/platforms";
 import type { ActivityLogEntry } from "@/types";
@@ -95,8 +96,7 @@ function DrawerActions({
 }) {
   const { t } = useI18n();
   const [copied, setCopied] = useState<"curl" | "json" | null>(null);
-  const origin = window.location.origin;
-  const curlCommand = buildEntryCurlCommand(entry, origin);
+  const curlCommand = buildEntryCurlCommand(entry, getApiBaseUrl());
   const copy = (kind: "curl" | "json", value: string) => {
     setCopied(kind);
     copyLogValueToClipboard(value, t);
@@ -236,7 +236,7 @@ export function LogDetailDrawer({
       }
       description={description}
       className="sm:max-w-160"
-      actions={<DrawerActions entry={entry} onFilterTrace={onFilterTrace} />}
+      actions={<DrawerActions key={entry.id} entry={entry} onFilterTrace={onFilterTrace} />}
     >
       <DrawerBody entry={entry} tab={tab} onTabChange={onTabChange} onClose={onClose} />
     </SideDialog>

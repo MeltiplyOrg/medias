@@ -623,6 +623,16 @@ describe("LogsView", () => {
     expect(locationSearch(router).toString()).toBe("category=publishing");
   });
 
+  it("keeps an admin's audit filter while the workspace is still loading", async () => {
+    const { router } = await renderLogs("/logs?category=audit");
+    expect(screen.queryByText("You do not have permission to view logs")).not.toBeInTheDocument();
+
+    await screen.findByText("3 events");
+
+    expect(locationSearch(router).toString()).toBe("category=audit");
+    expect(requestsTo("/logs")[0].searchParams.getAll("category")).toEqual(["audit"]);
+  });
+
   it("removes audit-only filters from the URL for editors", async () => {
     currentRole = "editor";
     const { router } = await renderLogs("/logs?category=audit");
@@ -759,6 +769,14 @@ describe("LogsView", () => {
 
     fireEvent.click(within(dialog).getByRole("button", { name: "Copy all details" }));
     await waitFor(() => expect(execCommandCalls()).toBeGreaterThan(0));
+    expect(within(dialog).getByRole("button", { name: "Copy all details" })).toHaveTextContent(
+      "Copied",
+    );
+    fireEvent.keyDown(dialog, { key: "j" });
+    expect(
+      within(screen.getByRole("dialog")).getByRole("button", { name: "Copy all details" }),
+    ).not.toHaveTextContent("Copied");
+    fireEvent.keyDown(screen.getByRole("dialog"), { key: "k" });
 
     expect(within(dialog).queryByRole("button", { name: "Copy as cURL" })).not.toBeInTheDocument();
     fireEvent.click(

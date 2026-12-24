@@ -27,15 +27,18 @@ export function useLogsPage() {
   const scope = useSessionScope();
   const timeZone = usePublishingTimeZone();
   const canReadLogs = Boolean(workspace.canReadLogs);
-  const { filters, updateFilters } = useLogsFilters(Boolean(workspace.canReadAudit));
+  const { filters, updateFilters } = useLogsFilters(
+    Boolean(workspace.isLoading || workspace.canReadAudit),
+  );
   const { timeWindow, refreshWindow } = useLogTimeWindow(filters);
   const controls = useLogsLiveControls();
-  const data = useLogsData(scope, filters, timeWindow, canReadLogs, controls.liveEnabled);
+  const data = useLogsData(scope, filters, timeWindow, canReadLogs);
   const live = useLogsLiveEntries({
     scope,
     filters,
     timeWindow,
     baseEntries: data.baseEntries,
+    hasMore: data.logsQuery.hasNextPage === true,
     newestCursor: data.newestCursor,
     liveBaselineReady: data.liveBaselineReady,
     baseKey: data.baseKey,

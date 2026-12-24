@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { toast } from "@medias/ui/toast";
 
 import { ApiClientService, runFrontendEffect, type SessionScope } from "@/lib/effect";
+import { getApiBaseUrl } from "@/lib/env";
 import { userFacingErrorMessage } from "@/lib/frontend-errors";
 import type { ActivityLogExportFormat } from "@/types";
 import {
@@ -59,7 +60,7 @@ export function useLogActions(
     const search = queryString(restQuery);
     return `/api/v1/logs${search ? `?${search}` : ""}`;
   }, [restQuery]);
-  const origin = window.location.origin;
+  const origin = getApiBaseUrl();
   const fullUrl = useMemo(
     () => buildLogsRequestUrl(origin, "/api/v1/logs", restQuery),
     [origin, restQuery],

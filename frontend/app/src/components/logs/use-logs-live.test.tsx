@@ -21,7 +21,7 @@ import type { ActivityLogEntry, ActivityLogListResponse } from "@/types";
 import { defaultLogFilters, resolveLogTimeWindow, type LogFilters } from "./log-filters";
 import { LOG_LIVE_POLL_MS } from "./use-log-live-tail";
 import { useLogsData } from "./use-logs-data";
-import { useLogsLiveControls, useLogsLiveEntries } from "./use-logs-live";
+import { mergeLogEntries, useLogsLiveControls, useLogsLiveEntries } from "./use-logs-live";
 
 const scope = { isSignedIn: true, workspaceId: "ws-1", brandProfileId: null };
 const NOW_MS = Date.parse("2026-01-08T00:00:00.000Z");
@@ -63,7 +63,7 @@ function logEntry(index: number): ActivityLogEntry {
   };
 }
 
-function page(entries: ActivityLogEntry[], newestCursor: string | null): ActivityLogListResponse {
+function page(entries: ActivityLogEntry[], newestCursor: string): ActivityLogListResponse {
   return {
     entries,
     next_cursor: null,
@@ -74,20 +74,12 @@ function page(entries: ActivityLogEntry[], newestCursor: string | null): Activit
 }
 
 const allEntries = Array.from({ length: 55 }, (_, index) => logEntry(index));
-const liveEntry = logEntry(55);
 
 const server = setupServer(
   http.get("http://localhost:8787/api/v1/logs", ({ request }) => {
     const url = new URL(request.url);
     requests.push(url);
     const sort = url.searchParams.get("sort");
-    const after = url.searchParams.get("after");
-    const limit = url.searchParams.get("limit");
-    if (after === "true-newest-cursor") return HttpResponse.json(page([liveEntry], "live-cursor"));
-    if (sort === "occurred_at_desc" && limit === "1") {
-      const newest = allEntries.at(-1);
-      return HttpResponse.json(page(newest ? [newest] : [], newest ? "true-newest-cursor" : null));
-    }
     if (sort === "occurred_at_asc") {
       return HttpResponse.json({
         ...page(allEntries.slice(0, 50), "page-zero-cursor"),
@@ -95,7 +87,7 @@ const server = setupServer(
         next_cursor: "next-page-cursor",
       });
     }
-    return HttpResponse.json(page([], null));
+    return HttpResponse.json(page([], "page-zero-cursor"));
   }),
   http.get("http://localhost:8787/api/v1/logs/histogram", () =>
     HttpResponse.json({
@@ -127,12 +119,13 @@ function LiveHarness() {
   );
   const timeWindow = useMemo(() => resolveLogTimeWindow(filters, NOW_MS), [filters]);
   const controls = useLogsLiveControls();
-  const data = useLogsData(scope, filters, timeWindow, true, controls.liveEnabled);
+  const data = useLogsData(scope, filters, timeWindow, true);
   const live = useLogsLiveEntries({
     scope,
     filters,
     timeWindow,
     baseEntries: data.baseEntries,
+    hasMore: data.logsQuery.hasNextPage === true,
     newestCursor: data.newestCursor,
     liveBaselineReady: data.liveBaselineReady,
     baseKey: data.baseKey,
@@ -179,8 +172,8 @@ afterAll(() => {
   server.close();
 });
 
-describe("useLogsLiveEntries ascending baseline", () => {
-  it("polls from the true newest cursor when more than 50 ascending logs exist", async () => {
+describe("useLogsLiveEntries ascending sort", () => {
+  it("tails from the settled cursor of the loaded page without a second baseline query", async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={queryClient}>
@@ -190,36 +183,52 @@ describe("useLogsLiveEntries ascending baseline", () => {
     await flushRequests();
     await flushRequests();
 
-    const listRequests = requests.filter((url) => url.pathname === "/api/v1/logs");
-    expect(listRequests.some((url) => url.searchParams.get("sort") === "occurred_at_asc")).toBe(
-      true,
-    );
-    expect(
-      requests.filter(
-        (url) =>
-          url.searchParams.get("sort") === "occurred_at_desc" &&
-          url.searchParams.get("limit") === "1",
-      ),
-    ).toHaveLength(0);
-
     fireEvent.click(screen.getByRole("button", { name: "Live" }));
     for (let i = 0; i < 20; i += 1) await flushRequests();
+    await tick(LOG_LIVE_POLL_MS);
 
-    const baselineRequests = requests.filter(
-      (url) =>
-        url.pathname === "/api/v1/logs" &&
-        url.searchParams.get("sort") === "occurred_at_desc" &&
-        url.searchParams.get("limit") === "1",
-    );
-    expect(baselineRequests).toHaveLength(1);
-    expect(requests.filter((url) => url.searchParams.get("after") !== null)).toHaveLength(0);
-
-    await tick(LOG_LIVE_POLL_MS * 2);
-    const polls = requests.filter((url) => url.searchParams.get("after") !== null);
-    expect(polls.length).toBeGreaterThanOrEqual(1);
-    expect(polls[0]?.searchParams.get("after")).toBe("true-newest-cursor");
-    expect(polls.some((url) => url.searchParams.get("after") === "page-zero-cursor")).toBe(false);
+    const lists = requests.filter((url) => url.pathname === "/api/v1/logs");
+    expect(lists.filter((url) => url.searchParams.get("limit") === "1")).toHaveLength(0);
+    const polls = lists.filter((url) => url.searchParams.get("after") !== null);
+    expect(polls[0]?.searchParams.get("after")).toBe("page-zero-cursor");
     expect(polls[0]?.searchParams.get("sort")).toBe("occurred_at_desc");
     expect(polls[0]?.searchParams.get("limit")).toBe("50");
+  });
+});
+
+describe("mergeLogEntries", () => {
+  const ids = (entries: ActivityLogEntry[]) => entries.map((entry) => entry.id);
+
+  it("places a late entry by the time it happened", () => {
+    const merged = mergeLogEntries(
+      [logEntry(3), logEntry(1)],
+      [logEntry(2)],
+      "occurred_at_desc",
+      false,
+    );
+
+    expect(ids(merged)).toEqual(["log-3", "log-2", "log-1"]);
+  });
+
+  it("holds back entries that belong to a page not loaded yet", () => {
+    const merged = mergeLogEntries(
+      [logEntry(1), logEntry(2)],
+      [logEntry(9), logEntry(0)],
+      "occurred_at_asc",
+      true,
+    );
+
+    expect(ids(merged)).toEqual(["log-0", "log-1", "log-2"]);
+  });
+
+  it("does not show an older late entry beneath unloaded rows", () => {
+    const merged = mergeLogEntries(
+      [logEntry(5), logEntry(4)],
+      [logEntry(6), logEntry(1)],
+      "occurred_at_desc",
+      true,
+    );
+
+    expect(ids(merged)).toEqual(["log-6", "log-5", "log-4"]);
   });
 });
