@@ -21,3 +21,14 @@ test("LICENSE is the verbatim AGPL-3.0 text, with nothing added around it", () =
     .digest("hex");
   assert.equal(digest, agpl3TextSha256);
 });
+
+test("project docs do not claim the AGPL restricts commercial use", () => {
+  const restrictions = [
+    /\bnot\b[^.\n]*\buse\b[^.\n]*\bcommercially\b/i,
+    /\bcommercial use\b[^.\n]*\b(?:needs?|requires?)\b/i,
+  ];
+  const offenders = ["README.md", "CONTRIBUTING.md", "docs/licensing.md"].filter((file) =>
+    restrictions.some((pattern) => pattern.test(readFileSync(`${root}${file}`, "utf8"))),
+  );
+  assert.deepEqual(offenders, []);
+});
