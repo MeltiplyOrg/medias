@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState, type RefObject } from "react";
 import type { Island, IslandMode, IslandPreviewSize } from "./island-context";
 
 const EDGE = 12;
@@ -13,6 +13,27 @@ export interface IslandPlacement {
 }
 
 const CENTERED: IslandPlacement = { size: "large", shift: { x: 0, y: 0 } };
+
+function useContentOffset(contentRef: RefObject<HTMLElement | null>): number {
+  const [offset, setOffset] = useState(0);
+  useLayoutEffect(() => {
+    const content = contentRef.current;
+    if (!content) return;
+    const update = () => {
+      const { left, width } = content.getBoundingClientRect();
+      setOffset(width ? Math.round(left + width / 2 - window.innerWidth / 2) : 0);
+    };
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
+    observer?.observe(content);
+    window.addEventListener("resize", update);
+    update();
+    return () => {
+      window.removeEventListener("resize", update);
+      observer?.disconnect();
+    };
+  }, [contentRef]);
+  return offset;
+}
 
 function placeBesideDrawer(): IslandPlacement {
   const viewport = window.innerWidth;
@@ -29,8 +50,12 @@ function placeBesideDrawer(): IslandPlacement {
   };
 }
 
-function usePlacement(previewing: boolean): IslandPlacement {
+function usePlacement(
+  previewing: boolean,
+  contentRef: RefObject<HTMLElement | null>,
+): IslandPlacement {
   const [placement, setPlacement] = useState(CENTERED);
+  const offset = useContentOffset(contentRef);
 
   useLayoutEffect(() => {
     if (!previewing) return;
@@ -47,10 +72,10 @@ function usePlacement(previewing: boolean): IslandPlacement {
     };
   }, [previewing]);
 
-  return previewing ? placement : CENTERED;
+  return previewing ? placement : { ...CENTERED, shift: { x: offset, y: 0 } };
 }
 
-export function useIslandHost() {
+export function useIslandHost(contentRef: RefObject<HTMLElement | null>) {
   const [selectionSlot, setSelectionSlot] = useState<HTMLDivElement | null>(null);
   const [previewSlot, setPreviewSlot] = useState<HTMLDivElement | null>(null);
   const [confirmSlot, setConfirmSlot] = useState<HTMLDivElement | null>(null);
@@ -69,7 +94,7 @@ export function useIslandHost() {
   }, []);
   const mode =
     (["confirm", "preview", "selection", "page"] as const).find((name) => claims[name] > 0) ?? null;
-  const placement = usePlacement(mode === "preview");
+  const placement = usePlacement(mode === "preview", contentRef);
   const island = useMemo<Island>(
     () => ({
       slots: {

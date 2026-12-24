@@ -21,12 +21,15 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
  */
-import { domAnimation, LazyMotion, m } from "motion/react";
+import { useId } from "react";
+import { domMax, LazyMotion, m } from "motion/react";
 import { useReducedMotionPreference } from "../primitives/use-reduced-motion";
 import { cn } from "@medias/ui/utils";
 import { ScrubGroup } from "../primitives/scrub-group";
 
-const LEVELS = ["h-1/5", "h-2/5", "h-3/5", "h-4/5", "h-full"] as const;
+const LEVELS = ["20%", "40%", "60%", "80%", "100%"] as const;
+const MARK_SPRING = { type: "spring", stiffness: 420, damping: 32 } as const;
+const INSTANT = { duration: 0 } as const;
 const DOTS = 5;
 const SHADES = [
   "bg-accent/40",
@@ -71,7 +74,7 @@ function SlotTotals({
               <span
                 key={dot}
                 className={cn(
-                  "size-1 rounded-full",
+                  "size-1 rounded-full transition-colors duration-500 motion-reduce:transition-none",
                   dot >= dots
                     ? "bg-line"
                     : activeColumn === column
@@ -96,7 +99,9 @@ function SlotRow({
   current,
   activeRow,
   onActiveChange,
+  markId,
 }: {
+  markId: string;
   row: number;
   label: string;
   columns: number;
@@ -124,24 +129,27 @@ function SlotRow({
           <span
             key={column}
             onPointerEnter={() => onActiveChange({ row, column })}
-            className={cn(
-              "relative min-w-0 flex-1 rounded-xs bg-line/50",
-              marked && "ring-2 ring-ink",
-            )}
+            className="relative min-w-0 flex-1 rounded-xs bg-line/50"
           >
+            {marked && (
+              <m.span
+                layoutId={markId}
+                className="pointer-events-none absolute inset-0 z-10 rounded-xs ring-2 ring-ink"
+                transition={reduced ? INSTANT : MARK_SPRING}
+              />
+            )}
             {value !== null && (
               <m.span
                 className={cn(
                   "absolute inset-x-0 bottom-0 origin-bottom rounded-xs transition-colors duration-500",
                   SHADES[levelOf(value)],
                   weak?.({ row, column }) && "opacity-35",
-                  LEVELS[levelOf(value)],
                 )}
-                initial={reduced ? false : { scaleY: 0 }}
-                animate={{ scaleY: 1 }}
+                initial={{ scaleY: reduced ? 1 : 0, height: LEVELS[levelOf(value)] }}
+                animate={{ scaleY: 1, height: LEVELS[levelOf(value)] }}
                 transition={
                   reduced
-                    ? { duration: 0 }
+                    ? INSTANT
                     : { type: "spring", stiffness: 320, damping: 18, delay: column * 0.015 }
                 }
               />
@@ -193,6 +201,7 @@ export function SlotGrid({
   className?: string;
 }): React.ReactElement {
   const rows = rowLabels.length;
+  const markId = useId();
   const totals = columnLabels.map((_, column) =>
     rowLabels.reduce((sum, __, row) => sum + (intensity({ row, column }) ?? 0), 0),
   );
@@ -208,7 +217,7 @@ export function SlotGrid({
   };
 
   return (
-    <LazyMotion features={domAnimation}>
+    <LazyMotion features={domMax}>
       <ScrubGroup
         label={label}
         onArrow={stepTo}
@@ -224,6 +233,7 @@ export function SlotGrid({
             columns={columnLabels.length}
             intensity={intensity}
             weak={weak}
+            markId={markId}
             current={active ?? highlight}
             activeRow={active?.row}
             onActiveChange={onActiveChange}

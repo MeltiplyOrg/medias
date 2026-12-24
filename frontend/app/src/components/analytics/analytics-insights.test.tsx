@@ -201,9 +201,10 @@ describe("analytics insights dashboard components", () => {
     render(<BestTimes dashboard={fixture} />);
     expect(screen.getByRole("heading", { name: "Best time to post" })).toBeInTheDocument();
     expect(screen.getByRole("group", { name: "Best time to post" })).toBeInTheDocument();
-    expect(screen.getByText("Mon 14:00")).toBeInTheDocument();
+    const spoken = { selector: ".sr-only" };
+    expect(screen.getByText("Mon 14:00", spoken)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("radio", { name: "Views" }));
-    expect(screen.getByText("200")).toBeInTheDocument();
+    expect(screen.getByText("200", spoken)).toBeInTheDocument();
   });
 
   it("renders follower evolution and current/gain totals", () => {

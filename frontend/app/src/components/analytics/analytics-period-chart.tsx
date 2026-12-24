@@ -67,7 +67,7 @@ export function PeriodChart({
             onClick={() => setFocused(picked === platform ? null : platform)}
           >
             <PlatformIcon provider={platform} className="size-3.5" />
-            {compact(sumFor(platform))}
+            <MorphingText value={compact(sumFor(platform))} locale={language} morphDigits />
           </ToggleChip>
         ))}
       </div>

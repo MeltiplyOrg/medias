@@ -305,7 +305,7 @@ export function AnalyticsView(): React.ReactElement {
             <div
               aria-busy={dashboardQuery.isPlaceholderData}
               inert={dashboardQuery.isPlaceholderData}
-              className="flex min-w-0 flex-col gap-3 transition-opacity aria-busy:opacity-60"
+              className="flex min-w-0 flex-col gap-3 transition-opacity aria-busy:opacity-60 aria-busy:delay-300"
             >
               {channelDisconnected && (
                 <Alert variant="info">

@@ -59,7 +59,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
   const pageTitle = t(workspaceNavItem(currentView).label);
   const [composeRequests] = useState(createComposeRequests);
   const { island, mode, placement, setConfirmSlot, setSelectionSlot, setPreviewSlot, setPageSlot } =
-    useIslandHost();
+    useIslandHost(mainRef);
   const createPost = () => {
     composeRequests.request();
     if (currentView !== "posts") handleNavClick("posts");

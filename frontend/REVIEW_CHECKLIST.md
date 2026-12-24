@@ -201,10 +201,11 @@ Open with Create post.
 - [ ] **Line charts** · click Views, Followers, Published destinations · `new`
   - [ ] The line morphs between metrics and the number rolls
   - [ ] A picked platform shows in colour with the total faint behind
-  - [ ] Day, Week, Month redraw cleanly
+  - [ ] Day, Week, Month morph the line and the dates slide to their places
   - Checked: ← → and Escape move and reset the marker; metric, granularity and platform switches work.
 - [ ] **Best time to post** · `/analytics` · `new`
   - [ ] Faded squares mean one post; “Next best” chips make sense
+  - [ ] Engagement, Likes and Views morph the bars, the ring glides and the headline rolls
   - Checked: Arrows move through the squares; Engagement, Likes and Views switch.
 - [ ] **Breakdown** · `/analytics` → Breakdown · `new`
   - [ ] Platforms compare clearly
@@ -215,7 +216,8 @@ Open with Create post.
   - [ ] Old numbers stay, dimmed, until new ones arrive
   - Checked: Brand Profile and platform change the numbers.
 - [ ] **Date range** · the pill · `new`
-  - [ ] Ranges glide and digits roll
+  - [ ] Ranges glide and digits roll; charts morph without a skeleton
+  - [ ] The pill is centred under the page, with the sidebar open or folded
   - Checked: The range changes the numbers.
 - [ ] **Empty and loading** · `/analytics?previewScenario=empty`, then `loading` · `new`
   - [ ] Skeleton matches the layout

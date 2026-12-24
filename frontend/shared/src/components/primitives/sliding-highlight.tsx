@@ -34,14 +34,21 @@ function isSameBox(a: ItemBox, b: ItemBox): boolean {
   );
 }
 
+function layoutScale(rendered: number, layout: number): number {
+  const scale = layout && rendered ? rendered / layout : 1;
+  return Math.abs(scale - 1) < 0.005 ? 1 : scale;
+}
+
 function measureRelativeBox(parent: HTMLElement, item: HTMLElement): ItemBox {
   const parentRect = parent.getBoundingClientRect();
   const itemRect = item.getBoundingClientRect();
+  const scaleX = layoutScale(parentRect.width, parent.offsetWidth);
+  const scaleY = layoutScale(parentRect.height, parent.offsetHeight);
   return {
-    top: itemRect.top - parentRect.top + parent.scrollTop,
-    left: itemRect.left - parentRect.left + parent.scrollLeft,
-    width: itemRect.width,
-    height: itemRect.height,
+    top: (itemRect.top - parentRect.top) / scaleY + parent.scrollTop,
+    left: (itemRect.left - parentRect.left) / scaleX + parent.scrollLeft,
+    width: itemRect.width / scaleX,
+    height: itemRect.height / scaleY,
   };
 }
 

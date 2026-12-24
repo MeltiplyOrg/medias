@@ -20,11 +20,16 @@
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
  */
 import { domAnimation, LazyMotion, m } from "motion/react";
+import { morphPath } from "../primitives/morph-path";
 import { useReducedMotionPreference } from "../primitives/use-reduced-motion";
 import { cn } from "@medias/ui/utils";
 
 const WIDTH = 72;
 const HEIGHT = 28;
+const VERTICES = 96;
+const SPRING = { type: "spring", stiffness: 260, damping: 28 } as const;
+const DRAW = { duration: 0.7, ease: "easeOut" } as const;
+const INSTANT = { duration: 0 } as const;
 
 export function Sparkline({
   values,
@@ -37,15 +42,16 @@ export function Sparkline({
   if (values.length < 2) return null;
   const min = Math.min(...values);
   const span = Math.max(...values) - min || 1;
-  const points = values.map((value, index): [number, number] => [
-    (index / (values.length - 1)) * (WIDTH - 6) + 3,
-    HEIGHT - 3 - ((value - min) / span) * (HEIGHT - 6),
-  ]);
-  const line = points
-    .map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)},${y.toFixed(1)}`)
-    .join("");
-  const [firstX] = points[0] ?? [0, 0];
-  const [lastX, lastY] = points[points.length - 1] ?? [0, 0];
+  const points = values.map((value, index) => ({
+    x: (index / (values.length - 1)) * (WIDTH - 6) + 3,
+    y: HEIGHT - 3 - ((value - min) / span) * (HEIGHT - 6),
+  }));
+  const line = morphPath(points, VERTICES);
+  const first = points[0] ?? { x: 0, y: 0 };
+  const last = points[points.length - 1] ?? first;
+  const area = `${line} L ${last.x} ${HEIGHT} L ${first.x} ${HEIGHT} Z`;
+  const end = { cx: last.x, cy: last.y };
+  const morph = reduced ? INSTANT : SPRING;
   return (
     <LazyMotion features={domAnimation}>
       <svg
@@ -53,22 +59,23 @@ export function Sparkline({
         aria-hidden="true"
         className={cn("h-7 w-18 shrink-0 overflow-visible", className)}
       >
-        <path
-          d={`${line}L${lastX},${HEIGHT}L${firstX},${HEIGHT}Z`}
+        <m.path
           className="fill-accent opacity-10"
+          initial={{ d: area }}
+          animate={{ d: area }}
+          transition={morph}
         />
         <m.path
-          d={line}
           fill="none"
           strokeWidth={1.75}
           strokeLinecap="round"
           strokeLinejoin="round"
           className="stroke-accent"
-          initial={reduced ? false : { pathLength: 0 }}
-          animate={{ pathLength: 1 }}
-          transition={{ duration: 0.7, ease: "easeOut" }}
+          initial={{ d: line, pathLength: reduced ? 1 : 0 }}
+          animate={{ d: line, pathLength: 1 }}
+          transition={{ d: morph, pathLength: reduced ? INSTANT : DRAW }}
         />
-        <circle cx={lastX} cy={lastY} r={2.5} className="fill-accent" />
+        <m.circle r={2.5} className="fill-accent" initial={end} animate={end} transition={morph} />
       </svg>
     </LazyMotion>
   );

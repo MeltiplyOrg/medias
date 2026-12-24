@@ -53,6 +53,11 @@ function Empty({ message }: { message: string }) {
   return <p className="flex flex-1 items-center justify-center text-xs text-ink-3">{message}</p>;
 }
 
+function MorphingValue({ value }: { value: string }) {
+  const { language } = useI18n();
+  return <MorphingText value={value} locale={language} morphDigits accessibleValue={value} />;
+}
+
 export function BestTimes({ dashboard }: { dashboard: AnalyticsDashboard }) {
   const { t, language } = useI18n();
   const weekdays = useWeekdayLabels(language);
@@ -64,6 +69,10 @@ export function BestTimes({ dashboard }: { dashboard: AnalyticsDashboard }) {
   const slotName = (day: number, hour: number) => `${weekdays[day]?.short ?? ""} ${HOURS[hour]}:00`;
   const shown = active ? { day_of_week: active.row, hour: active.column } : best;
   const shownRow = shown ? cells.get(`${shown.day_of_week}:${shown.hour}`) : undefined;
+  const headline = shown ? slotName(shown.day_of_week, shown.hour) : t("Not enough data");
+  const detail = shownRow
+    ? formatAnalyticsDecimal(shownRow[metric], language)
+    : t("No measured posts");
   const runnersUp = dashboard.best_times
     .filter((row) => row.posts >= 2 && row !== best)
     .sort((left, right) => right[metric] - left[metric])
@@ -92,10 +101,8 @@ export function BestTimes({ dashboard }: { dashboard: AnalyticsDashboard }) {
         <>
           <Figure
             aria-live="polite"
-            value={shown ? slotName(shown.day_of_week, shown.hour) : t("Not enough data")}
-            caption={
-              shownRow ? formatAnalyticsDecimal(shownRow[metric], language) : t("No measured posts")
-            }
+            value={<MorphingValue value={headline} />}
+            caption={<MorphingValue value={detail} />}
           />
           <SlotGrid
             rowLabels={weekdays.map((day) => day.short)}
@@ -115,12 +122,12 @@ export function BestTimes({ dashboard }: { dashboard: AnalyticsDashboard }) {
           {runnersUp.length > 0 && (
             <p className="flex flex-wrap items-center gap-1 text-(length:--font-size-micro) text-ink-3">
               <span className="mr-1">{t("Next best")}</span>
-              {runnersUp.map((row) => (
+              {runnersUp.map((row, index) => (
                 <span
-                  key={`${row.day_of_week}:${row.hour}`}
+                  key={index}
                   className="rounded-full bg-hover px-2 py-0.5 font-mono tabular-nums text-ink-2"
                 >
-                  {slotName(row.day_of_week, row.hour)}
+                  <MorphingValue value={slotName(row.day_of_week, row.hour)} />
                 </span>
               ))}
             </p>

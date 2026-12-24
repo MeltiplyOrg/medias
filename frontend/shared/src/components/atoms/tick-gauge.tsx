@@ -84,20 +84,18 @@ export function TickGauge({
                   strokeLinecap="round"
                   className="stroke-line"
                 />
-                {filled && (
-                  <m.line
-                    x1={x1}
-                    y1={y1}
-                    x2={x2}
-                    y2={y2}
-                    strokeWidth={3.5}
-                    strokeLinecap="round"
-                    className="stroke-accent"
-                    initial={reduced ? false : { opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: reduced ? 0 : index * 0.014 }}
-                  />
-                )}
+                <m.line
+                  x1={x1}
+                  y1={y1}
+                  x2={x2}
+                  y2={y2}
+                  strokeWidth={3.5}
+                  strokeLinecap="round"
+                  className="stroke-accent"
+                  initial={{ opacity: reduced && filled ? 1 : 0 }}
+                  animate={{ opacity: filled ? 1 : 0 }}
+                  transition={{ delay: reduced ? 0 : index * 0.014 }}
+                />
               </g>
             );
           })}

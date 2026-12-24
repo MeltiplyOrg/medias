@@ -673,18 +673,23 @@ export function postsInfiniteQueryOptions(
   });
 }
 
+function useCachedPlaceholder() {
+  const queryClient = useQueryClient();
+  return <Data>(previous: Data | undefined, previousQuery: { queryHash: string } | undefined) =>
+    previousQuery &&
+    Object.is(queryClient.getQueryCache().get(previousQuery.queryHash), previousQuery)
+      ? previous
+      : undefined;
+}
+
 export function usePosts(scope: SessionScope, params?: Omit<PostQueryParams, "limit" | "offset">) {
   const scopedParams = withBrandProfile(scope, params);
   const collectionKey = [...queryKeys.posts(scopedParams), "pages", POSTS_PAGE_SIZE] as const;
-  const queryClient = useQueryClient();
+  const placeholderData = useCachedPlaceholder();
   const query = useInfiniteQuery({
     ...postsInfiniteQueryOptions(scope, params),
     select: selectPostPages,
-    placeholderData: (previous, previousQuery) =>
-      previousQuery &&
-      Object.is(queryClient.getQueryCache().get(previousQuery.queryHash), previousQuery)
-        ? previous
-        : undefined,
+    placeholderData,
   });
   const progressError = usePostProgress(scope, query.data ?? [], collectionKey);
   return { ...query, error: query.error ?? progressError };
@@ -1404,6 +1409,7 @@ export function useAnalyticsDashboard(scope: SessionScope, params: AnalyticsScop
     platform: params.platform,
   });
   const keyParams = { ...scopedParams, range: params.range };
+  const placeholderData = useCachedPlaceholder();
   return useQuery({
     queryKey: [...queryKeys.analyticsDashboard(keyParams), window?.generation],
     queryFn: window
@@ -1415,8 +1421,7 @@ export function useAnalyticsDashboard(scope: SessionScope, params: AnalyticsScop
             signal,
           )
       : skipToken,
-    placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey.at(-1) === window?.generation ? previous : undefined,
+    placeholderData,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
@@ -1464,6 +1469,7 @@ export function useAnalyticsPosts(scope: SessionScope, params: AnalyticsPostScop
     platform: params.platform,
     range,
   };
+  const placeholderData = useCachedPlaceholder();
   return useQuery({
     queryKey: [...queryKeys.analyticsPosts(keyParams), window?.generation],
     queryFn: window
@@ -1475,8 +1481,7 @@ export function useAnalyticsPosts(scope: SessionScope, params: AnalyticsPostScop
             signal,
           )
       : skipToken,
-    placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey.at(-1) === window?.generation ? previous : undefined,
+    placeholderData,
     refetchOnMount: false,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,

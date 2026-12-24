@@ -1,9 +1,11 @@
 import { domAnimation, LazyMotion, m } from "motion/react";
 import { cn } from "@medias/ui/utils";
+import { morphPath } from "../primitives/morph-path";
 import { ScrubGroup } from "../primitives/scrub-group";
 import { useReducedMotionPreference } from "../primitives/use-reduced-motion";
 
 const LABELS = 6;
+const VERTICES = 384;
 const HEADROOM = 14;
 const FOOTROOM = 4;
 const SPRING = { type: "spring", stiffness: 260, damping: 28 } as const;
@@ -36,12 +38,6 @@ function scale(points: readonly LinePoint[]) {
   return { y, peak };
 }
 
-function path(positions: readonly Position[]): string {
-  return positions
-    .map(({ x, y }, index) => `${index ? "L" : "M"} ${x.toFixed(2)} ${y.toFixed(2)}`)
-    .join(" ");
-}
-
 function Plot({
   positions,
   context,
@@ -55,7 +51,7 @@ function Plot({
 }) {
   const reducedMotion = useReducedMotionPreference();
   const transition = reducedMotion ? INSTANT : SPRING;
-  const line = path(positions);
+  const line = morphPath(positions, VERTICES);
   const first = positions[0];
   const last = positions[positions.length - 1];
   const area =
@@ -81,26 +77,23 @@ function Plot({
       <LazyMotion features={domAnimation} strict>
         {context && (
           <m.path
-            key={`context-${context.length}`}
             fill="none"
             strokeWidth={1.5}
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
             className="stroke-ink-3 opacity-35"
-            initial={false}
-            animate={{ d: path(context) }}
+            initial={{ d: line }}
+            animate={{ d: morphPath(context, VERTICES) }}
             transition={transition}
           />
         )}
         <m.path
-          key={`area-${positions.length}`}
           className="fill-accent opacity-10"
           initial={false}
           animate={{ d: area }}
           transition={transition}
         />
         <m.path
-          key={`line-${positions.length}`}
           fill="none"
           strokeWidth={2}
           strokeLinecap="round"
@@ -113,6 +106,34 @@ function Plot({
         />
       </LazyMotion>
     </svg>
+  );
+}
+
+function slotCentre(index: number, count: number): number {
+  return ((index + 0.5) / count) * 100;
+}
+
+function DateAxis({ points, active }: { points: readonly LinePoint[]; active: number | null }) {
+  const step = Math.max(1, Math.ceil(points.length / LABELS));
+  return (
+    <div aria-hidden="true" className="relative h-4">
+      {points.map((point, index) => {
+        if (index % step !== 0 && active !== index) return null;
+        const place: MarkStyle = { left: `${slotCentre(index, points.length)}%` };
+        return (
+          <span
+            key={point.key}
+            className={cn(
+              "absolute top-0 -translate-x-1/2 whitespace-nowrap text-(length:--font-size-micro) text-ink-3 transition-all duration-500 ease-(--ease-spring) starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none",
+              active === index && "text-ink",
+            )}
+            style={place}
+          >
+            {point.label}
+          </span>
+        );
+      })}
+    </div>
   );
 }
 
@@ -133,12 +154,11 @@ export function LineChart({
 }): React.ReactElement {
   const { y, peak } = scale(points);
   const ceiling: MarkStyle = { left: "0%", top: `${y(peak)}%` };
-  const x = (index: number) => ((index + 0.5) / points.length) * 100;
+  const x = (index: number) => slotCentre(index, points.length);
   const positions = points.map((point, index) => ({ x: x(index), y: y(point.value) }));
   const context = points.some((point) => point.total !== undefined)
     ? points.map((point, index) => ({ x: x(index), y: y(point.total ?? point.value) }))
     : null;
-  const step = Math.max(1, Math.ceil(points.length / LABELS));
   const marked = positions[active ?? positions.length - 1];
   const stepTo = (key: string) => {
     const move = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
@@ -160,7 +180,7 @@ export function LineChart({
         {active !== null && <span className="absolute inset-y-0 w-px bg-line" style={rule} />}
         <Plot positions={positions} context={context} baseline={y(0)} ceiling={y(peak)} />
         <span
-          className="absolute -translate-y-full pb-0.5 font-mono text-(length:--font-size-micro) tabular-nums text-ink-3"
+          className="absolute -translate-y-full pb-0.5 font-mono text-(length:--font-size-micro) tabular-nums text-ink-3 transition-all duration-500 ease-(--ease-spring) motion-reduce:transition-none"
           style={ceiling}
         >
           {format(peak)}
@@ -180,19 +200,7 @@ export function LineChart({
           ))}
         </div>
       </div>
-      <div aria-hidden="true" className="flex h-4">
-        {points.map((point, index) => (
-          <span
-            key={point.key}
-            className={cn(
-              "flex min-w-0 flex-1 justify-center whitespace-nowrap text-(length:--font-size-micro) text-ink-3",
-              active === index && "text-ink",
-            )}
-          >
-            {index % step === 0 || active === index ? point.label : ""}
-          </span>
-        ))}
-      </div>
+      <DateAxis points={points} active={active} />
     </ScrubGroup>
   );
 }
