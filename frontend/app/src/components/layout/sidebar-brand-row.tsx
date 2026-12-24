@@ -22,7 +22,7 @@ export function SidebarBrandRow({
       <SidebarIcon>
         <BrandMark
           className={cn(
-            "size-5.5 text-ink transition-[opacity,scale,rotate] duration-500 ease-(--ease-spring) motion-reduce:transition-none",
+            "size-5.5 text-ink transition duration-500 ease-(--ease-spring) motion-reduce:transition-none",
             collapsed && "scale-50 -rotate-90 opacity-0",
           )}
         />
