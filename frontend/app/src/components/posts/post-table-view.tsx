@@ -1,43 +1,25 @@
 import React, { Fragment, startTransition, useEffect, useMemo, useState } from "react";
-import { ChevronDown, Paperclip } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
-import { SelectionCheckbox } from "@medias/ui/input";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
-import {
-  SortableTableHead,
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@medias/ui/table";
-import { PlatformIcon } from "@/components/primitives/platform-icon";
+import { Table, TableBody, TableRow, TableCell } from "@medias/ui/table";
 import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
 import { StatusBadge } from "./status-badge";
 import { useI18n } from "@/lib/i18n";
 import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
-import { postDateFormatters } from "@/lib/format";
 import { cn } from "@medias/ui/utils";
-import { formatAnalyticsInteger } from "@/components/analytics/analytics-helpers";
-import {
-  nextPostSort,
-  normalizePostStatus,
-  parsePostSort,
-  resolveRowAnalytics,
-  resolveRowProviders,
-  rowTitle,
-} from "./posts-helpers";
+import { POST_COLUMN_WIDTHS, usePostTableLayout } from "./post-table-layout";
+import { PostTableHeader, type PostTableColumn } from "./post-table-header";
+import { PostTableRow } from "./post-table-row";
 import { groupPostRows, type PostGroupBy } from "./post-groups";
-import { postAnalyticsColumns, type PostAnalyticsColumn } from "./post-view-options";
+import { postAnalyticsColumns } from "./post-view-options";
 import { brandProfileColorClass } from "@/types";
 import { SAMPLE_BRAND_PROFILES, SAMPLE_POST_ROWS } from "./post-sample";
 import {
   type BrandProfile,
   type PostRow,
   type PostSelectionProps,
-  type PostSortColumn,
   type PostSortKey,
 } from "./types";
 
@@ -57,163 +39,6 @@ export interface PostTableViewProps extends PostSelectionProps {
   onViewDetails: (postId: string) => void;
   canMutate: boolean;
 }
-
-function PostRowCell({
-  selectionCell = false,
-  className,
-  onClick,
-  children,
-}: {
-  selectionCell?: boolean;
-  className?: string;
-  onClick?: React.MouseEventHandler<HTMLTableCellElement>;
-  children: React.ReactNode;
-}) {
-  return (
-    <TableCell
-      data-post-cell=""
-      data-post-selection-cell={selectionCell ? "" : undefined}
-      className={selectionCell ? "relative" : undefined}
-      onClick={onClick}
-    >
-      <div data-post-row-content="" className={className}>
-        {children}
-      </div>
-    </TableCell>
-  );
-}
-
-const PostTableRow = React.memo(function PostTableRow({
-  post,
-  selected,
-  collapsed,
-  selectionDisabled,
-  profileName,
-  profileColorClass,
-  showStatus,
-  showChannels,
-  showDate,
-  showProfile,
-  analyticsColumns,
-  timeZone,
-  onToggleSelection,
-  onViewDetails,
-  canMutate,
-}: {
-  post: PostRow;
-  selected: boolean;
-  collapsed: boolean;
-  selectionDisabled: boolean | undefined;
-  profileName: string;
-  profileColorClass: string;
-  showStatus: boolean;
-  showChannels: boolean;
-  showDate: boolean;
-  showProfile: boolean;
-  analyticsColumns: readonly PostAnalyticsColumn[];
-  timeZone: string;
-  onToggleSelection: (postId: string) => void;
-  onViewDetails: (postId: string) => void;
-  canMutate: boolean;
-}) {
-  const { t, language } = useI18n();
-  const providers = resolveRowProviders(post);
-  const publishDate = new Date(post.date);
-  const dateFormats = postDateFormatters(language, timeZone);
-  const attachments = post.post?.attachments.length ?? 0;
-  const analytics = resolveRowAnalytics(post);
-
-  return (
-    <TableRow
-      data-post-row=""
-      data-collapsed={collapsed || undefined}
-      data-selected={selected || undefined}
-      onClick={(event) => {
-        if (event.target instanceof Element && event.target.closest("button, input, a")) return;
-        event.currentTarget
-          .querySelector<HTMLButtonElement>("[data-post-details]")
-          ?.focus({ preventScroll: true });
-        onViewDetails(post.id);
-      }}
-    >
-      <PostRowCell
-        selectionCell
-        className="pl-4 pr-2 sm:pl-6"
-        onClick={(event) => event.stopPropagation()}
-      >
-        {canMutate && (
-          <SelectionCheckbox
-            checked={selected}
-            disabled={selectionDisabled}
-            label={t("Select post")}
-            onChange={() => onToggleSelection(post.id)}
-          />
-        )}
-      </PostRowCell>
-      <PostRowCell className="min-w-0 gap-2 px-2">
-        <Button
-          data-post-details
-          variant="bare"
-          className="block h-auto min-w-0 truncate p-0 text-left text-(length:--font-size-ui) font-normal hover:underline"
-          title={t("View details")}
-          onClick={(event) => {
-            event.stopPropagation();
-            onViewDetails(post.id);
-          }}
-        >
-          {rowTitle(post, t)}
-        </Button>
-        {attachments > 0 && (
-          <span className="inline-flex shrink-0 items-center gap-1 text-(length:--font-size-micro) text-ink-3">
-            <Paperclip className="size-3" />
-            {attachments}
-          </span>
-        )}
-      </PostRowCell>
-      {showStatus && (
-        <PostRowCell className="px-2">
-          <StatusBadge status={normalizePostStatus(post)} compact />
-        </PostRowCell>
-      )}
-      {showChannels && (
-        <PostRowCell className="gap-1.5 px-2">
-          {providers.map((provider) => (
-            <PlatformIcon key={provider} provider={provider} className="size-3.5" />
-          ))}
-          {providers.length === 0 && <span className="text-ink-3">—</span>}
-        </PostRowCell>
-      )}
-      {showDate && (
-        <PostRowCell className="px-2 whitespace-nowrap tabular-nums">
-          <time dateTime={post.date}>{dateFormats.day.format(publishDate)}</time>
-          <span className="ml-1.5 text-(length:--font-size-micro) text-ink-3">
-            {dateFormats.time.format(publishDate)}
-          </span>
-        </PostRowCell>
-      )}
-      {showProfile && (
-        <PostRowCell className="px-2">
-          <span className="flex w-full min-w-0 items-center gap-1.5 truncate text-xs">
-            <span className={cn("size-1.75 shrink-0 rounded-chip", profileColorClass)} />
-            {profileName}
-          </span>
-        </PostRowCell>
-      )}
-      {analyticsColumns.map((column) => {
-        const value = analytics?.[column.id];
-        return (
-          <PostRowCell key={column.id} className="justify-end px-3 font-mono tabular-nums">
-            {value == null ? (
-              <span className="text-ink-3">-</span>
-            ) : (
-              formatAnalyticsInteger(value, language)
-            )}
-          </PostRowCell>
-        );
-      })}
-    </TableRow>
-  );
-});
 
 export const PostTableView = React.memo(function PostTableView({
   posts,
@@ -253,17 +78,6 @@ export const PostTableView = React.memo(function PostTableView({
       window.cancelAnimationFrame(innerFrame);
     };
   }, [isLoading, posts.length, visiblePostCount]);
-  const sort = parsePostSort(sortKey);
-  const sortProps = (column: PostSortColumn, name: string) => ({
-    sorted:
-      sort.column === column
-        ? sort.ascending
-          ? ("ascending" as const)
-          : ("descending" as const)
-        : (false as const),
-    "aria-label": t("Sort by {metric}", { metric: name }),
-    onSort: () => onSortChange(nextPostSort(sortKey, column)),
-  });
   const bodyPosts = isLoading ? SAMPLE_POST_ROWS : posts;
   const bodyProfiles = isLoading ? SAMPLE_BRAND_PROFILES : brandProfiles;
   const groups = useMemo(
@@ -285,30 +99,33 @@ export const PostTableView = React.memo(function PostTableView({
     () => postAnalyticsColumns(t).filter((column) => !hiddenColumns.has(column.id)),
     [hiddenColumns, t],
   );
-  const columnCount =
-    2 +
-    Number(showStatus) +
-    Number(showChannels) +
-    Number(showDate) +
-    Number(showProfile) +
-    analyticsColumns.length;
-  const tableProps = {
-    variant: "spreadsheet",
-    className:
-      "min-w-[calc(47.75rem+var(--post-metrics-width))] sm:min-w-[calc(55.25rem+var(--post-metrics-width))]",
-    style: { "--post-metrics-width": `${analyticsColumns.length * 104}px` },
-  } as const;
+  const [layoutRef, layout] = usePostTableLayout();
+  const columns: PostTableColumn[] = [
+    { id: "post", name: t("Post") },
+    ...(showStatus ? [{ id: "status" as const, name: t("Status") }] : []),
+    ...(showChannels ? [{ id: "channels" as const, name: t("Channels") }] : []),
+    ...(showDate ? [{ id: "date" as const, name: t("Publish date") }] : []),
+    ...(showProfile ? [{ id: "profile" as const, name: t("Brand Profile") }] : []),
+    ...analyticsColumns.map((column) => ({ ...column, metric: column.id })),
+  ];
+  const columnCount = layout === "stacked" ? 2 : columns.length + 1;
+  const widths = POST_COLUMN_WIDTHS[layout === "stacked" ? "compact" : layout];
+  const tableProps = { variant: "spreadsheet", "data-post-layout": layout } as const;
   const colgroup = (
     <colgroup>
       <col className="w-12" />
       <col />
-      {showStatus && <col className="w-33" />}
-      {showChannels && <col className="w-27.5" />}
-      {showDate && <col className="w-38.5" />}
-      {showProfile && <col className="w-40" />}
-      {analyticsColumns.map((column) => (
-        <col key={column.id} className="w-26" />
-      ))}
+      {layout !== "stacked" && (
+        <>
+          {showStatus && <col className={widths.status} />}
+          {showChannels && <col className={widths.channels} />}
+          {showDate && <col className={widths.date} />}
+          {showProfile && <col className={widths.profile} />}
+          {analyticsColumns.map((column) => (
+            <col key={column.id} className={widths.metric} />
+          ))}
+        </>
+      )}
     </colgroup>
   );
   const visiblePostsByGroup = useMemo(() => {
@@ -373,6 +190,7 @@ export const PostTableView = React.memo(function PostTableView({
               return (
                 <PostTableRow
                   key={post.id}
+                  layout={layout}
                   canMutate={canMutate}
                   post={post}
                   selected={selectedIds.has(post.id)}
@@ -414,55 +232,24 @@ export const PostTableView = React.memo(function PostTableView({
         selectedIds.size > 0 && "pb-32",
       )}
     >
-      <Table {...tableProps} aria-label={t("Posts table")}>
+      <Table {...tableProps} ref={layoutRef} aria-label={t("Posts table")}>
         {colgroup}
-        <TableHeader>
-          <TableRow>
-            {canMutate ? (
-              <TableHead className="pointer-coarse:h-11">
-                <SelectionCheckbox
-                  checked={allSelected}
-                  disabled={selectionDisabled || selectableIds.length === 0}
-                  label={t("Select all visible posts")}
-                  onChange={() => onSetSelection(selectableIds, !allSelected)}
-                />
-              </TableHead>
-            ) : (
-              <TableCell />
-            )}
-            <SortableTableHead {...sortProps("post", t("Post"))}>{t("Post")}</SortableTableHead>
-            {showStatus && (
-              <SortableTableHead {...sortProps("status", t("Status"))}>
-                {t("Status")}
-              </SortableTableHead>
-            )}
-            {showChannels && (
-              <SortableTableHead {...sortProps("channels", t("Channels"))}>
-                {t("Channels")}
-              </SortableTableHead>
-            )}
-            {showDate && (
-              <SortableTableHead {...sortProps("date", t("Publish date"))}>
-                {t("Publish date")}
-              </SortableTableHead>
-            )}
-            {showProfile && (
-              <SortableTableHead {...sortProps("profile", t("Brand Profile"))}>
-                {t("Brand Profile")}
-              </SortableTableHead>
-            )}
-            {analyticsColumns.map((column) => (
-              <SortableTableHead
-                key={column.id}
-                align="right"
-                title={column.name}
-                {...sortProps(column.id, column.name)}
-              >
-                {column.name}
-              </SortableTableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
+        <PostTableHeader
+          layout={layout}
+          columns={columns}
+          sortKey={sortKey}
+          onSortChange={onSortChange}
+          selection={
+            canMutate
+              ? {
+                  checked: allSelected,
+                  disabled: selectionDisabled || selectableIds.length === 0,
+                  label: t("Select all visible posts"),
+                  onChange: () => onSetSelection(selectableIds, !allSelected),
+                }
+              : null
+          }
+        />
         {!isLoading && body}
       </Table>
       {isLoading && (

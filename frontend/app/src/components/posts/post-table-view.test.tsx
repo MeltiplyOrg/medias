@@ -10,6 +10,8 @@ import { I18nProvider, useI18n } from "@/lib/i18n";
 import { contractSuccessBody } from "@/test/contract-fixtures";
 import type { Post } from "@/types";
 import { PostTableView, type PostTableViewProps } from "./post-table-view";
+import { postTableLayout } from "./post-table-layout";
+import { installElementWidth } from "@/test/ui-sdk-setup";
 import type { PostRow } from "./types";
 
 afterEach(cleanup);
@@ -205,5 +207,32 @@ describe("PostTableView analytics", () => {
     expect(screen.getByText("23. Okt.")).toBeInTheDocument();
     const localTime = new Intl.DateTimeFormat("de", { hour: "2-digit", minute: "2-digit" });
     expect(screen.getByText(localTime.format(new Date(row.date)))).toBeInTheDocument();
+  });
+});
+
+describe("PostTableView on a narrow screen", () => {
+  it.each([
+    [0, "full"],
+    [1561, "full"],
+    [1028, "compact"],
+    [390, "stacked"],
+  ])("lays out %i px as %s", (width, layout) => {
+    expect(postTableLayout(width)).toBe(layout);
+  });
+
+  it("keeps every column's value in the row instead of scrolling sideways", () => {
+    const restoreWidth = installElementWidth(390);
+    const view = render(
+      <I18nProvider>
+        <PostTableView {...tableProps()} groupBy="none" isLoading={false} posts={[row]} />
+      </I18nProvider>,
+    );
+    expect(view.container.querySelectorAll("col")).toHaveLength(2);
+    const [, line] = screen.getAllByRole("row");
+    for (const name of ["Likes", "Comments", "Shares", "Views", "Impressions", "Reach"])
+      expect(within(line).getByText(name)).toBeInTheDocument();
+    expect(line).toHaveTextContent("1,234");
+    expect(screen.getByRole("button", { name: "Sort by Publish date" })).toBeInTheDocument();
+    restoreWidth();
   });
 });

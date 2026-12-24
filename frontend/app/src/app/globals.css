@@ -282,6 +282,10 @@ thead th {
   }
 }
 
+[data-post-layout="stacked"] [data-post-row] > [data-post-cell] {
+  --post-row-h: 6.5rem;
+}
+
 [data-post-row][data-collapsed] {
   visibility: hidden;
   transition: visibility 0s linear var(--post-row-collapse-duration);

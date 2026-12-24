@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative, resolve } from "node:path";
+import { basename, join, relative, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -1100,18 +1100,37 @@ test("the resizable sidebar opens and folds at the widths the tokens name", () =
 });
 
 test("a sortable table keeps its column widths whatever it is sorted by", () => {
-  const sortable = collectSourceFiles(join(repositoryRoot, "frontend/app/src")).filter((file) =>
+  const sources = collectSourceFiles(join(repositoryRoot, "frontend/app/src"));
+  const sortable = sources.filter((file) =>
     readFileSync(file, "utf8").includes("<SortableTableHead"),
   );
-  const shifting = sortable.filter((file) => {
+  const tables = sortable.flatMap((file) => {
+    if (readFileSync(file, "utf8").includes("<Table ")) return [file];
+    const imported = `from "./${basename(file, ".tsx")}"`;
+    return sources.filter((owner) => readFileSync(owner, "utf8").includes(imported));
+  });
+  const shifting = tables.filter((file) => {
     const source = readFileSync(file, "utf8");
     return source.includes("table-auto") || !source.includes("<colgroup");
   });
-  assert.ok(sortable.length > 0);
+  assert.ok(tables.length >= sortable.length);
   assert.deepEqual(
     shifting.map((file) => relative(repositoryRoot, file)),
     [],
     "Give the table a <colgroup> and leave it table-fixed",
+  );
+});
+
+test("the posts table never forces a sideways scroll", () => {
+  const posts = join(repositoryRoot, "frontend/app/src/components/posts");
+  const forced = collectSourceFiles(posts).filter(
+    (file) =>
+      basename(file).startsWith("post-table-") && readFileSync(file, "utf8").includes("min-w-["),
+  );
+  assert.deepEqual(
+    forced.map((file) => relative(repositoryRoot, file)),
+    [],
+    "Lay the columns out by the table's width in post-table-layout.ts instead",
   );
 });
 
@@ -1126,4 +1145,17 @@ test("a menu's sliding highlight follows the pointer", () => {
     }),
   );
   assert.deepEqual(still, [], "A listbox never marks a hovered item; pass deferUntilInteraction");
+});
+
+test("a paged posts view draws the current page, not every loaded post", () => {
+  const source = readFileSync(
+    join(repositoryRoot, "frontend/app/src/components/posts/posts-view.tsx"),
+    "utf8",
+  );
+  const paged = [...source.matchAll(/<Post(?:Table|Grid|GridCard)View\b[\s\S]*?\bposts=\{(\w+)\}/g)];
+  assert.equal(paged.length, 2);
+  assert.deepEqual(
+    paged.map(([, posts]) => posts),
+    ["visiblePosts", "visiblePosts"],
+  );
 });
