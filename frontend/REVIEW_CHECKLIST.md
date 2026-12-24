@@ -141,6 +141,7 @@ Run these while you go through the rest.
   - [ ] Slides in solid from the right
   - [ ] The post reads as it will look on the selected platform, with its full caption
   - [ ] With the drawer open, clicking another post morphs in place: title and preview slide, the progress line glides, nothing blanks or redraws
+  - [ ] With the drawer open, switching Queue, Upcoming/Sent, an analytics tab or a page slides it out; it never just disappears
   - Checked: Clicking another post swaps the content; Escape and a click outside close it.
 - [ ] **Post drawer, progress line** · open a draft, a scheduled, a published and a failed post · `new`
   - [ ] The line pours in as one unbroken bar and the knots pop; the current knot is the status, red when failed

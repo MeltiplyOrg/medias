@@ -345,6 +345,15 @@ html.theme-changing *::after {
   transition-duration: 260ms, 320ms;
 }
 
+/* A drawer removed with its page leaves as a still copy, so its entrance animations must not replay. */
+[data-side-dialog][data-leaving] {
+  pointer-events: none;
+}
+
+[data-side-dialog][data-leaving] * {
+  animation: none !important;
+}
+
 [data-side-dialog] [data-side-dialog-body] > :not([data-side-dialog-section]),
 [data-side-dialog] [data-side-dialog-section]:not([inert]) > * {
   animation: side-dialog-rise-in 460ms var(--ease-drawer) both;

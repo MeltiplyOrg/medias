@@ -9,6 +9,7 @@ import {
 import { X } from "lucide-react";
 import { Button } from "./button";
 import { useDialogOpenerFocus } from "./dialog-opener-focus";
+import { useExitOnRemoval } from "./side-dialog-exit";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "./tooltip";
 import { cn } from "@medias/ui/utils";
 import { renderOpenDiv } from "../primitives/state-render";
@@ -78,6 +79,7 @@ export function SideDialog({
   const contentRef = React.useRef<HTMLDivElement | null>(null);
   const [content, setContent] = React.useState<HTMLDivElement | null>(null);
   usePublishedWidth(open, content);
+  useExitOnRemoval(open, content);
   const { captureOpener, initialFocus, finalFocus, restoreOpenerFocus } = useDialogOpenerFocus({
     defaultInitialFocus: "content",
     contentRef,
