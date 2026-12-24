@@ -81,6 +81,23 @@ function useContentSize(contentRef: RefObject<HTMLDivElement | null>) {
   return size;
 }
 
+function shellPosition(
+  shift: { x: number; y: number; pin?: boolean },
+  modal: boolean,
+  size: { width: number; height: number } | null,
+) {
+  if (modal) return { pinned: false, position: { x: 0, y: CENTER_LIFT } };
+  const pinned = Boolean(shift.pin && size && size.height > TALL);
+  return { pinned, position: { x: keepOnScreen(shift.x, size), y: pinned ? 0 : shift.y } };
+}
+
+const SHELL_TRANSITION = {
+  default: ENTER_SPRING,
+  opacity: FADE,
+  width: WIDTH_SPRING,
+  height: HEIGHT_SPRING,
+};
+
 function useShellSize() {
   const contentRef = useRef<HTMLDivElement>(null);
   const size = useContentSize(contentRef);
@@ -135,10 +152,8 @@ export function DynamicIsland({
 }) {
   const reducedMotion = useReducedMotionPreference();
   const { contentRef, size, resizing, settle } = useShellSize();
-  const pinned = !modal && Boolean(shift.pin && size && size.height > TALL);
   const layerRef = useRaisedLayer(elevated, modal);
-  const rest = pinned ? 0 : shift.y;
-  const x = keepOnScreen(shift.x, size);
+  const { pinned, position } = shellPosition(shift, modal, size);
 
   return (
     <LazyMotion features={domAnimation} strict>
@@ -150,7 +165,7 @@ export function DynamicIsland({
         )}
         inert={inert}
         initial={false}
-        animate={{ x: modal ? 0 : x, y: modal ? CENTER_LIFT : rest }}
+        animate={position}
         transition={reducedMotion ? INSTANT : SHIFT_SPRING}
       >
         <m.div
@@ -169,16 +184,7 @@ export function DynamicIsland({
             borderRadius: size ? Math.min(size.height / 2, CORNER) : CORNER,
             ...size,
           }}
-          transition={
-            reducedMotion
-              ? INSTANT
-              : {
-                  default: ENTER_SPRING,
-                  opacity: FADE,
-                  width: WIDTH_SPRING,
-                  height: HEIGHT_SPRING,
-                }
-          }
+          transition={reducedMotion ? INSTANT : SHELL_TRANSITION}
         >
           <div ref={contentRef} className="w-max max-w-[calc(100vw-16px)] shrink-0 self-start">
             {children}
