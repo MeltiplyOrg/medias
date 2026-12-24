@@ -47,5 +47,5 @@
   "046_performance_scan_indexes.sql": "1d629d4d3b678dc0ea7726cb9c2fa3fafeb900a20ebe710d21599bf8682788cb",
   "047_reporting_identity_availability.sql": "cf64e1dea78557d00f42eed11893d94c8947a649ae8fd03b2872057c53220151",
   "048_member_api_keys.sql": "14db498da680acc91ba457eecdfba50e2e0bbaa3098046ff63b140f1157fb1bb",
-  "049_activity_logs.sql": "df576cf8423e9012d927f5a5730b4bfd01fe55a4269270153bea9ec2da7ff398"
+  "049_activity_logs.sql": "dc4d9e069ea2edef6e10f5adf1448b8ecbe1619678185242faf1d7de64494033"
 }

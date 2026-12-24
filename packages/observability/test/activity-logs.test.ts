@@ -47,7 +47,10 @@ class FakeClient {
   readonly client: ActivityLogClient = {
     query: <Row>(sql: string, values?: readonly unknown[]) => {
       const failure =
-        this.failure ?? (this.failWhen?.(values) ? new Error("injected query failure") : undefined);
+        this.failure ??
+        (this.failWhen?.(values)
+          ? Object.assign(new Error("injected query failure"), { code: "23514" })
+          : undefined);
       if (failure) {
         this.failedWrites.push({ sql, values });
         return Effect.fail(failure);
@@ -577,6 +580,82 @@ describe("createActivityLogWriter", () => {
     expect(writtenTraces).toHaveLength(149);
     expect(writtenTraces).not.toContain(poisonTrace);
     expect(loggedLines(lines)).toHaveLength(1);
+  });
+});
+
+describe("createActivityLogWriter failure handling", () => {
+  function failingOnce(cause: unknown) {
+    let calls = 0;
+    const writer = createActivityLogWriter({
+      env: { ENVIRONMENT: "test" },
+      service: "api",
+      runTransaction: async (operation) => {
+        calls += 1;
+        if (calls === 1) throw cause;
+        return Effect.runPromise(operation(new FakeClient().client));
+      },
+    });
+    return { writer, calls: () => calls };
+  }
+
+  it.each([
+    ["a lost acknowledgement", new Error("Connection terminated unexpectedly")],
+    ["an unknown statement outcome", Object.assign(new Error("unknown"), { code: "40003" })],
+    ["a connection failure", Object.assign(new Error("gone"), { code: "08006" })],
+  ])("never rewrites a chunk after %s", async (_label, cause) => {
+    vi.spyOn(console, "error");
+    const failing = failingOnce(cause);
+
+    await failing.writer.writeBatch([baseEntry, { ...baseEntry, traceId: "trace-second" }]);
+
+    expect(failing.calls()).toBe(1);
+  });
+
+  it.each(["22001", "23503", "40001", "40P01"])(
+    "isolates rows after a proven rollback with SQLSTATE %s",
+    async (code) => {
+      const failing = failingOnce(new Error("wrapped", { cause: { code } }));
+
+      await failing.writer.writeBatch([baseEntry, { ...baseEntry, traceId: "trace-second" }]);
+
+      expect(failing.calls()).toBe(3);
+    },
+  );
+});
+
+describe("activity log details edge cases", () => {
+  it.each([
+    [0, 1],
+    [-12.5, 5],
+    [1e-7, 9],
+    [-1.5e-7, 11],
+    [1e21, 22],
+    [1.25e22, 23],
+    [1e300, 301],
+  ])("measures %s the way jsonb prints it", (value, bytes) => {
+    expect(activityLogDetailsBytes(value)).toBe(bytes);
+  });
+
+  it("stores a __proto__ key as ordinary data", () => {
+    const details = Object.fromEntries<ActivityLogDetailValue>([["__proto__", { a: 1 }]]);
+
+    const sanitized = sanitizeActivityLogInput({ ...baseEntry, details });
+
+    expect(JSON.stringify(sanitized.details)).toBe('{"__proto__":{"a":1}}');
+  });
+
+  it("strips Unicode line separators the database treats as control characters", () => {
+    const sanitized = sanitizeActivityLogInput({ ...baseEntry, errorMessage: "a\u2028b\u2029c" });
+
+    expect(sanitized.errorMessage).toBe("a b c");
+  });
+
+  it("never shares a generated trace id between entries that had none", () => {
+    const first = sanitizeActivityLogInput({ ...baseEntry, traceId: "" });
+    const second = sanitizeActivityLogInput({ ...baseEntry, traceId: " " });
+
+    expect(first.traceId).not.toBe(second.traceId);
+    expect(first.traceId.length).toBeGreaterThanOrEqual(8);
   });
 });
 

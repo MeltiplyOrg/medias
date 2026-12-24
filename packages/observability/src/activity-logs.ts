@@ -123,7 +123,7 @@ const statusSet: ReadonlySet<string> = new Set(ACTIVITY_LOG_STATUSES);
 const sourceSet: ReadonlySet<string> = new Set(ACTIVITY_LOG_SOURCES);
 const serviceSet: ReadonlySet<string> = new Set(ACTIVITY_LOG_SERVICES);
 const httpMethodSet: ReadonlySet<string> = new Set(ACTIVITY_LOG_HTTP_METHODS);
-const controlPattern = /[\u0000-\u001f\u007f-\u009f]/g;
+const controlPattern = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/g;
 const traceNoisePattern = /[\s\u0000-\u001f\u007f-\u009f]/g;
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -209,6 +209,7 @@ function normalizeHttpStatus(value: number | null | undefined): number | null {
 
 function normalizeTraceId(value: string): string {
   const cleaned = toWellFormed(value).replace(traceNoisePattern, "");
+  if (cleaned === "") return crypto.randomUUID().replaceAll("-", "");
   if (cleaned.length >= 8) return truncate(cleaned, 128);
   return truncate(cleaned.padEnd(8, "0"), 128);
 }
