@@ -223,6 +223,7 @@ function UserActionsSection({
           <ReasonAction
             busy={banMutation.isPending}
             label={t("Ban user")}
+            danger
             onConfirm={(reason) => banMutation.mutate(reason)}
           />
           <ReasonAction

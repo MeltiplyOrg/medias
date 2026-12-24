@@ -9,6 +9,7 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
   variant?:
     | "default"
     | "destructive"
+    | "danger"
     | "outline"
     | "secondary"
     | "ghost"
@@ -24,6 +25,7 @@ const variantStyles: Record<NonNullable<ButtonProps["variant"]>, string> = {
   default: "rounded-full bg-ink text-ink-inverse shadow-btn hover:bg-ink/85 active:bg-ink/75",
   destructive:
     "rounded-full bg-destructive text-destructive-foreground shadow-btn hover:bg-destructive/90 active:bg-destructive/80",
+  danger: "rounded-full bg-red-tint text-red hover:bg-red/18 hover:text-red active:bg-red/24",
   outline:
     "rounded-full border border-line-strong bg-surface text-ink shadow-btn hover:bg-hover active:bg-hover-2",
   secondary:

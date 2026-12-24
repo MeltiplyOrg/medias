@@ -148,14 +148,16 @@ type DropdownMenuItemProps = Omit<
   className?: string;
   children?: React.ReactNode;
   onSelect?: (event: Event) => void;
+  tone?: "danger";
 };
 
 export const DropdownMenuItem = React.forwardRef<HTMLDivElement, DropdownMenuItemProps>(
-  ({ className, ...props }, ref) => (
+  ({ className, tone, ...props }, ref) => (
     <MenuItem
       ref={ref}
       data-dropdown-item=""
       data-menu-item=""
+      data-tone={tone}
       className={cn("cursor-default select-none", className)}
       {...props}
     />

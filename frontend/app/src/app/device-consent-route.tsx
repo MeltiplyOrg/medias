@@ -526,7 +526,7 @@ function DeviceConsent({ initialCode }: { initialCode: string }): React.ReactEle
                 <div className="flex flex-col-reverse gap-2 sm:flex-row">
                   <Button
                     type="button"
-                    variant="outline"
+                    variant="danger"
                     className="sm:flex-1"
                     disabled={busy}
                     onClick={() => {

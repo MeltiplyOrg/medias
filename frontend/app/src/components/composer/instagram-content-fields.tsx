@@ -102,7 +102,7 @@ export function InstagramContentFields({ settings, mediaKinds, update, updateMan
               </div>
             )}
             <Button
-              variant="outline"
+              variant="danger"
               onClick={() =>
                 save(
                   {

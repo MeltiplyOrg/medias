@@ -6,7 +6,7 @@ Applies to every change under `frontend/` (`app/`, `public/`, `shared/`). Read t
 
 - **Minimal.** One entry point per action, a few clicks to anything, and no text or button that repeats what the breadcrumb, sidebar, or toolbar already says. When a change adds UI, say what it replaces.
 - **Consistent across routes.** A layout or interaction change asked for on one page applies to every page that shares the pattern.
-- **One accent.** Charts and categories use shades of the accent; other colours appear only where they carry meaning (publication status, destructive actions, provider marks).
+- **Colour carries meaning.** Charts and categories use shades of the accent. Other hues mark a meaning: red for leaving or removing (`danger` Button variant and menu item tone, sign out included, `lint/danger-actions.test.mjs`), green and red for gains and losses, publication status, provider marks, and one tint per section on navigation icons (`tint` on the nav item).
 - **Springs, no snaps.** Selection glides, shapes morph smoothly with little overshoot, and bounce belongs to pointer response. Sidebar icons never move when it collapses.
 - **Shared layouts, not page markup.** Grouped content is a `SectionCard` (with `SettingList` or `FieldList`); a screen outside the workspace shell is `StandalonePage` and usually `StandalonePanel`.
 - **Nothing flashes.** A skeleton is for the first load; a refiltered list keeps its rows, dimmed and `inert`, until the new ones arrive. Edge panels slide in solid, never faded over the page.

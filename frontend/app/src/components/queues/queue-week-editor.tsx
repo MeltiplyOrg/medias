@@ -72,7 +72,7 @@ function SelectedSlot({
       </Button>
       <Button
         type="button"
-        variant="ghost"
+        variant="danger"
         disabled={slots.length === 1}
         onClick={() => {
           onSelect(null);

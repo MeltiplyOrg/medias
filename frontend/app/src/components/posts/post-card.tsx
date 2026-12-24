@@ -105,7 +105,7 @@ function PostCardMenu({
           </DropdownMenuItem>
         )}
         {canDelete && (
-          <DropdownMenuItem className="text-red" onSelect={() => onDelete(postId)}>
+          <DropdownMenuItem tone="danger" onSelect={() => onDelete(postId)}>
             <Trash2 className="size-3.5" aria-hidden="true" />
             {t("Delete post")}
           </DropdownMenuItem>

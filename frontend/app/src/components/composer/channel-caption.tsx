@@ -69,7 +69,7 @@ export function ChannelCaption({
       {draft.override?.hasOverride && (
         <Button
           type="button"
-          variant="ghost"
+          variant="danger"
           size="sm"
           className="self-start text-xs"
           onClick={() => onChange({ hasOverride: false, content: sharedContent })}

@@ -85,9 +85,8 @@ export function usePostDetailSurface({
             <Tooltip>
               <TooltipTrigger asChild>
                 <Button
-                  variant="ghost"
+                  variant="danger"
                   size="icon"
-                  className="text-ink-3 hover:text-red"
                   aria-label={isDraft ? t("Delete draft") : t("Delete post")}
                   onClick={() =>
                     onRequestDelete({

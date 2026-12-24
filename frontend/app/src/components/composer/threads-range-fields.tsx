@@ -74,7 +74,7 @@ function StyledRange({
         ))}
       </div>
       <Button
-        variant="outline"
+        variant="danger"
         className="col-span-2"
         onClick={() =>
           updateRanges(
@@ -145,7 +145,7 @@ export function CaptionSpoilerFields({ settings, update, t }: ThreadsFieldProps)
             }
           />
           <Button
-            variant="outline"
+            variant="danger"
             className="col-span-2"
             onClick={() =>
               update(

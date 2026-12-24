@@ -10,7 +10,9 @@ export function ReasonAction({
   busy,
   label,
   onConfirm,
+  danger = false,
 }: {
+  danger?: boolean;
   busy: boolean;
   label: string;
   onConfirm: (reason: string) => void;
@@ -25,7 +27,7 @@ export function ReasonAction({
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
       <CollapsibleTrigger>
-        <Button disabled={busy} type="button" variant="outline">
+        <Button disabled={busy} type="button" variant={danger ? "danger" : "outline"}>
           {label}
         </Button>
       </CollapsibleTrigger>

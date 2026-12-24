@@ -536,7 +536,7 @@ export default function SettingsPage(): React.ReactElement {
                               </Button>
                               <Button
                                 type="button"
-                                variant="ghost"
+                                variant="danger"
                                 size="sm"
                                 disabled={revoke.isPending}
                                 onClick={() =>
@@ -1021,10 +1021,14 @@ function MemberRow({
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
-              {canRemove && <DropdownMenuItem onSelect={onRemove}>{t("Remove")}</DropdownMenuItem>}
+              {canRemove && (
+                <DropdownMenuItem tone="danger" onSelect={onRemove}>
+                  {t("Remove")}
+                </DropdownMenuItem>
+              )}
               {canRemove && canDelete && <DropdownMenuSeparator />}
               {canDelete && (
-                <DropdownMenuItem className="text-red focus:text-red" onSelect={onDelete}>
+                <DropdownMenuItem tone="danger" onSelect={onDelete}>
                   {t("Delete account")}
                 </DropdownMenuItem>
               )}

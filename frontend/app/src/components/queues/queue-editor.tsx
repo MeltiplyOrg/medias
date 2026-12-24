@@ -124,8 +124,8 @@ export function QueueEditor({
             {queue && onDelete && (
               <Button
                 type="button"
-                variant="ghost"
-                className="mr-auto gap-1.5 text-red hover:text-red"
+                variant="danger"
+                className="mr-auto"
                 disabled={busy}
                 onClick={() => onDelete(queue)}
               >

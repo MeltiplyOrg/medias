@@ -247,7 +247,7 @@ function EmailRecipientRow({
       </div>
       <Button
         type="button"
-        variant="ghost"
+        variant="danger"
         size="icon"
         aria-label={t("Remove recipient {number}", { number: index + 1 })}
         disabled={saving}
@@ -925,7 +925,7 @@ export function PublishingPreferencesSection(): React.ReactElement {
                     </Button>
                     <Button
                       type="button"
-                      variant="ghost"
+                      variant="danger"
                       size="icon"
                       aria-label={t("Delete signature")}
                       disabled={saving}

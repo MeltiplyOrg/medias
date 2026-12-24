@@ -15,20 +15,50 @@ export interface WorkspaceNavItem {
   label: string;
   icon: ComponentType<{ className?: string }>;
   placement: WorkspaceNavPlacement;
+  tint: string;
 }
 
 export const WORKSPACE_NAV_ITEMS: readonly WorkspaceNavItem[] = [
-  { id: "posts", path: "/posts", label: "Posts", icon: PenSquare, placement: "primary" },
+  {
+    id: "posts",
+    path: "/posts",
+    label: "Posts",
+    icon: PenSquare,
+    placement: "primary",
+    tint: "text-accent",
+  },
   {
     id: "analytics",
     path: "/analytics",
     label: "Analytics",
     icon: ChartColumn,
     placement: "primary",
+    tint: "text-green",
   },
-  { id: "channels", path: "/channels", label: "Channels", icon: Share2, placement: "primary" },
-  { id: "queues", path: "/queues", label: "Queues", icon: CalendarClock, placement: "primary" },
-  { id: "settings", path: "/settings", label: "Settings", icon: Settings, placement: "utility" },
+  {
+    id: "channels",
+    path: "/channels",
+    label: "Channels",
+    icon: Share2,
+    placement: "primary",
+    tint: "text-teal",
+  },
+  {
+    id: "queues",
+    path: "/queues",
+    label: "Queues",
+    icon: CalendarClock,
+    placement: "primary",
+    tint: "text-orange",
+  },
+  {
+    id: "settings",
+    path: "/settings",
+    label: "Settings",
+    icon: Settings,
+    placement: "utility",
+    tint: "text-ink-3",
+  },
 ];
 
 export function workspaceNavItems(placement: WorkspaceNavPlacement): readonly WorkspaceNavItem[] {

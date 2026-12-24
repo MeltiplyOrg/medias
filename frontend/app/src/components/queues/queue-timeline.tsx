@@ -24,7 +24,7 @@ function DetailActions({ post, onRemove }: { post: Post; onRemove: (post: Post) 
       <OpenPostButton postId={post.id} />
       {canWriteContent && removable && (
         <Button
-          variant="ghost"
+          variant="danger"
           size="sm"
           className="h-7 text-(length:--font-size-control)"
           onClick={() => onRemove(post)}

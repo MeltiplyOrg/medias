@@ -159,7 +159,7 @@ export function SidebarAccountMenu({
         <DropdownMenuSeparator />
         <ThemeChoice />
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void handleSignOut()}>
+        <DropdownMenuItem tone="danger" onSelect={() => void handleSignOut()}>
           <LogOut className="size-3.75" />
           {t("Sign out")}
         </DropdownMenuItem>

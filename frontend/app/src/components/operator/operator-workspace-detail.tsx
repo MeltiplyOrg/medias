@@ -365,12 +365,14 @@ export function OperatorWorkspaceDetailPage({ workspaceId }: { workspaceId: stri
           <ReasonAction
             busy={suspendMutation.isPending}
             label={t("Suspend workspace")}
+            danger
             onConfirm={(reason) => suspendMutation.mutate(reason)}
           />
         )}
         <ReasonAction
           busy={freezeMutation.isPending}
           label={entitlements.publishing_frozen ? t("Unfreeze publishing") : t("Freeze publishing")}
+          danger={!entitlements.publishing_frozen}
           onConfirm={(reason) =>
             freezeMutation.mutate({ frozen: !entitlements.publishing_frozen, reason })
           }

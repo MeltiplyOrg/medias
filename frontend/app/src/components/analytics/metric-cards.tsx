@@ -141,7 +141,12 @@ function TileHeading({
         {tile.label}
       </span>
       {tile.gain !== null && showGain && (
-        <span className="ml-auto font-mono tabular-nums text-accent-ink xl:hidden 2xl:inline">
+        <span
+          className={cn(
+            "ml-auto font-mono tabular-nums xl:hidden 2xl:inline",
+            tile.gain < 0 ? "text-red" : "text-green",
+          )}
+        >
           {`${tile.gain >= 0 ? "+" : ""}${formatAnalyticsInteger(tile.gain, language)}`}
         </span>
       )}

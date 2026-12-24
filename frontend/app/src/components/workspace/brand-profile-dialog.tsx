@@ -256,7 +256,7 @@ function BrandProfileDialogForm({
         <CenterDialogFooter className="flex items-center justify-between gap-2 sm:justify-between">
           {isEditing ? (
             <Button
-              variant="destructive"
+              variant="danger"
               size="sm"
               type="button"
               onClick={() => setDeleteConfirmOpen(true)}

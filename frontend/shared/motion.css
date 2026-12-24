@@ -522,6 +522,10 @@ html.theme-changing *::after {
     }
   }
 
+  [data-menu-item][data-tone="danger"] {
+    color: var(--red);
+  }
+
   [data-menu-item][data-disabled] {
     pointer-events: none;
     opacity: 0.45;
@@ -531,6 +535,12 @@ html.theme-changing *::after {
   [data-menu-plain] [data-menu-item][data-highlighted],
   [data-menu-plain] [data-menu-item]:focus-visible {
     background-color: var(--hover);
+  }
+
+  [data-menu-plain] [data-menu-item][data-tone="danger"]:hover,
+  [data-menu-plain] [data-menu-item][data-tone="danger"][data-highlighted],
+  [data-menu-plain] [data-menu-item][data-tone="danger"]:focus-visible {
+    background-color: var(--red-tint);
   }
 
   [data-menu-item] > svg {

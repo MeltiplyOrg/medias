@@ -250,8 +250,7 @@ export function ChannelSettingsAction({
             <div className="border-t border-line-soft pt-4">
               <Button
                 type="button"
-                variant="outline"
-                className="text-red hover:bg-red-tint hover:text-red"
+                variant="danger"
                 onClick={() => {
                   setSettingsOpen(false);
                   onDisconnect(account);

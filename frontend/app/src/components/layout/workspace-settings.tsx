@@ -104,7 +104,7 @@ function AccountSection() {
     <SectionCard
       title={t("Account")}
       footer={
-        <Button variant="outline" onClick={() => void handleSignOut()}>
+        <Button variant="danger" onClick={() => void handleSignOut()}>
           <LogOut className="size-4" />
           {t("Sign out")}
         </Button>
@@ -175,53 +175,62 @@ export default function WorkspaceSettings() {
   } = useWorkspace();
   const { t, language } = useI18n();
   const sections = useMemo<
-    Record<SettingsSection, { label: string; navLabel: string; icon: typeof Palette }>
+    Record<SettingsSection, { label: string; navLabel: string; icon: typeof Palette; tint: string }>
   >(
     () => ({
       billing: {
         label: t("Billing"),
         navLabel: t("Billing"),
         icon: CreditCard,
+        tint: "text-green",
       },
       data: {
         label: t("Your data"),
         navLabel: t("Your data"),
         icon: Database,
+        tint: "text-teal",
       },
       administration: {
         label: t("Administration"),
         navLabel: t("Administration"),
         icon: Users,
+        tint: "text-orange",
       },
       appearance: {
         label: t("Appearance"),
         navLabel: t("Appearance"),
         icon: Palette,
+        tint: "text-accent",
       },
       language: {
         label: t("Language"),
         navLabel: t("Language"),
         icon: Languages,
+        tint: "text-teal",
       },
       publishing: {
         label: t("Publishing"),
         navLabel: t("Publishing"),
         icon: Send,
+        tint: "text-accent",
       },
       account: {
         label: t("Account and workspace"),
         navLabel: t("Account"),
         icon: UserRound,
+        tint: "text-green",
       },
       privacy: {
         label: t("Privacy"),
         navLabel: t("Privacy"),
         icon: Eye,
+        tint: "text-orange",
       },
       security: {
         label: t("Account security"),
         navLabel: t("Security"),
         icon: ShieldCheck,
+        tint: "text-green",
       },
     }),
     [t],
@@ -349,7 +358,7 @@ export default function WorkspaceSettings() {
                   aria-current={isCurrent ? "page" : undefined}
                   onClick={() => setSearchParams({ section: id })}
                 >
-                  <Icon className="size-3.5" />
+                  <Icon className={cn("size-3.5", sections[id].tint)} />
                   {sections[id].navLabel}
                 </Button>
               );

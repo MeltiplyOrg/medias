@@ -57,7 +57,7 @@ function FacebookLinkCard({
         </label>
       ))}
       <Button
-        variant="outline"
+        variant="danger"
         onClick={() =>
           update(
             "link_cards",
