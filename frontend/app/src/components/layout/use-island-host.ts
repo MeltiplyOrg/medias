@@ -19,16 +19,26 @@ function useContentOffset(contentRef: RefObject<HTMLElement | null>): number {
   useLayoutEffect(() => {
     const content = contentRef.current;
     if (!content) return;
+    const yielding = () => content.querySelector<HTMLElement>("[data-yields-to-drawer]");
     const update = () => {
       const { left, width } = content.getBoundingClientRect();
-      setOffset(width ? Math.round(left + width / 2 - window.innerWidth / 2) : 0);
+      const column = yielding();
+      const yielded = column ? Number.parseFloat(getComputedStyle(column).paddingRight) || 0 : 0;
+      setOffset(width ? Math.round(left + (width - yielded) / 2 - window.innerWidth / 2) : 0);
     };
     const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(update) : null;
     observer?.observe(content);
+    const drawers = new MutationObserver(() => {
+      const column = yielding();
+      if (column) observer?.observe(column);
+      update();
+    });
+    drawers.observe(document.documentElement, { attributeFilter: ["style"] });
     window.addEventListener("resize", update);
     update();
     return () => {
       window.removeEventListener("resize", update);
+      drawers.disconnect();
       observer?.disconnect();
     };
   }, [contentRef]);

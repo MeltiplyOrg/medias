@@ -45,6 +45,23 @@ export interface SideDialogProps {
   dismissOnEmptyPress?: boolean;
 }
 
+const WIDTH_PROPERTY = "--side-dialog-width";
+
+function usePublishedWidth(open: boolean, node: HTMLElement | null) {
+  React.useLayoutEffect(() => {
+    if (!open || !node) return;
+    const root = document.documentElement;
+    const publish = () => root.style.setProperty(WIDTH_PROPERTY, `${node.offsetWidth}px`);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(publish);
+    observer?.observe(node);
+    publish();
+    return () => {
+      observer?.disconnect();
+      root.style.removeProperty(WIDTH_PROPERTY);
+    };
+  }, [open, node]);
+}
+
 export function SideDialog({
   open,
   onOpenChange,
@@ -59,6 +76,8 @@ export function SideDialog({
   dismissOnEmptyPress = false,
 }: SideDialogProps): React.ReactElement {
   const contentRef = React.useRef<HTMLDivElement | null>(null);
+  const [content, setContent] = React.useState<HTMLDivElement | null>(null);
+  usePublishedWidth(open, content);
   const { captureOpener, initialFocus, finalFocus, restoreOpenerFocus } = useDialogOpenerFocus({
     defaultInitialFocus: "content",
     contentRef,
@@ -67,6 +86,7 @@ export function SideDialog({
     (node: HTMLDivElement | null) => {
       captureOpener(node);
       contentRef.current = node;
+      setContent(node);
     },
     [captureOpener],
   );

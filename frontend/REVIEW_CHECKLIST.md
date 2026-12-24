@@ -304,6 +304,7 @@ Open with Create post.
 - [ ] **Lineup** · Upcoming and Sent · `new`
   - [ ] The line and its knots read as one timeline
   - [ ] Days rise in one after another
+  - [ ] Opening a post slides the column and the pill left, clear of the drawer; closing brings them back
   - Checked: Filled slots open the post; Remove from Queue confirms in the pill; Show later and Show earlier add two weeks.
 - [ ] **Add post** · the first free slot · `new`
   - [ ] Lands in the slot you pressed

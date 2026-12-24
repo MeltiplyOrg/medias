@@ -315,6 +315,17 @@ html.theme-changing *::after {
   }
 }
 
+[data-yields-to-drawer] {
+  padding-right: min(var(--side-dialog-width, 0px), max(0px, 100% - 24rem));
+  transition: padding-right 380ms var(--ease-drawer);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-yields-to-drawer] {
+    transition: none;
+  }
+}
+
 [data-side-dialog] {
   transition:
     translate 380ms var(--ease-drawer),
