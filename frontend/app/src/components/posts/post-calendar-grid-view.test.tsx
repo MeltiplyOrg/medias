@@ -142,6 +142,31 @@ describe("Posts Month entries", () => {
   });
 });
 
+describe("Calendar today", () => {
+  const daysAround = (offset: number) =>
+    Array.from({ length: 14 }, (_, index) => {
+      const date = new Date();
+      date.setDate(date.getDate() + index - offset);
+      return { date, dayNumber: date.getDate(), isCurrentMonth: true };
+    });
+
+  it("outlines today's date cell and no other", () => {
+    const { container } = renderDay({ posts: [], calendarDays: daysAround(9) });
+    const outlines = container.querySelectorAll("[data-today-outline]");
+    expect(outlines).toHaveLength(1);
+    expect(
+      within(outlines[0].closest('[role="group"]') as HTMLElement).getByText(
+        String(new Date().getDate()),
+      ),
+    ).toHaveAttribute("aria-current", "date");
+  });
+
+  it("outlines nothing when today is not in view", () => {
+    const { container } = renderDay({ posts: [], calendarDays: daysAround(40) });
+    expect(container.querySelector("[data-today-outline]")).toBeNull();
+  });
+});
+
 describe("Calendar chip publication status", () => {
   it.each([
     { status: "published", tone: "green", icon: "text-green" },

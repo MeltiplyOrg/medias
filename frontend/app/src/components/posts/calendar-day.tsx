@@ -145,6 +145,13 @@ export function CalendarDay(props: CalendarDayProps) {
         mode === "month" && !cell.isCurrentMonth && "bg-inset",
       )}
     >
+      {props.isToday && (
+        <span
+          aria-hidden="true"
+          data-today-outline=""
+          className="pointer-events-none absolute inset-0 z-10 rounded-card border-2 border-accent"
+        />
+      )}
       <div
         className={cn("flex items-center gap-1.5", mode === "week" && "border-b border-line p-2.5")}
       >
