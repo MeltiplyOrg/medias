@@ -116,6 +116,7 @@ function DayOpener(props: CalendarDayProps) {
     <Button
       variant="ghost"
       size="icon"
+      data-day-fan={props.onCellClick || mode !== "month" ? undefined : ""}
       aria-label={label}
       aria-current={isToday ? "date" : undefined}
       onClick={(event) => openDay(props, event.currentTarget)}

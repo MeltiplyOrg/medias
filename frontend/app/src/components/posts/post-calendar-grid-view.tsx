@@ -123,25 +123,43 @@ function useCalendarPeriod(timeline: PostCalendarGridViewProps["timeline"]) {
   return { mode, changeMode, timeZone: timeline?.timeZone ?? publishingTimeZone };
 }
 
+interface OpenFan {
+  date: Date;
+  origin: FanOrigin;
+  anchor: Element | null;
+}
+
 function useCalendarFan(openDate: Date | null, onOpenDateClose: (() => void) | undefined) {
-  const [fan, setFan] = useState<{ date: Date; origin: FanOrigin } | null>(null);
+  const [fan, setFan] = useState<OpenFan | null>(null);
+  const [leaving, setLeaving] = useState<string[]>([]);
   const shownFan =
     fan ??
     (openDate
       ? {
           date: openDate,
           origin: { x: window.innerWidth / 2, y: window.innerHeight / 2, width: 60, height: 60 },
+          anchor: null,
         }
       : null);
+  const clearLeaving = useCallback(() => setLeaving([]), []);
   const closeFan = useCallback(() => {
     setFan(null);
+    setLeaving([]);
     onOpenDateClose?.();
   }, [onOpenDateClose]);
   function openFan(date: Date, element: Element) {
+    const key = toLocalDateKey(date);
+    const shownKey = shownFan ? toLocalDateKey(shownFan.date) : null;
+    if (key === shownKey) return;
     const { left, top, width, height } = element.getBoundingClientRect();
-    setFan({ date, origin: { x: left + width / 2, y: top + height / 2, width, height } });
+    if (shownKey) setLeaving((keys) => [...keys.filter((other) => other !== key), shownKey]);
+    setFan({
+      date,
+      origin: { x: left + width / 2, y: top + height / 2, width, height },
+      anchor: element,
+    });
   }
-  return { shownFan, openFan, closeFan };
+  return { shownFan, leaving, openFan, closeFan, clearLeaving };
 }
 
 export const PostCalendarGridView = React.memo(function PostCalendarGridView({
@@ -199,7 +217,10 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
     mode === "month"
       ? formats.month.format(calendarMonth)
       : `${formats.short.format(weekDays[0].date)} – ${formats.short.format(weekDays[6].date)}, ${weekDays[6].date.getFullYear()}`;
-  const { shownFan, openFan, closeFan } = useCalendarFan(openDate, onOpenDateClose);
+  const { shownFan, leaving, openFan, closeFan, clearLeaving } = useCalendarFan(
+    openDate,
+    onOpenDateClose,
+  );
   const fanRows = rowsOnDay(postsByDay, shownFan?.date);
   const fan = composing || fanRows.length === 0 ? null : shownFan;
   const formatTime = (date: string) => formats.time.format(new Date(date));
@@ -255,7 +276,7 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
               postsByDay={postsByDay}
               postById={postById}
               today={today}
-              liftedDay={fan ? toLocalDateKey(fan.date) : null}
+              liftedDays={fan ? [toLocalDateKey(fan.date), ...leaving] : []}
               isLoading={isLoading}
               canSchedule={canSchedule}
               selectionActive={selectionActive}
@@ -270,7 +291,9 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
         </div>
         {fan && (
           <CalendarFanRing
-            key={toLocalDateKey(fan.date)}
+            dateKey={toLocalDateKey(fan.date)}
+            anchor={fan.anchor}
+            onLanded={clearLeaving}
             rows={fanRows}
             dateLabel={formats.date.format(fan.date)}
             shortDateLabel={formats.fanDate.format(fan.date)}

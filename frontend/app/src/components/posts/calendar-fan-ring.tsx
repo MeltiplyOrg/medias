@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -7,7 +8,7 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { AnimatePresence, domAnimation, LazyMotion, m } from "motion/react";
+import { AnimatePresence, domAnimation, LazyMotion, m, useIsPresent } from "motion/react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { CenterDialog, CenterStageContent } from "@medias/ui/center-dialog";
@@ -33,6 +34,8 @@ const SLIDE = {
 const FADE = { enter: { opacity: 0 }, shown: { opacity: 1 }, leave: { opacity: 0 } };
 const HUB_WIDTH = 144;
 const MIN_ROOM_BESIDE_DRAWER = 360;
+const KEEPS_FAN =
+  "[data-stage-dialog], [data-side-dialog], [data-day-fan], [data-island], [data-devbox], [role=dialog], [role=alertdialog], [role=menu], [role=listbox]";
 
 function subscribeToResize(onChange: () => void): () => void {
   window.addEventListener("resize", onChange);
@@ -107,8 +110,12 @@ function FanCard({
           aria-label={`${time} · ${rowTitle(row, t)}`}
           aria-current={viewed || undefined}
           className={cn(
-            "relative block size-full overflow-hidden rounded-card border bg-surface p-0 shadow-overlay",
-            viewed ? "border-accent ring-2 ring-accent" : "border-line-strong hover:border-ink-3",
+            "relative block size-full overflow-hidden rounded-card border bg-surface p-0 transition-shadow duration-150 starting:shadow-none",
+            closing ? "border-line shadow-none" : "shadow-overlay",
+            !closing &&
+              (viewed
+                ? "border-accent ring-2 ring-accent"
+                : "border-line-strong hover:border-ink-3"),
           )}
           onClick={onSelect}
         >
@@ -163,11 +170,20 @@ function FanHub({
   const reduced = useReducedMotionPreference();
   const turnClass = cn("rounded-full", compact ? "size-9" : "size-11");
   const swap = reduced ? CROSSFADE : { duration: 0.14 };
+  const settling = !useIsPresent() || closing;
   return (
     <m.div
-      className="pointer-events-auto relative z-20 col-start-1 row-start-1 overflow-hidden rounded-card border border-line-strong bg-surface shadow-overlay"
+      className={cn(
+        "pointer-events-auto relative z-20 col-start-1 row-start-1 overflow-hidden rounded-card border bg-surface transition-shadow duration-150 starting:shadow-card",
+        settling ? "border-line shadow-card" : "border-line-strong shadow-overlay",
+      )}
       initial={reduced ? { ...shape, opacity: 0 } : cell}
       animate={reduced ? { ...shape, opacity: closing ? 0 : 1 } : closing ? cell : shape}
+      exit={{
+        ...(reduced ? { opacity: 0 } : cell),
+        pointerEvents: "none",
+        transition: reduced ? CROSSFADE : HOME_SPRING,
+      }}
       transition={
         reduced ? { default: INSTANT, opacity: CROSSFADE } : closing ? HOME_SPRING : MORPH_SPRING
       }
@@ -178,6 +194,7 @@ function FanHub({
           className="pointer-events-none absolute inset-0 z-10"
           initial={{ opacity: 1 }}
           animate={{ opacity: closing ? 1 : 0 }}
+          exit={{ opacity: 1, transition: { ...swap, delay: 0.1 } }}
           transition={closing ? { ...swap, delay: 0.1 } : swap}
         >
           {cellFace}
@@ -187,6 +204,7 @@ function FanHub({
         className="flex size-full flex-col items-center justify-center gap-1"
         initial={reduced ? false : { opacity: 0, scale: 0.6 }}
         animate={closing && !reduced ? { opacity: 0, scale: 0.6 } : { opacity: 1, scale: 1 }}
+        exit={reduced ? undefined : { opacity: 0, scale: 0.6, transition: swap }}
         transition={reduced ? CROSSFADE : closing ? swap : { ...MORPH_SPRING, delay: 0.08 }}
       >
         <p className="px-1 text-xs font-semibold text-ink" aria-hidden="true">
@@ -206,7 +224,9 @@ function FanHub({
             </Button>
           )}
           <Button
-            ref={closeRef}
+            ref={(node) => {
+              if (node) closeRef.current = node;
+            }}
             variant="outline"
             size="icon"
             className="size-11 rounded-full"
@@ -245,22 +265,25 @@ function useViewportSize() {
   return useSyncExternalStore(subscribeToResize, viewportSnapshot).split("x").map(Number);
 }
 
-function useFanPaging(total: number, pageSize: number) {
-  const [requestedPage, setPage] = useState(0);
-  const [direction, setDirection] = useState(0);
+function useFanPaging(dateKey: string, total: number, pageSize: number) {
+  const [state, setState] = useState({ dateKey, page: 0, direction: 0 });
+  if (state.dateKey !== dateKey) {
+    setState({ dateKey, page: 0, direction: dateKey > state.dateKey ? 1 : -1 });
+  }
   const pages = Math.max(1, Math.ceil(total / pageSize));
-  const page = Math.min(requestedPage, pages - 1);
+  const page = Math.min(state.page, pages - 1);
   function turn(next: number) {
     if (next < 0 || next >= pages) return;
-    setPage(next);
-    setDirection(Math.sign(next - page));
+    setState({ dateKey, page: next, direction: Math.sign(next - page) });
   }
-  return { page, pages, direction, turn };
+  return { page, pages, direction: state.direction, turn };
 }
 
-function useFanClose(onClose: () => void) {
+function useFanClose(dateKey: string, onClose: () => void) {
   const reduced = useReducedMotionPreference();
-  const [closing, setClosing] = useState(false);
+  const [closingKey, setClosingKey] = useState<string | null>(null);
+  if (closingKey !== null && closingKey !== dateKey) setClosingKey(null);
+  const closing = closingKey === dateKey;
 
   useEffect(() => {
     if (!closing) return;
@@ -270,10 +293,35 @@ function useFanClose(onClose: () => void) {
 
   function requestClose() {
     if (reduced) onClose();
-    else setClosing(true);
+    else setClosingKey(dateKey);
   }
 
   return { closing, requestClose };
+}
+
+function useFanDismissal(viewing: boolean, anchor: Element | null, onDismiss: () => void) {
+  const dismiss = useEffectEvent(onDismiss);
+  useEffect(() => {
+    const onClick = ({ target }: MouseEvent) => {
+      if (viewing || !(target instanceof Element) || !target.isConnected) return;
+      if (anchor?.contains(target) || !target.closest(KEEPS_FAN)) dismiss();
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (viewing || event.key !== "Escape" || event.defaultPrevented) return;
+      dismiss();
+    };
+    const onScroll = ({ target }: Event) => {
+      if (anchor && target instanceof Node && target.contains(anchor)) dismiss();
+    };
+    window.addEventListener("click", onClick, true);
+    window.addEventListener("keydown", onKeyDown, true);
+    window.addEventListener("scroll", onScroll, true);
+    return () => {
+      window.removeEventListener("click", onClick, true);
+      window.removeEventListener("keydown", onKeyDown, true);
+      window.removeEventListener("scroll", onScroll, true);
+    };
+  }, [viewing, anchor]);
 }
 
 function useDrawerWidth(open: boolean): number {
@@ -297,6 +345,8 @@ function useDrawerWidth(open: boolean): number {
 }
 
 export function CalendarFanRing({
+  dateKey,
+  anchor,
   rows,
   dateLabel,
   shortDateLabel,
@@ -306,8 +356,11 @@ export function CalendarFanRing({
   viewingPostId,
   onClose,
   onCloseViewing,
+  onLanded,
   onViewDetails,
 }: {
+  dateKey: string;
+  anchor: Element | null;
   rows: PostRow[];
   dateLabel: string;
   shortDateLabel: string;
@@ -317,17 +370,22 @@ export function CalendarFanRing({
   viewingPostId: string | null;
   onClose: () => void;
   onCloseViewing?: () => void;
+  onLanded: () => void;
   onViewDetails: (postId: string) => void;
 }) {
   const { t } = useI18n();
   const [width, height] = useViewportSize();
   const pageSize = fanPageSize({ width, height });
-  const { page, pages, direction, turn } = useFanPaging(rows.length, pageSize);
+  const { page, pages, direction, turn } = useFanPaging(dateKey, rows.length, pageSize);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const { closing, requestClose } = useFanClose(onClose);
+  const { closing, requestClose } = useFanClose(dateKey, onClose);
   const first = page * pageSize;
   const visible = rows.slice(first, first + pageSize);
   const viewing = viewingPostId !== null;
+  useFanDismissal(viewing, anchor, requestClose);
+  useEffect(() => {
+    closeRef.current?.focus({ preventScroll: true });
+  }, [dateKey]);
   const room = width - useDrawerWidth(viewing);
   const plan = fanPlan(
     origin,
@@ -345,21 +403,13 @@ export function CalendarFanRing({
   const hubSize = { width: HUB_WIDTH, height: pages > 1 ? 104 : 80 };
   const hub = shapeAt(plan.hub.x, plan.hub.y, hubSize);
   return (
-    <CenterDialog
-      open
-      modal={!viewing}
-      onOpenChange={(open) => {
-        if (!open && !viewing) requestClose();
-      }}
-    >
+    <CenterDialog open modal={false} closeOnOutsidePress={false}>
       <CenterStageContent
         title={t("Posts for {date}", { date: dateLabel })}
         initialFocus={() => closeRef.current}
+        finalFocus={() => anchor?.querySelector("button") ?? null}
         className="pointer-events-none h-dvh w-screen overflow-hidden"
-        backdropClassName={cn(
-          "bg-transparent backdrop-blur-none",
-          viewing && "pointer-events-none",
-        )}
+        backdropClassName="pointer-events-none bg-transparent backdrop-blur-none"
         onKeyDown={(event) => {
           if (event.key === "ArrowLeft") turn(page - 1);
           if (event.key === "ArrowRight") turn(page + 1);
@@ -389,23 +439,26 @@ export function CalendarFanRing({
               />
             ))}
           </AnimatePresence>
-          <FanHub
-            shape={hub}
-            cell={cell}
-            cellFace={cellFace}
-            compact={width < 640}
-            closing={closing}
-            dateLabel={shortDateLabel}
-            page={page}
-            pages={pages}
-            range={{ from: first + 1, to: first + visible.length, total: rows.length }}
-            closeRef={closeRef}
-            onTurn={turn}
-            onClose={() => {
-              if (viewing) onCloseViewing?.();
-              requestClose();
-            }}
-          />
+          <AnimatePresence initial onExitComplete={onLanded}>
+            <FanHub
+              key={dateKey}
+              shape={hub}
+              cell={cell}
+              cellFace={cellFace}
+              compact={width < 640}
+              closing={closing}
+              dateLabel={shortDateLabel}
+              page={page}
+              pages={pages}
+              range={{ from: first + 1, to: first + visible.length, total: rows.length }}
+              closeRef={closeRef}
+              onTurn={turn}
+              onClose={() => {
+                if (viewing) onCloseViewing?.();
+                requestClose();
+              }}
+            />
+          </AnimatePresence>
         </LazyMotion>
       </CenterStageContent>
     </CenterDialog>

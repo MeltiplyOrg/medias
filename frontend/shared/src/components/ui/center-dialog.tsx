@@ -304,6 +304,7 @@ export function CenterStageContent({
   className,
   backdropClassName,
   initialFocus,
+  finalFocus,
   onKeyDown,
 }: {
   children: React.ReactNode;
@@ -311,12 +312,14 @@ export function CenterStageContent({
   className?: string;
   backdropClassName?: string;
   initialFocus?: () => HTMLElement | null;
+  finalFocus?: () => HTMLElement | null;
   onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
 }): React.ReactElement {
   const contentRef = React.useRef<HTMLDivElement>(null);
   const focus = useDialogOpenerFocus({
     defaultInitialFocus: "auto",
     initialFocus,
+    finalFocus,
     contentRef,
   });
   const captureOpener = focus.captureOpener;

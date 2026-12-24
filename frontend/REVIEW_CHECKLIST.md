@@ -95,6 +95,7 @@ Run these while you go through the rest.
   - [ ] Cards morph out of the day and back into it, with nothing fading or dimming
   - [ ] Turning a page slides the contents while the cards stay put
   - [ ] With a post open, picking another card switches the drawer
+  - [ ] Clicking another busy day morphs the cards to it without closing first
   - Checked: Twelve cards on desktop (six above, six below), six on a phone, all on screen; the close button sits on the clicked day and also closes the open post; Escape closes the post first, then the cards.
 - [ ] **Calendar, week** · Month and Week switch · `inherits`
   - [ ] Times line up with their rows; overlapping posts stay readable
