@@ -105,10 +105,13 @@ Run these while you go through the rest.
   - Checked: Newest first; ⋯ opens without the drawer; plus and minus change the column count.
 - [ ] **Table** · view button → Table · `new`
   - [ ] Sort arrow and order agree
+  - [ ] No sideways scroll at any width: full names on a wide window, icon headings when narrower, stacked rows on a phone
   - [ ] Column headers read in full (Comments, Shares, Impressions)
+  - [ ] More than 60 posts turn by Next page and Previous page, as in Grid
   - [ ] Groups collapse smoothly
   - Checked: Post, Status, Publish date, Brand Profile and Likes sort both ways; grouping by profile collapses; a column hides.
 - [ ] **Calendar, month** · view button → Calendar · `new`
+  - [ ] Today is outlined: its date cell in Month, its whole column in Week
   - [ ] A busy day reads as one card with a short list that fills its height
   - Checked: With a Brand Profile selected a future day offers to schedule; busy days end in “+N more” only when the rows do not fit.
 - [ ] **Fan cards** · Calendar → a busy day · `new`
@@ -137,9 +140,10 @@ Run these while you go through the rest.
 - [ ] **Post drawer** · click a post · `new`
   - [ ] Slides in solid from the right
   - [ ] The post reads as it will look on the selected platform, with its full caption
+  - [ ] With the drawer open, clicking another post morphs in place: title and preview slide, the progress line glides, nothing blanks or redraws
   - Checked: Clicking another post swaps the content; Escape and a click outside close it.
 - [ ] **Post drawer, progress line** · open a draft, a scheduled, a published and a failed post · `new`
-  - [ ] The line pours in and the knots pop; the current knot is the status, red when failed
+  - [ ] The line pours in as one unbroken bar and the knots pop; the current knot is the status, red when failed
   - [ ] Press a knot (or use ← →): its time shows underneath
   - [ ] A scheduled post shows how far it is to publishing; a post being published pulses
   - [ ] A text-only post has no media step
@@ -235,6 +239,7 @@ Open with Create post.
   - Checked: The info dot explains, “View all” goes to Posts.
 - [ ] **All six figures on one chart** · `/analytics` · `new`
   - [ ] Six lines show at once; each card above turns its own line off and on
+  - [ ] Lines are smooth curves that pass through every point and never dip below zero
   - [ ] Hovering a card picks out its line
   - [ ] Pointing at a date rolls every card to that period; followers show what was gained (“+869”)
   - [ ] Day, Week, Month morph the lines and the dates slide to their places
@@ -252,7 +257,8 @@ Open with Create post.
   - [ ] Each row shows the post’s media beside its title
   - [ ] Views, Likes, Comments and Shares column headers glide the rows into their new ranks
   - [ ] A row opens the post beside the ranking; “Open Post” goes to it
-  - Checked: Sorting changes the order and keeps the columns still; Load more adds rows.
+  - [ ] Next page and Previous page turn the list; a page fits the window, so it never scrolls
+  - Checked: Sorting changes the order and keeps the columns still; 9 rows per page at 1813×983, 6 at 1440×800 and on a phone.
 - [ ] **Filter** · top right · `new`
   - [ ] Old numbers stay, dimmed, until new ones arrive
   - Checked: Brand Profile and platform change the numbers.
