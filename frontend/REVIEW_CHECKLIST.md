@@ -89,12 +89,13 @@ Run these while you go through the rest.
   - [ ] Groups collapse smoothly
   - Checked: Post, Status, Publish date, Brand Profile and Likes sort both ways; grouping by profile collapses; a column hides.
 - [ ] **Calendar, month** · view button → Calendar · `new`
-  - [ ] A busy day is a stack that fans apart on hover
-  - Checked: With a Brand Profile selected a future day offers to schedule; busy days show “+N more”.
-- [ ] **Fan ring** · Calendar → a busy day · `new`
-  - [ ] Cards spring out one after another; hovering lifts one
-  - [ ] Close: cards fold back before the overlay leaves
-  - Checked: Opens, ← → turn pages and update the range, Escape closes.
+  - [ ] A busy day reads as one card with a short list that fills its height
+  - Checked: With a Brand Profile selected a future day offers to schedule; busy days end in “+N more” only when the rows do not fit.
+- [ ] **Fan cards** · Calendar → a busy day · `new`
+  - [ ] Cards morph out of the day and back into it, with nothing fading or dimming
+  - [ ] Turning a page slides the contents while the cards stay put
+  - [ ] With a post open, picking another card switches the drawer
+  - Checked: Twelve cards on desktop (six above, six below), six on a phone, all on screen; the close button sits on the clicked day and also closes the open post; Escape closes the post first, then the cards.
 - [ ] **Calendar, week** · Month and Week switch · `inherits`
   - [ ] Times line up with their rows; overlapping posts stay readable
 - [ ] **Filter & Sort** · `/posts` · `new`

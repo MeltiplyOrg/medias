@@ -15,7 +15,9 @@ import { byTime } from "./calendar-month-entries";
 import { CalendarPostChip } from "./calendar-chips";
 import { CalendarMonthGrid } from "./calendar-month-grid";
 import { useCalendarFormats } from "./use-calendar-formats";
-import { CalendarFanRing, type FanOrigin } from "./calendar-fan-ring";
+import type { FanOrigin } from "./calendar-fan-geometry";
+import { CalendarFanRing } from "./calendar-fan-ring";
+import { CalendarCellFace } from "./calendar-post-card";
 
 export interface PostCalendarGridViewProps {
   posts: PostRow[];
@@ -40,6 +42,9 @@ export interface PostCalendarGridViewProps {
     now: Date;
     slots: Map<string, CalendarSlot[]>;
   };
+  viewingPostId?: string | null;
+  onCloseViewing?: () => void;
+  composing?: boolean;
 }
 
 function CalendarToolbar({
@@ -125,7 +130,7 @@ function useCalendarFan(openDate: Date | null, onOpenDateClose: (() => void) | u
     (openDate
       ? {
           date: openDate,
-          origin: { x: window.innerWidth / 2, y: window.innerHeight / 2, width: 60 },
+          origin: { x: window.innerWidth / 2, y: window.innerHeight / 2, width: 60, height: 60 },
         }
       : null);
   const closeFan = useCallback(() => {
@@ -133,11 +138,8 @@ function useCalendarFan(openDate: Date | null, onOpenDateClose: (() => void) | u
     onOpenDateClose?.();
   }, [onOpenDateClose]);
   function openFan(date: Date, element: Element) {
-    const box = element.getBoundingClientRect();
-    setFan({
-      date,
-      origin: { x: box.left + box.width / 2, y: box.top + box.height / 2, width: box.width },
-    });
+    const { left, top, width, height } = element.getBoundingClientRect();
+    setFan({ date, origin: { x: left + width / 2, y: top + height / 2, width, height } });
   }
   return { shownFan, openFan, closeFan };
 }
@@ -158,6 +160,9 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
   selectionActive = false,
   openDate = null,
   onOpenDateClose,
+  viewingPostId = null,
+  onCloseViewing,
+  composing = false,
   timeline,
 }: PostCalendarGridViewProps) {
   const { t, language } = useI18n();
@@ -196,6 +201,7 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
       : `${formats.short.format(weekDays[0].date)} – ${formats.short.format(weekDays[6].date)}, ${weekDays[6].date.getFullYear()}`;
   const { shownFan, openFan, closeFan } = useCalendarFan(openDate, onOpenDateClose);
   const fanRows = rowsOnDay(postsByDay, shownFan?.date);
+  const fan = composing || fanRows.length === 0 ? null : shownFan;
   const formatTime = (date: string) => formats.time.format(new Date(date));
   const postById = useMemo(() => new Map(posts.map((row) => [row.id, row])), [posts]);
   const renderPostChip = (row: PostRow) => (
@@ -249,6 +255,7 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
               postsByDay={postsByDay}
               postById={postById}
               today={today}
+              liftedDay={fan ? toLocalDateKey(fan.date) : null}
               isLoading={isLoading}
               canSchedule={canSchedule}
               selectionActive={selectionActive}
@@ -261,14 +268,17 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
             />
           )}
         </div>
-        {shownFan && fanRows.length > 0 && (
+        {fan && (
           <CalendarFanRing
-            key={toLocalDateKey(shownFan.date)}
+            key={toLocalDateKey(fan.date)}
             rows={fanRows}
-            dateLabel={formats.date.format(shownFan.date)}
-            shortDateLabel={formats.fanDate.format(shownFan.date)}
+            dateLabel={formats.date.format(fan.date)}
+            shortDateLabel={formats.fanDate.format(fan.date)}
             timeLabel={formatTime}
-            origin={shownFan.origin}
+            origin={fan.origin}
+            viewingPostId={viewingPostId}
+            onCloseViewing={onCloseViewing}
+            cellFace={<CalendarCellFace rows={fanRows} formatTime={formatTime} />}
             onClose={closeFan}
             onViewDetails={onViewDetails}
           />

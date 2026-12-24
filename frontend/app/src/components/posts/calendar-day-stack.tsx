@@ -2,64 +2,42 @@ import type * as React from "react";
 import { Button } from "@medias/ui/button";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
-import { CalendarCellCard } from "./calendar-post-card";
+import { CalendarCellFace } from "./calendar-post-card";
 import { normalizePostStatus, rowTitle } from "./posts-helpers";
 import { publicationStatusPresentation } from "./status-presentation";
 import type { PostRow } from "./types";
 
-const BACK_CARD_CLASS =
-  "absolute bottom-2 rounded-card border border-line-strong shadow-card transition duration-300 ease-(--ease-spring) motion-reduce:transform-none motion-reduce:transition-none";
-
 export function CalendarDayStack({
   rows,
-  time,
+  formatTime,
   dateLabel,
+  lifted = false,
   onOpen,
 }: {
   rows: PostRow[];
-  time: string;
+  formatTime: (date: string) => string;
   dateLabel: string;
+  lifted?: boolean;
   onOpen: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }) {
   const { t } = useI18n();
-  const [top] = rows;
-  const hidden = rows.length - 1;
-  const { tone } = publicationStatusPresentation(normalizePostStatus(top));
+  const [first] = rows;
+  const busy = rows.length > 1;
+  const { tone } = publicationStatusPresentation(normalizePostStatus(first));
   return (
-    <div className="group/stack relative min-h-0 flex-1">
-      {hidden > 1 && (
-        <span
-          aria-hidden="true"
-          className={cn(
-            BACK_CARD_CLASS,
-            "inset-x-4 top-0 bg-inset group-hover/stack:-translate-x-1.5 group-hover/stack:-rotate-6",
-          )}
-        />
-      )}
-      {hidden > 0 && (
-        <span
-          aria-hidden="true"
-          className={cn(
-            BACK_CARD_CLASS,
-            "inset-x-2 top-1 bg-surface group-hover/stack:translate-x-1.5 group-hover/stack:rotate-6",
-          )}
-        />
-      )}
+    <div data-day-card="" className={cn("relative min-h-0 flex-1", lifted && "opacity-0")}>
       <Button
         variant="bare"
-        data-tone={tone}
+        data-tone={busy ? undefined : tone}
         aria-label={
-          hidden > 0
+          busy
             ? t("Show all {count} posts on {date}", { count: rows.length, date: dateLabel })
-            : rowTitle(top, t)
+            : rowTitle(first, t)
         }
-        className={cn(
-          "absolute inset-x-0 bottom-0 block h-auto overflow-hidden rounded-card border border-line bg-surface p-0 shadow-card transition duration-300 ease-(--ease-spring) hover:border-line-strong group-hover/stack:-translate-y-0.5 motion-reduce:transform-none motion-reduce:transition-none",
-          hidden > 1 ? "top-2.5" : hidden > 0 ? "top-2" : "top-0",
-        )}
+        className="absolute inset-0 block h-auto overflow-hidden rounded-card border border-line bg-surface p-0 shadow-card transition-transform duration-300 ease-(--ease-spring) hover:-translate-y-0.5 hover:border-line-strong motion-reduce:transform-none motion-reduce:transition-none"
         onClick={onOpen}
       >
-        <CalendarCellCard row={top} time={time} hidden={hidden} />
+        <CalendarCellFace rows={rows} formatTime={formatTime} />
       </Button>
     </div>
   );

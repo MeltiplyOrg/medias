@@ -23,6 +23,7 @@ export interface CalendarDayProps {
   postById: ReadonlyMap<string, PostRow>;
   isToday: boolean;
   isLoading: boolean;
+  lifted: boolean;
   morphs: boolean;
   canSchedule: boolean;
   fullDate: string;
@@ -79,9 +80,14 @@ function DayNumber(props: CalendarDayProps) {
   );
 }
 
+function dayAnchor(opener: Element): Element {
+  const day = opener.closest('[role="group"]');
+  return day?.querySelector("[data-day-card]") ?? day ?? opener;
+}
+
 function openDay({ cell, onCellClick, onOpenDay }: CalendarDayProps, opener: Element) {
   if (onCellClick) return onCellClick(cell.date);
-  onOpenDay(cell.date, opener.closest('[role="group"]') ?? opener);
+  onOpenDay(cell.date, dayAnchor(opener));
 }
 
 function morphAttributes({ cell, morphs }: CalendarDayProps) {
@@ -190,11 +196,12 @@ function DayStackEntry({ cell, posts, fullDate, formatTime, ...props }: Calendar
     <div className={cn("flex min-h-0 flex-1 flex-col", !cell.isCurrentMonth && "opacity-60")}>
       <CalendarDayStack
         rows={stacked}
-        time={formatTime(stacked[0].date)}
+        formatTime={formatTime}
         dateLabel={fullDate}
+        lifted={props.lifted}
         onOpen={(event) =>
           stacked.length > 1
-            ? props.onOpenDay(cell.date, event.currentTarget)
+            ? props.onOpenDay(cell.date, dayAnchor(event.currentTarget))
             : props.onViewDetails(stacked[0].id)
         }
       />

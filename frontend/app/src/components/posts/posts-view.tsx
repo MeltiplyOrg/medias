@@ -858,6 +858,9 @@ export function PostsView({
         onViewDetails={handleViewDetails}
         openDate={selectedCalendarDate}
         onOpenDateClose={handleCalendarDateClosed}
+        viewingPostId={detailPostId}
+        onCloseViewing={handleCloseDetail}
+        composing={composerOpen}
         canSchedule={canWriteContent && selectedBrandProfileId !== null}
         selectionActive={selectedIds.size > 0}
       />

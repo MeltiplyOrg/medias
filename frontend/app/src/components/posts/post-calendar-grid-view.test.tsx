@@ -117,6 +117,11 @@ const busyDay = ["08:00", "09:00", "10:00", "11:00", "12:00", "13:00", "14:00", 
   }),
 );
 
+const crowdedDay = Array.from({ length: 14 }, (_, index) => {
+  const time = `09:${String(index).padStart(2, "0")}`;
+  return { ...busyDay[0], id: time, date: `2026-10-23T${time}:00Z` };
+});
+
 describe("Posts Month entries", () => {
   it("opens a single Post straight from its date card", () => {
     const onViewDetails = vi.fn();
@@ -126,29 +131,30 @@ describe("Posts Month entries", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("stacks a busy day behind one card and counts the rest", () => {
+  it("lists a busy day inside one card and counts the rest", () => {
     renderDay({ posts: busyDay, timeline: undefined, onCellClick: undefined });
-    expect(screen.getByText("+7 more")).toBeInTheDocument();
+    expect(screen.getByText("+3 more")).toBeInTheDocument();
     expect(screen.queryAllByRole("button", { name: /Untitled post/ })).toHaveLength(0);
   });
 
-  it("fans a busy day out six at a time and pages through the rest", () => {
+  it("fans a busy day out twelve at a time and stays open while a post is viewed", () => {
     const onViewDetails = vi.fn();
-    renderDay({ posts: busyDay, timeline: undefined, onCellClick: undefined, onViewDetails });
-    fireEvent.click(screen.getByRole("button", { name: `Show all 8 posts on ${fullDate}` }));
+    renderDay({ posts: crowdedDay, timeline: undefined, onCellClick: undefined, onViewDetails });
+    fireEvent.click(screen.getByRole("button", { name: `Show all 14 posts on ${fullDate}` }));
 
     const dialog = within(screen.getByRole("dialog"));
-    expect(dialog.getAllByRole("button", { name: /Untitled post/ })).toHaveLength(6);
-    expect(dialog.getByText("1–6 of 8")).toBeInTheDocument();
+    expect(dialog.getAllByRole("button", { name: /Untitled post/ })).toHaveLength(12);
+    expect(dialog.getByText("1–12 of 14")).toBeInTheDocument();
     expect(dialog.getByRole("button", { name: "Previous posts" })).toBeDisabled();
 
     fireEvent.click(dialog.getByRole("button", { name: "Next posts" }));
-    expect(dialog.getByText("7–8 of 8")).toBeInTheDocument();
+    expect(dialog.getByText("13–14 of 14")).toBeInTheDocument();
     expect(dialog.getByRole("button", { name: "Next posts" })).toBeDisabled();
     expect(dialog.getByRole("button", { name: "Close" })).toBeInTheDocument();
 
-    fireEvent.click(dialog.getAllByRole("button", { name: /Untitled post/ }).at(-1)!);
-    expect(onViewDetails).toHaveBeenCalledWith("15:00");
+    fireEvent.click(dialog.getAllByRole("button", { name: /Untitled post/ })[1]);
+    expect(onViewDetails).toHaveBeenCalledWith("09:13");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("leaves an empty date without a dead control", () => {

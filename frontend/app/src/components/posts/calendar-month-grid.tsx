@@ -22,6 +22,7 @@ export interface CalendarMonthGridProps {
   postsByDay: Map<string, PostRow[]>;
   postById: Map<string, PostRow>;
   today: string;
+  liftedDay: string | null;
   isLoading: boolean;
   canSchedule: boolean;
   selectionActive: boolean;
@@ -97,6 +98,7 @@ function CalendarDayCells({
   postsByDay,
   postById,
   today,
+  liftedDay,
   isLoading,
   morphKeys,
   canSchedule,
@@ -121,6 +123,7 @@ function CalendarDayCells({
             slots={timeline?.slots.get(key) ?? []}
             postById={postById}
             isToday={key === today}
+            lifted={key === liftedDay}
             isLoading={isLoading}
             morphs={Boolean(timeline) && morphKeys.has(key)}
             canSchedule={canSchedule}

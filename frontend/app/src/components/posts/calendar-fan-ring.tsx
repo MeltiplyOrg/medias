@@ -1,4 +1,12 @@
-import { useEffect, useRef, useState, useSyncExternalStore, type RefObject } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { AnimatePresence, domAnimation, LazyMotion, m } from "motion/react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@medias/ui/button";
@@ -6,24 +14,25 @@ import { CenterDialog, CenterStageContent } from "@medias/ui/center-dialog";
 import { useReducedMotionPreference } from "@medias/ui/use-reduced-motion";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
-import { fanLayout, fanSlots, FAN_PAGE_SIZE } from "./calendar-fan-geometry";
+import { fanPageSize, fanPlan, type FanOrigin } from "./calendar-fan-geometry";
 import { CalendarFanFace } from "./calendar-post-card";
 import { rowTitle } from "./posts-helpers";
 import type { PostRow } from "./types";
 
-const FAN_SPRING = { type: "spring", stiffness: 220, damping: 18 } as const;
+const MORPH_SPRING = { type: "spring", visualDuration: 0.38, bounce: 0.18 } as const;
+const HOME_SPRING = { type: "spring", visualDuration: 0.3, bounce: 0 } as const;
 const LIFT_SPRING = { type: "spring", stiffness: 420, damping: 20 } as const;
-const POP_SPRING = { type: "spring", stiffness: 420, damping: 22 } as const;
-const SETTLE_SPRING = { type: "spring", stiffness: 280, damping: 22 } as const;
 const INSTANT = { duration: 0 } as const;
-const CLOSE_MS = 260;
-const CENTER = { x: 0, y: 0, rotate: 0, scale: 0.4, opacity: 0 };
-
-export interface FanOrigin {
-  x: number;
-  y: number;
-  width: number;
-}
+const CROSSFADE = { duration: 0.15 } as const;
+const CLOSE_MS = 340;
+const SLIDE = {
+  enter: (direction: number) => ({ x: `${direction * 100}%` }),
+  shown: { x: "0%" },
+  leave: (direction: number) => ({ x: `${direction * -100}%` }),
+};
+const FADE = { enter: { opacity: 0 }, shown: { opacity: 1 }, leave: { opacity: 0 } };
+const HUB_WIDTH = 144;
+const MIN_ROOM_BESIDE_DRAWER = 360;
 
 function subscribeToResize(onChange: () => void): () => void {
   window.addEventListener("resize", onChange);
@@ -34,69 +43,89 @@ function viewportSnapshot(): string {
   return `${window.innerWidth}x${window.innerHeight}`;
 }
 
-type FanPose = {
+type FanShape = {
   x: number;
   y: number;
+  width: number;
+  height: number;
   rotate: number;
-  scale: number;
-  opacity: number;
 };
 
 function FanCard({
   row,
   time,
-  compact,
   target,
-  from,
-  home,
+  tucked,
   delay,
   closing,
+  viewed,
+  turned,
+  direction,
   onSelect,
 }: {
   row: PostRow;
   time: string;
-  compact: boolean;
-  target: FanPose;
-  from: FanPose;
-  home: FanPose;
+  target: FanShape;
+  tucked: FanShape;
   delay: number;
   closing: boolean;
+  viewed: boolean;
+  turned: boolean;
+  direction: number;
   onSelect: () => void;
 }) {
   const { t } = useI18n();
   const reduced = useReducedMotionPreference();
-  const stagger = closing ? 0 : delay;
   return (
     <m.div
-      className="col-start-1 row-start-1 hover:z-10 focus-within:z-10"
-      initial={reduced ? { ...target, opacity: 0 } : from}
-      animate={closing ? home : target}
-      exit={{ ...(reduced ? { opacity: 0 } : CENTER), pointerEvents: "none" }}
+      className="pointer-events-auto col-start-1 row-start-1 hover:z-10 focus-within:z-10"
+      initial={
+        reduced
+          ? { ...target, opacity: 0 }
+          : turned
+            ? { ...target, scale: 0 }
+            : { ...tucked, scale: 1 }
+      }
+      animate={reduced ? { ...target, opacity: 1 } : { ...(closing ? tucked : target), scale: 1 }}
+      exit={{ ...(reduced ? { opacity: 0 } : { scale: 0 }), pointerEvents: "none" }}
       transition={
         reduced
-          ? { default: INSTANT, opacity: { duration: 0.15 } }
-          : {
-              default: { ...FAN_SPRING, delay: stagger },
-              scale: { ...POP_SPRING, delay: stagger },
-              opacity: { duration: closing ? CLOSE_MS / 1000 : 0.18 },
-            }
+          ? { default: INSTANT, opacity: CROSSFADE }
+          : closing
+            ? HOME_SPRING
+            : { ...MORPH_SPRING, delay }
       }
     >
       <m.div
-        whileHover={reduced ? undefined : { y: -22, scale: 1.06 }}
+        className="size-full"
+        whileHover={reduced ? undefined : { y: -10, scale: 1.04 }}
         whileTap={reduced ? undefined : { scale: 0.98 }}
         transition={LIFT_SPRING}
       >
         <Button
           variant="bare"
           aria-label={`${time} · ${rowTitle(row, t)}`}
+          aria-current={viewed || undefined}
           className={cn(
-            "block overflow-hidden rounded-screen border border-line bg-surface p-0 shadow-overlay hover:border-line-strong",
-            compact ? "h-36 w-28" : "h-49 w-37.5",
+            "relative block size-full overflow-hidden rounded-card border bg-surface p-0 shadow-overlay",
+            viewed ? "border-accent ring-2 ring-accent" : "border-line-strong hover:border-ink-3",
           )}
           onClick={onSelect}
         >
-          <CalendarFanFace row={row} time={time} />
+          <AnimatePresence initial={false} custom={direction}>
+            <m.span
+              key={row.id}
+              className="absolute inset-0 block"
+              custom={direction}
+              variants={reduced ? FADE : SLIDE}
+              initial="enter"
+              animate="shown"
+              exit="leave"
+              transition={reduced ? CROSSFADE : MORPH_SPRING}
+            >
+              <CalendarFanFace row={row} time={time} />
+            </m.span>
+          </AnimatePresence>
         </Button>
       </m.div>
     </m.div>
@@ -104,6 +133,9 @@ function FanCard({
 }
 
 function FanHub({
+  shape,
+  cell,
+  cellFace,
   compact,
   closing,
   dateLabel,
@@ -114,6 +146,9 @@ function FanHub({
   onTurn,
   onClose,
 }: {
+  shape: FanShape;
+  cell: FanShape;
+  cellFace: ReactNode;
   compact: boolean;
   closing: boolean;
   dateLabel: string;
@@ -127,57 +162,81 @@ function FanHub({
   const { t } = useI18n();
   const reduced = useReducedMotionPreference();
   const turnClass = cn("rounded-full", compact ? "size-9" : "size-11");
+  const swap = reduced ? CROSSFADE : { duration: 0.14 };
   return (
     <m.div
-      className={cn(
-        "z-20 col-start-1 row-start-1 flex flex-col items-center gap-1 rounded-screen border border-line bg-surface shadow-overlay",
-        compact ? "p-1" : "p-1.5",
-      )}
-      initial={reduced ? { opacity: 0 } : { opacity: 0, scale: 0.6 }}
-      animate={closing ? { opacity: 0, scale: 0.6 } : { opacity: 1, scale: 1 }}
-      transition={reduced ? { duration: 0.15 } : SETTLE_SPRING}
+      className="pointer-events-auto relative z-20 col-start-1 row-start-1 overflow-hidden rounded-card border border-line-strong bg-surface shadow-overlay"
+      initial={reduced ? { ...shape, opacity: 0 } : cell}
+      animate={reduced ? { ...shape, opacity: closing ? 0 : 1 } : closing ? cell : shape}
+      transition={
+        reduced ? { default: INSTANT, opacity: CROSSFADE } : closing ? HOME_SPRING : MORPH_SPRING
+      }
     >
-      <p className="px-1 text-xs font-semibold text-ink" aria-hidden="true">
-        {dateLabel}
-      </p>
-      <div className={cn("flex items-center", !compact && "gap-0.5")}>
-        <Button
-          variant="ghost"
-          size="icon"
-          className={turnClass}
-          aria-label={t("Previous posts")}
-          disabled={page === 0}
-          onClick={() => onTurn(page - 1)}
+      {!reduced && (
+        <m.div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 z-10"
+          initial={{ opacity: 1 }}
+          animate={{ opacity: closing ? 1 : 0 }}
+          transition={closing ? { ...swap, delay: 0.1 } : swap}
         >
-          <ChevronLeft className="size-4" aria-hidden="true" />
-        </Button>
-        <Button
-          ref={closeRef}
-          variant="outline"
-          size="icon"
-          className="size-11 rounded-full"
-          aria-label={t("Close")}
-          onClick={onClose}
-        >
-          <X className="size-4" aria-hidden="true" />
-        </Button>
-        <Button
-          variant="ghost"
-          size="icon"
-          className={turnClass}
-          aria-label={t("Next posts")}
-          disabled={page === pages - 1}
-          onClick={() => onTurn(page + 1)}
-        >
-          <ChevronRight className="size-4" aria-hidden="true" />
-        </Button>
-      </div>
-      <p
-        className="px-1 text-(length:--font-size-micro) tabular-nums text-ink-3"
-        aria-live="polite"
+          {cellFace}
+        </m.div>
+      )}
+      <m.div
+        className="flex size-full flex-col items-center justify-center gap-1"
+        initial={reduced ? false : { opacity: 0, scale: 0.6 }}
+        animate={closing && !reduced ? { opacity: 0, scale: 0.6 } : { opacity: 1, scale: 1 }}
+        transition={reduced ? CROSSFADE : closing ? swap : { ...MORPH_SPRING, delay: 0.08 }}
       >
-        {t("{from}–{to} of {total}", range)}
-      </p>
+        <p className="px-1 text-xs font-semibold text-ink" aria-hidden="true">
+          {dateLabel}
+        </p>
+        <div className={cn("flex items-center", !compact && "gap-0.5")}>
+          {pages > 1 && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className={turnClass}
+              aria-label={t("Previous posts")}
+              disabled={page === 0}
+              onClick={() => onTurn(page - 1)}
+            >
+              <ChevronLeft className="size-4" aria-hidden="true" />
+            </Button>
+          )}
+          <Button
+            ref={closeRef}
+            variant="outline"
+            size="icon"
+            className="size-11 rounded-full"
+            aria-label={t("Close")}
+            onClick={onClose}
+          >
+            <X className="size-4" aria-hidden="true" />
+          </Button>
+          {pages > 1 && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className={turnClass}
+              aria-label={t("Next posts")}
+              disabled={page === pages - 1}
+              onClick={() => onTurn(page + 1)}
+            >
+              <ChevronRight className="size-4" aria-hidden="true" />
+            </Button>
+          )}
+        </div>
+        {pages > 1 && (
+          <p
+            className="px-1 text-(length:--font-size-micro) tabular-nums text-ink-3"
+            aria-live="polite"
+          >
+            {t("{from}–{to} of {total}", range)}
+          </p>
+        )}
+      </m.div>
     </m.div>
   );
 }
@@ -186,31 +245,17 @@ function useViewportSize() {
   return useSyncExternalStore(subscribeToResize, viewportSnapshot).split("x").map(Number);
 }
 
-function cellPose(
-  origin: FanOrigin,
-  viewport: { width: number; height: number },
-  cardWidth: number,
-): FanPose {
-  return {
-    x: origin.x - viewport.width / 2,
-    y: origin.y - viewport.height / 2,
-    rotate: 0,
-    scale: Math.min(1, origin.width / cardWidth),
-    opacity: 0,
-  };
-}
-
-function useFanPaging(total: number) {
+function useFanPaging(total: number, pageSize: number) {
   const [requestedPage, setPage] = useState(0);
-  const [paged, setPaged] = useState(false);
-  const pages = Math.max(1, Math.ceil(total / FAN_PAGE_SIZE));
+  const [direction, setDirection] = useState(0);
+  const pages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(requestedPage, pages - 1);
   function turn(next: number) {
     if (next < 0 || next >= pages) return;
     setPage(next);
-    setPaged(true);
+    setDirection(Math.sign(next - page));
   }
-  return { page, pages, paged, turn };
+  return { page, pages, direction, turn };
 }
 
 function useFanClose(onClose: () => void) {
@@ -231,13 +276,36 @@ function useFanClose(onClose: () => void) {
   return { closing, requestClose };
 }
 
+function useDrawerWidth(open: boolean): number {
+  const [drawerWidth, setDrawerWidth] = useState(0);
+  useLayoutEffect(() => {
+    if (!open) return;
+    let frame = 0;
+    function measure() {
+      const drawer = document.querySelector<HTMLElement>("[data-side-dialog]");
+      if (drawer) setDrawerWidth(drawer.offsetWidth);
+      else frame = requestAnimationFrame(measure);
+    }
+    measure();
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("resize", measure);
+    };
+  }, [open]);
+  return open ? drawerWidth : 0;
+}
+
 export function CalendarFanRing({
   rows,
   dateLabel,
   shortDateLabel,
   timeLabel,
   origin,
+  cellFace,
+  viewingPostId,
   onClose,
+  onCloseViewing,
   onViewDetails,
 }: {
   rows: PostRow[];
@@ -245,31 +313,53 @@ export function CalendarFanRing({
   shortDateLabel: string;
   timeLabel: (date: string) => string;
   origin: FanOrigin;
+  cellFace: ReactNode;
+  viewingPostId: string | null;
   onClose: () => void;
+  onCloseViewing?: () => void;
   onViewDetails: (postId: string) => void;
 }) {
   const { t } = useI18n();
   const [width, height] = useViewportSize();
-  const { page, pages, paged, turn } = useFanPaging(rows.length);
+  const pageSize = fanPageSize({ width, height });
+  const { page, pages, direction, turn } = useFanPaging(rows.length, pageSize);
   const closeRef = useRef<HTMLButtonElement>(null);
   const { closing, requestClose } = useFanClose(onClose);
-  const first = page * FAN_PAGE_SIZE;
-  const visible = rows.slice(first, first + FAN_PAGE_SIZE);
-  const layout = fanLayout(width, height);
-  const slots = fanSlots(rows.length, layout);
-  const cell = cellPose(origin, { width, height }, layout.compact ? 112 : 150);
+  const first = page * pageSize;
+  const visible = rows.slice(first, first + pageSize);
+  const viewing = viewingPostId !== null;
+  const room = width - useDrawerWidth(viewing);
+  const plan = fanPlan(
+    origin,
+    { width: room >= MIN_ROOM_BESIDE_DRAWER ? room : width, height },
+    visible.length,
+  );
+  const shapeAt = (x: number, y: number, size: { width: number; height: number }) => ({
+    x: x - width / 2,
+    y: y - height / 2,
+    width: size.width,
+    height: size.height,
+    rotate: 0,
+  });
+  const cell = shapeAt(origin.x, origin.y, origin);
+  const hubSize = { width: HUB_WIDTH, height: pages > 1 ? 104 : 80 };
+  const hub = shapeAt(plan.hub.x, plan.hub.y, hubSize);
   return (
     <CenterDialog
       open
+      modal={!viewing}
       onOpenChange={(open) => {
-        if (!open) requestClose();
+        if (!open && !viewing) requestClose();
       }}
     >
       <CenterStageContent
         title={t("Posts for {date}", { date: dateLabel })}
         initialFocus={() => closeRef.current}
-        className={layout.compact ? "h-130 w-full max-w-120" : "h-155 w-155"}
-        backdropClassName={cn("transition-opacity duration-200", closing && "opacity-0")}
+        className="pointer-events-none h-dvh w-screen overflow-hidden"
+        backdropClassName={cn(
+          "bg-transparent backdrop-blur-none",
+          viewing && "pointer-events-none",
+        )}
         onKeyDown={(event) => {
           if (event.key === "ArrowLeft") turn(page - 1);
           if (event.key === "ArrowRight") turn(page + 1);
@@ -279,24 +369,31 @@ export function CalendarFanRing({
           <AnimatePresence initial>
             {visible.map((row, index) => (
               <FanCard
-                key={row.id}
+                key={index}
                 row={row}
                 time={timeLabel(row.date)}
-                compact={layout.compact}
-                target={{ ...slots[index], scale: 1, opacity: 1 }}
-                from={paged ? CENTER : cell}
-                home={cell}
-                delay={index * 0.025}
-                closing={closing}
-                onSelect={() => {
-                  onClose();
-                  onViewDetails(row.id);
+                target={{
+                  ...shapeAt(plan.slots[index].x, plan.slots[index].y, {
+                    width: plan.cardWidth,
+                    height: plan.cardHeight,
+                  }),
+                  rotate: plan.slots[index].rotate,
                 }}
+                tucked={cell}
+                turned={direction !== 0}
+                direction={direction}
+                delay={index * 0.018}
+                closing={closing}
+                viewed={row.id === viewingPostId}
+                onSelect={() => onViewDetails(row.id)}
               />
             ))}
           </AnimatePresence>
           <FanHub
-            compact={layout.compact}
+            shape={hub}
+            cell={cell}
+            cellFace={cellFace}
+            compact={width < 640}
             closing={closing}
             dateLabel={shortDateLabel}
             page={page}
@@ -304,7 +401,10 @@ export function CalendarFanRing({
             range={{ from: first + 1, to: first + visible.length, total: rows.length }}
             closeRef={closeRef}
             onTurn={turn}
-            onClose={requestClose}
+            onClose={() => {
+              if (viewing) onCloseViewing?.();
+              requestClose();
+            }}
           />
         </LazyMotion>
       </CenterStageContent>

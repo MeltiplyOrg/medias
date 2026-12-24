@@ -108,7 +108,12 @@ describe("ready attachment previews", () => {
 
   it("renders the signed preview on the calendar date card", async () => {
     const view = renderWithProviders(
-      <CalendarDayStack rows={[row()]} time="09:00" dateLabel="January 1" onOpen={() => {}} />,
+      <CalendarDayStack
+        rows={[row()]}
+        formatTime={() => "09:00"}
+        dateLabel="January 1"
+        onOpen={() => {}}
+      />,
     );
     await expectSignedImage(view.container);
   });

@@ -11,6 +11,7 @@ import {
 } from "./posts-helpers";
 import { publicationStatusPresentation, PUBLICATION_ICON_TONE } from "./status-presentation";
 import type { PostRow } from "./types";
+import { useFittingRows } from "./use-fitting-rows";
 
 function CardArt({ row, className }: { row: PostRow; className: string }) {
   const preview = resolveRowPreviewAttachment(row);
@@ -52,15 +53,43 @@ function CardPlatforms({ row }: { row: PostRow }) {
   );
 }
 
-export function CalendarCellCard({
-  row,
-  time,
-  hidden = 0,
+function CalendarCellList({
+  rows,
+  formatTime,
 }: {
-  row: PostRow;
-  time: string;
-  hidden?: number;
+  rows: PostRow[];
+  formatTime: (date: string) => string;
 }) {
+  const { t } = useI18n();
+  const { ref, rows: fitting } = useFittingRows<HTMLSpanElement>();
+  const listed = rows.length > fitting ? rows.slice(0, fitting - 1) : rows;
+  return (
+    <span
+      ref={ref}
+      className="flex size-full min-h-0 flex-col overflow-hidden px-1.5 py-0.5 text-left text-(length:--font-size-micro) font-normal leading-tight"
+    >
+      {listed.map((row) => {
+        const { tone, Icon } = publicationStatusPresentation(normalizePostStatus(row));
+        return (
+          <span key={row.id} className="flex h-3.75 min-w-0 shrink-0 items-center gap-1">
+            <Icon className={cn("size-2.75 shrink-0", PUBLICATION_ICON_TONE[tone])} />
+            <time dateTime={row.date} className="shrink-0 tabular-nums text-ink-3">
+              {formatTime(row.date)}
+            </time>
+            <span className="min-w-0 truncate font-medium text-ink">{rowTitle(row, t)}</span>
+          </span>
+        );
+      })}
+      {rows.length > listed.length && (
+        <span className="flex h-3.75 shrink-0 items-center text-ink-3">
+          {t("+{count} more", { count: rows.length - listed.length })}
+        </span>
+      )}
+    </span>
+  );
+}
+
+export function CalendarCellCard({ row, time }: { row: PostRow; time: string }) {
   const { t } = useI18n();
   const { tone, Icon } = publicationStatusPresentation(normalizePostStatus(row));
   const hasArt = resolveRowPreviewAttachment(row) !== null;
@@ -87,18 +116,26 @@ export function CalendarCellCard({
             {time}
           </time>
           <span className="ml-auto flex shrink-0 items-center gap-1">
-            {hidden > 0 ? (
-              <span className="rounded-full bg-ink px-1.5 font-medium tabular-nums text-ink-inverse">
-                <span className="sm:hidden">+{hidden}</span>
-                <span className="hidden sm:inline">{t("+{count} more", { count: hidden })}</span>
-              </span>
-            ) : (
-              <CardPlatforms row={row} />
-            )}
+            <CardPlatforms row={row} />
           </span>
         </span>
       </span>
     </span>
+  );
+}
+
+export function CalendarCellFace({
+  rows,
+  formatTime,
+}: {
+  rows: PostRow[];
+  formatTime: (date: string) => string;
+}) {
+  const [first] = rows;
+  return rows.length > 1 ? (
+    <CalendarCellList rows={rows} formatTime={formatTime} />
+  ) : (
+    <CalendarCellCard row={first} time={formatTime(first.date)} />
   );
 }
 
