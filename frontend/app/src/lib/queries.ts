@@ -1769,11 +1769,24 @@ export function useActivityLogTrace(scope: SessionScope, traceId: string | null,
   });
 }
 
+type ApiKeyOption = { id: string; name: string };
+
+async function listEveryApiKey(
+  workspaceId: string | null,
+  signal: AbortSignal,
+  offset = 0,
+): Promise<ApiKeyOption[]> {
+  const page = await runQueryEffect(listApiKeys(workspaceId, offset), { signal });
+  const options = page.items.map((item) => ({ id: item.id, name: item.name }));
+  if (!page.has_more || options.length === 0) return options;
+  const rest = await listEveryApiKey(workspaceId, signal, offset + options.length);
+  return [...options, ...rest];
+}
+
 function apiKeyOptionsQueryOptions(scope: SessionScope, enabled = true) {
   return queryOptions({
     queryKey: queryKeys.apiKeyOptions(),
-    queryFn: ({ signal }) => runQueryEffect(listApiKeys(scope.workspaceId, 0), { signal }),
-    select: (page) => page.items.map((item) => ({ id: item.id, name: item.name })),
+    queryFn: ({ signal }) => listEveryApiKey(scope.workspaceId, signal),
     enabled: scope.isSignedIn && enabled,
     staleTime: referenceFreshnessMs,
     gcTime: privateCacheRetentionMs,

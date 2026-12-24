@@ -33,31 +33,11 @@ export function useLogTimeWindow(filters: LogFilters) {
   return { timeWindow, refreshWindow };
 }
 
-function useLiveBaseline(
-  scope: SessionScope,
-  filters: LogFilters,
-  timeWindow: LogTimeWindow,
-  enabled: boolean,
-) {
-  const ascending = filters.sort === "occurred_at_asc";
-  const params = useMemo(
-    () => buildActivityLogQuery(filters, timeWindow, { sort: "occurred_at_desc", limit: 1 }),
-    [filters, timeWindow],
-  );
-  const query = useActivityLogs(scope, params, enabled && ascending);
-  return {
-    ascending,
-    cursor: query.data?.pages[0]?.newest_cursor ?? null,
-    ready: !ascending || query.isSuccess,
-  };
-}
-
 export function useLogsData(
   scope: SessionScope,
   filters: LogFilters,
   timeWindow: LogTimeWindow,
   canReadLogs: boolean,
-  liveEnabled = false,
 ) {
   const listParams = useMemo(
     () => buildActivityLogQuery(filters, timeWindow),
@@ -70,13 +50,11 @@ export function useLogsData(
   const logsQuery = useActivityLogs(scope, listParams, canReadLogs);
   const histogramQuery = useActivityLogHistogram(scope, histogramParams, canReadLogs);
   const apiKeysQuery = useLogApiKeys(scope, canReadLogs);
-  const baseline = useLiveBaseline(scope, filters, timeWindow, canReadLogs && liveEnabled);
   const baseEntries = useMemo<ActivityLogEntry[]>(
     () => logsQuery.data?.pages.flatMap((page) => page.entries) ?? [],
     [logsQuery.data],
   );
-  const pageCursor = logsQuery.data?.pages[0]?.newest_cursor ?? null;
-  const newestCursor = baseline.ascending ? baseline.cursor : pageCursor;
+  const newestCursor = logsQuery.data?.pages[0]?.newest_cursor ?? null;
   const baseKey = useMemo(
     () => windowBaseKey(scope.workspaceId, scope.brandProfileId, filters, timeWindow),
     [filters, scope.brandProfileId, scope.workspaceId, timeWindow],
@@ -89,7 +67,7 @@ export function useLogsData(
     apiKeys,
     baseEntries,
     newestCursor,
-    liveBaselineReady: baseline.ready,
+    liveBaselineReady: logsQuery.isSuccess,
     baseKey,
   };
 }

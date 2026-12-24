@@ -53,7 +53,7 @@ function liveEntry(id: string, occurredAt = new Date().toISOString()): ActivityL
   };
 }
 
-function page(entries: ActivityLogEntry[], newestCursor: string | null): ActivityLogListResponse {
+function page(entries: ActivityLogEntry[], newestCursor: string): ActivityLogListResponse {
   return {
     entries,
     next_cursor: null,
@@ -65,7 +65,7 @@ function page(entries: ActivityLogEntry[], newestCursor: string | null): Activit
 
 const scope = { isSignedIn: true, workspaceId: "ws-1", brandProfileId: null };
 const requests: URL[] = [];
-let responseFor: (url: URL) => ActivityLogListResponse = () => page([], null);
+let responseFor: (url: URL) => ActivityLogListResponse = () => page([], "settled");
 
 const server = setupServer(
   http.get("http://localhost:8787/api/v1/logs", ({ request }) => {
@@ -109,7 +109,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   requests.length = 0;
-  responseFor = () => page([], null);
+  responseFor = () => page([], "settled");
   vi.useFakeTimers();
   vi.setSystemTime(new Date("2026-01-08T00:00:00.000Z"));
 });
@@ -253,5 +253,61 @@ describe("useLogLiveTail", () => {
     await tick(LOG_LIVE_POLL_MS);
     expect(requests).toHaveLength(3);
     expect(requests[2].searchParams.get("after")).toBe("cursor-3");
+  });
+
+  it("drains a burst before resting on the settled cursor", async () => {
+    const older = liveEntry("live-older", "2026-01-08T00:00:01.000Z");
+    const newer = liveEntry("live-newer", "2026-01-08T00:00:02.000Z");
+    responseFor = (url) => {
+      const after = url.searchParams.get("after");
+      if (after === "cursor-1") {
+        return { ...page([older], "settled"), has_more: true, next_cursor: "drain-1" };
+      }
+      if (after === "drain-1") return page([newer], "settled");
+      return page([], "settled");
+    };
+    const { onEntries } = setup();
+
+    await tick(LOG_LIVE_POLL_MS);
+    expect(requests.map((url) => url.searchParams.get("after"))).toEqual(["cursor-1", "drain-1"]);
+    expect(onEntries.mock.calls).toEqual([[[older]], [[newer]]]);
+
+    await tick(LOG_LIVE_POLL_MS);
+    expect(requests.at(-1)?.searchParams.get("after")).toBe("settled");
+  });
+
+  it("resumes a capped drain where it stopped", async () => {
+    responseFor = (url) => {
+      const step = Number(url.searchParams.get("after")?.replace("cursor-", ""));
+      return { ...page([], "settled"), has_more: true, next_cursor: `cursor-${step + 1}` };
+    };
+    setup();
+
+    await tick(LOG_LIVE_POLL_MS);
+    const firstTick = requests.length;
+    expect(firstTick).toBeGreaterThan(1);
+    expect(firstTick).toBeLessThanOrEqual(10);
+
+    await tick(LOG_LIVE_POLL_MS);
+    expect(requests[firstTick]?.searchParams.get("after")).toBe(`cursor-${firstTick + 1}`);
+  });
+
+  it("leaves the upper bound to the server for a relative window", async () => {
+    setup();
+
+    await tick(LOG_LIVE_POLL_MS);
+
+    expect(requests[0].searchParams.get("from")).not.toBeNull();
+    expect(requests[0].searchParams.get("to")).toBeNull();
+  });
+
+  it("keeps the longest relative window inside the server limit", async () => {
+    const filters = { ...defaultLogFilters(), range: "90d" as const };
+    setup({ filters, window: resolveLogTimeWindow(filters, Date.now()) });
+
+    await tick(LOG_LIVE_POLL_MS);
+
+    const from = Date.parse(requests[0].searchParams.get("from") ?? "");
+    expect(Date.now() - from).toBeLessThan(90 * 86_400_000);
   });
 });

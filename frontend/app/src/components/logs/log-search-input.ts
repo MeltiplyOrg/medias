@@ -6,7 +6,7 @@ import type {
   ActivityLogSource,
   ActivityLogStatus,
 } from "@/types";
-import { commaList } from "./log-filter-params";
+import { commaList, HTTP_STATUS_PATTERN, isTraceId } from "./log-filter-params";
 import { LOG_CATEGORIES, LOG_SOURCES, LOG_STATUSES } from "./log-filter-types";
 
 export interface ParsedLogSearchInput {
@@ -28,18 +28,7 @@ export interface ParsedLogSearchInput {
 
 type TokenHandler = (value: string, canReadAudit: boolean) => Partial<ParsedLogSearchInput> | null;
 
-const HTTP_STATUS_PATTERN = /^(?:[1-5]\d{2}|[2-5]xx)$/;
 const ACTION_PATTERN = /^[A-Za-z0-9_.:-]+$/;
-const TRACE_ID_PATTERN = /^\S{8,128}$/;
-
-function isTraceId(value: string): boolean {
-  if (!TRACE_ID_PATTERN.test(value)) return false;
-  for (const character of value) {
-    const code = character.codePointAt(0) ?? 0;
-    if (code <= 0x1f || code === 0x7f) return false;
-  }
-  return true;
-}
 
 function parseStatusToken(value: string): Partial<ParsedLogSearchInput> | null {
   const statuses = commaList([value.toLowerCase()], LOG_STATUSES);

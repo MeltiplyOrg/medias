@@ -8,10 +8,25 @@ import {
   LogsTableSection,
   LogsToolbarSection,
 } from "./logs-sections";
+import { LogsTableSkeleton } from "./logs-table-parts";
 import { useLogsPage } from "./use-logs-page";
 
 export function LogsView() {
   const page = useLogsPage();
+  if (page.workspace.isLoading) {
+    return (
+      <WorkspaceSurface
+        title={page.t("Logs")}
+        description={page.t(
+          "Search and inspect API requests, publishing traces, and workspace activity.",
+        )}
+      >
+        <div className="px-4 py-3 sm:px-6">
+          <LogsTableSkeleton />
+        </div>
+      </WorkspaceSurface>
+    );
+  }
   if (!page.workspace.canReadLogs) {
     return (
       <WorkspaceSurface

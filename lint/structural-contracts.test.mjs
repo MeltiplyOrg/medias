@@ -974,3 +974,28 @@ test("production src exports no new test doubles", () => {
     "Remove relocated test doubles from remainingTestDoubleExports",
   );
 });
+
+test("permission denials wait for the workspace to load", () => {
+  for (const file of collectSourceFiles(join(repositoryRoot, "frontend/app/src"))) {
+    if (!file.endsWith(".tsx")) continue;
+    const source = readFileSync(file, "utf8");
+    if (!source.includes("You do not have permission")) continue;
+    assert.match(
+      source,
+      /workspace\.isLoading/,
+      `${relative(repositoryRoot, file)} must not deny access before the workspace loads`,
+    );
+  }
+});
+
+test("copyable API requests target the API origin, not the page origin", () => {
+  for (const file of collectSourceFiles(join(repositoryRoot, "frontend/app/src"))) {
+    const source = readFileSync(file, "utf8");
+    if (!/CurlCommand|buildLogsRequestUrl/.test(source)) continue;
+    assert.doesNotMatch(
+      source,
+      /location\.origin/,
+      `${relative(repositoryRoot, file)} must use getApiBaseUrl()`,
+    );
+  }
+});

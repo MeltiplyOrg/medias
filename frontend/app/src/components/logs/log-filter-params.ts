@@ -47,7 +47,7 @@ const LOG_URL_KEYS = [
 ] as const;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const HTTP_STATUS_PATTERN = /^(?:[1-5]\d{2}|[2-5]xx)$/;
+export const HTTP_STATUS_PATTERN = /^(?:[1-5]\d{2}|[2-5]xx)$/;
 const TRACE_ID_PATTERN = /^\S{8,128}$/;
 
 export function isLogRangePreset(value: string | null | undefined): value is LogRangePreset {
@@ -100,7 +100,7 @@ function parseUuidOrNull(value: string | null): string | null {
   return trimmed && isUuid(trimmed) ? trimmed : null;
 }
 
-function isTraceId(value: string): boolean {
+export function isTraceId(value: string): boolean {
   if (!TRACE_ID_PATTERN.test(value)) return false;
   for (const character of value) {
     const code = character.codePointAt(0) ?? 0;

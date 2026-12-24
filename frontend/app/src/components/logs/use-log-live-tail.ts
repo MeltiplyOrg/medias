@@ -9,9 +9,13 @@ import {
   type LogFilters,
   type LogTimeWindow,
 } from "./log-filters";
+import { MAX_LOG_WINDOW_MS } from "./log-filter-types";
 
 export const LOG_LIVE_POLL_MS = 5_000;
 export const LOG_LIVE_IDLE_MS = 600_000;
+
+const MAX_DRAIN_PAGES = 10;
+const WINDOW_CLOCK_SKEW_MS = 300_000;
 
 export interface UseLogLiveTailOptions {
   enabled: boolean;
@@ -29,8 +33,21 @@ function defaultVisibility(): boolean {
   return document.visibilityState === "visible";
 }
 
-function buildPollWindow(filters: LogFilters, window: LogTimeWindow): LogTimeWindow {
-  return filters.from && filters.to ? window : resolveLogTimeWindow(filters, Date.now());
+function buildPollQuery(options: UseLogLiveTailOptions, cursor: string | null) {
+  const now = Date.now();
+  const window =
+    options.filters.from && options.filters.to
+      ? options.window
+      : resolveLogTimeWindow(options.filters, now);
+  const query = buildActivityLogQuery(
+    { ...options.filters, sort: "occurred_at_desc" },
+    window,
+    cursor ? { after: cursor } : {},
+  );
+  if (window.zoomed) return query;
+  const { to: _openEnded, ...openQuery } = query;
+  const earliest = now - MAX_LOG_WINDOW_MS + WINDOW_CLOCK_SKEW_MS;
+  return { ...openQuery, from: new Date(Math.max(window.fromMs, earliest)).toISOString() };
 }
 
 async function fetchLivePage(
@@ -40,16 +57,28 @@ async function fetchLivePage(
 ): Promise<ActivityLogListResponse | null> {
   const isVisible = options.isVisible ?? defaultVisibility;
   if (!isVisible()) return null;
-  const query = buildActivityLogQuery(
-    { ...options.filters, sort: "occurred_at_desc" },
-    buildPollWindow(options.filters, options.window),
-    cursor ? { after: cursor } : {},
-  );
+  const query = buildPollQuery(options, cursor);
   return runFrontendEffect(
     options.scope,
     Effect.flatMap(ApiClientService, (api) => api.listActivityLogs(query)),
     { signal },
   );
+}
+
+async function drainLiveTail(
+  options: UseLogLiveTailOptions,
+  cursor: string | null,
+  signal: AbortSignal,
+  accept: (page: ActivityLogListResponse, resumeAt: string | null) => boolean,
+): Promise<void> {
+  let after = cursor;
+  for (let fetched = 0; fetched < MAX_DRAIN_PAGES; fetched += 1) {
+    const page = await fetchLivePage(options, after, signal);
+    if (!page) return;
+    const backlog = after !== null && page.has_more ? page.next_cursor : null;
+    after = backlog ?? page.newest_cursor;
+    if (!accept(page, after) || backlog === null) return;
+  }
 }
 
 function useLatestOptions(options: UseLogLiveTailOptions) {
@@ -110,26 +139,24 @@ function useLiveTailTimer(
       if (!current.enabled || current.baseKey !== baseKey) return;
       const pollEpoch = pollEpochRef.current + 1;
       pollEpochRef.current = pollEpoch;
-      inFlight = true;
-      try {
-        const page = await fetchLivePage(current, cursorRef.current, controller.signal);
-        if (cancelled || !page) return;
+      const accept = (page: ActivityLogListResponse, resumeAt: string | null) => {
         const latestOptions = latest.current;
-        if (
+        const stale =
+          cancelled ||
           pollEpoch !== pollEpochRef.current ||
           latestOptions.baseKey !== baseKey ||
-          !latestOptions.enabled
-        ) {
-          return;
-        }
+          !latestOptions.enabled;
+        if (stale) return false;
         polledRef.current = true;
         if (page.entries.length > 0) latestOptions.onEntries(page.entries);
-        if (page.newest_cursor) cursorRef.current = page.newest_cursor;
-      } catch {
-        // A transient tail failure retries on the next tick.
-      } finally {
-        inFlight = false;
-      }
+        if (resumeAt) cursorRef.current = resumeAt;
+        return true;
+      };
+      inFlight = true;
+      await drainLiveTail(current, cursorRef.current, controller.signal, accept).catch(
+        () => undefined,
+      );
+      inFlight = false;
     };
 
     const interval = window.setInterval(() => {

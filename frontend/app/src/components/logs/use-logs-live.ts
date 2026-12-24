@@ -5,34 +5,23 @@ import type { ActivityLogEntry } from "@/types";
 import type { LogFilters, LogSort, LogTimeWindow } from "./log-filters";
 import { useLogLiveTail } from "./use-log-live-tail";
 
-function sortByOccurredDesc(entries: ActivityLogEntry[]): ActivityLogEntry[] {
-  return [...entries].sort(
-    (left, right) => Date.parse(right.occurred_at) - Date.parse(left.occurred_at),
-  );
-}
-
-function mergeLogEntries(
+export function mergeLogEntries(
   baseEntries: readonly ActivityLogEntry[],
   liveEntries: readonly ActivityLogEntry[],
   sort: LogSort,
+  hasMore: boolean,
 ): ActivityLogEntry[] {
-  const seen = new Set<string>();
-  const result: ActivityLogEntry[] = [];
-  const add = (entry: ActivityLogEntry) => {
-    if (seen.has(entry.id)) return;
-    seen.add(entry.id);
-    result.push(entry);
-  };
-  if (sort === "occurred_at_asc") {
-    baseEntries.forEach(add);
-    [...liveEntries].reverse().forEach(add);
-  } else if (sort === "duration_desc") {
-    baseEntries.forEach(add);
-  } else {
-    liveEntries.forEach(add);
-    baseEntries.forEach(add);
-  }
-  return result;
+  if (sort === "duration_desc") return [...baseEntries];
+  const direction = sort === "occurred_at_asc" ? 1 : -1;
+  const position = (entry: ActivityLogEntry) => Date.parse(entry.occurred_at) * direction;
+  const loaded = new Set(baseEntries.map((entry) => entry.id));
+  const loadedThrough = hasMore
+    ? baseEntries.reduce((edge, entry) => Math.max(edge, position(entry)), -Infinity)
+    : Infinity;
+  const fresh = liveEntries.filter(
+    (entry) => !loaded.has(entry.id) && position(entry) <= loadedThrough,
+  );
+  return [...fresh, ...baseEntries].toSorted((left, right) => position(left) - position(right));
 }
 
 export function useLogsLiveControls() {
@@ -55,6 +44,7 @@ export interface LogsLiveInput {
   filters: LogFilters;
   timeWindow: LogTimeWindow;
   baseEntries: readonly ActivityLogEntry[];
+  hasMore: boolean;
   newestCursor: string | null;
   liveBaselineReady: boolean;
   baseKey: string;
@@ -68,6 +58,7 @@ export function useLogsLiveEntries(input: LogsLiveInput) {
     filters,
     timeWindow,
     baseEntries,
+    hasMore,
     newestCursor,
     liveBaselineReady,
     baseKey,
@@ -89,8 +80,10 @@ export function useLogsLiveEntries(input: LogsLiveInput) {
       setLiveState((previous) => {
         const base = previous?.baseKey === baseKey ? previous.entries : [];
         const byId = new Map(base.map((entry) => [entry.id, entry]));
+        const known = byId.size;
         for (const entry of incoming) byId.set(entry.id, entry);
-        return { baseKey, entries: sortByOccurredDesc([...byId.values()]) };
+        if (previous?.baseKey === baseKey && byId.size === known) return previous;
+        return { baseKey, entries: [...byId.values()] };
       });
     },
     [baseKey],
@@ -110,8 +103,8 @@ export function useLogsLiveEntries(input: LogsLiveInput) {
     onIdlePause: handleIdlePause,
   });
   const mergedEntries = useMemo(
-    () => mergeLogEntries(baseEntries, liveEntries, filters.sort),
-    [baseEntries, filters.sort, liveEntries],
+    () => mergeLogEntries(baseEntries, liveEntries, filters.sort, hasMore),
+    [baseEntries, filters.sort, hasMore, liveEntries],
   );
   return {
     liveEnabled: liveEnabled && !durationSorted,
