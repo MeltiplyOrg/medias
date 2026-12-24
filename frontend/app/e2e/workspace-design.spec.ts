@@ -200,12 +200,11 @@ test("keeps publishing work reachable through the redesigned workspace", async (
   await rail.focus();
   await page.keyboard.press("ArrowRight");
   await page.keyboard.press("ArrowRight");
-  await expect.poll(sidebarWidth).toBeGreaterThan(270);
-  const resized = await sidebarWidth();
+  await expect.poll(sidebarWidth).toBe(288);
   await page.setViewportSize({ width: 1280, height: 984 });
-  await expect.poll(sidebarWidth).toBe(resized);
+  await expect.poll(sidebarWidth).toBe(288);
   await page.setViewportSize({ width: 1808, height: 984 });
-  await expect.poll(sidebarWidth).toBe(resized);
+  await expect.poll(sidebarWidth).toBe(288);
   await accountTrigger.click();
   await accountMenu.getByRole("menuitem", { name: "Account settings", exact: true }).click();
   await expect(page).toHaveURL(/\/settings\?section=account/);

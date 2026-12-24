@@ -1,5 +1,7 @@
 import type { ComponentProps } from "react";
 import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react";
+import { domMax, LazyMotion, m } from "motion/react";
+import { useReducedMotionPreference } from "../primitives/use-reduced-motion";
 import { Button } from "@medias/ui/button";
 import { cn } from "@medias/ui/utils";
 
@@ -28,12 +30,34 @@ export function TableBody(props: ComponentProps<"tbody">) {
   return <tbody {...props} />;
 }
 
+const ROW = "group/row hover:bg-hover data-[selected=true]:bg-accent-tint";
+const ROW_GLIDE = { type: "spring", stiffness: 450, damping: 36, mass: 0.8 } as const;
+
 export function TableRow({ className, ...props }: ComponentProps<"tr">) {
+  return <tr className={cn(ROW, className)} {...props} />;
+}
+
+export function GlideTableRow({
+  order,
+  className,
+  children,
+}: {
+  order: string;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const reduced = useReducedMotionPreference();
   return (
-    <tr
-      className={cn("group/row hover:bg-hover data-[selected=true]:bg-accent-tint", className)}
-      {...props}
-    />
+    <LazyMotion features={domMax} strict>
+      <m.tr
+        layout={reduced ? false : "position"}
+        layoutDependency={order}
+        transition={ROW_GLIDE}
+        className={cn(ROW, className)}
+      >
+        {children}
+      </m.tr>
+    </LazyMotion>
   );
 }
 
@@ -84,7 +108,7 @@ export function SortableTableHead({
         aria-label={ariaLabel}
         className={cn(
           "group/sort h-6 gap-1 whitespace-nowrap px-1 text-xs font-medium text-ink-3 hover:text-ink pointer-coarse:min-h-11",
-          align === "left" ? "-ml-1 justify-start" : "-mr-1 ml-auto",
+          align === "left" ? "-ml-1 justify-start" : "relative -mr-1 ml-auto",
           sorted !== false && "text-ink",
           buttonClassName,
         )}
@@ -93,7 +117,7 @@ export function SortableTableHead({
         <Icon
           className={cn(
             "size-3 shrink-0 transition-opacity motion-reduce:transition-none",
-            align === "right" && "order-first",
+            align === "right" && "absolute right-full -mr-0.5",
             sorted === false &&
               "opacity-0 group-focus-visible/sort:opacity-60 group-hover/sort:opacity-60 pointer-coarse:opacity-60",
           )}

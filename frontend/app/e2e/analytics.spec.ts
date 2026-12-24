@@ -145,6 +145,7 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.reload();
   await activeBrandProfileName(page);
+  await openTab("Overview");
   await expect(page.getByRole("heading", { name: "Best time to post" })).toBeVisible();
   await expect(page.getByLabel("Views: 4,080")).toBeVisible();
 

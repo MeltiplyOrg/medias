@@ -10,8 +10,10 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  GlideTableRow,
 } from "@medias/ui/table";
 import { TickBar } from "@medias/ui/tick-gauge";
+import { cn } from "@medias/ui/utils";
 import { BUCKET_DAY_FORMATS, cachedDateFormat } from "./analytics-buckets";
 import { EmptyInsight, InsightCard } from "./analytics-insight-card";
 import { PlatformIcon } from "@/components/primitives/platform-icon";
@@ -188,6 +190,19 @@ const PLATFORM_SORT_KEYS = [
 
 type PlatformSortKey = (typeof PLATFORM_SORT_KEYS)[number];
 
+const PLATFORM_COLUMN_WIDTHS: Record<PlatformSortKey, string> = {
+  posts: "w-[8%]",
+  views: "w-[8.5%]",
+  likes: "w-[7.5%]",
+  comments: "w-[9.5%]",
+  shares: "w-[9%]",
+  reach: "w-[8%]",
+  impressions: "w-[10.5%]",
+  engagement_rate: "w-[10%]",
+  followers: "w-[9.5%]",
+  follower_gain: "w-[9%]",
+};
+
 const PLATFORM_SORTS = PLATFORM_SORT_KEYS.flatMap((key) => [
   `${key}-asc` as const,
   `${key}-desc` as const,
@@ -223,6 +238,7 @@ function PlatformBreakdownRow({
   showClicks,
   peaks,
   sortKey,
+  order,
 }: {
   row: AnalyticsPlatformBreakdown;
   columns: readonly { key: PlatformSortKey; label: string }[];
@@ -230,16 +246,26 @@ function PlatformBreakdownRow({
   showClicks: boolean;
   peaks: ReadonlyMap<PlatformSortKey, number>;
   sortKey: PlatformSortKey;
+  order: string;
 }) {
   const { t, language } = useI18n();
   const awaitingSync = row.last_synced_at === null;
+  const sortedPeak = peaks.get(sortKey) ?? 0;
+  const pending = (
+    <span className="whitespace-normal font-sans text-xs text-ink-3">{t("Awaiting sync")}</span>
+  );
   return (
-    <TableRow>
+    <GlideTableRow order={order}>
       <TableCell>
         <span className="flex items-center gap-2">
           <PlatformIcon provider={row.platform} className="size-4" />
-          {platformDisplayName(row.platform)}
+          <span className="truncate">{platformDisplayName(row.platform)}</span>
         </span>
+        <TickBar
+          value={sortedPeak > 0 ? Number(row[sortKey] ?? 0) / sortedPeak : 0}
+          ticks={16}
+          className="mt-1 h-1.5 w-full max-w-28"
+        />
       </TableCell>
       {columns.map((column) => {
         const awaiting = awaitingSync && CONTENT_METRIC_KEYS.has(column.key);
@@ -249,29 +275,19 @@ function PlatformBreakdownRow({
         return (
           <TableCell
             key={column.key}
-            className="whitespace-nowrap text-right font-mono tabular-nums"
-          >
-            <span
-              className={
-                ranked && value > 0 && value === peak ? "font-semibold text-accent-ink" : ""
-              }
-            >
-              {awaiting ? t("Awaiting sync") : formatBreakdownCell(row, column.key, language)}
-            </span>
-            {!awaiting && ranked && (
-              <TickBar
-                value={peak > 0 ? value / peak : 0}
-                ticks={10}
-                className="ml-auto mt-1 h-1.5 w-16"
-              />
+            className={cn(
+              "whitespace-nowrap text-right font-mono tabular-nums",
+              ranked && value > 0 && value === peak && "font-semibold text-accent-ink",
             )}
+          >
+            {awaiting ? pending : formatBreakdownCell(row, column.key, language)}
           </TableCell>
         );
       })}
       {showSaves && (
         <TableCell className="whitespace-nowrap text-right font-mono tabular-nums">
           {awaitingSync
-            ? t("Awaiting sync")
+            ? pending
             : row.saves === null
               ? t("Not tracked")
               : formatAnalyticsInteger(row.saves, language)}
@@ -280,13 +296,13 @@ function PlatformBreakdownRow({
       {showClicks && (
         <TableCell className="whitespace-nowrap text-right font-mono tabular-nums">
           {awaitingSync
-            ? t("Awaiting sync")
+            ? pending
             : row.clicks === null
               ? t("Not tracked")
               : formatAnalyticsInteger(row.clicks, language)}
         </TableCell>
       )}
-    </TableRow>
+    </GlideTableRow>
   );
 }
 
@@ -333,10 +349,18 @@ export function PlatformBreakdownTable({ dashboard }: { dashboard: AnalyticsDash
   return (
     <div>
       <div className="overflow-x-auto">
-        <Table className="min-w-[1080px] table-auto">
+        <Table className="min-w-[960px]">
+          <colgroup>
+            <col className="w-[13%]" />
+            {columns.map((column) => (
+              <col key={column.key} className={PLATFORM_COLUMN_WIDTHS[column.key]} />
+            ))}
+            {showSaves && <col className="w-[7%]" />}
+            {showClicks && <col className="w-[7%]" />}
+          </colgroup>
           <TableHeader>
             <TableRow>
-              <TableHead className="whitespace-nowrap">{t("Platform")}</TableHead>
+              <TableHead className="h-10">{t("Platform")}</TableHead>
               {columns.map((column) => (
                 <SortableTableHead
                   key={column.key}
@@ -350,16 +374,14 @@ export function PlatformBreakdownTable({ dashboard }: { dashboard: AnalyticsDash
                   }
                   aria-label={t("Sort by {metric}", { metric: column.label })}
                   onSort={() => sortBy(column.key)}
+                  className="h-10"
+                  buttonClassName="h-auto min-h-6 max-w-full whitespace-normal text-right leading-tight"
                 >
-                  {column.label}
+                  <span className="min-w-0 hyphens-auto wrap-anywhere">{column.label}</span>
                 </SortableTableHead>
               ))}
-              {showSaves && (
-                <TableHead className="whitespace-nowrap text-right">{t("Saves")}</TableHead>
-              )}
-              {showClicks && (
-                <TableHead className="whitespace-nowrap text-right">{t("Clicks")}</TableHead>
-              )}
+              {showSaves && <TableHead className="h-10 text-right">{t("Saves")}</TableHead>}
+              {showClicks && <TableHead className="h-10 text-right">{t("Clicks")}</TableHead>}
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -372,6 +394,7 @@ export function PlatformBreakdownTable({ dashboard }: { dashboard: AnalyticsDash
                 showClicks={showClicks}
                 peaks={peaks}
                 sortKey={sort.key}
+                order={sortChoice}
               />
             ))}
           </TableBody>

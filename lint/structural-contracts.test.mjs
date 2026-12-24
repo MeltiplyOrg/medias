@@ -1098,3 +1098,19 @@ test("the resizable sidebar opens and folds at the widths the tokens name", () =
   assert.match(split, new RegExp(`collapsed: ${token("workspace-sidebar-collapsed-width")},`));
   assert.match(split, new RegExp(`initial: ${token("workspace-sidebar-width")},`));
 });
+
+test("a sortable table keeps its column widths whatever it is sorted by", () => {
+  const sortable = collectSourceFiles(join(repositoryRoot, "frontend/app/src")).filter((file) =>
+    readFileSync(file, "utf8").includes("<SortableTableHead"),
+  );
+  const shifting = sortable.filter((file) => {
+    const source = readFileSync(file, "utf8");
+    return source.includes("table-auto") || !source.includes("<colgroup");
+  });
+  assert.ok(sortable.length > 0);
+  assert.deepEqual(
+    shifting.map((file) => relative(repositoryRoot, file)),
+    [],
+    "Give the table a <colgroup> and leave it table-fixed",
+  );
+});
