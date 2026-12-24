@@ -69,7 +69,7 @@ export type ResolvedLogsQuery<Query extends ResolvableLogsQuery> = Omit<
   readonly auditRead: boolean;
   readonly retentionDays: number;
   readonly cursor?: LogsKeysetCursor;
-  readonly after?: LogsPositionCursor;
+  readonly after?: LogsTailCursor;
 };
 
 export type LogsKeysetCursor =
@@ -81,8 +81,8 @@ export type LogsKeysetCursor =
       readonly durationMs: number | null;
     };
 
-export interface LogsPositionCursor {
-  readonly occurredAtRaw: string;
+export interface LogsTailCursor {
+  readonly insertedAtRaw: string;
   readonly id: string;
 }
 
@@ -124,6 +124,7 @@ export interface ActivityLogRow extends Record<string, unknown> {
   id: string;
   occurred_at: Date | string;
   occurred_at_raw: string;
+  inserted_at_raw: string;
   trace_id: string;
   request_id: string | null;
   span_id: string | null;

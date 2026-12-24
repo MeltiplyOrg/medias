@@ -10,7 +10,7 @@ import { isRfc3339 } from "../contract/fields";
 import type {
   ActivityLogRow,
   LogsKeysetCursor,
-  LogsPositionCursor,
+  LogsTailCursor,
   LogsRetentionEnv,
   LogsSort,
   ResolvableLogsQuery,
@@ -47,9 +47,17 @@ const durationCursorPayload = z.strictObject({
   d: z.int().min(0).max(2_147_483_647).nullable(),
 });
 
+const tailCursorPayload = z.strictObject({
+  v: z.literal(1),
+  k: z.literal("tail"),
+  t: z.string().refine(isCanonicalTimestamp),
+  id: z.string().refine(isUuid),
+});
+
 const cursorPayloadSchema = z.discriminatedUnion("k", [
   positionCursorPayload,
   durationCursorPayload,
+  tailCursorPayload,
 ]);
 type CursorPayload = z.output<typeof cursorPayloadSchema>;
 
@@ -97,10 +105,10 @@ function decodeKeysetCursor(raw: string, sort: LogsSort): LogsKeysetCursor {
   return { id: payload.id, kind: "position", occurredAtRaw: payload.t };
 }
 
-function decodePositionCursor(raw: string): LogsPositionCursor {
+function decodeTailCursor(raw: string): LogsTailCursor {
   const payload = decodeCursorPayload(raw, "The after cursor is invalid.");
-  if (payload.k !== "position") throw invalidCursor("The after cursor is invalid.");
-  return { id: payload.id, occurredAtRaw: payload.t };
+  if (payload.k !== "tail") throw invalidCursor("The after cursor is invalid.");
+  return { id: payload.id, insertedAtRaw: payload.t };
 }
 
 export function cursorFromRow(row: ActivityLogRow, sort: LogsSort): LogsKeysetCursor {
@@ -128,13 +136,8 @@ function encodeLogsCursor(cursor: LogsKeysetCursor): string {
   return encodeCursorPayload({ v: 1, k: "position", t: cursor.occurredAtRaw, id: cursor.id });
 }
 
-export function encodePositionCursor(row: ActivityLogRow): string {
-  return encodeCursorPayload({
-    v: 1,
-    k: "position",
-    t: row.occurred_at_raw,
-    id: row.id,
-  });
+export function encodeTailCursor(cursor: LogsTailCursor): string {
+  return encodeCursorPayload({ v: 1, k: "tail", t: cursor.insertedAtRaw, id: cursor.id });
 }
 
 export function encodeCursorForRow(row: ActivityLogRow, sort: LogsSort): string {
@@ -248,7 +251,7 @@ export function resolveLogsQuery<Query extends ResolvableLogsQuery>(
       : undefined;
   const cursor =
     rawCursor === undefined ? undefined : decodeKeysetCursor(rawCursor, sort ?? "occurred_at_desc");
-  const after = rawAfter === undefined ? undefined : decodePositionCursor(rawAfter);
+  const after = rawAfter === undefined ? undefined : decodeTailCursor(rawAfter);
   return {
     ...rest,
     auditRead: canReadAudit(actor),

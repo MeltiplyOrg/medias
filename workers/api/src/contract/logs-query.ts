@@ -226,7 +226,7 @@ const cursorQuery = textQuery(
 const afterQuery = textQuery(
   "after",
   1024,
-  "Opaque incremental cursor from `newest_cursor`. Returns only rows strictly newer.",
+  "Opaque tail cursor from `newest_cursor`. Returns rows written after it. Cannot be combined with `cursor` when listing.",
 );
 
 const filterShape = {

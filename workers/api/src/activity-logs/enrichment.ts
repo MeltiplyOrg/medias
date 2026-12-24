@@ -21,34 +21,39 @@ import {
   type EnrichmentRow,
 } from "./types";
 
-const brandProfileMapSchema = z
-  .record(z.string(), z.object({ color: BrandProfileColor, id: z.string(), name: z.string() }))
-  .catch({});
-const channelMapSchema = z
-  .record(
-    z.string(),
-    z.object({
-      display_name: z.string().nullable().optional(),
-      id: z.string(),
-      platform: z.enum(PLATFORM_IDS),
-      username: z.string().nullable().optional(),
-    }),
-  )
-  .catch({});
-const apiKeyMapSchema = z
-  .record(z.string(), z.object({ id: z.string(), name: z.string() }))
-  .catch({});
-const actorMapSchema = z
-  .record(
-    z.string(),
-    z.object({
-      display_name: z.string().nullable().optional(),
-      email: z.string(),
-      id: z.string(),
-    }),
-  )
-  .catch({});
-const traceCountMapSchema = z.record(z.string(), z.number()).catch({});
+function tolerantRecord<Value extends z.ZodType>(value: Value) {
+  return z
+    .record(z.string(), value.nullable().catch(null))
+    .catch({})
+    .transform((entries) =>
+      Object.fromEntries(
+        Object.entries(entries).flatMap(([id, entry]): [string, z.output<Value>][] =>
+          entry === null ? [] : [[id, entry]],
+        ),
+      ),
+    );
+}
+
+const brandProfileMapSchema = tolerantRecord(
+  z.object({ color: BrandProfileColor, id: z.string(), name: z.string() }),
+);
+const channelMapSchema = tolerantRecord(
+  z.object({
+    display_name: z.string().nullable().optional(),
+    id: z.string(),
+    platform: z.enum(PLATFORM_IDS),
+    username: z.string().nullable().optional(),
+  }),
+);
+const apiKeyMapSchema = tolerantRecord(z.object({ id: z.string(), name: z.string() }));
+const actorMapSchema = tolerantRecord(
+  z.object({
+    display_name: z.string().nullable().optional(),
+    email: z.string(),
+    id: z.string(),
+  }),
+);
+const traceCountMapSchema = tolerantRecord(z.number());
 const detailsSchema = z.record(z.string(), z.json());
 const categorySchema = z.enum(ACTIVITY_LOG_CATEGORIES);
 const statusSchema = z.enum(ACTIVITY_LOG_STATUSES);

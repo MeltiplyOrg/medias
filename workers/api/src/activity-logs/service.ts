@@ -10,8 +10,8 @@ import { enrichEntry, loadEnrichment } from "./enrichment";
 import { exportLogs } from "./export";
 import { addClause, createWhere, parameter, RAW_SELECT } from "./filters";
 import { histogramLogs } from "./histogram";
-import { encodeCursorForRow, encodePositionCursor } from "./query";
-import { fetchActivityRows } from "./queries";
+import { encodeCursorForRow, encodeTailCursor } from "./query";
+import { fetchActivityPage } from "./queries";
 import type { ActivityLogRow, LogsApiService, ResolvedLogsListQuery } from "./types";
 
 const MAX_TRACE_SPANS = 200;
@@ -21,43 +21,40 @@ interface TraceTiming {
   readonly finishedAt: number;
 }
 
-function newestRow(rows: readonly ActivityLogRow[]): ActivityLogRow | undefined {
-  let newest: ActivityLogRow | undefined;
-  for (const row of rows) {
-    if (
-      newest === undefined ||
-      row.occurred_at_raw > newest.occurred_at_raw ||
-      (row.occurred_at_raw === newest.occurred_at_raw && row.id > newest.id)
-    ) {
-      newest = row;
-    }
-  }
-  return newest;
+const FIRST_UUID = "00000000-0000-4000-8000-000000000000";
+
+function nextPageCursor(lastRow: ActivityLogRow, query: ResolvedLogsListQuery): string {
+  return query.after === undefined
+    ? encodeCursorForRow(lastRow, query.sort)
+    : encodeTailCursor({ id: lastRow.id, insertedAtRaw: lastRow.inserted_at_raw });
 }
 
 function listLogs(
   actor: ResolvedActor,
   query: ResolvedLogsListQuery,
-): Effect.Effect<ActivityLogListResponse, DatabaseError, Database> {
+): Effect.Effect<ActivityLogListResponse, CoreApiError | DatabaseError, Database> {
   return Effect.gen(function* () {
-    const rows = yield* fetchActivityRows(actor, query, {
+    if (query.after !== undefined && query.cursor !== undefined) {
+      return yield* Effect.fail(
+        new CoreApiError(400, "invalid_request", "cursor and after cannot be combined."),
+      );
+    }
+    const page = yield* fetchActivityPage(actor, query, {
       ...(query.after === undefined ? {} : { after: query.after }),
       ...(query.cursor === undefined ? {} : { cursor: query.cursor }),
       fetchLimit: query.limit + 1,
       sort: query.sort,
     });
-    const hasMore = rows.length > query.limit;
-    const pageRows = hasMore ? rows.slice(0, query.limit) : rows;
+    const hasMore = page.rows.length > query.limit;
+    const pageRows = hasMore ? page.rows.slice(0, query.limit) : page.rows;
     const enrichment = yield* loadEnrichment(actor, pageRows, query.auditRead);
     const entries = pageRows.map((row) => enrichEntry(row, enrichment));
     const lastRow = pageRows.at(-1);
-    const newest = newestRow(pageRows);
     return {
       entries,
       has_more: hasMore,
-      newest_cursor: newest === undefined ? null : encodePositionCursor(newest),
-      next_cursor:
-        hasMore && lastRow !== undefined ? encodeCursorForRow(lastRow, query.sort) : null,
+      newest_cursor: encodeTailCursor({ id: FIRST_UUID, insertedAtRaw: page.settledAtRaw }),
+      next_cursor: hasMore && lastRow !== undefined ? nextPageCursor(lastRow, query) : null,
       retention_days: query.retentionDays,
     };
   });
@@ -71,7 +68,6 @@ function traceStatus(counts: {
   if (counts.failed > 0) return "failed";
   if (counts.running > 0) return "running";
   if (counts.retrying > 0) return "retrying";
-  // Cancelled and skipped spans are terminal outcomes, so a trace of only those states succeeds.
   return "succeeded";
 }
 

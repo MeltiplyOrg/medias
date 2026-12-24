@@ -93,7 +93,7 @@ const ActivityLogListResponse = z
     entries: z.array(ActivityLogEntry),
     next_cursor: z.string().nullable(),
     has_more: z.boolean(),
-    newest_cursor: z.string().nullable(),
+    newest_cursor: z.string(),
     retention_days: z.int().min(7).max(90),
   })
   .meta({ id: "ActivityLogListResponse" });
@@ -161,7 +161,7 @@ export const listActivityLogs = defineQuery({
   operationId: "listActivityLogs",
   summary: "List workspace activity logs with keyset pagination",
   description:
-    "Returns enriched Activity Log entries for the active workspace in stable\nkeyset order without deep OFFSET scans. Requires `logs:read`. Audit rows are\nincluded only when the caller also has `audit:read`; other callers never see\n`category=audit` even when explicitly requested. `from` is inclusive, `to`\nis exclusive, and the window cannot exceed 90 days.\n",
+    "Returns enriched Activity Log entries for the active workspace in stable\nkeyset order without deep OFFSET scans. Requires `logs:read`. Audit rows are\nincluded only when the caller also has `audit:read`; other callers never see\n`category=audit` even when explicitly requested. `from` is inclusive, `to`\nis exclusive, and the window cannot exceed 90 days.\nTo tail new entries, pass `newest_cursor` as `after`. Results then come in\ninsertion order, `next_cursor` continues the same tail as `after`, and recent\nentries can be delivered again, so de-duplicate them by `id`.\n",
   params: noInput,
   query: listQuery,
   queryComponents: listQueryComponents,
