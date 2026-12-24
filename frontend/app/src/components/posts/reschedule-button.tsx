@@ -33,7 +33,7 @@ export function RescheduleButton({
             size="sm"
             aria-disabled="true"
             onClick={(event) => event.preventDefault()}
-            className="cursor-not-allowed gap-1 text-ink-3 active:scale-100"
+            className="cursor-not-allowed gap-1 text-ink-3 active:scale-none"
           >
             {content}
           </Button>

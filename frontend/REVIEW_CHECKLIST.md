@@ -79,6 +79,7 @@ Run these while you go through the rest.
 
 - [ ] **Grid** · `/posts` · `new`
   - [ ] Image, text-only and video cards line up
+  - [ ] Clicking anywhere on a card, image and video included, opens the post
   - [ ] Hover changes the border or lifts, never the fill
   - [ ] Published cards show views, likes, comments and shares
   - [ ] The column number rolls
