@@ -42,7 +42,7 @@ Run these while you go through the rest.
 - [ ] **Sidebar** · any page · `new`
   - [ ] Selection highlight glides to the new item instead of jumping
   - [ ] Rows respond to hover without shifting their text
-- [ ] **Sidebar collapse** · Ctrl B (⌘B), or the row above your account · `new`
+- [ ] **Sidebar collapse** · Ctrl B (⌘B), or the button beside the Medias name · `new`
   - [ ] Springs open and closed
   - Checked: Icons stay put, tooltips name each item, the state survives a reload once optional cookies are allowed.
 - [ ] **Brand Profile folders** · `/posts` · `new`

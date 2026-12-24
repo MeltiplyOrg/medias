@@ -60,6 +60,7 @@ export function WorkspaceShellSample() {
             <span className="size-5.5 bg-muted" />
           </span>
           <span className="text-(length:--font-size-ui) font-semibold">Medias</span>
+          <span className="mr-2 ml-auto size-4 bg-muted" />
         </div>
         <div className="min-h-0 flex-1 px-1.5">
           <SampleNavRow label={t("Search or jump to…")} />
@@ -73,7 +74,6 @@ export function WorkspaceShellSample() {
         </div>
         <div className="shrink-0 px-1.5 py-2">
           <SampleNavRow label={t("Settings")} />
-          <SampleNavRow label={t("Collapse sidebar")} />
           <SampleNavRow label={t("Creator")} />
         </div>
       </div>

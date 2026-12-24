@@ -344,6 +344,7 @@ describe("workspace navigation selection", () => {
     const sidebar = screen.getByRole("complementary", { name: "Workspace navigation" });
     const controls = () => [...sidebar.querySelectorAll("a, button, svg")];
     const toggle = screen.getByRole("button", { name: "Collapse sidebar" });
+    expect(toggle.parentElement).toHaveTextContent("Medias");
     const before = controls().filter((element) => !toggle.contains(element));
 
     fireEvent.click(toggle);

@@ -1,8 +1,7 @@
 import { useId, useRef, type MouseEvent as ReactMouseEvent } from "react";
 import { LazyMotion, domMax, m } from "motion/react";
 import { useRouter } from "@tanstack/react-router";
-import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
-import { BrandMark } from "@medias/ui/brand-mark";
+import { Search } from "lucide-react";
 import { SidebarGlideHighlight } from "@medias/ui/sidebar-glide-highlight";
 import { Button } from "@medias/ui/button";
 import { cn } from "@medias/ui/utils";
@@ -21,6 +20,7 @@ import {
 } from "@/lib/navigation";
 import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
 import { SidebarBrandFolders } from "@/components/layout/sidebar-brand-folders";
+import { SidebarBrandRow } from "@/components/layout/sidebar-brand-row";
 import { SidebarAccountMenu } from "@/components/layout/sidebar-account-menu";
 import {
   SidebarActivePill,
@@ -127,9 +127,6 @@ export function SidebarNav({
     );
   };
 
-  const toggleLabel = collapsed ? t("Expand sidebar") : t("Collapse sidebar");
-  const ToggleIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
-
   return (
     <LazyMotion features={domMax} strict>
       <TooltipProvider delayDuration={150}>
@@ -143,17 +140,10 @@ export function SidebarNav({
           aria-label={t("Workspace navigation")}
         >
           <SidebarGlideHighlight containerRef={containerRef} snapThreshold={26} />
-          <div className="flex h-topbar shrink-0 items-center px-3">
-            <SidebarIcon>
-              <BrandMark className="size-5.5 text-ink" />
-            </SidebarIcon>
-            <SidebarLabel
-              collapsed={collapsed}
-              className="text-(length:--font-size-ui) font-semibold"
-            >
-              Medias
-            </SidebarLabel>
-          </div>
+          <SidebarBrandRow
+            collapsed={collapsed}
+            onToggle={collapsible ? toggleCollapsed : undefined}
+          />
           {!collapsible && workspaces.length > 1 && (
             <div className="flex shrink-0 px-3 pb-2">
               <WorkspaceSwitcher
@@ -224,28 +214,6 @@ export function SidebarNav({
           </m.nav>
           <div className="flex shrink-0 flex-col gap-0.5 px-1.5 py-2">
             {UTILITY_NAV_ITEMS.map((item) => navRow(item.id))}
-            {collapsible && (
-              <SidebarRow
-                collapsed={collapsed}
-                tip={`${toggleLabel} (${formatHotkey(hotkeys.sidebar)})`}
-                onClick={toggleCollapsed}
-                aria-label={toggleLabel}
-                aria-expanded={!collapsed}
-              >
-                <SidebarIcon>
-                  <ToggleIcon className="size-4" />
-                </SidebarIcon>
-                <SidebarLabel collapsed={collapsed}>{t("Collapse sidebar")}</SidebarLabel>
-                <kbd
-                  className={cn(
-                    "mr-2 shrink-0 font-mono text-(length:--font-size-micro) text-ink-3 transition-opacity motion-reduce:transition-none",
-                    collapsed && "opacity-0",
-                  )}
-                >
-                  {formatHotkey(hotkeys.sidebar)}
-                </kbd>
-              </SidebarRow>
-            )}
             <SidebarAccountMenu
               collapsed={collapsed}
               onOpenSettings={() => onNavigate("settings", { search: "section=account" })}
@@ -256,7 +224,7 @@ export function SidebarNav({
               variant="ghost"
               tabIndex={-1}
               aria-hidden="true"
-              title={toggleLabel}
+              title={collapsed ? t("Expand sidebar") : t("Collapse sidebar")}
               onClick={toggleCollapsed}
               className="absolute inset-y-0 right-0 z-20 h-full min-h-0 w-1.5 cursor-col-resize rounded-none p-0 opacity-0 transition-opacity hover:bg-line-strong hover:opacity-100 motion-reduce:transition-none pointer-coarse:hidden"
             />
