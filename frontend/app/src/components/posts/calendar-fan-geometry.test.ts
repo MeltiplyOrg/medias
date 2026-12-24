@@ -46,6 +46,26 @@ describe("calendar fan plan", () => {
     expect(Math.min(...xs)).toBeGreaterThan(desktop.width / 2);
   });
 
+  it("never lays a card over the close control", () => {
+    for (const [x, y] of [
+      [280, 260],
+      [700, 450],
+      [1340, 820],
+      [1340, 260],
+      [280, 820],
+    ]) {
+      const { hub } = fanPlan(cell(x, y), desktop, 12);
+      for (const card of cardBounds(cell(x, y), desktop, 12)) {
+        const apart =
+          card.right <= hub.x - 72 ||
+          card.left >= hub.x + 72 ||
+          card.bottom <= hub.y - 52 ||
+          card.top >= hub.y + 52;
+        expect(apart).toBe(true);
+      }
+    }
+  });
+
   it.each([
     [desktop, cell(280, 190)],
     [desktop, cell(1340, 830)],

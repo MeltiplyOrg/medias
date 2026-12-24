@@ -108,24 +108,27 @@ export function fanPlan(origin: FanOrigin, viewport: FanViewport, count: number)
   const step = perRow > 1 ? Math.min(cardWidth + sizing.gap, (free - cardWidth) / (perRow - 1)) : 0;
   const span = (perRow - 1) * step + cardWidth;
   const centre = within(origin.x, MARGIN + span / 2, viewport.width - MARGIN - span / 2);
+  const hub = {
+    x: within(origin.x, HUB_HALF_WIDTH, viewport.width - HUB_HALF_WIDTH),
+    y: within(origin.y, HUB_HALF_HEIGHT, viewport.height - HUB_HALF_HEIGHT),
+  };
   const slots = Array.from({ length: count }, (_, index) => {
     const row = Math.floor(index / perRow);
     const inRow = Math.min(perRow, count - row * perRow);
     const offset = (index % perRow) - (inRow - 1) / 2;
     const { top, lean } = rows[row];
+    const x = Math.round(centre + offset * step);
+    const overHub = Math.abs(x - hub.x) < cardWidth / 2 + HUB_HALF_WIDTH;
     return {
-      x: Math.round(centre + offset * step),
-      y: Math.round(top + cardHeight / 2 + lean * DIP * offset ** 2),
+      x,
+      y: Math.round(top + cardHeight / 2 + (overHub ? 0 : lean * DIP * offset ** 2)),
       rotate: lean * offset * 3,
     };
   });
   return {
     cardWidth,
     cardHeight: Math.round(cardHeight),
-    hub: {
-      x: within(origin.x, HUB_HALF_WIDTH, viewport.width - HUB_HALF_WIDTH),
-      y: within(origin.y, HUB_HALF_HEIGHT, viewport.height - HUB_HALF_HEIGHT),
-    },
+    hub,
     slots,
   };
 }

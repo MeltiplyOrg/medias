@@ -81,15 +81,21 @@ function FanCard({
   const reduced = useReducedMotionPreference();
   return (
     <m.div
-      className="pointer-events-auto col-start-1 row-start-1 hover:z-10 focus-within:z-10"
+      className="pointer-events-auto relative z-10 col-start-1 row-start-1 hover:z-20 focus-within:z-20"
       initial={
         reduced
           ? { ...target, opacity: 0 }
           : turned
             ? { ...target, scale: 0 }
-            : { ...tucked, scale: 1 }
+            : { ...tucked, scale: 0 }
       }
-      animate={reduced ? { ...target, opacity: 1 } : { ...(closing ? tucked : target), scale: 1 }}
+      animate={
+        reduced
+          ? { ...target, opacity: 1 }
+          : closing
+            ? { ...tucked, scale: 0 }
+            : { ...target, scale: 1 }
+      }
       exit={{ ...(reduced ? { opacity: 0 } : { scale: 0 }), pointerEvents: "none" }}
       transition={
         reduced
@@ -174,7 +180,7 @@ function FanHub({
   return (
     <m.div
       className={cn(
-        "pointer-events-auto relative z-20 col-start-1 row-start-1 overflow-hidden rounded-card border bg-surface transition-shadow duration-150 starting:shadow-card",
+        "pointer-events-auto relative z-0 col-start-1 row-start-1 overflow-hidden rounded-card border bg-surface transition-shadow duration-150 starting:shadow-card",
         settling ? "border-line shadow-card" : "border-line-strong shadow-overlay",
       )}
       initial={reduced ? { ...shape, opacity: 0 } : cell}
@@ -429,7 +435,10 @@ export function CalendarFanRing({
                   }),
                   rotate: plan.slots[index].rotate,
                 }}
-                tucked={cell}
+                tucked={shapeAt(origin.x, origin.y, {
+                  width: plan.cardWidth,
+                  height: plan.cardHeight,
+                })}
                 turned={direction !== 0}
                 direction={direction}
                 delay={index * 0.018}
