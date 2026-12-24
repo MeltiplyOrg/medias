@@ -376,6 +376,21 @@ describe("API activity logs with PostgreSQL", () => {
       target_platform: "youtube",
       target_platform_account_id: channelAccountId,
     });
+
+    const replay = await activityApp().fetch(
+      new Request(`http://example.test/api/v1/platforms/${channelAccountId}`, {
+        headers: {
+          Authorization: "Bearer test-only.jwt",
+          "Idempotency-Key": "api-activity-disconnect-key-1",
+          "X-Request-ID": "api-activity-disconnect-replay-1",
+        },
+        method: "DELETE",
+      }),
+      env,
+    );
+    expect(replay.status).toBe(204);
+    const replayed = await logsForRequest("api-activity-disconnect-replay-1");
+    expect(replayed.map((row) => row.action)).toEqual(["platforms.disconnect"]);
   });
 
   it("correlates brand-profile deletion revocations and preserves deleted profile identifiers", async () => {

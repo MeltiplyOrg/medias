@@ -9,6 +9,7 @@ import { sha256Hex } from "./crypto";
 import { Database } from "./bindings";
 
 interface AuditActor {
+  apiKeyId?: string;
   displayName: string | null;
   email: string;
   impersonatedBy: string | null;
@@ -49,9 +50,10 @@ function auditMirrorEntry(entry: WorkspaceAuditEntry, traceId: string) {
     category: "audit" as const,
     action: entry.action,
     status: "succeeded" as const,
-    source: "web" as const,
+    source: entry.actor.apiKeyId === undefined ? ("web" as const) : ("api_key" as const),
     service: "api" as const,
     actorUserId: entry.actor.userId,
+    ...(entry.actor.apiKeyId === undefined ? {} : { apiKeyId: entry.actor.apiKeyId }),
     ...(brandProfileId ? { brandProfileId } : {}),
     ...(platformAccountId ? { platformAccountId } : {}),
     details: {
@@ -153,6 +155,7 @@ export function auditActorFrom(row: InternalActorRow): AuditActor {
 
 export function auditActorFromResolved(actor: ResolvedActor): AuditActor {
   return {
+    ...(actor.apiKey ? { apiKeyId: actor.apiKey.id } : {}),
     displayName: actor.displayName,
     email: actor.email,
     impersonatedBy: actor.impersonatedBy ?? null,

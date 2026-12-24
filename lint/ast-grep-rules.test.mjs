@@ -186,3 +186,17 @@ for (const { fixture, rule, ruleId } of cleanCases) {
     );
   });
 }
+
+test("no-snapshotted-span-duration rejects a duration frozen into a reusable object", () => {
+  const rule = "lint/ast-grep/no-snapshotted-span-duration.yml";
+  const bad = path.join(fixtures, "snapshotted-duration.ts");
+  writeFileSync(bad, "const spanBase = { orgId, durationMs: elapsedMilliseconds(startedAt) };\n");
+  const good = path.join(fixtures, "measured-duration.ts");
+  writeFileSync(
+    good,
+    "record({ orgId, durationMs: elapsedMilliseconds(startedAt) });\nconst base = { startedAt };\n",
+  );
+
+  assert.notEqual(scan(rule, bad).status, 0);
+  assert.equal(scan(rule, good).status, 0);
+});

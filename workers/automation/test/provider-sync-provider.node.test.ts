@@ -10,6 +10,7 @@ import {
 } from "@medias/providers";
 import { describe, expect, it, vi } from "vite-plus/test";
 
+import { ActivityLogRecorderService, type ActivityLogEventInput } from "../src/activity-logs";
 import { createQueuePublisherTest } from "../src/effect/services";
 import type { AutomationEnv } from "../src/env";
 import { processProviderSyncMessage } from "../src/provider-sync";
@@ -393,7 +394,7 @@ function syncTestLayers(registry: ProviderRegistry) {
 }
 
 function tokenRefreshHarness() {
-  let claim: Record<string, unknown> | undefined = tokenRefreshRow();
+  let claim: ReturnType<typeof tokenRefreshRow> | undefined = tokenRefreshRow();
   const updates: Array<[string, readonly unknown[] | undefined]> = [];
   const query = vi.fn((sql: string, values?: readonly unknown[]) => {
     if (sql.includes("FROM platform_accounts")) {
@@ -642,5 +643,55 @@ describe("redelivered provider sync messages", () => {
     expect(failureUpdates).toHaveLength(1);
     const [, values] = failureUpdates[0]!;
     expect(values?.[6]).toBe("transient:provider_token_invalid_response");
+  });
+});
+
+describe("token refresh activity", () => {
+  async function refreshSpans(input: { readonly encryptionKey: string; readonly updated: number }) {
+    const harness = tokenRefreshHarness();
+    const env = { ...harness.env, TOKEN_ENCRYPTION_KEY: input.encryptionKey };
+    let claim: ReturnType<typeof tokenRefreshRow> | undefined = tokenRefreshRow();
+    const transaction = fakeSystemTransaction((sql) => {
+      if (sql.includes("FROM platform_accounts")) {
+        const rows = claim ? [claim] : [];
+        claim = undefined;
+        return Effect.succeed({ rowCount: rows.length, rows });
+      }
+      return Effect.succeed({ rowCount: input.updated, rows: [] });
+    });
+    const spans: ActivityLogEventInput[] = [];
+    const providerRegistry = registry(adapter());
+    const program = processProviderSyncMessage(env, refreshMessage(), {
+      decryptToken: async (value: string) => value,
+      now: () => now,
+      providerRegistry,
+      sendTrigger: async () => {},
+      transaction,
+    }).pipe(
+      Effect.provideService(ActivityLogRecorderService, {
+        bound: true,
+        record: (span) => spans.push(span),
+      }),
+    );
+    await Effect.runPromise(Effect.provide(program, syncTestLayers(providerRegistry)));
+    return spans;
+  }
+
+  it("reports the failure when rotated tokens cannot be encrypted", async () => {
+    const spans = await refreshSpans({ encryptionKey: "short", updated: 1 });
+
+    expect(spans).toMatchObject([
+      {
+        action: "channel.token_refresh",
+        errorCode: "provider_token_encryption_failed",
+        status: expect.stringMatching(/^(?:failed|retrying)$/),
+      },
+    ]);
+  });
+
+  it("does not report success when another event superseded the rotation", async () => {
+    const spans = await refreshSpans({ encryptionKey: "0".repeat(32), updated: 0 });
+
+    expect(spans).toMatchObject([{ action: "channel.token_refresh", status: "skipped" }]);
   });
 });

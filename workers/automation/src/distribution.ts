@@ -19,7 +19,7 @@ import type { EffectTransactionClient } from "@medias/database";
 import { correlateNotificationOutboxEffect } from "@medias/database/notification-outbox";
 import { loadWorkspaceEntitlementOrDefault } from "@medias/database/entitlements";
 import { executeTypedQuery } from "@medias/database/typed-sql";
-import { elapsedMilliseconds, errorDiagnostic, log } from "@medias/observability";
+import { errorDiagnostic, log } from "@medias/observability";
 import {
   isProviderFailureClass,
   recordPublicationUsage,
@@ -1289,11 +1289,11 @@ export function processDistributionMessage(
             attempt: message.attempt ?? 1,
             brandProfileId: parked.brand_profile_id,
             distributionId: parked.id,
-            durationMs: elapsedMilliseconds(startedAt),
             orgId: parked.org_id,
             platform: activityPlatform(parked.platform),
             platformAccountId: parked.platform_account_id,
             postId: parked.post_id,
+            startedAt,
           },
           summary: {
             status: "retrying",
@@ -1311,11 +1311,11 @@ export function processDistributionMessage(
         attempt: message.attempt ?? 1,
         brandProfileId: row.brand_profile_id,
         distributionId: row.id,
-        durationMs: elapsedMilliseconds(startedAt),
         orgId: row.org_id,
         platform: activityPlatform(row.platform),
         platformAccountId: row.platform_account_id,
         postId: row.post_id,
+        startedAt,
       };
       const providers = registry();
       if (operationType === "reconcile") {
