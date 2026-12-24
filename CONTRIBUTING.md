@@ -6,7 +6,7 @@ for release acceptance.
 
 ## Licensing
 
-Original contributions are submitted under the [PolyForm Noncommercial License 1.0.0](LICENSE.md)
+Original contributions are submitted under the [GNU Affero General Public License, version 3 or later](LICENSE),
 unless a separate agreement applies. By submitting a contribution you also grant the
 maintainers a perpetual, worldwide, royalty-free, irrevocable right to use, modify,
 distribute, relicense, sell commercial licenses for it, and offer it as part of a
