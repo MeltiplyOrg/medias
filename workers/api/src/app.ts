@@ -25,6 +25,7 @@ import { matchedRoutes } from "hono/route";
 import { bodyLimit } from "hono/body-limit";
 
 import { resolveActor } from "./actor-resolution";
+import { resolveSessionActor } from "./session-actor-resolution";
 import { resolveApiKey, insufficientScope } from "./api-key-auth";
 import { apiKeyAllowed } from "./api-key-scopes";
 import { registerApiKeyRoutes } from "./api-keys";
@@ -497,34 +498,41 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
     if (!configured) return betterAuthFor(env, bindings);
     return typeof configured === "function" ? configured(env) : configured;
   };
-  const verifyJwtToken = async (c: Context<ApiWorkerEnvironment>, token: string) => {
-    if (dependencies.verifyJwtToken) return dependencies.verifyJwtToken(c.env, token);
-    let identity: JwtIdentity;
+  const verifyTokenIdentity = async (
+    c: Context<ApiWorkerEnvironment>,
+    token: string,
+  ): Promise<JwtIdentity> => {
     try {
       if (c.env.BETTER_AUTH_JWKS_URL?.trim()) {
-        identity = await jwtVerifierFor(c.env)(token);
-      } else {
-        const database = Services.get(c.var.bindings, Database);
-        identity = await verifyInProcessJwt(
-          c.env,
-          database.system?.connectionString ?? "",
-          async (origin) => {
-            const auth = await resolveBetterAuth(c.env, c.var.bindings);
-            const response = await auth.handler(
-              new Request(`${origin}/api/auth/jwks`, {
-                headers: { Accept: "application/json" },
-                method: "GET",
-              }),
-            );
-            return parseJsonWebKeySetResponse(response);
-          },
-          token,
-        );
+        return await jwtVerifierFor(c.env)(token);
       }
+      const database = Services.get(c.var.bindings, Database);
+      return await verifyInProcessJwt(
+        c.env,
+        database.system?.connectionString ?? "",
+        async (origin) => {
+          const auth = await resolveBetterAuth(c.env, c.var.bindings);
+          const response = await auth.handler(
+            new Request(`${origin}/api/auth/jwks`, {
+              headers: { Accept: "application/json" },
+              method: "GET",
+            }),
+          );
+          return parseJsonWebKeySetResponse(response);
+        },
+        token,
+      );
     } catch {
       throw new CoreApiError(401, "authentication_required", "Authentication is required.");
     }
-    return activeIdentity(c.env, Services.get(c.var.bindings, Database), identity);
+  };
+  const verifyJwtToken = async (c: Context<ApiWorkerEnvironment>, token: string) => {
+    if (dependencies.verifyJwtToken) return dependencies.verifyJwtToken(c.env, token);
+    return activeIdentity(
+      c.env,
+      Services.get(c.var.bindings, Database),
+      await verifyTokenIdentity(c, token),
+    );
   };
   const resolveRequestActor = (c: Context<ApiWorkerEnvironment>, identity: JwtIdentity) =>
     dependencies.resolveActor
@@ -754,12 +762,23 @@ export function createApiApp(dependencies: ApiDependencies = {}) {
         "Authentication is required.",
       );
     }
+    const database = Services.get(c.var.bindings, Database);
     try {
       if (token.startsWith("mlt_key_")) {
-        const actor = await resolveApiKey(Services.get(c.var.bindings, Database), c.env, token);
+        const actor = await resolveApiKey(database, c.env, token);
         c.set("actor", actor);
         if (!apiKeyAllowed(actor, c.req.method, observabilityRoute(c), c.req.raw))
           throw insufficientScope();
+      } else if (!dependencies.verifyJwtToken && !dependencies.resolveActor) {
+        const resolved = await resolveSessionActor(
+          database,
+          await verifyTokenIdentity(c, token),
+          c.req.raw,
+          c.get("requestId"),
+          c.env,
+        );
+        c.set("identity", resolved.identity);
+        c.set("actor", resolved.actor);
       } else {
         const identity = await verifyJwtToken(c, token);
         c.set("identity", identity);

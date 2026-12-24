@@ -23,7 +23,12 @@ import {
   deviceVerificationRequest,
   noStore,
 } from "./device-authorization";
-import { deploymentSettings, requiresEmailVerification, type ApiWorkerEnv } from "./env";
+import {
+  deploymentSettings,
+  requiresEmailVerification,
+  type ApiWorkerEnv,
+  type DeploymentSettingsEnv,
+} from "./env";
 import { Database, type DatabaseBinding } from "./bindings";
 import {
   allowedWhileImpersonating,
@@ -338,7 +343,7 @@ export function authPolicyHandler(
 }
 
 export async function activeIdentity(
-  env: ApiWorkerEnv,
+  env: DeploymentSettingsEnv,
   database: DatabaseBinding,
   identity: JwtIdentity,
 ): Promise<JwtIdentity> {

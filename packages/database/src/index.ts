@@ -45,6 +45,7 @@ const defaultPoolOptions: PoolConfig = {
   connectionTimeoutMillis: 5_000,
   idleTimeoutMillis: 30_000,
   max: 10,
+  pipeline: true,
 };
 
 /** Throws `TypeError` for a blank connection string. */

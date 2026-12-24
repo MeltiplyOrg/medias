@@ -148,6 +148,18 @@ export function resolvedActor(
   };
 }
 
+export function requestedWorkspaceId(request: Request): string | undefined {
+  const requested = request.headers.get("x-workspace-id")?.trim();
+  if (requested && !RFC4122_UUID_PATTERN.test(requested)) {
+    throw new CoreApiError(
+      400,
+      "invalid_request",
+      "The x-workspace-id header must be a workspace UUID.",
+    );
+  }
+  return requested || undefined;
+}
+
 export async function resolveActor(
   database: DatabaseBinding,
   identity: JwtIdentity,
@@ -164,26 +176,19 @@ export async function resolveActor(
     throw new CoreApiError(403, "email_verification_required", "Verify your email to continue.");
   }
 
-  const requested = request.headers.get("x-workspace-id")?.trim();
-  if (requested && !RFC4122_UUID_PATTERN.test(requested)) {
-    throw new CoreApiError(
-      400,
-      "invalid_request",
-      "The x-workspace-id header must be a workspace UUID.",
-    );
-  }
+  const requested = requestedWorkspaceId(request);
 
-  const current = await existingMembershipActorFast(database, verified, requested || undefined);
+  const current = await existingMembershipActorFast(database, verified, requested);
   if (current) return current;
 
   return Effect.runPromise(
-    resolveActorInTransaction(verified, requested || undefined, requestId, settings).pipe(
+    resolveActorInTransaction(verified, requested, requestId, settings).pipe(
       Effect.provideService(Database, database),
     ),
   );
 }
 
-interface ExistingMembershipRow extends InternalUserRow {
+export interface ExistingMembershipRow extends InternalUserRow {
   workspace_id: string;
   workspace_name: string;
   workspace_slug: string;

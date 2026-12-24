@@ -615,7 +615,7 @@ export function createAnalyticsMethods(
               ORDER BY s.distribution_id, s.snapshot_at DESC, s.id DESC
             )`;
 
-          const dashboardResult = yield* client.query<AnalyticsDashboardRow>(
+          const dashboardResultEffect = client.query<AnalyticsDashboardRow>(
             `WITH candidates AS MATERIALIZED (${candidates}),
              baseline AS (
                SELECT DISTINCT ON (s.distribution_id)
@@ -815,22 +815,7 @@ export function createAnalyticsMethods(
                ), '[]'::json) AS accumulation`,
             scope,
           );
-          const dashboardRows = dashboardResult.rows[0] ?? {
-            accumulation: [],
-            best_times: [],
-            formats: [],
-            platforms: [],
-            series: [],
-          };
-          const seriesRows = dashboardRows.series;
-          const accumulationRows = dashboardRows.accumulation;
-          const aggregate = {
-            best_times: dashboardRows.best_times,
-            formats: dashboardRows.formats,
-            platforms: dashboardRows.platforms,
-          };
-
-          const followerResult = yield* client.query<AnalyticsFollowerRow>(
+          const followerResultEffect = client.query<AnalyticsFollowerRow>(
             `WITH baseline AS (
                SELECT account.id AS account_id, account.platform,
                       account.display_name AS account_name,
@@ -877,6 +862,24 @@ export function createAnalyticsMethods(
               filters.accountId ?? null,
             ],
           );
+          const [dashboardResult, followerResult] = yield* Effect.all([
+            dashboardResultEffect,
+            followerResultEffect,
+          ]);
+          const dashboardRows = dashboardResult.rows[0] ?? {
+            accumulation: [],
+            best_times: [],
+            formats: [],
+            platforms: [],
+            series: [],
+          };
+          const seriesRows = dashboardRows.series;
+          const accumulationRows = dashboardRows.accumulation;
+          const aggregate = {
+            best_times: dashboardRows.best_times,
+            formats: dashboardRows.formats,
+            platforms: dashboardRows.platforms,
+          };
 
           const followerGroups = new Map<
             string,

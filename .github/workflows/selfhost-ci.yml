@@ -203,3 +203,66 @@ jobs:
       - name: Stop owned deployment
         if: always()
         run: docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml --profile verification --profile tls down --volumes --remove-orphans
+
+  performance:
+    name: API production performance gate
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SELFHOST_PLATFORM: linux/amd64
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "24.18.0"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: selfhost-image-*-amd64-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/selfhost-images
+          merge-multiple: true
+      - name: Load the exact built images
+        run: |
+          for component in runtime database processor; do
+            zstd --decompress --stdout "${{ runner.temp }}/selfhost-images/selfhost-$component-amd64.tar.zst" | docker load
+          done
+          echo "SELFHOST_IMAGE_PREFIX=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+          node scripts/selfhost/configure.mjs --ci
+      - name: Start the production API deployment
+        run: |
+          docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml config --quiet
+          docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml up -d --no-build --wait --wait-timeout 240 runtime smtp-test
+      - name: Seed deterministic production-read data
+        run: |
+          node scripts/cloudflare-local/perf-seed.mjs | docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml exec -T postgres psql -U postgres -d medias -v ON_ERROR_STOP=1
+          docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml exec -T postgres psql -U postgres -d medias -v ON_ERROR_STOP=1 -c ANALYZE
+      - name: Check the immutable API contract lock
+        run: node scripts/cloudflare-local/perf-contract.mjs check --base-url http://localhost:3000 --origin http://localhost:3000
+      - name: Measure fixed-arrival-rate hot reads twice
+        run: |
+          mkdir -p artifacts/performance
+          scripts/cloudflare-local/perf-auth.sh http://localhost:3000 /tmp/medias-perf.env
+          set -a
+          . /tmp/medias-perf.env
+          set +a
+          for run in 1 2; do
+            BASE_URL=http://localhost:3000 K6_SKIP_PROMETHEUS=1 MEDIAS_K6_DURATION=45s \
+              scripts/cloudflare-local/k6-run.sh --base-url http://localhost:3000 --scenario hot --skip-prometheus \
+              > "artifacts/performance/hot-run-$run.log" 2>&1
+          done
+          node scripts/cloudflare-local/perf-gate.mjs \
+            --reference scripts/cloudflare-local/perf-reference.json \
+            --scale 1.25 --min-count 480 \
+            artifacts/performance/hot-run-1.log artifacts/performance/hot-run-2.log
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: api-production-performance-${{ github.run_id }}-${{ github.run_attempt }}
+          path: artifacts/performance/
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Stop owned deployment
+        if: always()
+        run: docker compose --env-file .env.selfhost -f compose.selfhost.yml -f scripts/selfhost/compose.ci.yml down --volumes --remove-orphans
