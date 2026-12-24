@@ -417,13 +417,18 @@ Open with Create post.
 
 ## 10. Public site
 
+- [ ] **Dither and ASCII motion** · `/` · `new`
+  - [ ] Section headings decode from symbols once as you reach them, without jumping
+  - [ ] Scrolling stays smooth on your own phone and laptop
+  - Checked: With reduced motion every background is a still frame, headings and clips appear at once; no console errors or sideways overflow.
+
 - [ ] **Header** · `/` · `new`
   - [ ] Logo, GitHub stars and Get started never wrap on a phone
   - [ ] Arrow and star nudge on hover
   - Checked: At 390 px the logo, Docs, Log in and Get started stay on one line.
 - [ ] **Hero** · `/` · `new`
   - [ ] Headline pills and dots sit on the line on every width
-  - [ ] The dot background drifts and swells gently under the pointer without stealing attention
+  - [ ] The dithered clouds drift, follow the pointer and ripple on click without fighting the headline
 - [ ] **Walkthrough film** · under the headline · `new`
   - [ ] The camera closes in on what is being used, and the text stays readable
   - [ ] Chapters jump to the right moment and the selection follows playback
@@ -435,12 +440,15 @@ Open with Create post.
 - [ ] **Workflow** · `/#workflow` · `new`
   - [ ] Four clips: channels, compose, calendar, analytics; each shows what its text says
   - [ ] Rows rise into place once, and clips start only when you reach them
+  - [ ] Each clip develops out of a dither sweep, once
 - [ ] **And the rest** · dark panel under Workflow · `new`
   - [ ] Every tile names something you want advertised
+  - [ ] The ASCII waves stay clear of the heading, on a phone too
   - [ ] Tiles lift with a spring on hover
 - [ ] **Open source stack, closing, footer** · `/` · `new`
   - [ ] Palette swatches look intentional
-  - [ ] The dot background behind “Ready when you are” does not fight the text
+  - [ ] The halftone behind “Ready when you are” does not fight the text
+  - [ ] The ASCII “Medias” assembles when you reach the footer, scatters from the pointer and springs back
   - Checked: Two columns on phones; no broken link across 17 public pages.
 - [ ] **Docs home** · `/docs` · `inherits`
   - [ ] Cards read well

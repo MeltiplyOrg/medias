@@ -23,7 +23,7 @@ import opencodeIcon from "../assets/brand/opencode.svg?url";
 import BitBackdrop from "../components/bit-backdrop.astro";
 import FontPreload from "../components/font-preload.astro";
 import GithubIcon from "../components/github-icon.astro";
-import Halftone from "../components/halftone.astro";
+import Field from "../components/field.astro";
 import { LandingClip } from "../components/landing-clip";
 import { tour, tourSize, walkthrough } from "../lib/landing-media";
 import { FeatureShowcase } from "../components/feature-showcase";
@@ -142,7 +142,7 @@ const extras = [
 
       <main id="main" class="landing-width">
         <section id="product" class="landing-hero" aria-labelledby="landing-title">
-          <Halftone class="halftone--hero" />
+          <Field kind="dither" class="field--hero" />
           <div class="hero-top">
             <div class="hero-copy">
               <div class="hero-social">
@@ -182,7 +182,7 @@ const extras = [
         <section class="landing-opensource" aria-label="Open source and technology">
           <BitBackdrop />
           <div class="landing-width">
-            <h2 class="opensource-title">Open <a href="https://github.com/MeltiplyOrg/medias" target="_blank" rel="noreferrer">source</a>, <span>built in public.</span></h2>
+            <h2 class="opensource-title" data-decode>Open <a href="https://github.com/MeltiplyOrg/medias" target="_blank" rel="noreferrer">source</a>, <span>built in public.</span></h2>
             <div class="opensource-stack">
               <h3>Built on</h3>
               <ul class="opensource-cards">
@@ -211,14 +211,14 @@ const extras = [
 
         <section class="landing-features" id="features" aria-labelledby="features-heading">
           <div class="section-copy">
-            <h2 id="features-heading">Write it once. <span>Hand off the rest.</span></h2>
+            <h2 id="features-heading" data-decode>Write it once. <span>Hand off the rest.</span></h2>
           </div>
           <FeatureShowcase client:visible channelIcons={channelIcons} guides={guides} />
         </section>
 
         <section class="landing-workflow" id="workflow" aria-labelledby="workflow-heading">
           <div class="section-copy">
-            <h2 id="workflow-heading">From first idea <span>to live post.</span></h2>
+            <h2 id="workflow-heading" data-decode>From first idea <span>to live post.</span></h2>
           </div>
           <ol class="tour">
             {tour.map(({ name, title, body, label }, index) => (
@@ -228,21 +228,24 @@ const extras = [
                   <h3>{title}</h3>
                   <p>{body}</p>
                 </div>
-                <LandingClip
-                  client:visible
-                  {...clipSources(name)}
-                  label={label}
-                  width={tourSize.width}
-                  height={tourSize.height}
-                />
+                <div class="tour-media">
+                  <LandingClip
+                    client:visible
+                    {...clipSources(name)}
+                    label={label}
+                    width={tourSize.width}
+                    height={tourSize.height}
+                  />
+                  <canvas class="dissolve" data-dissolve aria-hidden="true"></canvas>
+                </div>
               </li>
             ))}
           </ol>
         </section>
 
         <section class="landing-more" aria-labelledby="more-heading">
-          <Halftone class="halftone--dark" />
-          <h2 id="more-heading">And the rest <span>comes with it.</span></h2>
+          <Field kind="ascii" class="field--dark" />
+          <h2 id="more-heading" data-decode>And the rest <span>comes with it.</span></h2>
           <ul class="more-grid">
             {extras.map(({ icon: Icon, title, body }) => (
               <li data-reveal>
@@ -255,9 +258,9 @@ const extras = [
         </section>
 
         <section class="landing-close" aria-labelledby="close-heading">
-          <Halftone class="halftone--close" />
+          <Field kind="halftone" class="field--close" />
           <div class="close-copy">
-            <h2 id="close-heading">Ready when <span>you are.</span></h2>
+            <h2 id="close-heading" data-decode>Ready when <span>you are.</span></h2>
             <p>Bring your channels and content together with Medias.</p>
             <div class="landing-actions">
               <a class="landing-link landing-primary" href={signIn}>Get started <ArrowUpRight size={15} /></a>
@@ -301,7 +304,7 @@ const extras = [
               </div>
             </nav>
           </div>
-          <p class="footer-word" aria-hidden="true">Medias</p>
+          <div class="footer-word"><Field kind="wordmark" word="Medias" class="field--word" /></div>
           <div class="footer-base">
             <small>© {new Date().getFullYear()} Medias</small>
             <span>Plan, schedule, publish.</span>

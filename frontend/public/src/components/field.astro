@@ -1,0 +1,15 @@
+---
+interface Props {
+  kind: "ascii" | "dither" | "halftone" | "wordmark";
+  class?: string;
+  word?: string;
+}
+
+const { kind, class: className, word } = Astro.props;
+---
+
+<canvas class:list={["field", className]} data-field={kind} data-word={word} aria-hidden="true"></canvas>
+
+<script>
+  import "../scripts/field/mount";
+</script>
