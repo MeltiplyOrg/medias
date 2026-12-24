@@ -1,6 +1,7 @@
 import { Button } from "@medias/ui/button";
 import { Card } from "@medias/ui/card";
 import { MorphingText } from "@medias/ui/morphing-text";
+import { SeriesSwatch } from "@medias/ui/line-chart";
 import { Sparkline } from "@medias/ui/sparkline";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@medias/ui/tooltip";
 import { cn } from "@medias/ui/utils";
@@ -10,7 +11,8 @@ import {
   formatAnalyticsInteger,
   isCompactOnPhone,
 } from "./analytics-helpers";
-import { METRIC_ICONS } from "./metric-icons";
+import { METRIC_ICONS, METRIC_STYLES, METRIC_TONES } from "./metric-icons";
+import type { SeriesToggles } from "./use-series-toggles";
 import type { AnalyticsSummary } from "@/types";
 
 export type Measure = "views" | "likes" | "comments" | "shares" | "posts" | "followers";
@@ -57,10 +59,11 @@ interface Tile {
   gain: number | null;
 }
 
-function TileValue({ value, label }: { value: number; label: string }) {
+function TileValue({ value, label, gain }: { value: number; label: string; gain?: boolean }) {
   const { language } = useI18n();
-  const exact = formatAnalyticsInteger(value, language);
-  const compactOnPhone = isCompactOnPhone(value);
+  const exact = `${gain && value > 0 ? "+" : ""}${formatAnalyticsInteger(value, language)}`;
+  const shown = gain ? exact : value;
+  const compactOnPhone = !gain && isCompactOnPhone(value);
   return (
     <dd
       className="truncate font-mono text-2xl font-semibold leading-none tabular-nums text-ink"
@@ -69,10 +72,10 @@ function TileValue({ value, label }: { value: number; label: string }) {
     >
       {compactOnPhone ? (
         <span className="hidden sm:inline">
-          <MorphingText value={value} locale={language} />
+          <MorphingText value={shown} locale={language} />
         </span>
       ) : (
-        <MorphingText value={value} locale={language} />
+        <MorphingText value={shown} locale={language} />
       )}
       {compactOnPhone && (
         <span className="sm:hidden">
@@ -88,78 +91,115 @@ function TileValue({ value, label }: { value: number; label: string }) {
   );
 }
 
+function MetricBadge({ measure, on }: { measure: Measure; on: boolean }) {
+  const Icon = METRIC_ICONS[measure];
+  return (
+    <span className="grid size-6 shrink-0 place-items-center rounded-control bg-hover text-ink-2">
+      <Icon
+        className={cn(
+          "size-3.5 transition-colors duration-300 motion-reduce:transition-none",
+          on && METRIC_TONES[METRIC_STYLES[measure].tone],
+        )}
+        aria-hidden="true"
+      />
+    </span>
+  );
+}
+
+function TileHeading({
+  tile,
+  badge,
+  showGain,
+}: {
+  tile: Tile;
+  badge: React.ReactElement;
+  showGain: boolean;
+}) {
+  const { t, language } = useI18n();
+  return (
+    <dt className="pointer-events-none relative flex items-center gap-1.5 text-(length:--font-size-micro) font-medium text-ink-3">
+      {tile.definition ? (
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="pointer-events-auto size-6 min-w-0 p-0"
+              aria-label={t("About {metric}", { metric: tile.label })}
+            >
+              {badge}
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{tile.definition}</TooltipContent>
+        </Tooltip>
+      ) : (
+        badge
+      )}
+      <span className="line-clamp-2 min-w-0 leading-tight" title={tile.label}>
+        {tile.label}
+      </span>
+      {tile.gain !== null && showGain && (
+        <span className="ml-auto font-mono tabular-nums text-accent-ink xl:hidden 2xl:inline">
+          {`${tile.gain >= 0 ? "+" : ""}${formatAnalyticsInteger(tile.gain, language)}`}
+        </span>
+      )}
+    </dt>
+  );
+}
+
 function MetricTile({
   tile,
   trend,
-  selected,
-  onSelect,
+  toggles,
+  period,
 }: {
   tile: Tile;
   trend: readonly number[] | undefined;
-  selected: boolean;
-  onSelect: ((measure: Measure) => void) | undefined;
+  toggles: SeriesToggles<Measure> | undefined;
+  period: number | undefined;
 }) {
-  const { t, language } = useI18n();
-  const Icon = METRIC_ICONS[tile.measure];
-  const badge = (
-    <span
-      className={cn(
-        "grid size-6 shrink-0 place-items-center rounded-control bg-hover text-ink-2",
-        selected && "bg-accent text-ink-inverse",
-      )}
-    >
-      <Icon className="size-3.5" aria-hidden="true" />
-    </span>
-  );
+  const { t } = useI18n();
+  const { measure } = tile;
+  const on = !toggles?.hidden.has(measure);
+  const badge = <MetricBadge measure={measure} on={Boolean(toggles) && on} />;
   return (
     <Card
-      className={cn(
-        "relative min-w-0 px-3 py-3 transition-colors",
-        selected && "border-accent bg-accent-tint",
-      )}
+      className="relative min-w-0 px-3 py-3"
+      onPointerEnter={() => toggles?.onFocus(measure)}
+      onPointerLeave={() => toggles?.onFocus(undefined)}
     >
-      {onSelect && (
+      {toggles && (
         <Button
           type="button"
           variant="bare"
           className="absolute inset-0 h-auto w-full rounded-card hover:bg-hover-2/40 pointer-coarse:min-h-0"
           aria-label={t("Show {metric}", { metric: tile.label })}
-          aria-pressed={selected}
-          onClick={() => onSelect(tile.measure)}
+          aria-pressed={on}
+          onClick={() => toggles.onToggle(measure)}
+          onFocus={() => toggles.onFocus(measure)}
+          onBlur={() => toggles.onFocus(undefined)}
         />
       )}
-      <dt className="pointer-events-none relative flex items-center gap-1.5 text-(length:--font-size-micro) font-medium text-ink-3">
-        {tile.definition ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="pointer-events-auto size-6 min-w-0 p-0"
-                aria-label={t("About {metric}", { metric: tile.label })}
-              >
-                {badge}
-              </Button>
-            </TooltipTrigger>
-            <TooltipContent>{tile.definition}</TooltipContent>
-          </Tooltip>
-        ) : (
-          badge
+      <TileHeading tile={tile} badge={badge} showGain={period === undefined} />
+      <div
+        className={cn(
+          "pointer-events-none relative mt-2 flex items-end justify-between gap-2 transition-opacity duration-300 motion-reduce:transition-none",
+          !on && "opacity-55",
         )}
-        <span className="line-clamp-2 min-w-0 leading-tight" title={tile.label}>
-          {tile.label}
-        </span>
-        {tile.gain !== null && (
-          <span className="ml-auto hidden font-mono tabular-nums text-accent-ink 2xl:inline">
-            {`${tile.gain >= 0 ? "+" : ""}${formatAnalyticsInteger(tile.gain, language)}`}
-          </span>
-        )}
-      </dt>
-      <div className="pointer-events-none relative mt-2 flex items-end justify-between gap-2">
-        <TileValue value={tile.value} label={tile.label} />
+      >
+        <TileValue
+          value={period ?? tile.value}
+          label={tile.label}
+          gain={measure === "followers" && period !== undefined}
+        />
         <Sparkline values={trend ?? []} className="hidden 2xl:block" />
       </div>
+      {toggles && (
+        <span className="pointer-events-none absolute bottom-1.5 left-3">
+          <SeriesSwatch {...METRIC_STYLES[measure]} on={on} />
+        </span>
+      )}
     </Card>
   );
 }
@@ -168,14 +208,14 @@ export function MetricCards({
   totals,
   trends,
   followers,
-  selected,
-  onSelect,
+  toggles,
+  period,
 }: {
   totals: AnalyticsSummary["totals"];
   trends?: Partial<Record<Measure, readonly number[]>>;
   followers?: FollowerTotals;
-  selected?: Measure;
-  onSelect?: (measure: Measure) => void;
+  toggles?: SeriesToggles<Measure>;
+  period?: Partial<Record<Measure, number>>;
 }): React.ReactElement {
   const { t } = useI18n();
   const tiles: Tile[] = CARDS.map((card) => ({
@@ -207,8 +247,8 @@ export function MetricCards({
             key={tile.measure}
             tile={tile}
             trend={trends?.[tile.measure]}
-            selected={selected === tile.measure}
-            onSelect={onSelect}
+            toggles={toggles}
+            period={period?.[tile.measure]}
           />
         ))}
       </dl>

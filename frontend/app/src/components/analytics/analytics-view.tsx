@@ -32,7 +32,6 @@ import { AnalyticsMeasuredAsOf } from "./analytics-measured-as-of";
 import { AnalyticsFilters, analyticsRangeLabel } from "./analytics-toolbar";
 import { AnalyticsRangeDock } from "./analytics-range-dock";
 import { AnalyticsLoadingSkeleton } from "./analytics-loading-skeleton";
-import { type Measure } from "./metric-cards";
 import { followerSummary } from "./analytics-trends";
 import { comparablePlatformRows } from "./platform-engagement-chart";
 import { TopPostsTable } from "./top-posts-table";
@@ -175,10 +174,8 @@ export function AnalyticsView(): React.ReactElement {
   const showComparison = platform === undefined && comparableRowCount > 1;
   const rangeLabel = analyticsRangeLabel(range, t);
   const [view, setView] = useState("overview");
-  const [measure, setMeasure] = useState<Measure>("views");
   const dashboard = dashboardQuery.data;
   const followers = dashboard ? followerSummary(dashboard, language) : undefined;
-  const shownMeasure = measure === "followers" && !followers ? "views" : measure;
   const posts = postsQuery.data?.posts ?? [];
 
   const retry = () => {
@@ -333,8 +330,6 @@ export function AnalyticsView(): React.ReactElement {
                   summary={summary}
                   dashboard={dashboard}
                   followers={followers}
-                  measure={shownMeasure}
-                  onMeasureChange={setMeasure}
                   posts={posts}
                   metric={metric}
                   onViewAll={() => setView("posts")}

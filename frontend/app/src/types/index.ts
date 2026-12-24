@@ -200,7 +200,6 @@ export type AnalyticsDashboard = components["schemas"]["AnalyticsDashboard"];
 export type AnalyticsDashboardQueryParams = NonNullable<
   operations["getAnalyticsDashboard"]["parameters"]["query"]
 >;
-export type AnalyticsDaySeries = components["schemas"]["AnalyticsDaySeries"];
 export type AnalyticsBestTime = components["schemas"]["AnalyticsBestTime"];
 export type AnalyticsFormat = components["schemas"]["AnalyticsFormat"];
 export type AnalyticsPlatformBreakdown = components["schemas"]["AnalyticsPlatformBreakdown"];

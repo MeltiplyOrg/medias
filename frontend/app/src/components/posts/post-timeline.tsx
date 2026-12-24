@@ -7,7 +7,8 @@ import {
   formatAnalyticsCompact,
   formatAnalyticsInteger,
 } from "@/components/analytics/analytics-helpers";
-import { METRIC_ICONS } from "@/components/analytics/metric-icons";
+import { METRIC_ICONS, METRIC_STYLES, METRIC_TONES } from "@/components/analytics/metric-icons";
+import { useSeriesToggles, type SeriesToggles } from "@/components/analytics/use-series-toggles";
 import { useI18n } from "@/lib/i18n";
 import { postAnalyticsColumns } from "./post-view-options";
 import type { PostAnalyticsSummary } from "./posts-helpers";
@@ -18,22 +19,6 @@ const LOG_SPREAD = 10;
 const TILE = "flex h-auto min-w-0 flex-col items-stretch justify-start rounded-control px-2 py-1";
 
 export type TimelineMetric = Exclude<keyof PostAnalyticsPoint, "timestamp">;
-
-const ICON_TONES = {
-  accent: "text-accent",
-  deep: "text-series-deep",
-  soft: "text-series-soft",
-  context: "text-ink-3",
-} as const;
-
-const STYLES: Record<TimelineMetric, Pick<LineSeries, "tone" | "dashed">> = {
-  views: { tone: "accent" },
-  likes: { tone: "deep" },
-  shares: { tone: "soft" },
-  comments: { tone: "accent", dashed: true },
-  impressions: { tone: "deep", dashed: true },
-  reach: { tone: "soft", dashed: true },
-};
 
 function useMetricLabels(): ReadonlyMap<string, string> {
   const { t } = useI18n();
@@ -48,19 +33,12 @@ function sampled(data: readonly PostAnalyticsPoint[]): PostAnalyticsPoint[] {
   );
 }
 
-interface SeriesToggles {
-  charted: readonly TimelineMetric[];
-  hidden: ReadonlySet<TimelineMetric>;
-  onToggle: (metric: TimelineMetric) => void;
-  onFocus: (metric: TimelineMetric | undefined) => void;
-}
-
 export function PostMetrics({
   metrics,
   toggles,
 }: {
   metrics: PostAnalyticsSummary["metrics"];
-  toggles?: SeriesToggles;
+  toggles?: SeriesToggles<TimelineMetric>;
 }) {
   const { language } = useI18n();
   const labels = useMetricLabels();
@@ -81,7 +59,7 @@ export function PostMetrics({
               <Icon
                 className={cn(
                   "size-3.5 shrink-0 transition-colors duration-300 motion-reduce:transition-none",
-                  series && on && ICON_TONES[STYLES[series].tone ?? "accent"],
+                  series && on && METRIC_TONES[METRIC_STYLES[series].tone],
                 )}
                 aria-hidden="true"
               />
@@ -110,7 +88,7 @@ export function PostMetrics({
             onBlur={() => toggles.onFocus(undefined)}
           >
             {content}
-            <SeriesSwatch {...STYLES[series]} on={on} />
+            <SeriesSwatch {...METRIC_STYLES[series]} on={on} />
           </Button>
         ) : (
           <div key={id} className={TILE}>
@@ -157,24 +135,18 @@ export function PostTimeline({
 }) {
   const { t, language } = useI18n();
   const [active, setActive] = useState<number | null>(null);
-  const [focus, setFocus] = useState<TimelineMetric>();
-  const [hidden, setHidden] = useState<ReadonlySet<TimelineMetric>>(() => new Set());
+  const toggles = useSeriesToggles(charted);
+  const { hidden, focus } = toggles;
   const points = sampled(data);
   const { axis, dateTime } = useAxisFormats(points);
   const shown = (active === null ? undefined : points[active]) ?? points[points.length - 1];
   const series = charted.map((key) => ({
     id: key,
-    ...STYLES[key],
+    ...METRIC_STYLES[key],
     hidden: hidden.has(key),
     values: points.map((point) => (hidden.has(key) ? 0 : point[key])),
   }));
   const logarithmic = spansMagnitudes(series);
-  const toggle = (key: TimelineMetric) =>
-    setHidden((current) => {
-      const next = new Set(current);
-      if (!next.delete(key)) next.add(key);
-      return next;
-    });
   const scrubbed =
     active === null || !shown
       ? metrics
@@ -184,10 +156,7 @@ export function PostTimeline({
         });
   return (
     <div className="min-w-0 space-y-3">
-      <PostMetrics
-        metrics={scrubbed}
-        toggles={{ charted, hidden, onToggle: toggle, onFocus: setFocus }}
-      />
+      <PostMetrics metrics={scrubbed} toggles={toggles} />
       {charted.length > 0 && shown && (
         <div className="relative">
           <p className="absolute top-0 right-0 text-(length:--font-size-micro) tabular-nums text-ink-3">
@@ -200,7 +169,7 @@ export function PostTimeline({
             format={(value) => formatAnalyticsCompact(value, language)}
             logarithmic={logarithmic}
             ceilingNote={logarithmic ? t("Log scale") : undefined}
-            focus={focus && !hidden.has(focus) ? focus : undefined}
+            focus={focus}
             className="h-44"
             points={points.map((point) => ({
               key: String(point.timestamp),

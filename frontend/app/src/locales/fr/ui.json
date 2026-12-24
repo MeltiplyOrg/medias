@@ -712,7 +712,6 @@
   "One Post can publish to multiple Channels; each published Distribution counts once.": "Une publication peut être publiée sur plusieurs canaux ; chaque distribution publiée compte une fois.",
   "Not measured": "Non mesuré",
   "Group by": "Grouper par",
-  "Posts over time": "Publications au fil du temps",
   "Reach & impressions over time": "Portée et impressions au fil du temps",
   "Cumulative stored measurements, not live activity. Reach is not deduplicated across channels.": "Mesures cumulées enregistrées, pas d'activité en direct. La portée n'est pas dédupliquée entre les canaux.",
   "Showing the first 500 stored measurements per channel.": "Affichage des 500 premières mesures enregistrées par canal.",
@@ -722,8 +721,6 @@
   "Best time to post": "Meilleur moment pour publier",
   "Engagement": "Interactions",
   "No measured posts": "Aucune publication mesurée",
-  "Follower history is not available yet.": "L'historique des abonnés n'est pas encore disponible.",
-  "Follower evolution": "Évolution des abonnés",
   "Content format breakdown": "Répartition par format de contenu",
   "Avg views": "Vues moy.",
   "Total engagement": "Engagement total",
@@ -1328,7 +1325,6 @@
   "All channels": "Tous les canaux",
   "Needs attention": "À vérifier",
   "Show {metric}": "Afficher {metric}",
-  "{metric} by publish date": "{metric} par date de publication",
   "Not enough data": "Données insuffisantes",
   "Interactions for every view.": "Interactions par vue.",
   "Views by platform": "Vues par plateforme",
@@ -1341,8 +1337,6 @@
   "Breakdown": "Détail",
   "About these numbers": "À propos de ces chiffres",
   "Next best": "Suivants",
-  "In this range": "Sur cette période",
-  "{gain} in this range": "{gain} sur cette période",
   "Hours in UTC. Faded: one post.": "Heures en UTC. Atténué : une publication.",
   "Content": "Contenu",
   "Connections": "Connexions",
@@ -1415,5 +1409,8 @@
   "Add slot on {day}": "Ajouter un créneau le {day}",
   "Time on {day}": "Heure le {day}",
   "Every day": "Tous les jours",
-  "Remove slot": "Supprimer le créneau"
+  "Remove slot": "Supprimer le créneau",
+  "Performance over time": "Performances dans le temps",
+  "Each line to its own peak": "Chaque ligne selon son propre pic",
+  "New followers": "Nouveaux abonnés"
 }

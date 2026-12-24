@@ -1,14 +1,12 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vite-plus/test";
 
 import {
   buildFollowerSeries,
   ContentFormatBreakdown,
-  FollowerEvolutionChart,
   PlatformBreakdownTable,
-  CohortChart,
 } from "./analytics-insights";
 import { BestTimes } from "./analytics-overview";
 import type { AnalyticsDashboard } from "@/types";
@@ -207,44 +205,6 @@ describe("analytics insights dashboard components", () => {
     expect(screen.getByText("200", spoken)).toBeInTheDocument();
   });
 
-  it("renders follower evolution and current/gain totals", () => {
-    render(<FollowerEvolutionChart dashboard={fixture} />);
-    expect(screen.getByRole("heading", { name: "Follower evolution" })).toBeInTheDocument();
-    expect(screen.getByText("+200 in this range")).toBeInTheDocument();
-  });
-
-  it("counts the gain since the reading taken before the range", () => {
-    render(
-      <FollowerEvolutionChart
-        dashboard={{
-          ...fixture,
-          followers: [
-            {
-              account_id: "e3000000-0000-4000-8000-000000000001",
-              account_name: "Alpha Page",
-              platform: "facebook",
-              points: [
-                {
-                  captured_at: new Date(Date.parse(fixture.range.start) - 3_600_000).toISOString(),
-                  followers: 1000,
-                },
-                {
-                  captured_at: new Date(Date.parse(fixture.range.start) + 3_600_000).toISOString(),
-                  followers: 1700,
-                },
-                { captured_at: fixture.range.end, followers: 2500 },
-              ],
-            },
-          ],
-        }}
-      />,
-    );
-    fireEvent.click(screen.getByRole("radio", { name: "Month" }));
-    const rows = within(screen.getByRole("table")).getAllByRole("row");
-    expect(rows).toHaveLength(2);
-    expect(rows[1]).toHaveTextContent("1,500");
-  });
-
   it("renders content format breakdown with relative bars and best badge", () => {
     render(<ContentFormatBreakdown dashboard={fixture} />);
     expect(screen.getByRole("heading", { name: "Content format breakdown" })).toBeInTheDocument();
@@ -261,19 +221,5 @@ describe("analytics insights dashboard components", () => {
     expect(
       screen.getByText("Not tracked by the connected providers: Saves, Clicks."),
     ).toBeInTheDocument();
-  });
-
-  it("charts the chosen measure by publish date and regroups it", () => {
-    render(<CohortChart dashboard={fixture} measure="views" />);
-    expect(screen.getByRole("heading", { name: "Views by publish date" })).toBeInTheDocument();
-    const table = within(screen.getByRole("table"));
-    fireEvent.click(screen.getByRole("radio", { name: "Month" }));
-    expect(table.getAllByRole("row")).toHaveLength(2);
-    expect(table.getAllByRole("row")[1]).toHaveTextContent("600");
-  });
-
-  it("charts published destinations as the publishing cadence", () => {
-    render(<CohortChart dashboard={fixture} measure="posts" />);
-    expect(screen.getByRole("heading", { name: "Posts over time" })).toBeInTheDocument();
   });
 });

@@ -219,14 +219,15 @@ Open with Create post.
 ## 4. Analytics
 
 - [ ] **Overview** · `/analytics` · `new`
-  - [ ] The selected metric card is tinted
   - [ ] Gauge, platform bars and top posts fill in with a short animation
-  - Checked: Cards select, the info dot explains, “View all” goes to Posts.
-- [ ] **Line charts** · click Views, Followers, Published destinations · `new`
-  - [ ] The line morphs between metrics and the number rolls
-  - [ ] A picked platform shows in colour with the total faint behind
-  - [ ] Day, Week, Month morph the line and the dates slide to their places
-  - Checked: ← → and Escape move and reset the marker; metric, granularity and platform switches work.
+  - Checked: The info dot explains, “View all” goes to Posts.
+- [ ] **All six figures on one chart** · `/analytics` · `new`
+  - [ ] Six lines show at once; each card above turns its own line off and on
+  - [ ] Hovering a card picks out its line
+  - [ ] Pointing at a date rolls every card to that period; followers show what was gained (“+869”)
+  - [ ] Day, Week, Month morph the lines and the dates slide to their places
+  - [ ] On a phone, the same figures sit inside the chart card, and a tap holds its date
+  - Checked: Cards toggle, ← → and Escape move and reset the marker, granularity switches work.
 - [ ] **Best time to post** · `/analytics` · `new`
   - [ ] Faded squares mean one post; “Next best” chips make sense
   - [ ] Engagement, Likes and Views morph the bars, the ring glides and the headline rolls

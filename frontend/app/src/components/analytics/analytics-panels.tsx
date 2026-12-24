@@ -1,11 +1,6 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@medias/ui/card";
 import { useI18n } from "@/lib/i18n";
-import {
-  CohortChart,
-  ContentFormatBreakdown,
-  FollowerEvolutionChart,
-  PlatformBreakdownTable,
-} from "./analytics-insights";
+import { ContentFormatBreakdown, PlatformBreakdownTable } from "./analytics-insights";
 import {
   BestTimes,
   EngagementGauge,
@@ -14,7 +9,8 @@ import {
   TopPostsList,
 } from "./analytics-overview";
 import { cohortTrends, followerSummary } from "./analytics-trends";
-import { MetricCards, type Measure } from "./metric-cards";
+import { PerformanceChart, usePerformance } from "./analytics-performance";
+import { MetricCards } from "./metric-cards";
 import { PlatformEngagementChart } from "./platform-engagement-chart";
 import type {
   AnalyticsDashboard,
@@ -27,8 +23,6 @@ export function AnalyticsOverviewPanel({
   summary,
   dashboard,
   followers,
-  measure,
-  onMeasureChange,
   posts,
   metric,
   onViewAll,
@@ -36,30 +30,25 @@ export function AnalyticsOverviewPanel({
   summary: AnalyticsSummary;
   dashboard: AnalyticsDashboard | undefined;
   followers: ReturnType<typeof followerSummary>;
-  measure: Measure;
-  onMeasureChange: (measure: Measure) => void;
   posts: AnalyticsPostRow[];
   metric: AnalyticsMetric;
   onViewAll: () => void;
 }) {
+  const chart = usePerformance(dashboard, followers !== undefined);
   return (
     <>
       <MetricCards
         totals={summary.totals}
         trends={dashboard ? { ...cohortTrends(dashboard), followers: followers?.trend } : {}}
         followers={followers}
-        selected={measure}
-        onSelect={onMeasureChange}
+        toggles={dashboard ? chart.toggles : undefined}
+        period={chart.period}
       />
       {dashboard && (
         <>
           <div className="grid gap-3 xl:grid-cols-3">
             <div className="min-w-0 xl:col-span-2">
-              {measure === "followers" ? (
-                <FollowerEvolutionChart dashboard={dashboard} />
-              ) : (
-                <CohortChart dashboard={dashboard} measure={measure} />
-              )}
+              <PerformanceChart chart={chart} />
             </div>
             <BestTimes dashboard={dashboard} />
           </div>

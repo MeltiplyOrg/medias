@@ -23,7 +23,9 @@ export function ScrubGroup({
         if (onArrow(event.key)) event.preventDefault();
       }}
       onBlur={onReset}
-      onPointerLeave={onReset}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== "touch") onReset();
+      }}
       className={cn(
         "flex min-w-0 flex-col rounded-control outline-none focus-visible:ring-2 focus-visible:ring-ring",
         className,

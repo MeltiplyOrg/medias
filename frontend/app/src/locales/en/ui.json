@@ -712,7 +712,6 @@
   "One Post can publish to multiple Channels; each published Distribution counts once.": "One Post can publish to multiple Channels; each published Distribution counts once.",
   "Not measured": "Not measured",
   "Group by": "Group by",
-  "Posts over time": "Posts over time",
   "Reach & impressions over time": "Reach & impressions over time",
   "Cumulative stored measurements, not live activity. Reach is not deduplicated across channels.": "Cumulative stored measurements, not live activity. Reach is not deduplicated across channels.",
   "Showing the first 500 stored measurements per channel.": "Showing the first 500 stored measurements per channel.",
@@ -722,8 +721,6 @@
   "Best time to post": "Best time to post",
   "Engagement": "Engagement",
   "No measured posts": "No measured posts",
-  "Follower history is not available yet.": "Follower history is not available yet.",
-  "Follower evolution": "Follower evolution",
   "Content format breakdown": "Content format breakdown",
   "Avg views": "Avg views",
   "Total engagement": "Total engagement",
@@ -1328,7 +1325,6 @@
   "All channels": "All channels",
   "Needs attention": "Needs attention",
   "Show {metric}": "Show {metric}",
-  "{metric} by publish date": "{metric} by publish date",
   "Not enough data": "Not enough data",
   "Interactions for every view.": "Interactions for every view.",
   "Views by platform": "Views by platform",
@@ -1341,8 +1337,6 @@
   "Breakdown": "Breakdown",
   "About these numbers": "About these numbers",
   "Next best": "Next best",
-  "In this range": "In this range",
-  "{gain} in this range": "{gain} in this range",
   "Hours in UTC. Faded: one post.": "Hours in UTC. Faded: one post.",
   "Content": "Content",
   "Connections": "Connections",
@@ -1415,5 +1409,8 @@
   "Add slot on {day}": "Add slot on {day}",
   "Time on {day}": "Time on {day}",
   "Every day": "Every day",
-  "Remove slot": "Remove slot"
+  "Remove slot": "Remove slot",
+  "Performance over time": "Performance over time",
+  "Each line to its own peak": "Each line to its own peak",
+  "New followers": "New followers"
 }

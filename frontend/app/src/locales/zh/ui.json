@@ -712,7 +712,6 @@
   "One Post can publish to multiple Channels; each published Distribution counts once.": "一个帖子可以发布到多个频道；每个已发布分发只计一次。",
   "Not measured": "未测量",
   "Group by": "分组依据",
-  "Posts over time": "发布趋势",
   "Reach & impressions over time": "覆盖人数和展示次数随时间变化",
   "Cumulative stored measurements, not live activity. Reach is not deduplicated across channels.": "已保存的累计测量值，非实时活动。覆盖人数不跨渠道去重。",
   "Showing the first 500 stored measurements per channel.": "显示每个渠道最早的 500 条已保存测量记录。",
@@ -722,8 +721,6 @@
   "Best time to post": "最佳发布时间",
   "Engagement": "互动总量",
   "No measured posts": "没有已测帖子",
-  "Follower history is not available yet.": "粉丝历史记录尚不可用。",
-  "Follower evolution": "粉丝增长演变",
   "Content format breakdown": "内容形式细分",
   "Avg views": "平均播放",
   "Total engagement": "总互动量",
@@ -1328,7 +1325,6 @@
   "All channels": "所有频道",
   "Needs attention": "需要处理",
   "Show {metric}": "显示{metric}",
-  "{metric} by publish date": "按发布日期的{metric}",
   "Not enough data": "数据不足",
   "Interactions for every view.": "每次观看的互动数。",
   "Views by platform": "各平台观看量",
@@ -1341,8 +1337,6 @@
   "Breakdown": "细分",
   "About these numbers": "关于这些数据",
   "Next best": "次佳时段",
-  "In this range": "所选范围内",
-  "{gain} in this range": "所选范围内 {gain}",
   "Hours in UTC. Faded: one post.": "时间为 UTC。浅色表示仅一篇帖子。",
   "Content": "内容",
   "Connections": "连接",
@@ -1415,5 +1409,8 @@
   "Add slot on {day}": "在{day}添加时段",
   "Time on {day}": "{day}的时间",
   "Every day": "每天",
-  "Remove slot": "删除时段"
+  "Remove slot": "删除时段",
+  "Performance over time": "随时间变化的表现",
+  "Each line to its own peak": "每条线以自身峰值为准",
+  "New followers": "新增关注者"
 }

@@ -251,7 +251,7 @@ export function LineChart({
   active: number | null;
   onActiveChange: (index: number | null) => void;
   label: string;
-  format: (value: number) => string;
+  format?: (value: number) => string;
   logarithmic?: boolean;
   ceilingNote?: string;
   focus?: string;
@@ -287,7 +287,7 @@ export function LineChart({
           className="absolute -translate-y-full pb-0.5 font-mono text-(length:--font-size-micro) tabular-nums text-ink-3 transition-all duration-500 ease-(--ease-spring) motion-reduce:transition-none"
           style={ceiling}
         >
-          {ceilingNote ? `${format(peak)} · ${ceilingNote}` : format(peak)}
+          {[format?.(peak), ceilingNote].filter(Boolean).join(" · ")}
         </span>
         <Marks traces={traces} focus={focus} index={active ?? points.length - 1} />
         <div className="absolute inset-0 flex">

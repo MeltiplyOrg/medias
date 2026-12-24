@@ -712,7 +712,6 @@
   "One Post can publish to multiple Channels; each published Distribution counts once.": "Uma publicação pode ser publicada em vários canais; cada distribuição publicada conta uma vez.",
   "Not measured": "Não medido",
   "Group by": "Agrupar por",
-  "Posts over time": "Publicações ao longo do tempo",
   "Reach & impressions over time": "Alcance e impressões ao longo do tempo",
   "Cumulative stored measurements, not live activity. Reach is not deduplicated across channels.": "Medições cumulativas armazenadas, não atividade ao vivo. O alcance não é deduplicado entre canais.",
   "Showing the first 500 stored measurements per channel.": "Exibindo as primeiras 500 medições armazenadas por canal.",
@@ -722,8 +721,6 @@
   "Best time to post": "Melhor horário para publicar",
   "Engagement": "Engajamento",
   "No measured posts": "Sem publicações medidas",
-  "Follower history is not available yet.": "Histórico de seguidores ainda não disponível.",
-  "Follower evolution": "Evolução de seguidores",
   "Content format breakdown": "Detalhamento por formato de conteúdo",
   "Avg views": "Visualizações médias",
   "Total engagement": "Engajamento total",
@@ -1328,7 +1325,6 @@
   "All channels": "Todos os canais",
   "Needs attention": "Requer atenção",
   "Show {metric}": "Mostrar {metric}",
-  "{metric} by publish date": "{metric} por data de publicação",
   "Not enough data": "Dados insuficientes",
   "Interactions for every view.": "Interações por visualização.",
   "Views by platform": "Visualizações por plataforma",
@@ -1341,8 +1337,6 @@
   "Breakdown": "Detalhamento",
   "About these numbers": "Sobre estes números",
   "Next best": "Próximos melhores",
-  "In this range": "Neste período",
-  "{gain} in this range": "{gain} neste período",
   "Hours in UTC. Faded: one post.": "Horários em UTC. Esmaecido: uma publicação.",
   "Content": "Conteúdo",
   "Connections": "Conexões",
@@ -1415,5 +1409,8 @@
   "Add slot on {day}": "Adicionar horário em {day}",
   "Time on {day}": "Horário em {day}",
   "Every day": "Todos os dias",
-  "Remove slot": "Remover horário"
+  "Remove slot": "Remover horário",
+  "Performance over time": "Desempenho ao longo do tempo",
+  "Each line to its own peak": "Cada linha em relação ao próprio pico",
+  "New followers": "Novos seguidores"
 }
