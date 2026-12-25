@@ -197,20 +197,10 @@ test("cookie notice rendering consumes injected copy for every user-facing strin
   );
   for (const field of [
     "allowFunctional",
-    "cookiePreferences",
-    "essentialCookiesCopy",
-    "functionalDescription",
-    "functionalEnabledStatus",
-    "functionalPreferences",
-    "managePreferences",
-    "optionalCookiesRejected",
-    "optionalPurpose",
-    "optionalRejectedStatus",
     "optionalStorageCopy",
     "preferencesSaved",
     "readCookiePolicy",
     "rejectOptional",
-    "savePreferences",
     "yourCookieChoices",
   ]) {
     assert.ok(
@@ -220,7 +210,7 @@ test("cookie notice rendering consumes injected copy for every user-facing strin
   }
   assert.doesNotMatch(
     source,
-    /Your cookie choices|Allow functional|Reject optional|Manage preferences|Functional preferences|Read our cookie policy/,
+    /Your cookie choices|Allow functional|Reject optional|Preferences saved|Read our cookie policy/,
     "cookie-notice.tsx must not reintroduce hardcoded English copy",
   );
 });

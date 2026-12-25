@@ -1,49 +1,23 @@
-import { CircleCheck, Cookie, Info } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { Cookie } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   readCookieConsent,
   subscribeCookieConsent,
   writeCookieConsent,
-  type CookieConsent,
 } from "../../../cookie-consent";
 import { englishCookieNoticeCopy, type CookieNoticeCopy } from "../../../cookie-notice-copy";
 import "../../../cookie-notice.css";
 
 export type { CookieNoticeCopy } from "../../../cookie-notice-copy";
 
-const denied: CookieConsent = { functional: false };
-const accepted: CookieConsent = { functional: true };
+const leaveDurationMs = 1000;
 
-const confirmationDurationMs = 1800;
-const confirmationExitMs = 400;
-
-function isCookieConsent(value: unknown): value is CookieConsent {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    "functional" in value &&
-    typeof value.functional === "boolean"
-  );
+function hasChosen(): boolean {
+  return readCookieConsent() !== null;
 }
 
-function parseConsentSnapshot(snapshot: string): CookieConsent | null {
-  const value: unknown = JSON.parse(snapshot);
-  return isCookieConsent(value) ? value : null;
-}
-
-function consentSnapshot(): string {
-  return JSON.stringify(readCookieConsent());
-}
-
-function serverConsentSnapshot(): string {
-  return "null";
+function unknownOnServer(): boolean {
+  return false;
 }
 
 export function CookieNotice({
@@ -53,57 +27,20 @@ export function CookieNotice({
   copy?: CookieNoticeCopy;
   policyUrl?: string;
 }) {
-  const snapshot = useSyncExternalStore(
-    subscribeCookieConsent,
-    consentSnapshot,
-    serverConsentSnapshot,
-  );
-  const consent = parseConsentSnapshot(snapshot);
-  const [managing, setManaging] = useState(false);
-  const [draft, setDraft] = useState<CookieConsent>(denied);
-  const [statusChoice, setStatusChoice] = useState<CookieConsent | null>(null);
-  const [exiting, setExiting] = useState(false);
-  const categoriesRef = useRef<HTMLFieldSetElement>(null);
+  const chosen = useSyncExternalStore(subscribeCookieConsent, hasChosen, unknownOnServer);
+  const [leaving, setLeaving] = useState(false);
   const viewportRef = useRef<HTMLElement>(null);
-  const pendingFocusRef = useRef<"categories" | "status" | null>(null);
-  const visible = consent === null;
-  const showToast = visible || statusChoice !== null;
-  const toastKind = visible ? (managing ? "manage" : "prompt") : "status";
-
-  const focusCategories = useCallback((element: HTMLFieldSetElement | null) => {
-    categoriesRef.current = element;
-    if (element && pendingFocusRef.current === "categories") {
-      pendingFocusRef.current = null;
-      element.focus({ preventScroll: true });
-    }
-  }, []);
+  const prompting = !chosen;
 
   useEffect(() => {
-    if (statusChoice === null) return;
-    const exitTimer = window.setTimeout(() => setExiting(true), confirmationDurationMs);
-    const timer = window.setTimeout(() => {
-      setStatusChoice(null);
-      setExiting(false);
-    }, confirmationDurationMs + confirmationExitMs);
-    return () => {
-      window.clearTimeout(exitTimer);
-      window.clearTimeout(timer);
-    };
-  }, [statusChoice]);
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setLeaving(false), leaveDurationMs);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
 
   useLayoutEffect(() => {
-    const target = pendingFocusRef.current;
-    if (!target) return;
-    const element = target === "status" ? viewportRef.current : categoriesRef.current;
-    if (!element) return;
-    pendingFocusRef.current = null;
-    element.focus({ preventScroll: true });
-  });
-
-  useLayoutEffect(() => {
-    if (!showToast) return;
     const element = viewportRef.current;
-    if (!element) return;
+    if (!prompting || !element) return;
     const root = document.documentElement;
     const publishHeight = () => {
       root.style.setProperty("--cookie-notice-height", `${element.offsetHeight + 12}px`);
@@ -118,111 +55,51 @@ export function CookieNotice({
       observer.disconnect();
       root.style.removeProperty("--cookie-notice-height");
     };
-  }, [showToast]);
+  }, [prompting]);
 
-  const manage = () => {
-    setDraft(denied);
-    setExiting(false);
-    setManaging(true);
-    setStatusChoice(null);
-    pendingFocusRef.current = "categories";
+  const choose = (functional: boolean) => {
+    setLeaving(true);
+    writeCookieConsent({ functional });
   };
-
-  const save = (choice: CookieConsent) => {
-    setExiting(false);
-    writeCookieConsent(choice);
-    setManaging(false);
-    setStatusChoice(choice);
-    pendingFocusRef.current = "status";
-  };
-
-  const title = visible
-    ? managing
-      ? copy.cookiePreferences
-      : copy.yourCookieChoices
-    : statusChoice?.functional === true
-      ? copy.preferencesSaved
-      : copy.optionalCookiesRejected;
-
-  const description = visible ? (
-    <div data-cookie-body>
-      <p data-cookie-copy>
-        {copy.essentialCookiesCopy} {copy.optionalStorageCopy}{" "}
-        <a data-cookie-policy-link href={policyUrl}>
-          {copy.readCookiePolicy}
-        </a>
-      </p>
-      {managing && (
-        <fieldset data-cookie-categories ref={focusCategories} tabIndex={-1}>
-          <legend data-cookie-legend>{copy.optionalPurpose}</legend>
-          <label data-cookie-option data-checked={draft.functional ? "" : undefined}>
-            <input
-              type="checkbox"
-              checked={draft.functional}
-              onChange={(event) => setDraft({ ...draft, functional: event.target.checked })}
-            />
-            <span>
-              <strong>{copy.functionalPreferences}</strong>
-              <span>{copy.functionalDescription}</span>
-            </span>
-          </label>
-        </fieldset>
-      )}
-      <div data-cookie-actions>
-        <button type="button" data-cookie-btn="secondary" onClick={() => save(denied)}>
-          {copy.rejectOptional}
-        </button>
-        <button type="button" data-cookie-btn="primary" onClick={() => save(accepted)}>
-          {copy.allowFunctional}
-        </button>
-        {managing ? (
-          <button type="button" data-cookie-btn="manage" onClick={() => save(draft)}>
-            {copy.savePreferences}
-          </button>
-        ) : (
-          <button type="button" data-cookie-btn="manage" onClick={manage}>
-            {copy.managePreferences}
-          </button>
-        )}
-      </div>
-    </div>
-  ) : (
-    <p data-cookie-status-copy>
-      {statusChoice?.functional === true
-        ? copy.functionalEnabledStatus
-        : copy.optionalRejectedStatus}
-    </p>
-  );
-
-  const state = visible ? "action" : statusChoice?.functional === true ? "success" : "info";
-  const ToastIcon = visible ? Cookie : statusChoice?.functional === true ? CircleCheck : Info;
 
   return (
-    <div data-cookie-controls data-cookie-toast={showToast ? toastKind : undefined}>
-      {showToast && (
+    <div data-cookie-controls>
+      {(prompting || leaving) && (
         <section
           ref={viewportRef}
           data-cookie-viewport
-          data-cookie-first-visit={!managing && visible ? "" : undefined}
-          data-exiting={exiting ? "" : undefined}
-          data-position="bottom-right"
-          tabIndex={-1}
+          data-cookie-first-visit={leaving ? undefined : ""}
+          data-leaving={leaving ? "" : undefined}
+          aria-label={copy.yourCookieChoices}
         >
-          <div
-            data-cookie-card
-            data-state={state}
-            role={visible ? "region" : "status"}
-            aria-label={visible ? title : undefined}
-          >
-            <span data-cookie-icon data-state={state}>
-              <ToastIcon size={22} aria-hidden="true" />
+          <div data-cookie-card>
+            <span data-cookie-icon>
+              <Cookie size={22} aria-hidden="true" />
             </span>
             <div data-cookie-content>
-              <div data-cookie-title>{title}</div>
-              {description}
+              <div data-cookie-title>{copy.yourCookieChoices}</div>
+              <p data-cookie-copy>
+                {copy.optionalStorageCopy}{" "}
+                <a data-cookie-policy-link href={policyUrl}>
+                  {copy.readCookiePolicy}
+                </a>
+              </p>
+              <div data-cookie-actions>
+                <button type="button" data-cookie-btn="secondary" onClick={() => choose(false)}>
+                  {copy.rejectOptional}
+                </button>
+                <button type="button" data-cookie-btn="primary" onClick={() => choose(true)}>
+                  {copy.allowFunctional}
+                </button>
+              </div>
             </div>
           </div>
         </section>
+      )}
+      {leaving && (
+        <span role="status" data-cookie-announcement>
+          {copy.preferencesSaved}
+        </span>
       )}
     </div>
   );

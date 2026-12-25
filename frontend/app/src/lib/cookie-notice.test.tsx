@@ -3,6 +3,7 @@
 import "@testing-library/jest-dom/vitest";
 
 import { readFileSync } from "node:fs";
+import { renderToString } from "react-dom/server";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test";
 import { CookieNotice } from "@medias/ui/cookie-notice";
@@ -51,19 +52,17 @@ describe("cookie notification", () => {
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("offers only the implemented optional purpose and saves it only when chosen", () => {
+  it("asks one question with two choices and no preferences panel", () => {
     render(<CookieNotice />);
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Reject optional",
+      "Allow functional",
+    ]);
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: /Analytics/i })).not.toBeInTheDocument();
-    expect(screen.queryByRole("checkbox", { name: /Marketing/i })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Manage preferences" }));
-    const checkboxes = screen.getAllByRole("checkbox");
-    expect(checkboxes).toHaveLength(1);
-    expect(checkboxes[0]).not.toBeChecked();
-    expect(readCookieConsent()).toBeNull();
-    fireEvent.click(screen.getByRole("checkbox", { name: /Functional preferences/ }));
-    fireEvent.click(screen.getByRole("button", { name: "Save preferences" }));
-    expect(readCookieConsent()).toEqual({ functional: true });
+  });
+
+  it("is part of the server rendered page, before consent is known", () => {
+    expect(renderToString(<CookieNotice />)).toContain("Allow functional");
   });
 
   it("accepts only functional preferences from the initial prompt", () => {
@@ -133,35 +132,32 @@ describe("cookie notification", () => {
     expect(title.compareDocumentPosition(policy)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
-  it("uses backwards entry fill so the confirmation exit transition wins", () => {
+  it("uses backwards entry fill so the exit transition wins", () => {
     const cookieCss = readFileSync("../shared/cookie-notice.css", "utf8");
-    expect(cookieCss).toContain("animation: cookie-enter 450ms var(--ease-spring) backwards;");
+    expect(cookieCss).toContain("animation: cookie-enter 550ms var(--ease-spring) backwards;");
     expect(cookieCss).not.toMatch(/animation-fill-mode:\s*(?:both|forwards)\b/);
   });
 
-  it("dismisses confirmation without returning focus to a reopen control", () => {
+  it("leaves with the same content, announces the choice and keeps focus where it is", () => {
     vi.useFakeTimers();
     const elsewhere = document.createElement("button");
     try {
       render(<CookieNotice />);
-      fireEvent.click(screen.getByRole("button", { name: "Manage preferences" }));
-      expect(document.activeElement).toBe(screen.getByRole("group"));
+      const notice = screen.getByRole("region");
+      const shown = notice.innerHTML;
       fireEvent.click(screen.getByRole("button", { name: "Allow functional" }));
-      const status = screen.getByRole("status");
-      expect(document.activeElement).toBe(status.parentElement);
       expect(readCookieConsent()).toEqual({ functional: true });
+      expect(notice).toHaveAttribute("data-leaving");
+      expect(notice.innerHTML).toBe(shown);
+      expect(screen.getByRole("status")).toHaveTextContent("Preferences saved");
       document.body.appendChild(elsewhere);
       elsewhere.focus();
       act(() => {
-        vi.advanceTimersByTime(1800);
+        vi.advanceTimersByTime(1000);
       });
-      expect(screen.getByRole("status")).toBeInTheDocument();
-      act(() => {
-        vi.advanceTimersByTime(400);
-      });
+      expect(screen.queryByRole("region")).not.toBeInTheDocument();
       expect(screen.queryByRole("status")).not.toBeInTheDocument();
       expect(document.activeElement).toBe(elsewhere);
-      expect(screen.getAllByRole("button")).toEqual([elsewhere]);
     } finally {
       elsewhere.remove();
       vi.useRealTimers();
