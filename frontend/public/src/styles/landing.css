@@ -307,11 +307,15 @@
   margin-bottom: 36px;
 }
 
+.hero-phrase {
+  display: block;
+}
+
 .hero-copy {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
-  max-width: 760px;
+  max-width: 880px;
   margin-inline: auto;
   text-align: center;
 }
