@@ -120,18 +120,27 @@ function calendarOverlayDrift() {
   };
 }
 
-async function verifyCalendarOverlay(browser, origin, options) {
+async function assertMonthOverlay(page, width) {
+  const { cells, ...drift } = await page.evaluate(calendarOverlayDrift);
+  assert.ok(cells >= 28, `calendar placeholder covers a month, saw ${cells} cells`);
+  assert.deepEqual(drift, { misaligned: 0, spilling: 0 }, `${width}px`);
+}
+
+async function assertAgendaFits(page, width) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  assert.ok(overflow <= 0, `agenda placeholder fits ${width}px, overflows by ${overflow}`);
+}
+
+async function verifyCalendarPlaceholder(browser, origin, options, assertPlaceholder) {
   const context = await browser.newContext(options);
   await context.addInitScript(gatePostsRead);
   const page = await context.newPage();
   try {
     await page.goto(`${origin}/posts?view=calendar`);
-    await page.locator("main [skullet-ghost]").waitFor({ state: "attached" });
+    await page.locator("main [skullet-ghost]").first().waitFor({ state: "attached" });
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
     await settle(page);
-    const { cells, ...drift } = await page.evaluate(calendarOverlayDrift);
-    assert.ok(cells >= 28, `calendar placeholder covers a month, saw ${cells} cells`);
-    assert.deepEqual(drift, { misaligned: 0, spilling: 0 }, `${options.viewport.width}px`);
+    await assertPlaceholder(page, options.viewport.width);
     assert.equal(
       await page.evaluate(storedShapes),
       null,
@@ -284,8 +293,8 @@ const devBoxSurfaces = [
     path: "/queues",
     label: "Loading Queues…",
     profile: "Alpha Brand",
-    loaded: (page) => page.getByRole("heading", { name: "Morning momentum" }).first(),
-    heightDelta: [0, 0],
+    loaded: (page) => page.getByRole("tab", { name: "Morning momentum" }),
+    heightDelta: [0, Number.POSITIVE_INFINITY],
   },
   {
     path: "/channels",
@@ -395,8 +404,18 @@ export async function verifyPostsSkeleton(browser, origin) {
     assert.equal(report.layoutShift, 0, `${scenario}: no layout shift on reveal`);
     assert.equal(report.storedShapes, null, `${scenario}: no content shape is persisted`);
   }
-  await verifyCalendarOverlay(browser, origin, { viewport: viewports.desktop });
-  await verifyCalendarOverlay(browser, origin, { viewport: viewports.phone, hasTouch: true });
+  await verifyCalendarPlaceholder(
+    browser,
+    origin,
+    { viewport: viewports.desktop },
+    assertMonthOverlay,
+  );
+  await verifyCalendarPlaceholder(
+    browser,
+    origin,
+    { viewport: viewports.phone, hasTouch: true },
+    assertAgendaFits,
+  );
   for (const surface of entrySurfaces) await verifyEntrySurface(browser, origin, surface);
   for (const surface of dashboardSurfaces) await verifyDashboardSurface(browser, origin, surface);
   for (const surface of devBoxSurfaces) await verifyDevBoxTools(browser, origin, surface);

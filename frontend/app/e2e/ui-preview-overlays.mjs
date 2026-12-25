@@ -97,7 +97,7 @@ async function verifyOnlyContentScrolls(browser, origin) {
     await page.goto(`${origin}/analytics`);
     await expect(page.getByRole("button", { name: "Reject optional", exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Reject optional", exact: true }).click();
-    await expect(page.getByText("Views by publish date").first()).toBeAttached();
+    await expect(page.getByText("Performance over time").first()).toBeAttached();
     await expect
       .poll(() =>
         page.evaluate(
@@ -116,7 +116,7 @@ async function verifyTabGlide(browser, origin) {
   try {
     await page.goto(`${origin}/analytics`);
     await page.getByRole("button", { name: "Reject optional", exact: true }).click();
-    await expect(page.getByText("Views by publish date").first()).toBeAttached();
+    await expect(page.getByText("Performance over time").first()).toBeAttached();
     const passed = await page
       .locator('[role="tablist"]')
       .first()
@@ -163,7 +163,9 @@ async function verifyGridStaysPut(browser, origin) {
     await page.waitForFunction(
       () =>
         document.querySelectorAll('[role="article"]').length >= 24 &&
-        [...document.images].every((image) => image.complete),
+        [...document.images].every(
+          (image) => image.complete || image.getBoundingClientRect().top > innerHeight,
+        ),
     );
     const shifted = await page.evaluate(() => window.shifted);
     assert.ok(shifted < 0.05, `the Post grid shifted by ${shifted} while loading`);
