@@ -1,6 +1,6 @@
-import { ShieldCheck } from "lucide-react";
+import { StandaloneHeading } from "@medias/ui/standalone-page";
+import { invitationHeading } from "@/components/auth/invitation-heading";
 import { InvitationSignUp } from "@/components/auth/invitation-sign-up";
-import { workspaceRoleLabel } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 
 const ignore = () => undefined;
@@ -8,22 +8,14 @@ const ignore = () => undefined;
 export function InvitationSample({ signedIn }: { signedIn: boolean }) {
   const { t } = useI18n();
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest">
-          <ShieldCheck className="size-3.5" />
-          {t("Workspace invitation")}
-        </span>
-        <h1 className="text-(length:--text-title) font-semibold leading-8 tracking-page-title">
-          {t("Join {workspace}", { workspace: t("Medias Workspace") })}
-        </h1>
-        <p className="text-sm leading-relaxed">
-          {t("You were invited as {role} for {email}.", {
-            email: "creator@example.com",
-            role: workspaceRoleLabel(t, "editor"),
-          })}
-        </p>
-      </div>
+    <div className="space-y-7">
+      <StandaloneHeading
+        {...invitationHeading(t, {
+          email: "creator@example.com",
+          role: "editor",
+          workspace_name: t("Medias Workspace"),
+        })}
+      />
       {signedIn ? (
         <p className="text-sm">{t("Accepting your invitation…")}</p>
       ) : (

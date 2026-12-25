@@ -3,7 +3,7 @@ import { QueryClientContext } from "@tanstack/react-query";
 import { useContext, useEffect, useRef, useState } from "react";
 import { useSearchParamsState } from "@/lib/navigation";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 import { AuthBoundary } from "@/components/auth/auth-boundary";
 import { handoffWorkspaceSelection, useMediasAuth } from "@/components/auth/auth-provider";
@@ -14,7 +14,7 @@ import { isInvitationToken } from "@/lib/invitation-token";
 import { useAcceptWorkspaceInvitation } from "@/lib/queries";
 import { authClient } from "@/lib/auth-client";
 import { clearQueryCacheForCredentialTransition } from "@/lib/auth-session";
-import { workspaceRoleLabel } from "@/lib/format";
+import { invitationHeading } from "@/components/auth/invitation-heading";
 import { InvitationSignUp } from "@/components/auth/invitation-sign-up";
 import { useI18n } from "@/lib/i18n";
 import { apiErrorCode, userFacingErrorMessage } from "@/lib/frontend-errors";
@@ -34,25 +34,6 @@ export default function InvitationAcceptRoute(): React.ReactElement {
       </AppProviders>
     </AuthBoundary>
   );
-}
-
-function invitationHeading(
-  t: ReturnType<typeof useI18n>["t"],
-  invitation: NonNullable<ReturnType<typeof useInvitationPreview>["data"]>,
-) {
-  return {
-    eyebrow: (
-      <span className="inline-flex items-center gap-2 text-xs font-medium uppercase tracking-widest text-ink-3">
-        <ShieldCheck className="size-3.5" aria-hidden="true" />
-        {t("Workspace invitation")}
-      </span>
-    ),
-    title: t("Join {workspace}", { workspace: invitation.workspace_name }),
-    description: t("You were invited as {role} for {email}.", {
-      email: invitation.email,
-      role: workspaceRoleLabel(t, invitation.role),
-    }),
-  };
 }
 
 function InvitationStage({

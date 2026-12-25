@@ -39,6 +39,31 @@ export function StandalonePage({ className, stage, children, ...props }: Standal
 
 const PANEL_WIDTHS = { sm: "max-w-sm", md: "max-w-md", lg: "max-w-lg", xl: "max-w-4xl" } as const;
 
+export function StandaloneHeading({
+  eyebrow,
+  title,
+  description,
+  headingId,
+  titleRef,
+}: Pick<StandalonePanelProps, "eyebrow" | "title" | "description" | "titleRef"> & {
+  headingId?: string;
+}) {
+  return (
+    <div className="space-y-2">
+      {eyebrow}
+      <h1
+        id={headingId}
+        ref={titleRef}
+        tabIndex={-1}
+        className="text-2xl font-semibold leading-tight tracking-page-title text-balance outline-none sm:text-3xl"
+      >
+        {title}
+      </h1>
+      {description && <p className="text-sm leading-relaxed text-ink-2">{description}</p>}
+    </div>
+  );
+}
+
 export interface StandalonePanelProps extends Omit<React.HTMLAttributes<HTMLElement>, "title"> {
   title?: React.ReactNode;
   titleRef?: React.Ref<HTMLHeadingElement>;
@@ -78,18 +103,13 @@ export function StandalonePanel({
         </div>
       )}
       {titled && (
-        <div className="space-y-2">
-          {eyebrow}
-          <h1
-            id={headingId}
-            ref={titleRef}
-            tabIndex={-1}
-            className="text-2xl font-semibold leading-tight tracking-page-title text-balance outline-none sm:text-3xl"
-          >
-            {title}
-          </h1>
-          {description && <p className="text-sm leading-relaxed text-ink-2">{description}</p>}
-        </div>
+        <StandaloneHeading
+          eyebrow={eyebrow}
+          title={title}
+          description={description}
+          headingId={headingId}
+          titleRef={titleRef}
+        />
       )}
       {children}
     </section>
