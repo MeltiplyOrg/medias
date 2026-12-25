@@ -1,4 +1,4 @@
-import { Check, Cookie, Info } from "lucide-react";
+import { CircleCheck, Cookie, Info } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -195,7 +195,7 @@ export function CookieNotice({
   );
 
   const state = visible ? "action" : statusChoice?.functional === true ? "success" : "info";
-  const ToastIcon = visible ? Cookie : statusChoice?.functional === true ? Check : Info;
+  const ToastIcon = visible ? Cookie : statusChoice?.functional === true ? CircleCheck : Info;
 
   return (
     <div data-cookie-controls data-cookie-toast={showToast ? toastKind : undefined}>
@@ -214,13 +214,13 @@ export function CookieNotice({
             role={visible ? "region" : "status"}
             aria-label={visible ? title : undefined}
           >
-            <div data-cookie-header>
-              <div data-cookie-badge data-state={state}>
-                <ToastIcon className="size-3.5" aria-hidden="true" />
-              </div>
+            <span data-cookie-icon data-state={state}>
+              <ToastIcon size={22} aria-hidden="true" />
+            </span>
+            <div data-cookie-content>
               <div data-cookie-title>{title}</div>
+              {description}
             </div>
-            {description}
           </div>
         </section>
       )}

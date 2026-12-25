@@ -126,9 +126,16 @@ describe("cookie notification", () => {
     view.unmount();
   });
 
+  it("reads like a toast, title above its description", () => {
+    render(<CookieNotice />);
+    const title = screen.getByText("Your cookie choices");
+    const policy = screen.getByRole("link", { name: "Read our cookie policy" });
+    expect(title.compareDocumentPosition(policy)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it("uses backwards entry fill so the confirmation exit transition wins", () => {
     const cookieCss = readFileSync("../shared/cookie-notice.css", "utf8");
-    expect(cookieCss).toContain("animation: cookie-enter 180ms ease-out backwards;");
+    expect(cookieCss).toContain("animation: cookie-enter 450ms var(--ease-spring) backwards;");
     expect(cookieCss).not.toMatch(/animation-fill-mode:\s*(?:both|forwards)\b/);
   });
 
