@@ -190,6 +190,30 @@ test("media inspection has no Cloudflare Container or media-processor runtime", 
   );
 });
 
+test("docs client navigation preserves cross-page hash targets", () => {
+  const transition = readFileSync(
+    join(repositoryRoot, "frontend/public/src/components/docs-toc-transition.tsx"),
+    "utf8",
+  );
+  const scroll = readFileSync(
+    join(repositoryRoot, "frontend/public/src/scripts/public-scroll.ts"),
+    "utf8",
+  );
+  assert.ok(
+    transition.includes("event.to.hash"),
+    "cross-page navigation must not scroll hash destinations to the guide top",
+  );
+  assert.ok(
+    scroll.includes("event.to.hash") && scroll.includes("document.getElementById"),
+    "public scroll must retain and resolve the destination hash after client navigation",
+  );
+  assert.match(
+    scroll,
+    /addEventListener\("astro:page-load"/,
+    "public scroll must restore the hash target after the swapped page loads",
+  );
+});
+
 test("cookie notice rendering consumes injected copy for every user-facing string", () => {
   const source = readFileSync(
     join(repositoryRoot, "frontend/shared/src/components/ui/cookie-notice.tsx"),
