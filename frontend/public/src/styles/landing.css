@@ -157,7 +157,7 @@
   align-items: center;
   justify-content: center;
   gap: 9px;
-  min-height: 42px;
+  min-height: 44px;
   padding: 6px 14px;
   border: 1px solid var(--landing-rule);
   border-radius: 999px;
@@ -1560,7 +1560,7 @@
 
   .clip-chapters [role="radio"] {
     flex: 1 1 auto;
-    min-height: 40px;
+    min-height: 44px;
     padding-inline: 4px;
     font-size: 12px;
   }
@@ -1674,9 +1674,37 @@
   }
 
   .showcase-guide,
-  .header-nav a,
+  .landing-brand,
+  .header-github,
   .header-login,
   .header-actions .landing-link {
     min-height: 44px;
+  }
+
+  .header-nav a,
+  .footer-col a,
+  .footer-base a {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .footer-col a,
+  .footer-base a {
+    justify-content: start;
+  }
+}
+
+@media (any-pointer: coarse) and (max-height: 600px) {
+  .landing-footer {
+    height: auto;
+    max-height: none;
+  }
+
+  .footer-word {
+    height: 104px;
+    flex-shrink: 0;
   }
 }

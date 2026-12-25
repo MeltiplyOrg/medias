@@ -193,6 +193,33 @@ test.describe("public site verification", () => {
     });
   });
 
+  test.describe("on a touch screen", () => {
+    test.use({ hasTouch: true, isMobile: true });
+
+    test("keeps landing tap targets 44px in both directions", async ({ page }) => {
+      for (const width of [320, 390, 768]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(publicPath(publicUrl!, "/"));
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        const small = await page
+          .locator("a[href], button:not([role=switch]), [role=radio]")
+          .evaluateAll((nodes) =>
+            nodes.flatMap((node) => {
+              const box = node.getBoundingClientRect();
+              const tooSmall = box.height > 0 && Math.min(box.width, box.height) < 43.5;
+              const name = node.getAttribute("aria-label") ?? node.textContent?.trim();
+              return tooSmall ? [`${name} ${Math.round(box.width)}x${Math.round(box.height)}`] : [];
+            }),
+          );
+        expect(small, `at ${width}px`).toEqual([]);
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          `no sideways scroll at ${width}px`,
+        ).toBe(true);
+      }
+    });
+  });
+
   test("honors native reduced motion for the interactive sample", async ({ page }) => {
     test.setTimeout(60_000);
     await page.emulateMedia({ reducedMotion: "reduce" });
