@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@medias/domain": "workspace:*",
-    "effect": "4.2.0",
+    "effect": "4.2.1",
     "kysely": "catalog:",
     "pg": "catalog:"
   },
