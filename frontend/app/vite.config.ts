@@ -83,6 +83,7 @@ const devOnlyStubModules = new Map<string, string>([
     `${srcRoot}/lib/pseudo-locale`,
     'export const pseudoLocaleEvent = "medias:pseudo-locale"; export const isPseudoLocalized = () => false; export const setPseudoLocalization = () => undefined; export const pseudoLocalize = (message) => message;',
   ],
+  [`${srcRoot}/preview/media-files`, "export const photos = []; export const clips = [];"],
 ]);
 
 function devOnlyStubPlugin(uiPreview: boolean, building: boolean): Plugin {

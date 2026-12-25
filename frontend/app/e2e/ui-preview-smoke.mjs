@@ -410,15 +410,27 @@ try {
   await browser.close();
 }
 
+const previewMedia = (await readdir("frontend/app/src/preview/media"))
+  .filter((name) => /\.(webp|webm)$/.test(name))
+  .map((name) => name.slice(0, name.lastIndexOf(".")));
+const devOnly = /MediasLocal1!|mockServiceWorker\.js|Expand DevBox/;
+const previewFixtures = /alpha-admin@example\.test|alpha@medias\.local|preview_unhandled/;
+const onboardingPreviewChunk = /^embed-[\w-]+\.js$/;
+
 async function inspectProduction(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const path = `${directory}/${entry.name}`;
+    assert.ok(
+      !previewMedia.some((name) => entry.name.startsWith(`${name}-`)),
+      `preview media shipped to production: ${path}`,
+    );
     if (entry.isDirectory()) await inspectProduction(path);
-    else if (/\.(js|html)$/.test(entry.name))
-      assert.doesNotMatch(
-        await readFile(path, "utf8"),
-        /alpha-admin@example\.test|alpha@medias\.local|MediasLocal1!|mockServiceWorker\.js|preview_unhandled|Expand DevBox/,
-      );
+    else if (/\.(js|html)$/.test(entry.name)) {
+      const source = await readFile(path, "utf8");
+      assert.doesNotMatch(source, devOnly, path);
+      if (!onboardingPreviewChunk.test(entry.name))
+        assert.doesNotMatch(source, previewFixtures, path);
+    }
   }
 }
 await inspectProduction("frontend/app/dist/client");

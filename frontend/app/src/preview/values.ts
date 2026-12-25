@@ -1,6 +1,11 @@
 import sampleUrl from "./sample.svg?url";
+import { clips, photos } from "./media-files";
 import type { PreviewObject, PreviewValue } from "./contract-types";
 import type { PreviewOptions } from "./scenarios";
+
+function mediaFor(files: string[], assetId: PreviewValue): string {
+  return files[Number.parseInt(String(assetId).slice(-4), 16) % files.length] ?? sampleUrl;
+}
 
 const datePattern = /^\d{4}-\d\d-\d\d(?:T|$)/;
 const httpUrlPattern = /^https?:\/\//;
@@ -23,8 +28,9 @@ export function scenarioValue(
       ]),
     );
     if ("asset_type" in result) {
-      result.thumbnail_url = sampleUrl;
-      result.download_url = sampleUrl;
+      result.thumbnail_url = mediaFor(photos, result.id);
+      result.download_url =
+        result.asset_type === "video" ? mediaFor(clips, result.id) : result.thumbnail_url;
     }
     if (options.scenario === "channel-expired" && "connection_status" in result)
       result.connection_status = "reconnect_required";

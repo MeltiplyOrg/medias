@@ -12,6 +12,7 @@ on:
       - "workers/api/src/**"
       - "scripts/cloudflare-local/postgres/seed.sql"
       - "scripts/lib/preview-seed.ts"
+      - "scripts/lib/preview-media.sql"
       - "package.json"
       - "bun.lock"
       - ".github/workflows/ui-preview.yml"

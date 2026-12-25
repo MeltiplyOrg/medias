@@ -25,6 +25,7 @@ import {
 const seedPath = fileURLToPath(
   new URL("../../scripts/cloudflare-local/postgres/seed.sql", import.meta.url),
 );
+const previewMediaPath = fileURLToPath(new URL("./preview-media.sql", import.meta.url));
 const migrationDirectory = fileURLToPath(
   new URL("../../packages/database/migrations/", import.meta.url),
 );
@@ -47,6 +48,7 @@ async function compileSeedSnapshot(): Promise<SeedSnapshot> {
     for (const name of migrations)
       await db.exec(await readFile(join(migrationDirectory, name), "utf8"));
     await db.exec(await readFile(seedPath, "utf8"));
+    await db.exec(await readFile(previewMediaPath, "utf8"));
     async function rows(sql: string, values: unknown[] = []): Promise<PreviewObject[]> {
       const result = await db.query<{ value: unknown }>(
         `SELECT to_jsonb(seed_row) AS value FROM (${sql}) AS seed_row`,

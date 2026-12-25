@@ -32,6 +32,9 @@ const repositoryRoot = fileURLToPath(new URL("../../", import.meta.url));
 const seedPath = fileURLToPath(
   new URL("../../scripts/cloudflare-local/postgres/seed.sql", import.meta.url),
 );
+const seedMediaPath = fileURLToPath(
+  new URL("../../scripts/lib/preview-media.sql", import.meta.url),
+);
 const migrationDirectory = fileURLToPath(
   new URL("../../packages/database/migrations/", import.meta.url),
 );
@@ -201,8 +204,8 @@ export function previewContractPlugin({ seeded = true }: { seeded?: boolean } = 
     },
     load(id) {
       if (id !== resolvedId) return;
-      for (const path of [specificationPath, examplesPath, seedPath, seedCompilerPath])
-        this.addWatchFile(path);
+      const sources = [specificationPath, examplesPath, seedPath, seedCompilerPath, seedMediaPath];
+      for (const path of sources) this.addWatchFile(path);
       if (this.environment.mode === "build")
         for (const directory of [routesDirectory, migrationDirectory]) this.addWatchFile(directory);
       compiled ??= compileContract(seeded);
