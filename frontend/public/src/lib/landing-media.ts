@@ -11,9 +11,9 @@ export const walkthrough = {
   chapters: [
     { label: "Calendar", start: 0 },
     { label: "Compose", start: 12.1 },
-    { label: "Analytics", start: 30.6 },
-    { label: "Queues", start: 44.5 },
-    { label: "Channels", start: 53.5 },
+    { label: "Analytics", start: 31.2 },
+    { label: "Queues", start: 45.1 },
+    { label: "Channels", start: 54.1 },
   ],
 } as const;
 
