@@ -48,7 +48,17 @@ function travelMotion({ target, tucked, delay, closing, turned }: Travel, reduce
   } as const;
 }
 
-function SlidingFace({ row, time, direction }: { row: PostRow; time: string; direction: number }) {
+function SlidingFace({
+  row,
+  art,
+  time,
+  direction,
+}: {
+  row: PostRow;
+  art: PostRow;
+  time: string;
+  direction: number;
+}) {
   const reduced = useReducedMotionPreference();
   return (
     <AnimatePresence initial={false} custom={direction}>
@@ -62,7 +72,7 @@ function SlidingFace({ row, time, direction }: { row: PostRow; time: string; dir
         exit="leave"
         transition={reduced ? CROSSFADE : MORPH_SPRING}
       >
-        <CalendarFanFace row={row} time={time} />
+        <CalendarFanFace row={row} art={art} time={time} />
       </m.span>
     </AnimatePresence>
   );
@@ -70,6 +80,7 @@ function SlidingFace({ row, time, direction }: { row: PostRow; time: string; dir
 
 export function CalendarFanCard({
   row,
+  art,
   time,
   viewed,
   direction,
@@ -77,6 +88,7 @@ export function CalendarFanCard({
   ...travel
 }: Omit<Travel, "turned"> & {
   row: PostRow;
+  art: PostRow;
   time: string;
   viewed: boolean;
   direction: number;
@@ -111,7 +123,7 @@ export function CalendarFanCard({
           )}
           onClick={onSelect}
         >
-          <SlidingFace row={row} time={time} direction={direction} />
+          <SlidingFace row={row} art={art} time={time} direction={direction} />
         </ToolbarButton>
       </m.div>
     </m.div>

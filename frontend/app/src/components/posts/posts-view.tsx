@@ -42,7 +42,7 @@ import { PostsDrawer } from "./posts-drawer";
 import { DEFAULT_GRID_COLUMN_CLASS } from "./post-view-options";
 import { usePostComposerSurface } from "./post-composer-surface";
 import { usePostDetailSurface } from "./post-detail-surface";
-import { useCompletePost } from "./use-complete-post";
+import { useCompletePost, useDayArt } from "./use-complete-post";
 import { PostsEmpty } from "./posts-empty";
 import { PostsToolbar } from "./posts-toolbar";
 import {
@@ -282,6 +282,8 @@ export function PostsView({
     integrationById,
     publishingTimeZone,
   ]);
+
+  const { dayArt, showDayPosts } = useDayArt(scope, integrationById);
 
   const rowByPostId = useMemo(() => {
     const map = new Map<string, PostRow>();
@@ -831,6 +833,8 @@ export function PostsView({
         onWeekNavigate={handleWeekNavigate}
         onScheduleDate={handleScheduleCalendarDate}
         onViewDetails={handleViewDetails}
+        dayArt={dayArt}
+        onShowDayPosts={showDayPosts}
         openDate={selectedCalendarDate}
         onOpenDateClose={handleCalendarDateClosed}
         viewingPostId={detailPostId}

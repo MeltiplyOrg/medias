@@ -705,6 +705,10 @@ export function usePost(scope: SessionScope, id: string, enabled = true) {
   });
 }
 
+function combinePosts(results: readonly { data?: Post }[]): Post[] {
+  return results.flatMap((result) => (result.data ? [result.data] : []));
+}
+
 export function usePostsById(scope: SessionScope, ids: readonly string[]) {
   return useQueries({
     queries: ids.map((id) => ({
@@ -714,7 +718,7 @@ export function usePostsById(scope: SessionScope, ids: readonly string[]) {
       staleTime: 60_000,
       enabled: scope.isSignedIn,
     })),
-    combine: (results) => results.flatMap((result) => (result.data ? [result.data] : [])),
+    combine: combinePosts,
   });
 }
 

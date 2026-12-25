@@ -38,6 +38,8 @@ export interface PostCalendarGridViewProps {
   viewingPostId?: string | null;
   onCloseViewing?: () => void;
   composing?: boolean;
+  onShowDayPosts?: (postIds: string[]) => void;
+  dayArt?: ReadonlyMap<string, PostRow>;
 }
 
 function CalendarToolbar({
@@ -167,6 +169,8 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
   onCellClick,
   onScheduleDate,
   onViewDetails,
+  onShowDayPosts,
+  dayArt,
   canSchedule,
   selectionActive = false,
   openDate = null,
@@ -303,6 +307,8 @@ export const PostCalendarGridView = React.memo(function PostCalendarGridView({
             cellFace={<CalendarCellFace rows={fanRows} formatTime={formatTime} />}
             onClose={closeFan}
             onViewDetails={onViewDetails}
+            onShowPosts={onShowDayPosts}
+            art={dayArt}
           />
         )}
       </section>

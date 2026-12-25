@@ -119,6 +119,8 @@ const queryResults = vi.hoisted(() => ({
   asset: { data: undefined as Asset | undefined, error: null, isLoading: false },
 }));
 
+const noPosts = vi.hoisted((): Post[] => []);
+
 vi.mock("@/context/workspace.context", () => ({
   useWorkspace: () => {
     const [, setTick] = useState(0);
@@ -175,6 +177,7 @@ vi.mock("@/lib/queries", () => ({
   useDeletePost: () => queryMutations.deletePost,
   useDeletePostsBatch: () => queryMutations.deletePostsBatch,
   usePost: () => ({ data: undefined as Post | undefined, error: null, isLoading: false }),
+  usePostsById: () => noPosts,
   usePosts: () => ({
     ...queryResults.posts,
     data: queryResults.posts.data.posts,

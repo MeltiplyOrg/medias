@@ -1,4 +1,4 @@
-import { useRef, type ReactNode, type RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, type ReactNode, type RefObject } from "react";
 import { AnimatePresence, domAnimation, LazyMotion } from "motion/react";
 import { CenterDialog, CenterStageContent } from "@medias/ui/center-dialog";
 import { Toolbar } from "@medias/ui/toolbar";
@@ -36,6 +36,8 @@ export interface CalendarFanRingProps {
   onCloseViewing?: () => void;
   onLanded: () => void;
   onViewDetails: (postId: string) => void;
+  onShowPosts?: (postIds: string[]) => void;
+  art?: ReadonlyMap<string, PostRow>;
 }
 
 function useCalendarFanLayout(
@@ -89,11 +91,21 @@ function useCalendarFanLayout(
   };
 }
 
+function useUnloadedPosts(visible: PostRow[], onShowPosts: CalendarFanRingProps["onShowPosts"]) {
+  const unloaded = visible.flatMap((row) => (row.post === undefined ? [row.id] : []));
+  const report = useEffectEvent(() => onShowPosts?.(unloaded));
+  const key = unloaded.join(" ");
+  useEffect(() => {
+    report();
+  }, [key]);
+}
+
 export function CalendarFanRing(props: CalendarFanRingProps) {
   const { dateKey, anchor, timeLabel, viewingPostId, onViewDetails } = props;
   const { t } = useI18n();
   const toolbarRef = useRef<HTMLDivElement>(null);
   const fan = useCalendarFanLayout(props, toolbarRef);
+  useUnloadedPosts(fan.visible, props.onShowPosts);
   const closeRef = useRef<HTMLButtonElement>(null);
   return (
     <CenterDialog
@@ -124,6 +136,7 @@ export function CalendarFanRing(props: CalendarFanRingProps) {
                 <CalendarFanCard
                   key={index}
                   row={row}
+                  art={props.art?.get(row.id) ?? row}
                   time={timeLabel(row.date)}
                   target={fan.targets[index]}
                   tucked={fan.tucked}

@@ -139,13 +139,13 @@ export function CalendarCellFace({
   );
 }
 
-export function CalendarFanFace({ row, time }: { row: PostRow; time: string }) {
+export function CalendarFanFace({ row, art, time }: { row: PostRow; art: PostRow; time: string }) {
   const { t, tStatus } = useI18n();
   const status = normalizePostStatus(row);
   const { tone, Icon } = publicationStatusPresentation(status);
   return (
     <span className="flex size-full min-h-0 flex-col gap-1.5 p-2 text-left">
-      <PostArt row={row} className="min-h-0 w-full flex-1 overflow-hidden rounded-control" />
+      <PostArt row={art} className="min-h-0 w-full flex-1 overflow-hidden rounded-control" />
       <span className="flex items-center justify-between gap-1 text-(length:--font-size-micro) font-normal text-ink-3">
         <time dateTime={row.date} className="font-mono tabular-nums">
           {time}

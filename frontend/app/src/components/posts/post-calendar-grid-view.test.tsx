@@ -208,3 +208,22 @@ describe("Calendar chip publication status", () => {
     expect(within(button).getByText(/Unknown/)).toBeInTheDocument();
   });
 });
+
+describe("Calendar day fan posts", () => {
+  it("names the posts it shows so their media can be loaded", () => {
+    const shown: string[][] = [];
+    renderDay({
+      posts: ["a", "b", "c", "d", "e", "f", "g", "h"].map((id, index) => ({
+        ...statusPost("published"),
+        id,
+        date: new Date(2026, 9, 23, 8 + index).toISOString(),
+      })),
+      onShowDayPosts: (ids) => shown.push(ids),
+    });
+    expect(shown).toHaveLength(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /Show all 8 posts/ }));
+
+    expect(shown.at(-1)).toEqual(["a", "b", "c", "d", "e", "f", "g", "h"]);
+  });
+});
