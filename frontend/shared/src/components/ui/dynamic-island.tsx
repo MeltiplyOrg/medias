@@ -245,14 +245,22 @@ export function DynamicIslandMagnet({ children }: { children: ReactNode }) {
       pressed = false;
       settle();
     };
+    const catchMiss = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || event.target.closest("button, a")) return;
+      const control = body.querySelector<HTMLElement>("button, a");
+      control?.focus({ preventScroll: true });
+      control?.click();
+    };
     window.addEventListener("pointermove", follow, { passive: true });
     window.addEventListener("pointerup", lift);
     anchor.addEventListener("pointerdown", press);
+    anchor.addEventListener("click", catchMiss);
     document.documentElement.addEventListener("pointerleave", release);
     return () => {
       window.removeEventListener("pointermove", follow);
       window.removeEventListener("pointerup", lift);
       anchor.removeEventListener("pointerdown", press);
+      anchor.removeEventListener("click", catchMiss);
       document.documentElement.removeEventListener("pointerleave", release);
     };
   }, [reducedMotion]);

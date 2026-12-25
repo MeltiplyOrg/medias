@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
-import { DynamicIsland, DynamicIslandContent, DynamicIslandLayer } from "@medias/ui/dynamic-island";
+import { Button } from "@medias/ui/button";
+import {
+  DynamicIsland,
+  DynamicIslandContent,
+  DynamicIslandLayer,
+  DynamicIslandMagnet,
+} from "@medias/ui/dynamic-island";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 afterEach(() => {
@@ -79,5 +85,25 @@ describe("a layer of the pill", () => {
     view.rerender(layer(true));
     await waitFor(() => expect(node.style.opacity).toBe("1"));
     expect(view.getByText("Create post")).toBeVisible();
+  });
+});
+
+describe("the magnetic control", () => {
+  it("still takes a click that lands where it rests while it is leaning away", () => {
+    let presses = 0;
+    const view = render(
+      <DynamicIslandMagnet>
+        <Button onClick={() => presses++}>Create post</Button>
+      </DynamicIslandMagnet>,
+    );
+    const button = view.getByRole("button", { name: "Create post" });
+    const restingSpot = button.parentElement!.parentElement!;
+
+    fireEvent.click(restingSpot);
+    expect(presses).toBe(1);
+    expect(button).toHaveFocus();
+
+    fireEvent.click(button);
+    expect(presses).toBe(2);
   });
 });
