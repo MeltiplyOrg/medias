@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { BarChart } from "@medias/ui/bar-chart";
 import { LineChart } from "@medias/ui/line-chart";
 import { morphPath } from "@medias/ui/morph-path";
 import { Sparkline } from "@medias/ui/sparkline";
@@ -89,5 +90,53 @@ describe("a touch reading stays after the finger lifts", () => {
     expect(onActiveChange).not.toHaveBeenCalled();
     fireEvent.pointerLeave(plot, { pointerType: "mouse" });
     expect(onActiveChange).toHaveBeenCalledWith(null);
+  });
+});
+
+describe("count columns", () => {
+  const points = ["a", "b", "c"].map((key) => ({ key, label: key }));
+  const stacked = [
+    { id: "errors", tone: "red" as const, values: [0, 1, 0] },
+    { id: "events", values: [4, 7, 0] },
+  ];
+
+  it("stacks the series into one column per point, sized against the busiest", () => {
+    const view = render(
+      <BarChart
+        label="Events"
+        points={points}
+        series={stacked}
+        active={null}
+        onActiveChange={vi.fn()}
+      />,
+    );
+    const columns = [...view.container.querySelectorAll<HTMLElement>("[data-bar]")];
+    expect(columns.map((column) => column.dataset.bar)).toEqual(["4", "8", "0"]);
+    expect(columns.map((column) => column.style.getPropertyValue("--column"))).toEqual([
+      "50%",
+      "100%",
+      "0%",
+    ]);
+    expect(
+      [...(columns[1]?.children ?? [])].map((part) => part.getAttribute("data-series")),
+    ).toEqual(["errors", "events"]);
+  });
+
+  it("selects the read column by click or Enter", () => {
+    const onSelect = vi.fn();
+    const view = render(
+      <BarChart
+        label="Events"
+        points={points}
+        series={stacked}
+        active={1}
+        onActiveChange={vi.fn()}
+        onSelect={onSelect}
+      />,
+    );
+    fireEvent.keyDown(screen.getByRole("group", { name: "Events" }), { key: "Enter" });
+    const last = view.container.querySelector("[data-point='2']");
+    if (last) fireEvent.click(last);
+    expect(onSelect.mock.calls).toEqual([[1], [2]]);
   });
 });

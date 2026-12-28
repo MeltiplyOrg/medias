@@ -338,11 +338,12 @@ Open with Create post.
 ## 7. Logs
 
 - [ ] **Page** · [/logs](https://worker-1.tailc861a9.ts.net:3000/logs) · `new`
-  - [ ] Reads at a glance: totals, one line chart, the list
+  - [ ] Reads at a glance: totals, one bar chart, the list
   - [ ] Phone width: each event is one tap target, nothing pans sideways
   - Checked: Came from master and was rebuilt here. No sideways scroll at 320, 390, 900 and 1440 px, light and dark. Logs sits above Settings and hides without `logs:read`.
 - [ ] **Chart** · top of the page · `new`
-  - [ ] Pointing along the line reads each period; clicking one zooms into it
+  - [ ] Pointing along the bars reads each period and dims the rest; clicking one zooms into it
+  - [ ] Errors are the red foot of each bar; bars spring to their new heights on a range change
   - Checked: Arrows and Enter zoom too; the zoomed window shows as a pill in the search box, and removing it zooms back out.
 - [ ] **Range and Live** · the bottom pill · `new`
   - [ ] The selection glides between ranges; on a phone the range is a menu

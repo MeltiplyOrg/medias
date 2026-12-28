@@ -73,7 +73,8 @@
     "./sparkline": "./src/components/atoms/sparkline.tsx",
     "./tick-gauge": "./src/components/atoms/tick-gauge.tsx",
     "./slot-grid": "./src/components/atoms/slot-grid.tsx",
-    "./line-chart": "./src/components/atoms/line-chart.tsx"
+    "./line-chart": "./src/components/atoms/line-chart.tsx",
+    "./bar-chart": "./src/components/atoms/bar-chart.tsx"
   },
   "scripts": {
     "type-check": "tsc --noEmit"

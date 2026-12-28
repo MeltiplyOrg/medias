@@ -2,10 +2,11 @@ import { memo, useMemo } from "react";
 import { domAnimation, LazyMotion, m } from "motion/react";
 import { cn } from "@medias/ui/utils";
 import { morphPath } from "../primitives/morph-path";
-import { ScrubGroup } from "../primitives/scrub-group";
 import { useReducedMotionPreference } from "../primitives/use-reduced-motion";
+import { ChartFrame, DOT, slotCentre, type LinePoint, type MarkStyle } from "./chart-frame";
 
-const LABELS = 6;
+export type { LinePoint };
+
 const VERTICES = 384;
 const HEADROOM = 14;
 const FOOTROOM = 4;
@@ -35,19 +36,6 @@ const RULE = {
   context: "border-ink-3",
   red: "border-red",
 } as const;
-const DOT = {
-  accent: "bg-accent",
-  deep: "bg-series-deep",
-  soft: "bg-series-soft",
-  context: "bg-ink-3",
-  red: "bg-red",
-} as const;
-
-export interface LinePoint {
-  key: string;
-  label: string;
-}
-
 export interface LineSeries {
   id: string;
   values: readonly number[];
@@ -64,11 +52,6 @@ interface Position {
 interface Trace extends Omit<LineSeries, "values" | "tone"> {
   tone: keyof typeof STROKE;
   positions: readonly Position[];
-}
-
-interface MarkStyle extends React.CSSProperties {
-  left: string;
-  top?: string;
 }
 
 function scale(series: readonly LineSeries[], logarithmic: boolean) {
@@ -175,31 +158,6 @@ function layout(series: readonly LineSeries[], count: number, logarithmic: boole
   return { traces, peak, baseline: y(0), ceiling: y(peak) };
 }
 
-const Targets = memo(function Targets({
-  points,
-  onActiveChange,
-  onSelect,
-}: {
-  points: readonly LinePoint[];
-  onActiveChange: (index: number | null) => void;
-  onSelect?: (index: number) => void;
-}) {
-  return (
-    <div className="absolute inset-0 flex">
-      {points.map((point, index) => (
-        <span
-          key={point.key}
-          data-point={index}
-          className={cn("min-w-0 flex-1", onSelect && "cursor-pointer")}
-          onPointerEnter={() => onActiveChange(index)}
-          onPointerDown={() => onActiveChange(index)}
-          onClick={onSelect && (() => onSelect(index))}
-        />
-      ))}
-    </div>
-  );
-});
-
 function Marks({
   traces,
   focus,
@@ -246,34 +204,6 @@ export function SeriesSwatch({
   );
 }
 
-function slotCentre(index: number, count: number): number {
-  return ((index + 0.5) / count) * 100;
-}
-
-function DateAxis({ points, active }: { points: readonly LinePoint[]; active: number | null }) {
-  const step = Math.max(1, Math.ceil(points.length / LABELS));
-  return (
-    <div aria-hidden="true" className="relative h-4">
-      {points.map((point, index) => {
-        if (index % step !== 0 && active !== index) return null;
-        const place: MarkStyle = { left: `${slotCentre(index, points.length)}%` };
-        return (
-          <span
-            key={point.key}
-            className={cn(
-              "absolute top-0 -translate-x-1/2 whitespace-nowrap text-(length:--font-size-micro) text-ink-3 transition-all duration-500 ease-(--ease-spring) starting:translate-y-2 starting:opacity-0 motion-reduce:transition-none",
-              active === index && "text-ink",
-            )}
-            style={place}
-          >
-            {point.label}
-          </span>
-        );
-      })}
-    </div>
-  );
-}
-
 export function LineChart({
   points,
   series,
@@ -304,39 +234,26 @@ export function LineChart({
     [series, points.length, logarithmic],
   );
   const note: MarkStyle = { left: "0%", top: `${ceiling}%` };
-  const stepTo = (key: string) => {
-    if (key === "Enter" && onSelect && active !== null) {
-      onSelect(active);
-      return true;
-    }
-    const move = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
-    if (!move) return false;
-    const from = active ?? (move > 0 ? -1 : 0);
-    onActiveChange((from + move + points.length) % points.length);
-    return true;
-  };
   const rule: MarkStyle | undefined =
     active === null ? undefined : { left: `${slotCentre(active, points.length)}%` };
   return (
-    <ScrubGroup
+    <ChartFrame
       label={label}
-      onArrow={stepTo}
-      onReset={() => onActiveChange(null)}
-      className={cn("gap-1.5", className)}
+      points={points}
+      active={active}
+      onActiveChange={onActiveChange}
+      onSelect={onSelect}
+      className={className}
     >
-      <div aria-hidden="true" className="relative min-h-0 flex-1">
-        {rule && <span className="absolute inset-y-0 w-px bg-line" style={rule} />}
-        <Plot traces={traces} focus={focus} baseline={baseline} ceiling={ceiling} />
-        <span
-          className="absolute -translate-y-full pb-0.5 font-mono text-(length:--font-size-micro) tabular-nums text-ink-3 transition-all duration-500 ease-(--ease-spring) motion-reduce:transition-none"
-          style={note}
-        >
-          {[format?.(peak), ceilingNote].filter(Boolean).join(" · ")}
-        </span>
-        <Marks traces={traces} focus={focus} index={active ?? points.length - 1} />
-        <Targets points={points} onActiveChange={onActiveChange} onSelect={onSelect} />
-      </div>
-      <DateAxis points={points} active={active} />
-    </ScrubGroup>
+      {rule && <span className="absolute inset-y-0 w-px bg-line" style={rule} />}
+      <Plot traces={traces} focus={focus} baseline={baseline} ceiling={ceiling} />
+      <span
+        className="absolute -translate-y-full pb-0.5 font-mono text-(length:--font-size-micro) tabular-nums text-ink-3 transition-all duration-500 ease-(--ease-spring) motion-reduce:transition-none"
+        style={note}
+      >
+        {[format?.(peak), ceilingNote].filter(Boolean).join(" · ")}
+      </span>
+      <Marks traces={traces} focus={focus} index={active ?? points.length - 1} />
+    </ChartFrame>
   );
 }

@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { RotateCw } from "lucide-react";
 import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
-import { LineChart, type LinePoint, type LineSeries } from "@medias/ui/line-chart";
+import { BarChart, type BarSeries } from "@medias/ui/bar-chart";
+import type { LinePoint } from "@medias/ui/line-chart";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { cn } from "@medias/ui/utils";
 
@@ -132,10 +133,10 @@ export function LogSummary({
     () => axisPoints(buckets, language, timeZone),
     [buckets, language, timeZone],
   );
-  const series = useMemo<LineSeries[]>(
+  const series = useMemo<BarSeries[]>(
     () => [
       { id: "errors", tone: "red", values: buckets.map((bucket) => bucket.failed) },
-      { id: "events", values: buckets.map((bucket) => bucket.total) },
+      { id: "events", values: buckets.map((bucket) => bucket.total - bucket.failed) },
     ],
     [buckets],
   );
@@ -173,7 +174,7 @@ export function LogSummary({
           <Totals summary={histogram.summary} onFilterErrors={onFilterErrors} />
         )}
       </div>
-      <LineChart
+      <BarChart
         className="h-24"
         label={t("Activity histogram")}
         points={points}
