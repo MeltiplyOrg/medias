@@ -7,7 +7,7 @@ import {
   formatAnalyticsCompact,
   formatAnalyticsInteger,
 } from "@/components/analytics/analytics-helpers";
-import { METRIC_ICONS, METRIC_STYLES, METRIC_TONES } from "@/components/analytics/metric-icons";
+import { METRIC_ICONS, METRIC_STYLES } from "@/components/analytics/metric-icons";
 import { useSeriesToggles, type SeriesToggles } from "@/components/analytics/use-series-toggles";
 import { useI18n } from "@/lib/i18n";
 import { postAnalyticsColumns } from "./post-view-options";
@@ -56,13 +56,7 @@ export function PostMetrics({
             )}
           >
             <span className="flex min-w-0 items-center gap-2 text-(length:--font-size-control) text-ink-3">
-              <Icon
-                className={cn(
-                  "size-3.5 shrink-0 transition-colors duration-300 motion-reduce:transition-none",
-                  series && on && METRIC_TONES[METRIC_STYLES[series].tone],
-                )}
-                aria-hidden="true"
-              />
+              <Icon className="size-3.5 shrink-0" aria-hidden="true" />
               <span className="truncate">{labels.get(id) ?? id}</span>
             </span>
             <span className="font-mono tabular-nums text-(length:--font-size-control) text-ink">

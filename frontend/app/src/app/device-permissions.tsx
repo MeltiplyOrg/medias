@@ -30,7 +30,7 @@ export function DevicePermissions({
     <ul className="grid gap-x-6 gap-y-1.5 text-sm text-ink-2 sm:grid-cols-2">
       {permissions.map((permission) => (
         <li key={permission} className="flex items-start gap-2">
-          <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-green" aria-hidden="true" />
+          <CheckCircle2 className="mt-0.5 size-3.5 shrink-0 text-ink-3" aria-hidden="true" />
           <span>{permission}</span>
         </li>
       ))}

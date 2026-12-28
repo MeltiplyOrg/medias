@@ -36,10 +36,3 @@ export const METRIC_STYLES = {
   posts: { tone: "deep", dashed: true },
   followers: { tone: "soft", dashed: true },
 } satisfies Partial<Record<keyof typeof METRIC_ICONS, Pick<LineSeries, "tone" | "dashed">>>;
-
-export const METRIC_TONES = {
-  accent: "text-accent",
-  deep: "text-series-deep",
-  soft: "text-series-soft",
-  context: "text-ink-3",
-} as const;

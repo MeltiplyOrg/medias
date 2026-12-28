@@ -12,7 +12,7 @@ import {
   formatAnalyticsInteger,
   isCompactOnPhone,
 } from "./analytics-helpers";
-import { METRIC_ICONS, METRIC_STYLES, METRIC_TONES } from "./metric-icons";
+import { METRIC_STYLES } from "./metric-icons";
 import type { SeriesToggles } from "./use-series-toggles";
 import type { AnalyticsSummary } from "@/types";
 
@@ -92,53 +92,33 @@ function TileValue({ value, label, gain }: { value: number; label: string; gain?
   );
 }
 
-function MetricBadge({ measure, on }: { measure: Measure; on: boolean }) {
-  const Icon = METRIC_ICONS[measure];
-  return (
-    <span className="grid size-6 shrink-0 place-items-center rounded-control bg-hover text-ink-2">
-      <Icon
-        className={cn(
-          "size-3.5 transition-colors duration-300 motion-reduce:transition-none",
-          on && METRIC_TONES[METRIC_STYLES[measure].tone],
-        )}
-        aria-hidden="true"
-      />
+function TileHeading({ tile, showGain }: { tile: Tile; showGain: boolean }) {
+  const { t, language } = useI18n();
+  const label = (
+    <span className="line-clamp-2 leading-tight" title={tile.label}>
+      {tile.label}
     </span>
   );
-}
-
-function TileHeading({
-  tile,
-  badge,
-  showGain,
-}: {
-  tile: Tile;
-  badge: React.ReactElement;
-  showGain: boolean;
-}) {
-  const { t, language } = useI18n();
   return (
     <dt className="pointer-events-none relative flex flex-wrap items-center gap-x-1.5 text-(length:--font-size-micro) font-medium text-ink-3">
-      {tile.definition ? (
-        <Tooltip toggleable>
-          <TooltipTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="pointer-events-auto size-6 min-w-0 p-0 pointer-coarse:-m-2.5 pointer-coarse:size-11"
-              aria-label={t("About {metric}", { metric: tile.label })}
-            >
-              {badge}
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>{tile.definition}</TooltipContent>
-        </Tooltip>
-      ) : (
-        badge
-      )}
-      <span className="line-clamp-2 min-w-min flex-1 leading-tight" title={tile.label}>
-        {tile.label}
+      <span className="flex min-h-6 min-w-min flex-1 items-center">
+        {tile.definition ? (
+          <Tooltip toggleable>
+            <TooltipTrigger asChild>
+              <Button
+                type="button"
+                variant="bare"
+                className="pointer-events-auto h-auto min-h-6 justify-start whitespace-normal p-0 text-left text-(length:--font-size-micro) font-medium decoration-dotted underline-offset-4 hover:underline pointer-coarse:-my-2.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+                aria-label={t("About {metric}", { metric: tile.label })}
+              >
+                {label}
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent>{tile.definition}</TooltipContent>
+          </Tooltip>
+        ) : (
+          label
+        )}
       </span>
       {tile.gain !== null && showGain && (
         <span
@@ -168,7 +148,6 @@ function MetricTile({
   const { t } = useI18n();
   const { measure } = tile;
   const on = !toggles?.hidden.has(measure);
-  const badge = <MetricBadge measure={measure} on={Boolean(toggles) && on} />;
   return (
     <Card
       className="relative min-w-0 px-3 py-3"
@@ -187,7 +166,7 @@ function MetricTile({
           onBlur={() => toggles.onFocus(undefined)}
         />
       )}
-      <TileHeading tile={tile} badge={badge} showGain={period === undefined} />
+      <TileHeading tile={tile} showGain={period === undefined} />
       <div
         className={cn(
           "pointer-events-none relative mt-2 flex items-end justify-between gap-2 transition-opacity duration-300 motion-reduce:transition-none",

@@ -15,7 +15,6 @@ export interface WorkspaceNavItem {
   label: string;
   icon: ComponentType<{ className?: string }>;
   placement: WorkspaceNavPlacement;
-  tint: string;
 }
 
 export const WORKSPACE_NAV_ITEMS: readonly WorkspaceNavItem[] = [
@@ -25,7 +24,6 @@ export const WORKSPACE_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     label: "Posts",
     icon: PenSquare,
     placement: "primary",
-    tint: "text-accent",
   },
   {
     id: "analytics",
@@ -33,7 +31,6 @@ export const WORKSPACE_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     label: "Analytics",
     icon: ChartColumn,
     placement: "primary",
-    tint: "text-green",
   },
   {
     id: "channels",
@@ -41,7 +38,6 @@ export const WORKSPACE_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     label: "Channels",
     icon: Share2,
     placement: "primary",
-    tint: "text-teal",
   },
   {
     id: "queues",
@@ -49,7 +45,6 @@ export const WORKSPACE_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     label: "Queues",
     icon: CalendarClock,
     placement: "primary",
-    tint: "text-orange",
   },
   {
     id: "settings",
@@ -57,7 +52,6 @@ export const WORKSPACE_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     label: "Settings",
     icon: Settings,
     placement: "utility",
-    tint: "text-ink-3",
   },
 ];
 

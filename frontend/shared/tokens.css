@@ -82,7 +82,6 @@
   --green: #25754b;
   --orange: #8f5e0e;
   --red: #b23c30;
-  --teal: #1e8580;
   --gray: #7d7d7d;
   --green-tint: #dcf2e3;
   --orange-tint: color-mix(in srgb, var(--orange) 12%, transparent);
@@ -175,7 +174,6 @@
   --green: #5cba86;
   --orange: #d8a443;
   --red: #e57d70;
-  --teal: #58c0b6;
   --gray: #8f8b84;
   --green-tint: color-mix(in srgb, var(--green) 11%, transparent);
   --orange-tint: color-mix(in srgb, var(--orange) 12%, transparent);

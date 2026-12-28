@@ -182,62 +182,53 @@ export default function WorkspaceSettings() {
   } = useWorkspace();
   const { t } = useI18n();
   const sections = useMemo<
-    Record<SettingsSection, { label: string; navLabel: string; icon: typeof Palette; tint: string }>
+    Record<SettingsSection, { label: string; navLabel: string; icon: typeof Palette }>
   >(
     () => ({
       billing: {
         label: t("Billing"),
         navLabel: t("Billing"),
         icon: CreditCard,
-        tint: "text-green",
       },
       data: {
         label: t("Your data"),
         navLabel: t("Your data"),
         icon: Database,
-        tint: "text-teal",
       },
       administration: {
         label: t("Administration"),
         navLabel: t("Administration"),
         icon: Users,
-        tint: "text-orange",
       },
       appearance: {
         label: t("Appearance"),
         navLabel: t("Appearance"),
         icon: Palette,
-        tint: "text-accent",
       },
       language: {
         label: t("Language"),
         navLabel: t("Language"),
         icon: Languages,
-        tint: "text-teal",
       },
       publishing: {
         label: t("Publishing"),
         navLabel: t("Publishing"),
         icon: Send,
-        tint: "text-accent",
       },
       account: {
         label: t("Account and workspace"),
         navLabel: t("Account"),
         icon: UserRound,
-        tint: "text-green",
       },
       privacy: {
         label: t("Privacy"),
         navLabel: t("Privacy"),
         icon: Eye,
-        tint: "text-orange",
       },
       security: {
         label: t("Account security"),
         navLabel: t("Security"),
         icon: ShieldCheck,
-        tint: "text-green",
       },
     }),
     [t],
@@ -292,7 +283,7 @@ export default function WorkspaceSettings() {
           >
             <SelectTrigger aria-label={t("Settings sections")}>
               <div className="flex min-w-0 items-center gap-2">
-                <CurrentIcon className={cn("size-4 shrink-0", current.tint)} aria-hidden="true" />
+                <CurrentIcon className="size-4 shrink-0 text-ink-3" aria-hidden="true" />
                 <span className="truncate">{current.navLabel}</span>
               </div>
             </SelectTrigger>
@@ -305,7 +296,7 @@ export default function WorkspaceSettings() {
                     return (
                       <SelectItem key={id} value={id}>
                         <span className="flex items-center gap-2">
-                          <Icon className={cn("size-4", sections[id].tint)} aria-hidden="true" />
+                          <Icon className="size-4" aria-hidden="true" />
                           {sections[id].navLabel}
                         </span>
                       </SelectItem>
@@ -347,7 +338,7 @@ export default function WorkspaceSettings() {
                     aria-current={isCurrent ? "page" : undefined}
                     onClick={() => setSearchParams({ section: id })}
                   >
-                    <Icon className={cn("size-3.5", sections[id].tint)} />
+                    <Icon className="size-3.5" />
                     {sections[id].navLabel}
                   </Button>
                 );

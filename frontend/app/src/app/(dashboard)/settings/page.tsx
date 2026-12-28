@@ -989,7 +989,7 @@ function MemberRow({
                       aria-label={t("Installation Owner")}
                       className="inline-flex shrink-0 items-center rounded-chip outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
-                      <Crown className="size-3.5 text-orange" aria-hidden="true" />
+                      <Crown className="size-3.5 text-ink-3" aria-hidden="true" />
                     </span>
                   </TooltipTrigger>
                   <TooltipContent>{t("Installation Owner")}</TooltipContent>

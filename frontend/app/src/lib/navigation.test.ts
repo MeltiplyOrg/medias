@@ -16,7 +16,6 @@ const posts = {
   label: "Posts",
   icon: PenSquare,
   placement: "primary",
-  tint: "text-accent",
 };
 const analytics = {
   id: "analytics",
@@ -24,7 +23,6 @@ const analytics = {
   label: "Analytics",
   icon: ChartColumn,
   placement: "primary",
-  tint: "text-green",
 };
 const channels = {
   id: "channels",
@@ -32,7 +30,6 @@ const channels = {
   label: "Channels",
   icon: Share2,
   placement: "primary",
-  tint: "text-teal",
 };
 const queues = {
   id: "queues",
@@ -40,7 +37,6 @@ const queues = {
   label: "Queues",
   icon: CalendarClock,
   placement: "primary",
-  tint: "text-orange",
 };
 const settings = {
   id: "settings",
@@ -48,7 +44,6 @@ const settings = {
   label: "Settings",
   icon: Settings,
   placement: "utility",
-  tint: "text-ink-3",
 };
 
 const unsupported = "scheduled-posts" as WorkspaceView;

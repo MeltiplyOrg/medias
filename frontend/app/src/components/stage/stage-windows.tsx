@@ -29,7 +29,7 @@ export function SecretWindow({ length }: { length: number }) {
         <span className="min-w-0 break-all">
           <span className="text-ink-3">{"AUTH_SETUP_SECRET="}</span>
           {"•".repeat(Math.min(length, SECRET_LENGTH))}
-          <span className="ml-px inline-block h-4 w-px translate-y-0.5 bg-accent" />
+          <span className="ml-px inline-block h-4 w-px translate-y-0.5 bg-ink" />
         </span>
         <Check
           className={cn(
@@ -46,7 +46,7 @@ export function MailWindow({ subject, email }: { subject: string; email: string 
   return (
     <StageWindow spot="mail" className="top-64 left-140 w-96">
       <div className="flex items-center gap-3">
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent-tint text-accent">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-hover text-ink-2">
           <Mail className="size-4" />
         </span>
         <div className="min-w-0 flex-1">
@@ -107,7 +107,7 @@ export function TerminalWindow({ approved }: { approved: boolean }) {
         ) : (
           <p className="text-lg font-semibold tracking-widest">
             ••••••
-            <span className="ml-1 inline-block h-4 w-2 bg-accent" />
+            <span className="ml-1 inline-block h-4 w-2 bg-ink" />
           </p>
         )}
       </div>

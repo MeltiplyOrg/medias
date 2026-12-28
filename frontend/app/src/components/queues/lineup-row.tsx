@@ -31,19 +31,16 @@ export function LineupRail({ children }: { children?: React.ReactNode }) {
   );
 }
 
-function Knot({ row, next, addable }: { row: PostRow | null; next: boolean; addable: boolean }) {
+function Knot({ row, addable }: { row: PostRow | null; addable: boolean }) {
   const tone = row ? publicationStatusPresentation(normalizePostStatus(row)).tone : null;
   return (
     <LineupRail>
-      {next && (
-        <span className="absolute size-4 rounded-full bg-accent opacity-30 motion-safe:animate-ping" />
-      )}
       <span
         className={cn(
           "relative rounded-full ring-4 ring-surface",
           tone
             ? cn("size-3", KNOT_TONE[tone])
-            : cn("size-2.5 border-2 bg-surface", addable ? "border-accent" : "border-line-strong"),
+            : cn("size-2.5 border-2 bg-surface", addable ? "border-ink-3" : "border-line-strong"),
         )}
       />
     </LineupRail>
@@ -93,7 +90,7 @@ function OpenSlot({ onAdd }: { onAdd?: () => void }) {
       variant="bare"
       data-slot-state="next-free"
       onClick={onAdd}
-      className="flex h-12 w-full justify-start gap-2 rounded-card border border-dashed border-accent px-3 text-sm font-medium text-accent transition duration-200 hover:bg-accent-tint"
+      className="flex h-12 w-full justify-start gap-2 rounded-card border border-dashed border-line-strong px-3 text-sm font-medium text-ink-2 transition duration-200 hover:border-ink-3 hover:text-ink"
     >
       <Plus className="size-4" aria-hidden="true" />
       {t("Add post")}
@@ -119,12 +116,12 @@ export function LineupRow({
         dateTime={entry.instant}
         className={cn(
           "w-11 shrink-0 self-center text-right text-xs tabular-nums",
-          next ? "font-semibold text-accent" : "text-ink-3",
+          next ? "font-semibold text-ink" : "text-ink-3",
         )}
       >
         {entry.time}
       </time>
-      <Knot row={row} next={next} addable={onAdd !== undefined} />
+      <Knot row={row} addable={onAdd !== undefined} />
       <div className="min-w-0 flex-1 py-1">
         {row ? (
           <ReservationCard row={row} onOpen={() => onOpen(row.id)} />

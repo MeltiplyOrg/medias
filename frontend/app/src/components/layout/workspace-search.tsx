@@ -94,7 +94,7 @@ export function WorkspaceSearch({
                     key={item.id}
                     value={item.id}
                     label={t(item.label)}
-                    icon={<Icon className={`size-4 ${item.tint}`} />}
+                    icon={<Icon className="size-4" />}
                   />
                 );
               })}

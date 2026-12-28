@@ -15,7 +15,7 @@ import {
 import { formatAnalyticsCompact, formatAnalyticsInteger } from "./analytics-helpers";
 import { EmptyInsight, InsightCard, ScreenReaderSeriesTable } from "./analytics-insight-card";
 import type { Measure } from "./metric-cards";
-import { METRIC_ICONS, METRIC_STYLES, METRIC_TONES } from "./metric-icons";
+import { METRIC_ICONS, METRIC_STYLES } from "./metric-icons";
 import { useSeriesToggles, type SeriesToggles } from "./use-series-toggles";
 
 const PUBLISHED_MEASURES = MEASURES.filter((measure) => measure !== "followers");
@@ -90,7 +90,7 @@ function PointReadout({
           return (
             <span key={measure} className={cn("flex flex-col gap-1", !on && "opacity-55")}>
               <span className="flex items-center gap-1.5 font-mono text-xs tabular-nums text-ink">
-                <Icon className={cn("size-3.5", on && METRIC_TONES[style.tone])} />
+                <Icon className="size-3.5 text-ink-3" />
                 {measure === "followers" && value > 0 ? "+" : ""}
                 {formatAnalyticsCompact(value, language)}
               </span>

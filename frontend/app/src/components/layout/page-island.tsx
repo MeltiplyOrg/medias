@@ -8,7 +8,6 @@ import {
   DropdownMenuTrigger,
 } from "@medias/ui/dropdown-menu";
 import { DynamicIslandMagnet } from "@medias/ui/dynamic-island";
-import { ShaderOutline } from "@medias/ui/shader-outline";
 import { IslandContext } from "./island-context";
 import { IslandPortal } from "./island-portal";
 
@@ -41,22 +40,20 @@ export function IslandAction({
   );
   return (
     <DynamicIslandMagnet>
-      <ShaderOutline>
-        {choices ? (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
-            <DropdownMenuContent side="top" align="center">
-              {choices.map((choice) => (
-                <DropdownMenuItem key={choice.id} onSelect={choice.onSelect}>
-                  {choice.label}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        ) : (
-          button
-        )}
-      </ShaderOutline>
+      {choices ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
+          <DropdownMenuContent side="top" align="center">
+            {choices.map((choice) => (
+              <DropdownMenuItem key={choice.id} onSelect={choice.onSelect}>
+                {choice.label}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : (
+        button
+      )}
     </DynamicIslandMagnet>
   );
 }

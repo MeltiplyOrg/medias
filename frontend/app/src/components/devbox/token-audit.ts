@@ -39,7 +39,6 @@ const tokenVariableNames = [
   "--red",
   "--red-tint",
   "--red-tint-solid",
-  "--teal",
   "--gray",
   "--platform-facebook",
   "--platform-instagram",

@@ -32,7 +32,7 @@ Run these while you go through the rest.
   - [ ] Hover and press: each control responds; a card never changes colour when pressed
   - [ ] Nothing flickers, jumps or snaps when data arrives, a panel opens or a filter changes
   - [ ] Dialogs and drawers share one look, buttons are pills, one accent, nothing repeats itself
-  - [ ] Colour means something: red for sign out, disconnect and delete, one tint per sidebar section, green and red for follower changes
+  - [ ] Colour means something: red for sign out, disconnect and delete, green and red for follower changes and publication status, grey everywhere else
   - Checked: Every app screen, including empty, loading, error and read-only, in light and dark at 1280 and 390 px: no sideways overflow, nothing under the pill, no console errors. 15 screens at 200% zoom: no overflow. Focus rings show on page controls. Escape closes menus and popovers and returns focus.
 - [ ] **On your own phone** · any screen · `new`
   - [ ] Dialogs rise from the bottom and the main action sits under your thumb
@@ -445,7 +445,6 @@ Open with Create post.
   - [ ] Every tile names something you want advertised
   - [ ] Tiles lift with a spring on hover
 - [ ] **Open source stack, closing, footer** · `/` · `new`
-  - [ ] Palette swatches look intentional
   - [ ] The ASCII “Medias” assembles when you reach the footer, scatters from the pointer and springs back
   - Checked: With reduced motion it is a still word; no console errors or sideways overflow.
   - Checked: Two columns on phones; no broken link across 17 public pages.

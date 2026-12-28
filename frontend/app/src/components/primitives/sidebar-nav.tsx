@@ -114,7 +114,7 @@ export function SidebarNav({
         <a href={item.path}>
           {currentView === item.id && <SidebarActivePill layoutId={pillId} view={currentView} />}
           <SidebarIcon>
-            <Icon className={cn("size-4", item.tint)} />
+            <Icon className="size-4" />
           </SidebarIcon>
           <SidebarLabel collapsed={collapsed}>{t(item.label)}</SidebarLabel>
         </a>
