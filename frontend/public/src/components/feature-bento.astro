@@ -1,0 +1,120 @@
+---
+import { Command, Languages, Server, ShieldCheck, Signature, SunMoon, Users } from "lucide-react";
+
+const roles = [
+  { initial: "A", name: "Ana", role: "Admin" },
+  { initial: "E", name: "Eli", role: "Editor" },
+  { initial: "V", name: "Vy", role: "Viewer" },
+];
+const greetings = ["Schedule", "Planen", "Programar", "Planifier", "Programma", "Agendar", "Lên lịch", "排期"];
+const languages = ["English", "Deutsch", "Español", "Français", "Italiano", "Português", "Tiếng Việt", "中文"];
+const digits = ["4", "0", "8", "2", "7", "1"];
+---
+
+<section class="bento landing-width" aria-labelledby="more-heading">
+  <h2 id="more-heading">And the rest <span>comes with it.</span></h2>
+  <ul class="bento-grid">
+    <li class="bento-tile bento-tile--search" data-reveal>
+      <div class="bento-stage" aria-hidden="true">
+        <p class="bento-keys"><kbd>Ctrl</kbd><kbd>K</kbd></p>
+        <div class="bento-sheet">
+          <p class="bento-query"><span>cal</span></p>
+          <p class="bento-result">Calendar</p>
+          <p class="bento-result bento-result--dim">Channels</p>
+        </div>
+      </div>
+      <div class="bento-copy">
+        <h3><Command size={18} />Command search</h3>
+        <p>Ctrl K jumps to any page or Brand Profile.</p>
+      </div>
+    </li>
+    <li class="bento-tile bento-tile--host" data-reveal>
+      <div class="bento-stage" aria-hidden="true">
+        <div class="bento-terminal">
+          <p class="bento-command">
+            <span>$ docker compose --env-file .env.selfhost \</span>
+            <span>-f compose.selfhost.yml up -d</span>
+          </p>
+          <p class="bento-line"><b>✓</b> postgres <i>healthy</i></p>
+          <p class="bento-line"><b>✓</b> runtime <i>healthy</i></p>
+          <p class="bento-line"><b>✓</b> gateway <i>started</i></p>
+        </div>
+      </div>
+      <div class="bento-copy">
+        <h3><Server size={18} />Host it yourself</h3>
+        <p>Run the whole workspace on your own server with Docker.</p>
+      </div>
+    </li>
+    <li class="bento-tile bento-tile--sign" data-reveal>
+      <div class="bento-stage" aria-hidden="true">
+        <div class="bento-sheet">
+          <p class="bento-caption">Fresh batch, out now.</p>
+          <p class="bento-signoff">— Alpha Studio</p>
+        </div>
+      </div>
+      <div class="bento-copy">
+        <h3><Signature size={18} />Signatures</h3>
+        <p>Add a saved sign-off to a channel's posts.</p>
+      </div>
+    </li>
+    <li class="bento-tile bento-tile--roles" data-reveal>
+      <div class="bento-stage" aria-hidden="true">
+        <div class="bento-members">
+          {roles.map(({ initial, name, role }) => (
+            <p class="bento-member"><b>{initial}</b>{name}<span>{role}</span></p>
+          ))}
+        </div>
+      </div>
+      <div class="bento-copy">
+        <h3><Users size={18} />Roles and audit log</h3>
+        <p>Admins, editors and viewers, with an audit log you can read over the API.</p>
+      </div>
+    </li>
+    <li class="bento-tile bento-tile--factor" data-reveal>
+      <div class="bento-stage" aria-hidden="true">
+        <p class="bento-code">
+          {digits.map((digit) => (
+            <span><i>{digit}</i></span>
+          ))}
+        </p>
+        <p class="bento-verified">✓ Verified</p>
+      </div>
+      <div class="bento-copy">
+        <h3><ShieldCheck size={18} />Two-factor sign-in</h3>
+        <p>Authenticator codes, with backup codes to keep.</p>
+      </div>
+    </li>
+    <li class="bento-tile bento-tile--language" data-reveal>
+      <div class="bento-stage" aria-hidden="true">
+        <p class="bento-word">
+          <span>
+            {[...greetings, greetings[0]].map((word) => (
+              <i>{word}</i>
+            ))}
+          </span>
+        </p>
+        <p class="bento-chips">
+          {languages.map((language) => (
+            <span>{language}</span>
+          ))}
+        </p>
+      </div>
+      <div class="bento-copy">
+        <h3><Languages size={18} />Eight languages</h3>
+        <p>The whole app, in the language you work in.</p>
+      </div>
+    </li>
+    <li class="bento-tile bento-tile--theme" data-reveal>
+      <div class="bento-stage" aria-hidden="true">
+        <div class="bento-window">
+          <div class="bento-face"><i></i><i></i><i></i></div>
+          <div class="bento-face bento-face--dark"><i></i><i></i><i></i></div>
+        </div>
+      </div>
+      <div class="bento-copy">
+        <h3><SunMoon size={18} />Light and dark</h3>
+        <p>Follows your system, or pick one.</p>
+      </div>
+    </li>
+  </ul>
+</section>
