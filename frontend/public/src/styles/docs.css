@@ -381,6 +381,45 @@
   overflow-wrap: anywhere;
 }
 
+.docs-code {
+  position: relative;
+}
+
+.docs-code pre {
+  overflow-x: auto;
+  padding: 18px 56px 18px 20px;
+  border: 1px solid var(--landing-rule);
+  border-radius: 16px;
+  background: var(--color-paper);
+  color: var(--color-carbon);
+  font: 13px / 1.7 var(--font-mono);
+  tab-size: 2;
+}
+
+.docs-code pre code {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  overflow-wrap: normal;
+}
+
+.docs-code-copy {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: var(--color-paper);
+}
+
+@media (pointer: coarse) {
+  .docs-code-copy {
+    top: 4px;
+    right: 4px;
+    width: 44px;
+    height: 44px;
+  }
+}
+
 .docs-prose ul,
 .docs-prose ol {
   display: grid;

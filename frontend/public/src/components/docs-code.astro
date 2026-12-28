@@ -1,0 +1,10 @@
+---
+import { CopyCode } from "./copy-code";
+
+const props = Astro.props;
+---
+
+<div class="docs-code">
+  <pre {...props} tabindex="0"><slot /></pre>
+  <CopyCode client:visible />
+</div>

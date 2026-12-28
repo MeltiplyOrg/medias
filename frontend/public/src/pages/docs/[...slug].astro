@@ -1,6 +1,7 @@
 ---
 import { render, type CollectionEntry } from "astro:content";
 import { ArrowLeft, ArrowRight } from "lucide-react";
+import DocsCode from "@/components/docs-code.astro";
 import DocsH2 from "@/components/docs-h2.astro";
 import DocsH3 from "@/components/docs-h3.astro";
 import DocsLayout from "@/components/docs-layout.astro";
@@ -101,7 +102,7 @@ const clip =
         </div>
       )}
       <article class="docs-prose">
-        <Content components={{ h2: DocsH2, h3: DocsH3, table: DocsTable }} />
+        <Content components={{ h2: DocsH2, h3: DocsH3, pre: DocsCode, table: DocsTable }} />
       </article>
       <nav class="docs-pager" aria-label="More guides">
         {previous && (

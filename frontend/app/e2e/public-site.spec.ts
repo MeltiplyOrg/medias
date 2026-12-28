@@ -1,5 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
+import catalog from "../../public/src/lib/docs-catalog.json" with { type: "json" };
+
 const publicUrl = process.env.MEDIAS_E2E_PUBLIC_URL?.trim();
 
 async function allowFunctionalConsent(page: Page): Promise<void> {
@@ -228,6 +230,17 @@ test.describe("public site verification", () => {
       }
     });
   });
+
+  for (const slug of catalog.allowedSlugs) {
+    test(`fits the ${slug} guide on a 320px phone`, async ({ page }) => {
+      await page.setViewportSize({ width: 320, height: 720 });
+      await page.goto(publicPath(publicUrl!, slug === "index" ? "/docs" : `/docs/${slug}`));
+      const overflow = await page.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      expect(overflow).toBeLessThanOrEqual(0);
+    });
+  }
 
   test("honors native reduced motion for the interactive sample", async ({ page }) => {
     test.setTimeout(60_000);
