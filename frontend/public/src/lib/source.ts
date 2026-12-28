@@ -96,3 +96,34 @@ export function getPageTree(): Root {
     children,
   };
 }
+
+interface Guide {
+  url: string;
+  slug: string;
+  title: string;
+  description: string;
+}
+
+export interface GuideSection {
+  name: string;
+  guides: Guide[];
+}
+
+export function getGuideSections(): GuideSection[] {
+  const guides = source
+    .getPages()
+    .sort((a, b) => a.data.order - b.data.order || a.data.title.localeCompare(b.data.title));
+  return SECTION_ORDER.flatMap((name) => {
+    const listed = guides.flatMap((page) =>
+      page.data.section === name
+        ? {
+            url: page.url,
+            slug: page.slugs.join("/") || "index",
+            title: page.data.title,
+            description: page.data.description,
+          }
+        : [],
+    );
+    return listed.length > 0 ? { name, guides: listed } : [];
+  });
+}

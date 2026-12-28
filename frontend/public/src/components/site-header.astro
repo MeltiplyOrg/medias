@@ -1,0 +1,42 @@
+---
+import { ArrowUpRight, Star } from "lucide-react";
+import BrandMark from "@medias/ui/public/brand-mark";
+import GithubIcon from "./github-icon.astro";
+import { withBase } from "../lib/base";
+
+interface Props {
+  current?: "docs";
+}
+
+const { current } = Astro.props;
+const appUrl = process.env.APP_URL?.trim() || "https://medias.meltiply.com";
+const signIn = new URL("/sign-in", appUrl);
+const home = withBase("/");
+const docs = withBase("/docs/");
+---
+
+<header class="landing-header">
+  <div class="landing-width header-row">
+    <a class="landing-brand" href={home} aria-label="Medias home"><BrandMark small /> Medias</a>
+    <nav class="header-nav" aria-label="Main navigation">
+      <a href={docs} aria-current={current === "docs" ? "page" : undefined}>Docs</a>
+    </nav>
+    <div class="header-actions">
+      <slot />
+      <a
+        class="header-icon-button header-github"
+        href="https://github.com/MeltiplyOrg/medias"
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Medias on GitHub, 1 star"
+        title="Medias on GitHub, 1 star"
+      >
+        <GithubIcon />
+        <Star size={12} className="header-github-star" aria-hidden="true" />
+        <span class="header-github-count" aria-hidden="true">1</span>
+      </a>
+      <a class="landing-link header-login" href={signIn}>Log in</a>
+      <a class="landing-link landing-primary" href={signIn}>Get started <ArrowUpRight size={14} /></a>
+    </div>
+  </div>
+</header>

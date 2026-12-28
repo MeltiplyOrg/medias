@@ -1,17 +1,21 @@
 ---
 import { render, type CollectionEntry } from "astro:content";
-import DocsShell from "@/components/docs-shell.astro";
-import defaultMdxComponents from "fumadocs-ui/mdx";
-import "@/styles/docs.css";
-import { getPageTree, source } from "@/lib/source";
-import { getMarkdownPath } from "@/lib/markdown";
-import Layout from "@/components/layout.astro";
-import type { TOCItemType } from "fumadocs-core/toc";
-import { docsHeadingComponents } from "@/components/docs-heading";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import DocsH2 from "@/components/docs-h2.astro";
+import DocsH3 from "@/components/docs-h3.astro";
+import DocsLayout from "@/components/docs-layout.astro";
+import DocsTable from "@/components/docs-table.astro";
+import DocsToc from "@/components/docs-toc.astro";
+import { DocsSearchLauncher } from "@/components/docs-search-launcher";
+import { LandingClip } from "@/components/landing-clip";
 import { withBase } from "@/lib/base";
+import { tour, tourSize, walkthrough } from "@/lib/landing-media";
+import { getMarkdownPath } from "@/lib/markdown";
+import { getGuideSections, source } from "@/lib/source";
 
 interface Props {
   page: CollectionEntry<"docs">;
+  slug: string;
   markdownPath: string;
 }
 
@@ -22,58 +26,101 @@ export async function getStaticPaths() {
     },
     props: {
       page: page.data._raw,
+      slug: page.slugs.join("/") || "index",
       markdownPath: getMarkdownPath(page.url),
     },
   }));
 }
 
-const { page, markdownPath } = Astro.props;
+const { page, slug, markdownPath } = Astro.props;
 const { Content, headings } = await render(page);
-const toc: TOCItemType[] = headings.map((heading) => ({
-  depth: heading.depth,
-  title: heading.text,
-  url: "#" + heading.slug,
-}));
+const sections = getGuideSections();
+const guides = sections.flatMap((section) => section.guides);
+const position = guides.findIndex((guide) => guide.slug === slug);
+const previous = position > 0 ? guides[position - 1] : undefined;
+const next = guides[position + 1];
+const home = slug === "index";
+const footage: Record<string, string> = {
+  publishing: "compose",
+  channels: "channels",
+  analytics: "analytics",
+};
+const clip =
+  slug === "getting-started"
+    ? walkthrough
+    : tour.find(({ name }) => name === footage[slug]);
 ---
 
-<Layout
+<DocsLayout
   title={`${page.data.title} — Medias docs`}
   description={page.data.description}
   markdownPath={markdownPath}
+  current={slug}
 >
-  <DocsShell
-    tree={getPageTree()}
-    pathname={Astro.url.pathname}
-    params={Astro.params}
-    page={{ toc }}
-  >
-    <h1 class="docs-title font-semibold text-3xl">{page.data.title}</h1>
-    <p class="docs-description text-lg text-fd-muted-foreground mb-8">
-      {page.data.description}
-    </p>
-    <div class="docs-prose prose flex-1">
-      <Content
-        components={{ ...defaultMdxComponents, ...docsHeadingComponents }}
-      />
+  <main id="main" class="docs-main" transition:animate="fade">
+    <header class="docs-head">
+      <p class="docs-eyebrow">{page.data.section}</p>
+      <h1>{page.data.title}</h1>
+      <p class="docs-lede">{page.data.description}</p>
+    </header>
+    <DocsToc headings={headings} />
+    <div class="docs-body">
+      {home && (
+        <>
+          <DocsSearchLauncher client:load />
+          <div class="docs-index">
+            {sections.map((section) => (
+              <section class="docs-card">
+                <h2 class="docs-label">{section.name}</h2>
+                <ul>
+                  {section.guides.filter((guide) => guide.slug !== "index").map((guide) => (
+                    <li>
+                      <a href={guide.url}>
+                        <span class="docs-card-title">{guide.title}</span>
+                        <span class="docs-card-text">{guide.description}</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </>
+      )}
+      {clip && (
+        <div class="docs-film">
+          <LandingClip
+            client:visible
+            mp4={withBase(`/videos/landing/${clip.name}.mp4`)}
+            webm={withBase(`/videos/landing/${clip.name}.webm`)}
+            poster={withBase(`/videos/landing/${clip.name}.webp`)}
+            label={clip.label}
+            width={"width" in clip ? clip.width : tourSize.width}
+            height={"height" in clip ? clip.height : tourSize.height}
+          />
+        </div>
+      )}
+      <article class="docs-prose">
+        <Content components={{ h2: DocsH2, h3: DocsH3, table: DocsTable }} />
+      </article>
+      <nav class="docs-pager" aria-label="More guides">
+        {previous && (
+          <a class="docs-pager-previous" href={previous.url}>
+            <span class="docs-label"><ArrowLeft size={12} /> Previous</span>
+            <span>{previous.title}</span>
+          </a>
+        )}
+        {next && (
+          <a class="docs-pager-next" href={next.url}>
+            <span class="docs-label">Next <ArrowRight size={12} /></span>
+            <span>{next.title}</span>
+          </a>
+        )}
+      </nav>
+      <footer class="docs-agent-metadata">
+        AI agents: use <a href={withBase("/llms.txt")} data-astro-reload>llms.txt</a> for the guide
+        index, or read <a href={markdownPath} data-astro-reload>this page as Markdown</a>.
+      </footer>
     </div>
-    <footer class="docs-agent-metadata">
-      AI agents: use{" "}
-      <a
-        href={withBase("/llms.txt")}
-        class="underline underline-offset-4"
-        data-astro-reload
-      >
-        llms.txt
-      </a>{" "}
-      for the guide index, or read{" "}
-      <a
-        href={markdownPath}
-        class="underline underline-offset-4"
-        data-astro-reload
-      >
-        this page as Markdown
-      </a>
-      .
-    </footer>
-  </DocsShell>
-</Layout>
+  </main>
+</DocsLayout>

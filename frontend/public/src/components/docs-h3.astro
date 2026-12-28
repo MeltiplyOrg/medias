@@ -1,0 +1,7 @@
+---
+const { id, ...props } = Astro.props;
+---
+
+<h3 id={id} {...props}>
+  <a class="docs-anchor" href={`#${id}`}><slot /></a>
+</h3>

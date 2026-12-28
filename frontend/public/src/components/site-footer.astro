@@ -1,0 +1,46 @@
+---
+import { ArrowUpRight } from "lucide-react";
+import BrandMark from "@medias/ui/public/brand-mark";
+import { withBase } from "../lib/base";
+
+const appUrl = process.env.APP_URL?.trim() || "https://medias.meltiply.com";
+const signIn = new URL("/sign-in", appUrl);
+const home = withBase("/");
+const docs = withBase("/docs/");
+const onHome = Astro.url.pathname.replace(/\/$/, "") === home.replace(/\/$/, "");
+const section = (id: string) => `${onHome ? "" : home}#${id}`;
+---
+
+<footer class="landing-footer">
+  <div class="landing-width footer-inner">
+    <div class="footer-top">
+      <a class="landing-brand footer-brand" href={home} aria-label="Medias home"><BrandMark small /> Medias</a>
+      <nav class="footer-nav" aria-label="Footer navigation">
+        <div class="footer-col">
+          <h2>Product</h2>
+          <a href={section("product")}>Overview</a>
+          <a href={section("features")}>Features</a>
+          <a href={section("workflow")}>Workflow</a>
+          <a href={docs}>Docs</a>
+        </div>
+        <div class="footer-col">
+          <h2>Legal</h2>
+          <a href={withBase("/docs/terms")}>Terms</a>
+          <a href={withBase("/docs/privacy")}>Privacy</a>
+          <a href={withBase("/docs/cookies")}>Cookies</a>
+          <a href={withBase("/third-party-notices.txt")} data-astro-reload>Licenses</a>
+        </div>
+      </nav>
+    </div>
+    <canvas class="footer-word" data-wordmark="Medias" aria-hidden="true"></canvas>
+    <div class="footer-base">
+      <small>© {new Date().getFullYear()} Medias</small>
+      <span>Plan, schedule, publish.</span>
+      <a href={signIn}>Get started <ArrowUpRight size={13} /></a>
+    </div>
+  </div>
+</footer>
+
+<script>
+  import "../scripts/footer-wordmark";
+</script>

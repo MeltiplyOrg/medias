@@ -68,7 +68,6 @@
     "./fonts/geist-mono-400.woff2": "./fonts/geist-mono-400.woff2",
     "./tokens.css": "./tokens.css",
     "./motion.css": "./motion.css",
-    "./public.css": "./public.css",
     "./favicon.svg": "./favicon.svg",
     "./brand-mark": "./brand-mark.tsx",
     "./sparkline": "./src/components/atoms/sparkline.tsx",

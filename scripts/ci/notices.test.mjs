@@ -11,7 +11,7 @@ test("notice bundle covers runtime dependencies and excludes development tools",
   const text = buildNoticeBundle("frontend/public");
   assert.match(text, /^Medias — Third-party notices/m);
   assert.match(text, /^License: PolyForm Noncommercial License 1\.0\.0$/m);
-  for (const dependency of ["react", "astro", "fumadocs-ui"]) {
+  for (const dependency of ["react", "astro", "fumadocs-core"]) {
     assert.match(
       text,
       new RegExp(`^${dependency}@\\S+$`, "m"),

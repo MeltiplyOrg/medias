@@ -7,11 +7,7 @@
   --color-steel: #7d7d7d;
   --color-white: #ffffff;
   --color-electric-blue: #4b5bd6;
-  --color-ship-bg: #dcf2e3;
-  --color-ship-dot: #16a34a;
-  --color-agent-bg: #dbe7fd;
-  --color-agent-dot: #2563eb;
-  --color-star: #eab308;
+  --color-success: #16a34a;
   --landing-muted: color-mix(in srgb, var(--color-steel) 74%, var(--color-carbon));
   --landing-rule: color-mix(in srgb, var(--color-carbon) 12%, transparent);
   --landing-shadow: color-mix(in srgb, var(--color-carbon) 13%, transparent);
@@ -138,6 +134,7 @@
 }
 
 .landing [data-brand-mark] {
+  flex-shrink: 0;
   width: 21px;
   height: 21px;
   color: currentColor;
@@ -207,12 +204,10 @@
 .header-github-star {
   width: 12px;
   height: 12px;
-  fill: var(--color-star);
-  color: var(--color-star);
+  fill: currentColor;
 }
 .hero-star {
-  fill: var(--color-star);
-  color: var(--color-star);
+  fill: currentColor;
 }
 
 .header-github-count {
@@ -346,21 +341,12 @@
 .landing h1 .ship-pill {
   display: inline-flex;
   align-items: center;
-  gap: 0.26em;
   padding: 0.1em 0.34em 0.14em;
   line-height: 1;
-  vertical-align: 0.18em;
   border-radius: 999px;
-  background: var(--color-ship-bg);
+  background: var(--color-tile-gray);
   color: var(--color-carbon);
   font-style: normal;
-}
-.landing h1 .ship-dot {
-  width: 0.34em;
-  height: 0.34em;
-  flex: none;
-  border-radius: 50%;
-  background: var(--color-ship-dot);
 }
 .landing h1 .ship-pill ::selection {
   background: transparent;
@@ -371,13 +357,6 @@
   background: transparent;
   color: var(--color-electric-blue);
 }
-.landing h1 .ship-pill--agents {
-  background: var(--color-agent-bg);
-}
-.landing h1 .ship-pill--agents .ship-dot {
-  background: var(--color-agent-dot);
-}
-
 .hero-platforms {
   display: grid;
   justify-self: stretch;
@@ -634,16 +613,6 @@
   fill-opacity: 0.12;
 }
 
-.bit--blue {
-  fill: var(--color-electric-blue);
-  fill-opacity: 0.55;
-}
-
-.bit--green {
-  fill: var(--color-ship-dot);
-  fill-opacity: 0.5;
-}
-
 @media (max-width: 1279px) {
   .bit-backdrop {
     mask-image: linear-gradient(var(--bit-fade), black 20%, transparent 80%);
@@ -816,10 +785,6 @@
   letter-spacing: -0.04em;
 }
 
-.landing-close h2 span {
-  color: var(--color-electric-blue);
-}
-
 .landing h2 span {
   display: block;
   color: var(--color-steel);
@@ -941,7 +906,7 @@
 }
 
 .showcase-tag[data-custom="true"] {
-  background: var(--color-agent-bg);
+  background: var(--color-tile-gray);
   color: var(--color-carbon);
 }
 
@@ -1061,7 +1026,7 @@
   align-items: baseline;
   gap: 8px;
   padding: 10px 12px;
-  border: 1px solid var(--color-ship-dot);
+  border: 1px solid var(--color-success);
   border-radius: 8px;
   font: 12px var(--font-mono);
   overflow-wrap: anywhere;
@@ -1408,11 +1373,6 @@
   letter-spacing: -0.02em;
 }
 
-.bento-copy svg {
-  flex: none;
-  color: var(--color-electric-blue);
-}
-
 .bento-copy p {
   color: var(--landing-muted);
   font-size: 14px;
@@ -1466,7 +1426,7 @@
 .bento-result {
   padding: 6px 8px;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--color-electric-blue) 12%, transparent);
+  background: var(--color-tile-gray);
   animation: bento-pop 6s var(--ease-spring) infinite backwards;
 }
 
@@ -1513,17 +1473,17 @@
 }
 
 .bento-line b {
-  color: var(--color-ship-dot);
+  color: var(--color-success);
 }
 
 .bento-line i {
   float: right;
-  color: var(--color-ship-dot);
+  color: var(--color-success);
   font-style: normal;
 }
 
 .bento-signoff {
-  color: var(--color-electric-blue);
+  color: var(--color-steel);
   animation: bento-pop 5s var(--ease-spring) infinite backwards;
 }
 
@@ -1613,7 +1573,7 @@
 }
 
 .bento-verified {
-  color: var(--color-ship-dot);
+  color: var(--color-success);
   font: 12px var(--font-mono);
   animation: bento-line-third 6s var(--ease-spring) infinite backwards;
 }
@@ -1712,7 +1672,7 @@
 .bento-face i:first-child {
   width: 45%;
   height: 16px;
-  background: var(--color-electric-blue);
+  background: var(--color-carbon);
 }
 
 .bento-face i:last-child {
@@ -1731,7 +1691,7 @@
 }
 
 .bento-face--dark i:first-child {
-  background: var(--color-electric-blue);
+  background: var(--color-white);
   filter: none;
 }
 
@@ -2051,9 +2011,9 @@
 
 .footer-nav {
   display: grid;
-  grid-template-columns: repeat(3, minmax(120px, 1fr));
+  grid-template-columns: repeat(2, minmax(120px, 1fr));
   gap: clamp(24px, 4vw, 64px);
-  width: min(640px, 100%);
+  width: min(400px, 100%);
 }
 
 .footer-col {
@@ -2085,72 +2045,14 @@
   }
 }
 
-.footer-swatches {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.footer-swatch {
-  display: block;
-  width: 26px;
-  height: 26px;
-  border: 1px solid color-mix(in srgb, var(--color-white) 22%, transparent);
-  border-radius: 6px;
-  background: var(--swatch, transparent);
-}
-
-.footer-swatch[data-swatch="--color-paper"] {
-  --swatch: var(--color-paper);
-}
-
-.footer-swatch[data-swatch="--color-carbon"] {
-  --swatch: var(--color-carbon);
-}
-
-.footer-swatch[data-swatch="--color-tile-gray"] {
-  --swatch: var(--color-tile-gray);
-}
-
-.footer-swatch[data-swatch="--color-mist"] {
-  --swatch: var(--color-mist);
-}
-
-.footer-swatch[data-swatch="--color-graphite"] {
-  --swatch: var(--color-graphite);
-}
-
-.footer-swatch[data-swatch="--color-steel"] {
-  --swatch: var(--color-steel);
-}
-
-.footer-swatch[data-swatch="--color-white"] {
-  --swatch: var(--color-white);
-}
-
-.footer-swatch[data-swatch="--color-electric-blue"] {
-  --swatch: var(--color-electric-blue);
-}
-
-.footer-spec {
-  margin: 2px 0 0;
-  color: var(--color-steel);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.6;
-}
-
 .footer-word {
   display: block;
   width: 100%;
   height: clamp(84px, 22vw, 300px);
   min-height: 0;
   flex-shrink: 1;
-  color: var(--color-mist);
-  accent-color: color-mix(in srgb, var(--color-electric-blue) 55%, var(--color-white));
+  color: color-mix(in srgb, var(--color-mist) 62%, var(--color-carbon));
+  accent-color: var(--color-white);
 }
 
 .footer-base {
@@ -2228,7 +2130,7 @@
   }
 
   .footer-nav {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 18px;
     width: 100%;
   }
@@ -2345,14 +2247,6 @@
 
   .footer-inner {
     gap: 32px;
-  }
-
-  .footer-nav {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .footer-col:has(.footer-swatches) {
-    display: none;
   }
 
   .footer-col {

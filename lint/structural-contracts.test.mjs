@@ -574,7 +574,7 @@ test("public docs search uses the current static search hook", () => {
     }
   }
   assert.match(
-    readFileSync(join(repositoryRoot, "frontend/public/src/components/search.tsx"), "utf8"),
+    readFileSync(join(repositoryRoot, "frontend/public/src/components/docs-search.tsx"), "utf8"),
     /from "fumadocs-core\/search\/client"/,
   );
   assert.deepEqual(

@@ -137,8 +137,17 @@ test.describe("public site verification", () => {
     await searchTrigger.press("Enter");
     const dialog = page.getByRole("dialog", { name: "Search", exact: true });
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("combobox", { name: "Search", exact: true }).fill("resource limits");
-    const result = dialog.getByRole("option", { name: /^Docs\s+Resource usage$/ }).first();
+    const field = dialog.getByRole("combobox", { name: "Search", exact: true });
+    await field.fill("cookie");
+    await expect(dialog.getByRole("option").first()).toHaveText("Cookies and storage", {
+      timeout: 30_000,
+    });
+    await field.press("Enter");
+    await expect(page).toHaveURL(/\/docs\/cookies\/?$/);
+
+    await searchTrigger.click();
+    await field.fill("resource limits");
+    const result = dialog.getByRole("option", { name: "Resource usage", exact: true });
     await expect(result).toBeVisible({ timeout: 30_000 });
     await result.click();
     await expect(page).toHaveURL(/\/docs\/resource-limits(?:\/|#|$)/);
@@ -169,7 +178,7 @@ test.describe("public site verification", () => {
       fullPage: true,
       path: testInfo.outputPath("public-docs-dark-1440.png"),
     });
-    await page.getByRole("link", { name: "meltiply.com/medias", exact: true }).click();
+    await page.getByRole("link", { name: "Medias home", exact: true }).first().click();
     await expect(page).toHaveURL(new RegExp(`${origin.replace(/\/$/, "")}/?$`));
     await expect(page.locator("html")).not.toHaveClass(/dark/);
     await expect(page.locator("html")).toHaveAttribute("data-palette", "light");

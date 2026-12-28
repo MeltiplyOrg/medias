@@ -1,7 +1,6 @@
 @import "tailwindcss";
 @import "@medias/ui/tokens.css";
 @import "@medias/ui/motion.css";
-@import "@medias/ui/public.css";
 
 @source "../../../shared";
 
@@ -42,34 +41,6 @@
   --color-orange-tint: var(--orange-tint);
   --color-red: var(--red);
   --color-red-tint: var(--red-tint);
-
-  --color-fd-background: var(--page);
-  --color-fd-foreground: var(--ink);
-  --color-fd-muted: var(--inset);
-  --color-fd-muted-foreground: var(--ink-2);
-  --color-fd-popover: var(--surface);
-  --color-fd-popover-foreground: var(--ink);
-  --color-fd-card: var(--surface);
-  --color-fd-card-foreground: var(--ink);
-  --color-fd-border: var(--line);
-  --color-fd-primary: var(--ink);
-  --color-fd-primary-foreground: var(--ink-inverse);
-  --color-fd-secondary: var(--canvas);
-  --color-fd-secondary-foreground: var(--ink);
-  --color-fd-accent: var(--hover);
-  --color-fd-accent-foreground: var(--ink);
-  --color-fd-ring: var(--accent);
-  --color-fd-overlay: var(--overlay-dim);
-
-  --color-fd-info: var(--accent);
-  --color-fd-success: var(--green);
-  --color-fd-warning: var(--orange);
-  --color-fd-error: var(--red);
-  --color-fd-idea: var(--orange);
-  --color-fd-diff-add: var(--green-tint);
-  --color-fd-diff-add-symbol: var(--green);
-  --color-fd-diff-remove: var(--red-tint);
-  --color-fd-diff-remove-symbol: var(--red);
 
   --radius-chip: var(--radius-chip);
   --radius-control: var(--radius-control);

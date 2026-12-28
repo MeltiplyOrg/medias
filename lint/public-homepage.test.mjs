@@ -14,7 +14,7 @@ const stylesheet = readFileSync(new URL("src/styles/landing.css", publicSite), "
 
 const palette = {
   devin: ["#f7f6f5", "#141414", "#efefef", "#e7e7e7", "#1f1f1f", "#7d7d7d", "#ffffff", "#4b5bd6"],
-  headlinePills: ["#dcf2e3", "#16a34a", "#dbe7fd", "#2563eb", "#eab308"],
+  status: ["#16a34a"],
   platformTiles: ["#0866ff"],
   assistantAvatars: ["#fbeae3", "#d97757", "#f3f4f6", "#17181c"],
 };

@@ -14,7 +14,7 @@ for (let y = cell; y <= rows * cell; y += cell) {
     for (const side of sides) {
       if (random() > (1 - x / reach) ** 1.7) continue;
       const pick = random();
-      const tone = pick < 0.07 ? "blue" : pick < 0.1 ? "green" : pick < 0.55 ? "faint" : pick < 0.85 ? "soft" : "strong";
+      const tone = pick < 0.55 ? "faint" : pick < 0.85 ? "soft" : "strong";
       bits[side].push({ x: side === "end" ? reach - x - size : x, y, tone });
     }
   }
