@@ -1,6 +1,8 @@
+import { createTraceId, parseTraceparent } from "@medias/observability";
 import type { ObjectStore } from "@medias/storage";
 import { Cause, Effect, Exit } from "effect";
 
+import { withActivityLogScope, type ActivityLogCorrelation } from "./activity-logs";
 import {
   adoptCommittedRendition,
   claimAssetProcessingJob,
@@ -17,6 +19,7 @@ import {
   type ProcessingSource,
   type ProfileReservation,
 } from "./asset-processing";
+import { recordAssetWorkflowExit, type AssetSpanState } from "./asset-workflow-activity";
 import { classifyJobError, TerminalJobError, type AutomationJobError } from "./effect/index";
 import type { AutomationEnv } from "./env";
 import { AutomationError, safeErrorMessage, toAutomationError } from "./errors";
@@ -253,6 +256,18 @@ function producePhase<R>(
   });
 }
 
+function assetActivityCorrelation(payload: AssetWorkflowPayload): ActivityLogCorrelation {
+  const traceparent = parseTraceparent(payload.traceparent);
+  const requestId = payload.request_id ?? null;
+  return {
+    orgId: payload.organization_id,
+    traceId: traceparent?.traceId ?? createTraceId(undefined, requestId ?? payload.event_id),
+    requestId,
+    parentSpanId: traceparent?.spanId ?? null,
+    attempt: 1,
+  };
+}
+
 export function runAssetProcessingSteps<R>(
   runner: AssetWorkflowStepRunner<R>,
   env: AutomationEnv,
@@ -260,44 +275,57 @@ export function runAssetProcessingSteps<R>(
   payload: AssetWorkflowPayload,
   instanceId: string,
 ): Effect.Effect<AssetWorkflowOutcome, AutomationError, R> {
-  const context: AssetStepContext<R> = {
-    runner,
+  return withActivityLogScope(
     env,
-    objectStore,
-    payload,
-    instanceId,
-    eventKey: `outbox:${payload.event_id}`,
-    logContext: {
-      environment: env.ENVIRONMENT,
-      job_id: payload.event_id,
-      service: "automation",
-      trace_id: correlationTraceId(payload),
-      version: env.VERSION,
-      workflow_id: instanceId,
-    },
-    leaseClaimed: { value: false },
-  };
-  const program = Effect.gen(function* () {
-    const claim = yield* claimPhase(context);
-    if (claim.kind === "skipped") return yield* completeOutcome(context, { outcome: "skipped" });
-    if (claim.kind === "failed") return claim.outcome;
-    const resolved = yield* resolvePhase(context, claim.asset);
-    if (resolved.kind === "done") return resolved.outcome;
-    return yield* producePhase(context, claim.asset, resolved.source, resolved.profile);
-  });
-  return program.pipe(
-    Effect.catch((cause) => {
-      if (!context.leaseClaimed.value) return Effect.fail(cause);
-      logAssetWorkflowFailure(context, cause);
-      return Effect.exit(
-        tracedStep(context, assetWorkflowStepNames.finish, assetWorkflowStepConfig, () =>
-          stepOutcome(
-            finishAssetProcessingJob(env, context.eventKey, "failed", payload.asset_id, {
-              error: safeErrorMessage(cause, "unknown asset workflow error"),
-            }),
-          ),
-        ),
-      ).pipe(Effect.flatMap(() => Effect.fail(cause)));
+    assetActivityCorrelation(payload),
+    Effect.gen(function* () {
+      const startedAt = performance.now();
+      const spanState: AssetSpanState = { asset: null, source: null };
+      const context: AssetStepContext<R> = {
+        runner,
+        env,
+        objectStore,
+        payload,
+        instanceId,
+        eventKey: `outbox:${payload.event_id}`,
+        logContext: {
+          environment: env.ENVIRONMENT,
+          job_id: payload.event_id,
+          service: "automation",
+          trace_id: correlationTraceId(payload),
+          version: env.VERSION,
+          workflow_id: instanceId,
+        },
+        leaseClaimed: { value: false },
+      };
+      const program = Effect.gen(function* () {
+        const claim = yield* claimPhase(context);
+        if (claim.kind === "skipped")
+          return yield* completeOutcome(context, { outcome: "skipped" });
+        if (claim.kind === "failed") return claim.outcome;
+        spanState.asset = claim.asset;
+        const resolved = yield* resolvePhase(context, claim.asset);
+        if (resolved.kind === "done") return resolved.outcome;
+        spanState.source = resolved.source;
+        return yield* producePhase(context, claim.asset, resolved.source, resolved.profile);
+      });
+      const exit = yield* program.pipe(
+        Effect.catch((cause) => {
+          if (!context.leaseClaimed.value) return Effect.fail(cause);
+          logAssetWorkflowFailure(context, cause);
+          return Effect.exit(
+            tracedStep(context, assetWorkflowStepNames.finish, assetWorkflowStepConfig, () =>
+              stepOutcome(
+                finishAssetProcessingJob(env, context.eventKey, "failed", payload.asset_id, {
+                  error: safeErrorMessage(cause, "unknown asset workflow error"),
+                }),
+              ),
+            ),
+          ).pipe(Effect.flatMap(() => Effect.fail(cause)));
+        }),
+        Effect.exit,
+      );
+      return yield* recordAssetWorkflowExit({ exit, payload, spanState, startedAt });
     }),
   );
 }

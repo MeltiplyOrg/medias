@@ -84,7 +84,7 @@ test("default-branch pushes select only lanes with affected inputs", (t) => {
     ["scripts/cloudflare-local/compose.yml", "frontend=false\ncloudflare=true\nselfhost=false\n"],
     ["compose.selfhost.yml", "frontend=false\ncloudflare=true\nselfhost=true\n"],
     [".dockerignore", "frontend=false\ncloudflare=false\nselfhost=true\n"],
-    ["LICENSE.md", "frontend=false\ncloudflare=false\nselfhost=true\n"],
+    ["LICENSE", "frontend=false\ncloudflare=false\nselfhost=true\n"],
     [".github/workflows/example.yml", "frontend=true\ncloudflare=true\nselfhost=false\n"],
     [".github/workflows/selfhost-ci.yml", "frontend=true\ncloudflare=true\nselfhost=true\n"],
     [".github/dependabot.yml", "frontend=false\ncloudflare=false\nselfhost=false\n"],

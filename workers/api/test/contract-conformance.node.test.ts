@@ -49,6 +49,7 @@ import type { BrandProfileApiService } from "../src/brand-profile-service";
 import type { PostApiService } from "../src/post-types";
 import { CoreApiError } from "../src/api-errors";
 import { type CoreApiService } from "../src/core-types";
+import type { LogsApiService } from "../src/routes/logs";
 import type { ApiWorkerEnvironment } from "../src/bindings";
 interface ExampleResponse {
   body?: unknown;
@@ -314,6 +315,26 @@ const cases: ConformanceCase[] = [
     method: "GET",
     operationId: "listWorkspaceAudit",
     path: "/api/v1/workspaces/00000000-0000-4000-8000-000000000001/audit",
+  },
+  {
+    method: "GET",
+    operationId: "listActivityLogs",
+    path: "/api/v1/logs",
+  },
+  {
+    method: "GET",
+    operationId: "getActivityLogHistogram",
+    path: "/api/v1/logs/histogram",
+  },
+  {
+    method: "GET",
+    operationId: "getActivityLogTrace",
+    path: "/api/v1/logs/traces/4bf92f3577b34da6a3ce929d0e0e4736",
+  },
+  {
+    method: "GET",
+    operationId: "exportActivityLogs",
+    path: "/api/v1/logs/export?format=json",
   },
   {
     method: "GET",
@@ -1140,12 +1161,31 @@ function registerApiKeyContractRoutes(apiKeyApp: Hono<ApiWorkerEnvironment>): vo
   apiKeyApp.delete("/api/v1/api-keys/:keyId", () => workspaceContractResponse("revokeApiKey"));
 }
 
+const logsService: LogsApiService = {
+  export: () =>
+    Effect.succeed(
+      new Response(JSON.stringify(body("exportActivityLogs")), {
+        headers: { "Content-Type": "application/json; charset=utf-8" },
+        status: 200,
+      }),
+    ),
+  histogram: () =>
+    Effect.succeed(
+      body<components["schemas"]["ActivityLogHistogramResponse"]>("getActivityLogHistogram"),
+    ),
+  list: () =>
+    Effect.succeed(body<components["schemas"]["ActivityLogListResponse"]>("listActivityLogs")),
+  trace: () =>
+    Effect.succeed(body<components["schemas"]["ActivityLogTraceResponse"]>("getActivityLogTrace")),
+};
+
 const app = createApiApp({
   assetService,
   betterAuth: () => betterAuthStub,
   brandProfileService,
   coreService,
   loadCurrentUser: async () => body("getCurrentUser"),
+  logsService,
   providerRegistry,
   registerApiKeyRoutes: registerApiKeyContractRoutes,
   publicationRequirements: () =>
@@ -1226,6 +1266,12 @@ function errorApp(status: number) {
     brandProfileService: throwingBrandProfiles,
     coreService: throwingCore,
     loadCurrentUser: async () => body("getCurrentUser"),
+    logsService: {
+      export: effectFailure,
+      histogram: effectFailure,
+      list: effectFailure,
+      trace: effectFailure,
+    },
     providerRegistry: new ProviderRegistry(),
     registerApiKeyRoutes: registerApiKeyContractRoutes,
     publicationRequirements: effectFailure,
@@ -1353,6 +1399,33 @@ describe("API Worker OpenAPI conformance", () => {
 
   beforeAll(async () => {
     validator = await ContractValidator.create();
+  });
+
+  it("documents X-Brand-Profile-ID as optional on log reads and absent from trace", () => {
+    const specificationPath = fileURLToPath(
+      new URL("../../../packages/contracts/openapi.yaml", import.meta.url),
+    );
+    const specification = YAML.parse(readFileSync(specificationPath, "utf8")) as {
+      paths: Record<
+        string,
+        {
+          get?: {
+            parameters?: { in?: string; name?: string; required?: boolean }[];
+          };
+        }
+      >;
+    };
+    for (const path of ["/logs", "/logs/histogram", "/logs/export"]) {
+      const header = specification.paths[path]?.get?.parameters?.find(
+        (parameter) => parameter.in === "header" && parameter.name === "X-Brand-Profile-ID",
+      );
+      expect(header, path).toBeDefined();
+      expect(header?.required, path).not.toBe(true);
+    }
+    const traceHeader = specification.paths["/logs/traces/{traceId}"]?.get?.parameters?.find(
+      (parameter) => parameter.in === "header" && parameter.name === "X-Brand-Profile-ID",
+    );
+    expect(traceHeader).toBeUndefined();
   });
 
   it("validates minimal self-host health and readiness responses", async () => {

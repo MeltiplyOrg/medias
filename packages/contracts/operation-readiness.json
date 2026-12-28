@@ -503,6 +503,22 @@
     "deleteAsset": {
       "state": "specified",
       "evidenceAndGate": "Deletion route, in-use conflict protection, audit, idempotency, and durable cleanup lifecycle implemented; hosted staging acceptance remains separate."
+    },
+    "listActivityLogs": {
+      "state": "specified",
+      "evidenceAndGate": "Workspace activity log read with keyset pagination and batched enrichment exercised by PostgreSQL integration tests; hosted database acceptance remains."
+    },
+    "getActivityLogHistogram": {
+      "state": "specified",
+      "evidenceAndGate": "Adaptive rollup and raw histogram aggregation exercised by PostgreSQL integration tests; hosted database acceptance remains."
+    },
+    "getActivityLogTrace": {
+      "state": "specified",
+      "evidenceAndGate": "Ordered distributed trace waterfall with tenant isolation exercised by PostgreSQL integration tests; hosted database acceptance remains."
+    },
+    "exportActivityLogs": {
+      "state": "specified",
+      "evidenceAndGate": "Streaming NDJSON, CSV with formula protection, and JSON export exercised by PostgreSQL integration tests; hosted database acceptance remains."
     }
   }
 }

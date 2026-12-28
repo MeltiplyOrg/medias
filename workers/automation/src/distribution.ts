@@ -16,6 +16,7 @@ import {
   type PlatformCapability,
 } from "@medias/domain";
 import type { EffectTransactionClient } from "@medias/database";
+import { correlateNotificationOutboxEffect } from "@medias/database/notification-outbox";
 import { loadWorkspaceEntitlementOrDefault } from "@medias/database/entitlements";
 import { executeTypedQuery } from "@medias/database/typed-sql";
 import { errorDiagnostic, log } from "@medias/observability";
@@ -27,6 +28,17 @@ import {
 } from "@medias/reporting";
 
 import { withSystemTransactionEffect } from "./database";
+import { activityPlatform, outboxActivityCorrelation, withActivityLogScope } from "./activity-logs";
+import {
+  boundedDistributionDelaySeconds,
+  cancelSpanOutcome,
+  publishRateLimitBudget,
+  publishResultPlan,
+  reconciliationSpanOutcome,
+  recordDistributionActivity,
+  type DistributionSpanBase,
+  type DistributionSpanOutcome,
+} from "./distribution-activity";
 import { withDistributionOutcomeSpan } from "./trace";
 import {
   claimDueOutboxWork,
@@ -79,15 +91,24 @@ import {
 } from "./distribution-outcome-sql";
 import { entitlementsEnforced, recurringCommentsEnabled, type AutomationEnv } from "./env";
 import { createProviderMediaResolver, providerMediaRetrievalLeaseSeconds } from "./provider-media";
-import { armDistributionReconcile, armOutboxCommand, outboxDedupeKey } from "./outbox-commands";
+import {
+  armDistributionReconcile,
+  armOutboxCommand,
+  outboxDedupeKey,
+  propagatedTraceparent,
+} from "./outbox-commands";
 import {
   decryptStoredToken,
   encryptRotatedTokens,
   nextTokenRefreshAt,
   persistRotatedPlatformTokens,
 } from "./provider-credentials";
-import { isOutboxMessage, providerSyncMessage, type OutboxMessage } from "./messages";
-import { nextDelaySeconds } from "./retry-policy";
+import {
+  isOutboxMessage,
+  providerSyncMessage,
+  type MessageCorrelation,
+  type OutboxMessage,
+} from "./messages";
 
 type DistributionMessage = OutboxMessage;
 
@@ -99,6 +120,7 @@ type DistributionRow = Omit<DistributionClaimRow, "platform" | "provider_options
 type DistributionPreparation =
   | { outcome: "deferred" }
   | { outcome: "ready"; row: DistributionRow; snapshot: PublicationSnapshot }
+  | { outcome: "rate_limited"; resetInSeconds: number; row: DistributionRow }
   | { outcome: "skipped" };
 
 export interface DistributionProcessingDependencies {
@@ -429,11 +451,16 @@ function prepare(
           onConflict: "nothing",
           orgId: distribution.org_id,
           payload: { distribution_id: distribution.id, version: 1 },
+          requestId: message.request_id ?? message.event_id,
           topic: "distribution.publish.requested",
           traceparent: message.traceparent,
         });
         yield* finishJobLease(client, eventKey(message), "skipped");
-        return { outcome: "skipped" };
+        return {
+          outcome: "rate_limited",
+          resetInSeconds: parkSeconds,
+          row: distribution,
+        };
       }
       const selectedAttachmentIds = distribution.attachment_ids;
       const attachedAssetIds = new Set(distribution.media.map((entry) => entry.asset_id));
@@ -502,6 +529,7 @@ function prepare(
           completedAttempts: distribution.reconciliation_attempt_count,
           distributionId: distribution.id,
           orgId: distribution.org_id,
+          requestId: message.request_id ?? message.event_id,
           traceparent: message.traceparent,
         });
         yield* finishJobLease(client, eventKey(message), "succeeded");
@@ -579,38 +607,7 @@ function boundedDelaySeconds(
   random: () => number,
   retryAfter = 0,
 ): number | null {
-  return nextDelaySeconds(
-    {
-      attemptBase: 1,
-      baseSeconds: policy.baseDelaySeconds,
-      clampBeforeJitter: true,
-      jitter: "quarter",
-      maxAttempts: policy.maxAttempts,
-      maxSeconds: policy.maxDelaySeconds,
-    },
-    completedAttempts,
-    { random, retryAfterSeconds: retryAfter },
-  );
-}
-
-function providerRetryDelaySeconds(
-  execution: DistributionPublishExecution,
-  completedAttempts: number,
-  random: () => number,
-): number | null {
-  if (
-    execution.result.outcome !== "confirmed_failure" ||
-    !execution.result.failure.retryable ||
-    !execution.retryPolicy
-  ) {
-    return null;
-  }
-  return boundedDelaySeconds(
-    execution.retryPolicy,
-    completedAttempts,
-    random,
-    execution.result.failure.retryAfterSeconds,
-  );
+  return boundedDistributionDelaySeconds(policy, completedAttempts, random, retryAfter);
 }
 
 function engagementTriggerEffect(
@@ -619,10 +616,19 @@ function engagementTriggerEffect(
   workload: "analytics" | "comments",
   distributionId: string,
   eventId: string | null | undefined,
+  correlation: MessageCorrelation = {},
 ): Effect.Effect<void, never, QueuePublisher> {
   if (!eventId || !queue) return Effect.void;
+  const propagated = propagatedTraceparent(correlation.traceparent);
   return Effect.flatMap(QueuePublisher, (publisher) =>
-    publisher.sendBatch(queue, [{ body: providerSyncMessage(workload, distributionId, eventId) }]),
+    publisher.sendBatch(queue, [
+      {
+        body: providerSyncMessage(workload, distributionId, eventId, {
+          requestId: correlation.requestId,
+          traceparent: propagated,
+        }),
+      },
+    ]),
   ).pipe(
     Effect.catch((cause) =>
       Effect.sync(() =>
@@ -654,11 +660,26 @@ function dispatchInitialEngagementTriggers(
   distributionId: string,
   analyticsEventId: string | null | undefined,
   commentsEventId: string | null | undefined,
+  correlation: MessageCorrelation = {},
 ): Effect.Effect<void, never, QueuePublisher> {
   return Effect.gen(function* () {
-    yield* engagementTriggerEffect(env, "analytics", "analytics", distributionId, analyticsEventId);
+    yield* engagementTriggerEffect(
+      env,
+      "analytics",
+      "analytics",
+      distributionId,
+      analyticsEventId,
+      correlation,
+    );
     if (recurringCommentsEnabled(env)) {
-      yield* engagementTriggerEffect(env, "comments", "comments", distributionId, commentsEventId);
+      yield* engagementTriggerEffect(
+        env,
+        "comments",
+        "comments",
+        distributionId,
+        commentsEventId,
+        correlation,
+      );
     }
   });
 }
@@ -675,6 +696,7 @@ function settleUpdatedDistributionEffects(
       | undefined;
     eventKey: string;
     nextAttemptDelay: number | null;
+    requestId?: string | null;
     traceparent?: string | null;
   },
 ): Effect.Effect<void, DatabaseError> {
@@ -702,6 +724,7 @@ function settleUpdatedDistributionEffects(
         completedAttempts: updatedRow.reconciliation_attempt_count,
         distributionId: row.id,
         orgId: row.org_id,
+        requestId: options.requestId,
         traceparent: options.traceparent,
       });
     }
@@ -729,6 +752,35 @@ function reportCommittedProviderFailure(
   }).pipe(Effect.asVoid);
 }
 
+function updateProviderOperationRow(
+  client: EffectTransactionClient,
+  input: {
+    readonly message: DistributionMessage;
+    readonly operation: "publish" | "reconcile";
+    readonly providerOperationId: string | null;
+    readonly providerPostId: string | null;
+    readonly providerUrl: string | null;
+    readonly row: DistributionRow;
+    readonly state: ProviderOutcomeState;
+  },
+): Effect.Effect<void, DatabaseError> {
+  return executeTypedQuery(
+    client,
+    updateProviderOperationOutcome({
+      completedStatus: input.state.operationStatus,
+      distributionId: input.row.id,
+      errorClass: input.state.errorClass,
+      idempotencyKey: idempotencyKey(input.message),
+      lastError: input.state.message,
+      mediaHoldSeconds: providerMediaRetrievalLeaseSeconds,
+      operation: input.operation,
+      providerOperationId: input.providerOperationId,
+      providerPostId: input.providerPostId,
+      providerUrl: input.providerUrl,
+    }),
+  ).pipe(Effect.asVoid);
+}
+
 function recordPublishOutcome(
   env: AutomationEnv,
   message: DistributionMessage,
@@ -736,43 +788,31 @@ function recordPublishOutcome(
   execution: DistributionPublishExecution,
   random: () => number,
   transaction: typeof withSystemTransactionEffect,
-): Effect.Effect<void, DatabaseError, QueuePublisher> {
+): Effect.Effect<DistributionSpanOutcome, DatabaseError, QueuePublisher> {
   return Effect.gen(function* () {
     const result = execution.result;
     const state = failureState(result);
-    const retryDelay = providerRetryDelaySeconds(execution, row.attempt_count + 1, random);
-    const nextAttemptDelay =
-      retryDelay ??
-      (state.status === "awaiting_provider"
-        ? providerPollIntervalSeconds
-        : state.status === "needs_reconciliation"
-          ? ((execution.retryPolicy && boundedDelaySeconds(execution.retryPolicy, 0, random)) ??
-            providerPollIntervalSeconds)
-          : null);
-    const providerOperationId = result.providerOperationId ?? null;
-    const providerPostId =
-      result.outcome === "confirmed_success" ? (result.providerPostId ?? null) : null;
-    const providerUrl =
-      result.outcome === "confirmed_success" ? (result.providerUrl ?? null) : null;
+    const { nextAttemptDelay, providerOperationId, providerPostId, providerUrl, summary } =
+      publishResultPlan({
+        attemptCount: row.attempt_count + 1,
+        execution,
+        mediaCount: row.media.length,
+        random,
+        state,
+      });
     let analyticsEventId: string | null | undefined;
     let commentsEventId: string | null | undefined;
     yield* transaction(env, (client) =>
       Effect.gen(function* () {
-        yield* executeTypedQuery(
-          client,
-          updateProviderOperationOutcome({
-            completedStatus: state.operationStatus,
-            distributionId: row.id,
-            errorClass: state.errorClass,
-            idempotencyKey: idempotencyKey(message),
-            lastError: state.message,
-            mediaHoldSeconds: providerMediaRetrievalLeaseSeconds,
-            operation: "publish",
-            providerOperationId,
-            providerPostId,
-            providerUrl,
-          }),
-        );
+        yield* updateProviderOperationRow(client, {
+          message,
+          operation: "publish",
+          providerOperationId,
+          providerPostId,
+          providerUrl,
+          row,
+          state,
+        });
         const updatedRows = yield* executeTypedQuery(
           client,
           updatePublishDistributionOutcome({
@@ -792,28 +832,32 @@ function recordPublishOutcome(
                 : null,
           }),
         );
+        yield* correlateNotificationOutboxEffect(client, {
+          aggregateIds: [row.id],
+          orgId: row.org_id,
+          requestId: message.request_id,
+          traceparent: message.traceparent,
+        });
         const updatedRow = updatedRows[0];
         analyticsEventId = updatedRow?.analytics_event_id;
         commentsEventId = updatedRow?.comments_event_id;
-        const budget =
-          result.metadata?.rateLimitBudget ??
-          (result.outcome === "confirmed_failure" && result.failure.classification === "rate_limit"
-            ? {
-                percentUsed: 100,
-                remaining: 0,
-                resetsInSeconds: result.failure.retryAfterSeconds ?? null,
-              }
-            : null);
+        const budget = publishRateLimitBudget(execution);
         yield* settleUpdatedDistributionEffects(client, env, row, updatedRow, {
           budget,
           eventKey: eventKey(message),
           nextAttemptDelay,
+          requestId: message.request_id ?? message.event_id,
+          traceparent: message.traceparent,
         });
       }),
     );
     if (state.status === "published") {
-      yield* dispatchInitialEngagementTriggers(env, row.id, analyticsEventId, commentsEventId);
+      yield* dispatchInitialEngagementTriggers(env, row.id, analyticsEventId, commentsEventId, {
+        requestId: message.request_id,
+        traceparent: message.traceparent,
+      });
     }
+    return summary;
   });
 }
 
@@ -846,6 +890,7 @@ function markCancelNeedsReconciliation(
         completedAttempts: row.reconciliation_attempt_count,
         distributionId: row.id,
         orgId: row.org_id,
+        requestId: message.request_id ?? message.event_id,
         traceparent: message.traceparent,
       });
       yield* finishJobLease(client, eventKey(message), "succeeded");
@@ -859,7 +904,7 @@ function recordCancelOutcome(
   row: DistributionRow,
   execution: DistributionPublishExecution,
   transaction: typeof withSystemTransactionEffect,
-): Effect.Effect<void, DatabaseError> {
+): Effect.Effect<DistributionSpanOutcome, DatabaseError> {
   const result = execution.result;
   const confirmed = result.outcome === "confirmed_success";
   const failure = confirmed ? null : result.failure;
@@ -899,10 +944,23 @@ function recordCancelOutcome(
           completedAttempts: row.reconciliation_attempt_count,
           distributionId: row.id,
           orgId: row.org_id,
+          requestId: message.request_id ?? message.event_id,
+          traceparent: message.traceparent,
         });
       }
       yield* finishJobLease(client, eventKey(message), "succeeded");
     }),
+  ).pipe(
+    Effect.map(() =>
+      cancelSpanOutcome({
+        confirmed,
+        failure: failure === null ? null : failure,
+        outcome: result.outcome,
+        providerOperationId: result.providerOperationId ?? null,
+        providerPostId:
+          result.outcome === "confirmed_success" ? (result.providerPostId ?? null) : null,
+      }),
+    ),
   );
 }
 
@@ -1018,7 +1076,7 @@ function recordReconciliationOutcome(
   execution: DistributionLookupExecution,
   random: () => number,
   transaction: typeof withSystemTransactionEffect,
-): Effect.Effect<void, DatabaseError, QueuePublisher> {
+): Effect.Effect<DistributionSpanOutcome, DatabaseError, QueuePublisher> {
   return Effect.gen(function* () {
     const state = reconciliationState(execution);
     const providerStillProcessing = state.status === "awaiting_provider";
@@ -1068,21 +1126,15 @@ function recordReconciliationOutcome(
     let commentsEventId: string | null | undefined;
     yield* transaction(env, (client) =>
       Effect.gen(function* () {
-        yield* executeTypedQuery(
-          client,
-          updateProviderOperationOutcome({
-            completedStatus: state.operationStatus,
-            distributionId: row.id,
-            errorClass: state.errorClass,
-            idempotencyKey: idempotencyKey(message),
-            lastError: state.message,
-            mediaHoldSeconds: providerMediaRetrievalLeaseSeconds,
-            operation: "reconcile",
-            providerOperationId: state.providerOperationId ?? row.provider_operation_id,
-            providerPostId: state.providerPostId,
-            providerUrl: state.providerUrl,
-          }),
-        );
+        yield* updateProviderOperationRow(client, {
+          message,
+          operation: "reconcile",
+          providerOperationId: state.providerOperationId ?? row.provider_operation_id,
+          providerPostId: state.providerPostId,
+          providerUrl: state.providerUrl,
+          row,
+          state,
+        });
         const updatedRows = yield* executeTypedQuery(
           client,
           updateReconciliationDistributionOutcome({
@@ -1106,6 +1158,12 @@ function recordReconciliationOutcome(
                 : null,
           }),
         );
+        yield* correlateNotificationOutboxEffect(client, {
+          aggregateIds: [row.id],
+          orgId: row.org_id,
+          requestId: message.request_id,
+          traceparent: message.traceparent,
+        });
         const updatedRow = updatedRows[0];
         analyticsEventId = updatedRow?.analytics_event_id;
         commentsEventId = updatedRow?.comments_event_id;
@@ -1113,12 +1171,27 @@ function recordReconciliationOutcome(
           budget: execution.metadata?.rateLimitBudget,
           eventKey: eventKey(message),
           nextAttemptDelay,
+          requestId: message.request_id ?? message.event_id,
+          traceparent: message.traceparent,
         });
       }),
     );
     if (outcome.status === "published") {
-      yield* dispatchInitialEngagementTriggers(env, row.id, analyticsEventId, commentsEventId);
+      yield* dispatchInitialEngagementTriggers(env, row.id, analyticsEventId, commentsEventId, {
+        requestId: message.request_id,
+        traceparent: message.traceparent,
+      });
     }
+    return reconciliationSpanOutcome({
+      code: outcome.code,
+      errorClass: state.errorClass,
+      message: outcome.message,
+      providerOperationId: state.providerOperationId ?? row.provider_operation_id,
+      providerPostId: state.providerPostId,
+      providerStillProcessing,
+      retryable: outcome.retryable,
+      status: outcome.status,
+    });
   });
 }
 function persistRotatedTokens(
@@ -1152,6 +1225,26 @@ function persistRotatedTokens(
   });
 }
 
+function commitDistributionOutcome(input: {
+  readonly action: string;
+  readonly base: DistributionSpanBase;
+  readonly message: DistributionMessage;
+  readonly operation: "cancel" | "publish" | "reconcile";
+  readonly outcome: Effect.Effect<DistributionSpanOutcome, DatabaseError, QueuePublisher>;
+  readonly rowPlatform: Platform;
+}): Effect.Effect<DistributionSpanOutcome, AutomationJobError, QueuePublisher> {
+  return Effect.gen(function* () {
+    const summary = yield* withDistributionOutcomeSpan(
+      input.outcome.pipe(Effect.mapError(classifyJobError)),
+      input.operation,
+      input.message,
+      input.rowPlatform,
+    );
+    yield* recordDistributionActivity({ action: input.action, base: input.base, summary });
+    return summary;
+  });
+}
+
 export function processDistributionMessage(
   env: AutomationEnv,
   message: DistributionMessage,
@@ -1161,44 +1254,206 @@ export function processDistributionMessage(
   AutomationJobError,
   ProviderService | QueuePublisher | ReportingService
 > {
-  return Effect.gen(function* () {
-    if (!isOutboxMessage(message)) return "skipped" as const;
-    const operationType = operation(message);
-    if (!operationType) return "skipped" as const;
-    const transaction = dependencies.transaction ?? withSystemTransactionEffect;
-    let built: ProviderRegistry | undefined;
-    const registry = (): ProviderRegistry =>
-      (built ??= dependencies.providerRegistry ?? cachedProviderRegistryFromEnvironment(env));
-    const prepared = yield* prepare(
-      env,
-      message,
-      operationType,
-      transaction,
-      dependencies.now?.() ?? new Date(),
-      (platform) => registry().get(platform)?.capability ?? null,
-    ).pipe(Effect.mapError(classifyJobError));
-    if (prepared.outcome === "deferred") {
-      return yield* Effect.fail(
-        new RetryableJobError({
-          message: "distribution event lease is still active",
-        }),
-      );
-    }
-    if (prepared.outcome === "skipped") return "skipped" as const;
-    const { row, snapshot } = prepared;
-    const providers = registry();
-    const writeOutcome = (
-      outcome: Effect.Effect<void, DatabaseError, QueuePublisher>,
-      operation: "cancel" | "publish" | "reconcile",
-    ) =>
-      withDistributionOutcomeSpan(
-        outcome.pipe(Effect.mapError(classifyJobError)),
-        operation,
+  return withActivityLogScope(
+    env,
+    outboxActivityCorrelation(message),
+    Effect.gen(function* () {
+      const startedAt = performance.now();
+      if (!isOutboxMessage(message)) return "skipped" as const;
+      const operationType = operation(message);
+      if (!operationType) return "skipped" as const;
+      const transaction = dependencies.transaction ?? withSystemTransactionEffect;
+      let built: ProviderRegistry | undefined;
+      const registry = (): ProviderRegistry =>
+        (built ??= dependencies.providerRegistry ?? cachedProviderRegistryFromEnvironment(env));
+      const prepared = yield* prepare(
+        env,
         message,
-        row.platform,
-      );
-    if (operationType === "reconcile") {
-      const execution = yield* executeProviderLookupEffect(
+        operationType,
+        transaction,
+        dependencies.now?.() ?? new Date(),
+        (platform) => registry().get(platform)?.capability ?? null,
+      ).pipe(Effect.mapError(classifyJobError));
+      if (prepared.outcome === "deferred") {
+        return yield* Effect.fail(
+          new RetryableJobError({
+            message: "distribution event lease is still active",
+          }),
+        );
+      }
+      if (prepared.outcome === "rate_limited") {
+        const parked = prepared.row;
+        yield* recordDistributionActivity({
+          action: "distribution.rate_limited",
+          base: {
+            attempt: message.attempt ?? 1,
+            brandProfileId: parked.brand_profile_id,
+            distributionId: parked.id,
+            orgId: parked.org_id,
+            platform: activityPlatform(parked.platform),
+            platformAccountId: parked.platform_account_id,
+            postId: parked.post_id,
+            startedAt,
+          },
+          summary: {
+            status: "retrying",
+            errorCode: "provider_rate_limited",
+            errorMessage: "Rate limit budget is low; publication parked until the budget resets.",
+            retryable: true,
+            details: { reset_in_seconds: prepared.resetInSeconds },
+          },
+        });
+        return "skipped" as const;
+      }
+      if (prepared.outcome === "skipped") return "skipped" as const;
+      const { row, snapshot } = prepared;
+      const spanBase = {
+        attempt: message.attempt ?? 1,
+        brandProfileId: row.brand_profile_id,
+        distributionId: row.id,
+        orgId: row.org_id,
+        platform: activityPlatform(row.platform),
+        platformAccountId: row.platform_account_id,
+        postId: row.post_id,
+        startedAt,
+      };
+      const providers = registry();
+      if (operationType === "reconcile") {
+        const execution = yield* executeProviderLookupEffect(
+          providers,
+          {
+            environment: env.ENVIRONMENT,
+            operationId: idempotencyKey(message),
+            requestId: message.request_id ?? message.event_id,
+            ...(message.traceparent ? { traceparent: message.traceparent } : {}),
+          },
+          {
+            connectionStatus: row.connection_status ?? "unavailable",
+            media: frozenMediaEntries(snapshot),
+            platform: row.platform,
+            providerAccountId: row.platform_user_id ?? undefined,
+            providerOperationId: row.provider_operation_id,
+            providerPostId: row.platform_post_id,
+            storedAccessToken: row.access_token ?? "",
+            tokenExpiresAt: row.token_expires_at === null ? null : new Date(row.token_expires_at),
+          },
+          {
+            decryptToken: dependencies.decryptToken ?? decryptStoredToken(env),
+            mediaFor: dependencies.mediaFor ?? createProviderMediaResolver(env),
+          },
+          dependencies.now?.() ?? new Date(),
+        );
+        yield* commitDistributionOutcome({
+          action: "distribution.reconcile",
+          base: spanBase,
+          message,
+          operation: "reconcile",
+          outcome: recordReconciliationOutcome(
+            env,
+            message,
+            row,
+            execution,
+            dependencies.random ?? Math.random,
+            transaction,
+          ),
+          rowPlatform: row.platform,
+        });
+        return "processed" as const;
+      }
+      if (operationType === "cancel") {
+        if (!providers.get(row.platform)?.cancelPublication) {
+          yield* markCancelNeedsReconciliation(env, message, row, transaction).pipe(
+            Effect.mapError(classifyJobError),
+          );
+          yield* recordDistributionActivity({
+            action: "distribution.cancel",
+            base: spanBase,
+            summary: {
+              status: "retrying",
+              errorCode: "provider_cancel_unavailable",
+              errorMessage: "Cancellation requires provider reconciliation.",
+              retryable: true,
+              details: {
+                error_class: "reconciliation",
+                provider_operation_id: row.provider_operation_id,
+              },
+            },
+          });
+          return "processed" as const;
+        }
+        const execution = yield* executeProviderCancelEffect(
+          providers,
+          {
+            environment: env.ENVIRONMENT,
+            operationId: idempotencyKey(message),
+            requestId: message.request_id ?? message.event_id,
+            ...(message.traceparent ? { traceparent: message.traceparent } : {}),
+          },
+          {
+            connectionStatus: row.connection_status ?? "unavailable",
+            platform: row.platform,
+            providerAccountId: row.platform_user_id ?? undefined,
+            providerOperationId: row.provider_operation_id,
+            providerPostId: row.platform_post_id,
+            storedAccessToken: row.access_token ?? "",
+            tokenExpiresAt: row.token_expires_at === null ? null : new Date(row.token_expires_at),
+          },
+          {
+            decryptToken: dependencies.decryptToken ?? decryptStoredToken(env),
+          },
+          dependencies.now?.() ?? new Date(),
+        );
+        yield* commitDistributionOutcome({
+          action: "distribution.cancel",
+          base: spanBase,
+          message,
+          operation: "cancel",
+          outcome: recordCancelOutcome(env, message, row, execution, transaction),
+          rowPlatform: row.platform,
+        });
+        return "processed" as const;
+      }
+      const now = dependencies.now?.() ?? new Date();
+      // Last-moment entitlement recheck: prepare() recorded the provider
+      // intent, but a suspension or freeze committed since then must still
+      // stop this publish before any provider call. Settling mirrors the
+      // prepare-time block (retryable failure, lease finished); the recorded
+      // intent is reused idempotently if the distribution is retried after
+      // the workspace is restored.
+      if (entitlementsEnforced(env)) {
+        const block = yield* transaction(env, (client) =>
+          loadWorkspaceEntitlementOrDefault(client, row.org_id).pipe(
+            Effect.map((record) => entitlementPublishBlock(record)),
+          ),
+        ).pipe(Effect.mapError(classifyJobError));
+        if (block) {
+          const errorMessage =
+            block === "workspace_suspended"
+              ? "This workspace is suspended."
+              : "Publishing is frozen for this workspace.";
+          yield* transaction(env, (client) =>
+            Effect.gen(function* () {
+              yield* executeTypedQuery(
+                client,
+                failBlockedDistribution(row.id, block, errorMessage),
+              );
+              yield* finishJobLease(client, eventKey(message), "succeeded");
+            }),
+          ).pipe(Effect.mapError(classifyJobError));
+          yield* recordDistributionActivity({
+            action: "distribution.publish",
+            base: spanBase,
+            summary: {
+              status: "skipped",
+              errorCode: block,
+              errorMessage,
+              retryable: false,
+            },
+          });
+          return "skipped" as const;
+        }
+      }
+      const execution = yield* executeProviderPublishEffect(
         providers,
         {
           environment: env.ENVIRONMENT,
@@ -1208,22 +1463,37 @@ export function processDistributionMessage(
         },
         {
           connectionStatus: row.connection_status ?? "unavailable",
+          hashtags: snapshot.content.hashtags,
+          idempotencyKey: idempotencyKey(message),
           media: frozenMediaEntries(snapshot),
           platform: row.platform,
+          platformAccountId: row.platform_account_id ?? undefined,
+          postId: row.post_id,
           providerAccountId: row.platform_user_id ?? undefined,
-          providerOperationId: row.provider_operation_id,
-          providerPostId: row.platform_post_id,
+          providerOptions: snapshot.content.provider_options,
+          signature: snapshot.content.signature ?? null,
           storedAccessToken: row.access_token ?? "",
+          storedRefreshToken: row.refresh_token,
+          textContent: snapshot.content.text,
+          title: snapshot.content.title,
           tokenExpiresAt: row.token_expires_at === null ? null : new Date(row.token_expires_at),
         },
         {
           decryptToken: dependencies.decryptToken ?? decryptStoredToken(env),
           mediaFor: dependencies.mediaFor ?? createProviderMediaResolver(env),
+          persistRefreshedTokens:
+            dependencies.persistRefreshedTokens ??
+            ((rotation) =>
+              persistRotatedTokens(env, transaction, row.token_expires_at, now, rotation)),
         },
-        dependencies.now?.() ?? new Date(),
+        now,
       );
-      yield* writeOutcome(
-        recordReconciliationOutcome(
+      yield* commitDistributionOutcome({
+        action: "distribution.publish",
+        base: spanBase,
+        message,
+        operation: "publish",
+        outcome: recordPublishOutcome(
           env,
           message,
           row,
@@ -1231,123 +1501,12 @@ export function processDistributionMessage(
           dependencies.random ?? Math.random,
           transaction,
         ),
-        "reconcile",
-      );
+        rowPlatform: row.platform,
+      });
+      yield* reportCommittedProviderFailure(row, execution);
       return "processed" as const;
-    }
-    if (operationType === "cancel") {
-      if (!providers.get(row.platform)?.cancelPublication) {
-        yield* markCancelNeedsReconciliation(env, message, row, transaction).pipe(
-          Effect.mapError(classifyJobError),
-        );
-        return "processed" as const;
-      }
-      const execution = yield* executeProviderCancelEffect(
-        providers,
-        {
-          environment: env.ENVIRONMENT,
-          operationId: idempotencyKey(message),
-          requestId: message.request_id ?? message.event_id,
-          ...(message.traceparent ? { traceparent: message.traceparent } : {}),
-        },
-        {
-          connectionStatus: row.connection_status ?? "unavailable",
-          platform: row.platform,
-          providerAccountId: row.platform_user_id ?? undefined,
-          providerOperationId: row.provider_operation_id,
-          providerPostId: row.platform_post_id,
-          storedAccessToken: row.access_token ?? "",
-          tokenExpiresAt: row.token_expires_at === null ? null : new Date(row.token_expires_at),
-        },
-        {
-          decryptToken: dependencies.decryptToken ?? decryptStoredToken(env),
-        },
-        dependencies.now?.() ?? new Date(),
-      );
-      yield* writeOutcome(recordCancelOutcome(env, message, row, execution, transaction), "cancel");
-      return "processed" as const;
-    }
-    const now = dependencies.now?.() ?? new Date();
-    // Last-moment entitlement recheck: prepare() recorded the provider
-    // intent, but a suspension or freeze committed since then must still
-    // stop this publish before any provider call. Settling mirrors the
-    // prepare-time block (retryable failure, lease finished); the recorded
-    // intent is reused idempotently if the distribution is retried after
-    // the workspace is restored.
-    if (entitlementsEnforced(env)) {
-      const block = yield* transaction(env, (client) =>
-        loadWorkspaceEntitlementOrDefault(client, row.org_id).pipe(
-          Effect.map((record) => entitlementPublishBlock(record)),
-        ),
-      ).pipe(Effect.mapError(classifyJobError));
-      if (block) {
-        yield* transaction(env, (client) =>
-          Effect.gen(function* () {
-            yield* executeTypedQuery(
-              client,
-              failBlockedDistribution(
-                row.id,
-                block,
-                block === "workspace_suspended"
-                  ? "This workspace is suspended."
-                  : "Publishing is frozen for this workspace.",
-              ),
-            );
-            yield* finishJobLease(client, eventKey(message), "succeeded");
-          }),
-        ).pipe(Effect.mapError(classifyJobError));
-        return "skipped" as const;
-      }
-    }
-    const execution = yield* executeProviderPublishEffect(
-      providers,
-      {
-        environment: env.ENVIRONMENT,
-        operationId: idempotencyKey(message),
-        requestId: message.request_id ?? message.event_id,
-        ...(message.traceparent ? { traceparent: message.traceparent } : {}),
-      },
-      {
-        connectionStatus: row.connection_status ?? "unavailable",
-        hashtags: snapshot.content.hashtags,
-        idempotencyKey: idempotencyKey(message),
-        media: frozenMediaEntries(snapshot),
-        platform: row.platform,
-        platformAccountId: row.platform_account_id ?? undefined,
-        postId: row.post_id,
-        providerAccountId: row.platform_user_id ?? undefined,
-        providerOptions: snapshot.content.provider_options,
-        signature: snapshot.content.signature ?? null,
-        storedAccessToken: row.access_token ?? "",
-        storedRefreshToken: row.refresh_token,
-        textContent: snapshot.content.text,
-        title: snapshot.content.title,
-        tokenExpiresAt: row.token_expires_at === null ? null : new Date(row.token_expires_at),
-      },
-      {
-        decryptToken: dependencies.decryptToken ?? decryptStoredToken(env),
-        mediaFor: dependencies.mediaFor ?? createProviderMediaResolver(env),
-        persistRefreshedTokens:
-          dependencies.persistRefreshedTokens ??
-          ((rotation) =>
-            persistRotatedTokens(env, transaction, row.token_expires_at, now, rotation)),
-      },
-      now,
-    );
-    yield* writeOutcome(
-      recordPublishOutcome(
-        env,
-        message,
-        row,
-        execution,
-        dependencies.random ?? Math.random,
-        transaction,
-      ),
-      "publish",
-    );
-    yield* reportCommittedProviderFailure(row, execution);
-    return "processed" as const;
-  });
+    }),
+  );
 }
 
 export function enqueueDueDistributions(

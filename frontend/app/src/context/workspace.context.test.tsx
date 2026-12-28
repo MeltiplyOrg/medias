@@ -302,4 +302,40 @@ describe("WorkspaceProvider selected workspace", () => {
       ),
     );
   });
+
+  it.each([
+    ["admin", true, true],
+    ["editor", true, false],
+    ["viewer", false, false],
+  ] as const)(
+    "derives logs:read and audit:read capabilities from the %s membership role",
+    async (role, canReadLogs, canReadAudit) => {
+      state.workspaces = [
+        {
+          id: "ws-team",
+          name: "Shared Studio",
+          slug: "shared-studio",
+          role,
+          is_personal: false,
+          created_at: "2026-01-02T00:00:00.000Z",
+          updated_at: "2026-01-02T00:00:00.000Z",
+        },
+      ];
+      function CapabilityProbe() {
+        const capabilities = useWorkspace();
+        return (
+          <output aria-label="capabilities">
+            {capabilities.canReadLogs ? "logs" : "no-logs"}:
+            {capabilities.canReadAudit ? "audit" : "no-audit"}
+          </output>
+        );
+      }
+      renderWorkspace(<CapabilityProbe />);
+      await waitFor(() =>
+        expect(screen.getByLabelText("capabilities")).toHaveTextContent(
+          `${canReadLogs ? "logs" : "no-logs"}:${canReadAudit ? "audit" : "no-audit"}`,
+        ),
+      );
+    },
+  );
 });

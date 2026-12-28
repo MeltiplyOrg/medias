@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./entitlements": "./src/entitlements.ts",
+    "./notification-outbox": "./src/notification-outbox.ts",
     "./typed-sql": "./src/typed-sql.ts"
   },
   "scripts": {

@@ -14,6 +14,7 @@ export function entitlementsEnforced(env: Pick<AutomationEnv, "DEPLOYMENT_MODE">
 
 export interface AutomationEnv extends Partial<Record<ProviderOriginSetting, string>> {
   ANALYTICS_QUEUE?: Queue<unknown>;
+  ACTIVITY_LOG_RETENTION_DAYS?: string;
   ASSET_WORKFLOW?: Workflow<AssetWorkflowPayload>;
   ASSETS?: R2Bucket;
   ASSET_PROCESSING_QUEUE?: Queue<unknown>;

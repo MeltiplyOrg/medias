@@ -1,28 +1,29 @@
 import {
   addNativeFollowsFromLink,
   elapsedMilliseconds,
-  log,
-  parseTraceparent,
   withNativeSpan,
 } from "@medias/observability";
 import type { ProviderService } from "@medias/providers";
 import type { ReportingService } from "@medias/reporting";
-import { Effect, Exit, Predicate } from "effect";
+import { Effect } from "effect";
 
+import type { ActivityLogBatch } from "./activity-logs";
 import type { AssetJobProcessor } from "./assets";
-import { queueDiagnosticReport, registerDiagnostic } from "./diagnostic-reporting";
+import {
+  createQueueActivityLogBatch,
+  queueActivityRecorder,
+  queueTraceContext,
+} from "./queue-activity";
+import { settleQueueOutcome } from "./queue-outcome";
 import {
   AssetWorkflowDispatcher,
   classifyJobError,
   configureJobLogging,
-  exitToJobOutcome,
   jobScope,
-  queueBackoffDelaySeconds,
   ReplyWorkflowDispatcher,
   runJobProgram,
   TerminalJobError,
   type AutomationJobError,
-  type JobScope,
   type QueuePublisher,
 } from "./effect/index";
 import type { AutomationEnv } from "./env";
@@ -42,7 +43,6 @@ import {
   queueJob,
   queueOrganizationId,
   queueProvider,
-  queueTopic,
   type ParsedQueueBody,
 } from "./queue-message-context";
 
@@ -168,93 +168,8 @@ function dispatchQueueMessage(
   );
 }
 
-type QueueOutcomeContext = {
-  readonly env: AutomationEnv;
-  readonly event: string;
-  readonly executionCtx: WaitUntilExecutionContext;
-  readonly flow: Awaited<ReturnType<typeof beginQueueFlow>>;
-  readonly job: string;
-  readonly latencyMs: number;
-  readonly message: Message<unknown>;
-  readonly parsed: ParsedQueueBody;
-  readonly provider: string | undefined;
-  readonly queue: string;
-  readonly scope: JobScope;
-};
-
-type JobOutcomeResult = ReturnType<typeof exitToJobOutcome>;
-
-async function settleNonProcessedOutcome(
-  ctx: QueueOutcomeContext,
-  outcome: "rejected" | "ambiguous" | "retry",
-  result: JobOutcomeResult,
-) {
-  const isRetry = outcome === "retry";
-  const flowStatus = outcome === "ambiguous" ? "succeeded" : "failed";
-  const level = isRetry ? "error" : "warn";
-  const retryClass =
-    outcome === "rejected" ? "none" : outcome === "ambiguous" ? "reconciliation" : "queue_backoff";
-  if (isRetry) {
-    await ctx.flow?.finish(flowStatus);
-    ctx.message.retry({ delaySeconds: queueBackoffDelaySeconds(ctx.message.attempts) });
-  } else {
-    ctx.message.ack();
-    await ctx.flow?.finish(flowStatus);
-  }
-  log(level, ctx.scope.logContext, {
-    attempts: ctx.message.attempts,
-    ...(result.diagnostic ?? (isRetry ? { error_code: "queue_job_failed" } : {})),
-    event: ctx.event,
-    job: ctx.job,
-    latency_ms: ctx.latencyMs,
-    message_id: ctx.message.id,
-    outcome,
-    ...(ctx.provider ? { provider: ctx.provider } : {}),
-    queue: ctx.queue,
-    retry_class: retryClass,
-  });
-  const topic = queueTopic(ctx.parsed);
-  registerDiagnostic(
-    ctx.executionCtx,
-    ctx.env,
-    queueDiagnosticReport(result.failure, {
-      outcome,
-      ...(ctx.provider ? { provider: ctx.provider } : {}),
-      ...(topic ? { topic } : {}),
-    }),
-    ctx.scope.logContext,
-  );
-}
-
-async function settleQueueOutcome(
-  ctx: QueueOutcomeContext,
-  exit: Exit.Exit<string, AutomationJobError>,
-): Promise<boolean> {
-  const result = exitToJobOutcome(exit);
-  if (result.outcome !== "processed") {
-    await settleNonProcessedOutcome(ctx, result.outcome, result);
-    return false;
-  }
-  ctx.message.ack();
-  await ctx.flow?.finish("succeeded");
-  const processorOutcome =
-    Exit.isSuccess(exit) && Predicate.isString(exit.value) ? exit.value : "processed";
-  log("info", ctx.scope.logContext, {
-    attempts: ctx.message.attempts,
-    event: ctx.event,
-    job: ctx.job,
-    latency_ms: ctx.latencyMs,
-    message_id: ctx.message.id,
-    outcome: processorOutcome,
-    ...(ctx.provider ? { provider: ctx.provider } : {}),
-    queue: ctx.queue,
-    retry_class: "none",
-    ...(ctx.parsed.kind === "provider_sync" ? { workload: ctx.parsed.message.workload } : {}),
-  });
-  return ctx.parsed.kind === "outbox" && ctx.parsed.message.topic.startsWith("distribution.");
-}
-
 interface BatchConsumeContext {
+  readonly activityLogBatch: ActivityLogBatch;
   readonly dependencies: AutomationDependencies;
   readonly dispatchers: QueueDispatchers;
   readonly env: AutomationEnv;
@@ -273,8 +188,13 @@ async function consumeQueueMessage(
   const correlation = queueCorrelation(parsed, message.id);
   const event = queueEvent(parsed);
   const job = queueJob(parsed);
-  const rawTraceparent = parsed.kind === "outbox" ? parsed.message.traceparent : undefined;
-  const propagatedTraceparent = parseTraceparent(rawTraceparent) ? rawTraceparent : null;
+  const { propagatedTraceparent, rawTraceparent } = queueTraceContext(parsed);
+  const activityLogRecorder = queueActivityRecorder(
+    batchCtx.activityLogBatch,
+    parsed,
+    correlation,
+    rawTraceparent,
+  );
   const scope = jobScope(
     batchCtx.env,
     {
@@ -286,6 +206,7 @@ async function consumeQueueMessage(
       ...(propagatedTraceparent ? { traceparent: propagatedTraceparent } : {}),
     },
     {
+      activityLog: activityLogRecorder,
       ...(batchCtx.dependencies.providerRegistry
         ? { providerRegistry: batchCtx.dependencies.providerRegistry }
         : {}),
@@ -360,7 +281,9 @@ export function createQueueHandler(
     ) {
       throw new RangeError("PUBLISH_BATCH_CONCURRENCY must be 1 or 2");
     }
+    const activityLogBatch = createQueueActivityLogBatch(env, dependencies.activityLogWriterFor);
     const batchCtx: BatchConsumeContext = {
+      activityLogBatch,
       dependencies,
       dispatchers,
       env,
@@ -373,12 +296,16 @@ export function createQueueHandler(
     const consume = async (message: Message<unknown>) => {
       if (await consumeQueueMessage(batchCtx, message)) eagerRelayPending = true;
     };
-    if (provider && env.PUBLISH_BATCH_CONCURRENCY === "2") {
-      const { consumePublishPartitions, partitionPublishBatch } = await import("./publish-batch");
-      const partitions = await runDirectProgram(env, partitionPublishBatch(env, batch.messages));
-      await consumePublishPartitions(partitions, consume, 2);
-    } else {
-      for (const message of batch.messages) await consume(message);
+    try {
+      if (provider && env.PUBLISH_BATCH_CONCURRENCY === "2") {
+        const { consumePublishPartitions, partitionPublishBatch } = await import("./publish-batch");
+        const partitions = await runDirectProgram(env, partitionPublishBatch(env, batch.messages));
+        await consumePublishPartitions(partitions, consume, 2);
+      } else {
+        for (const message of batch.messages) await consume(message);
+      }
+    } finally {
+      await activityLogBatch.flush();
     }
     if (eagerRelayPending) {
       scheduleEagerOutboxRelay(

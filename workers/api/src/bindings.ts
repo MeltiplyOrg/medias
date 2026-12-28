@@ -5,6 +5,7 @@ import type { ObjectStorageEnv } from "@medias/storage";
 import { Context } from "effect";
 
 import type { ResolvedActor } from "./actor-types";
+import type { ActivityLogRequestState } from "./activity-log-types";
 import type { ApiWorkerEnv } from "./env";
 import { createCloudflareMailSender, type MailSender } from "./mail";
 import { oauthStateStub, type OAuthStateNamespace } from "./oauth-state-client";
@@ -124,6 +125,7 @@ export type ApiBindings = Context.Context<ApiBindingServices>;
 export type ApiWorkerEnvironment = {
   Bindings: ApiRuntimeEnv;
   Variables: {
+    activityLog?: ActivityLogRequestState;
     actor: ResolvedActor | undefined;
     bindings: ApiBindings;
     identity: JwtIdentity;

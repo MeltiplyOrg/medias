@@ -2,7 +2,7 @@
 
 Compose social posts, organize connected accounts, schedule publishing, and track delivery outcomes in one workspace.
 
-[Website](https://meltiply.com/medias/) · [User documentation](https://meltiply.com/medias/docs/) · [Contributing](CONTRIBUTING.md) · [License](LICENSE.md)
+[Website](https://meltiply.com/medias/) · [User documentation](https://meltiply.com/medias/docs/) · [Contributing](CONTRIBUTING.md) · [License](LICENSE)
 
 ## What Medias does
 
@@ -97,6 +97,10 @@ Bun monorepo. Cloudflare Workers provide the API and asynchronous publishing pip
 
 ## License
 
-Medias is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE.md). Personal and noncommercial use is free, including by charities, schools, and government bodies. Businesses and any other commercial use need a paid license: [ask in Discussions](https://github.com/MeltiplyOrg/medias/discussions). This is not OSI-approved open source. Versions published before this license change remain under the license that shipped with them.
+Copyright (C) 2026 Meltiply
+
+Medias is free software under the [GNU Affero General Public License, version 3 or later](LICENSE) (AGPL-3.0-or-later). You may use, modify, and share it, including commercially. If you distribute it, or let others use a modified version over a network, you must offer them its source under the same license. It comes with no warranty.
+
+If those terms do not work for you, [ask in Discussions](https://github.com/MeltiplyOrg/medias/discussions) about a commercial license. Versions published before this license change remain under the license that shipped with them.
 
 Third-party material keeps its own terms; see [third-party notices](THIRD_PARTY_NOTICES.md) and the [licensing and publication guide](docs/licensing.md). The dependency license gate does not establish contributor ownership or certify binary redistribution.

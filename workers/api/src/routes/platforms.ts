@@ -12,10 +12,13 @@ import {
   type OAuthExchangeResult,
   type ProviderPublicationRequirements,
 } from "@medias/providers";
-import { Cause, Effect, Predicate, Context as Services } from "effect";
+import { Cause, Context as Services, Effect, Option, Predicate, Schema } from "effect";
 import type { Context, Hono } from "hono";
 
 import { CoreApiError } from "../api-errors";
+import { setApiActivityLogContext, recordApiActivityEvent } from "../activity-logs";
+import { toActivityPlatform } from "../activity-log-policy";
+import { DisconnectPlatformMetadataSchema } from "../platform-service";
 import { requireActor } from "../authorization";
 import {
   auditActorFromResolved,
@@ -538,6 +541,31 @@ export function registerPlatformRoutes(
           disconnectKey,
         );
         const actor = requireActor(c);
+        const metadata = Option.getOrUndefined(
+          Schema.decodeUnknownOption(DisconnectPlatformMetadataSchema)(result.value),
+        );
+        const platform = metadata ? toActivityPlatform(metadata.platform) : null;
+        const brandProfileId = metadata?.brandProfileId;
+        setApiActivityLogContext(c, {
+          platformAccountId: accountId,
+          ...(platform ? { platform } : {}),
+          ...(brandProfileId ? { brandProfileId } : {}),
+        });
+        if (!result.replayed) {
+          recordApiActivityEvent(c, {
+            action: "channel.disconnect",
+            category: "channel",
+            details: {
+              target_platform_account_id: accountId,
+              ...(metadata ? { target_platform: metadata.platform } : {}),
+              ...(brandProfileId ? { target_brand_profile_id: brandProfileId } : {}),
+            },
+            ...(platform ? { platform } : {}),
+            ...(brandProfileId ? { brandProfileId } : {}),
+            platformAccountId: accountId,
+            status: "succeeded",
+          });
+        }
         yield* recordWorkspaceAuditOnceBestEffort(
           {
             action: "channel.disconnected",
@@ -546,6 +574,8 @@ export function registerPlatformRoutes(
             orgId: actor.workspace.id,
             targetId: accountId,
             targetType: "channel",
+            ...(metadata ? { targetPlatform: metadata.platform } : {}),
+            ...(brandProfileId ? { targetBrandProfileId: brandProfileId } : {}),
           },
           "channel.disconnect",
           disconnectKey,
@@ -705,6 +735,19 @@ export function registerPlatformRoutes(
             ),
           );
         }
+        setApiActivityLogContext(c, {
+          brandProfileId,
+          platform: claim.platform,
+          platformAccountId: accountId,
+        });
+        recordApiActivityEvent(c, {
+          action: "channel.connect",
+          brandProfileId,
+          category: "channel",
+          platform: claim.platform,
+          platformAccountId: accountId,
+          status: "succeeded",
+        });
         yield* recordWorkspaceAuditBestEffort({
           action: "channel.connected",
           actor: auditActorFromResolved(actor),

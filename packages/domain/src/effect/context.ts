@@ -6,6 +6,7 @@ export interface RequestContextData {
   readonly session: object | null;
   readonly tenantId?: string;
   readonly traceId: string;
+  readonly traceparent?: string | null;
 }
 
 export class RequestContext extends Context.Service<RequestContext, RequestContextData>()(

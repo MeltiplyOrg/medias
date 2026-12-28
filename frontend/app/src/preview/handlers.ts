@@ -13,6 +13,7 @@ import type { PreviewOptions } from "./scenarios";
 import { emptyValue, scenarioValue } from "./values";
 import { createPreviewUploads } from "./uploads";
 import { createPreviewState } from "./state";
+import { createLogsPreviewService } from "@/mocks/logs-handlers";
 
 const openingBracePattern = /\{/g;
 const pathParameterPattern = /\{([^}]+)\}/g;
@@ -39,6 +40,7 @@ function responseFor(result: PreviewResponse, operationId: string): Response {
 
 export function createPreviewHandlers(options: PreviewOptions = {}) {
   const now = Date.now();
+  const logsPreview = createLogsPreviewService(now, options.scenario);
   const fixtures = Object.assign(
     Schema.decodeUnknownSync(previewObjectSchema)(scenarioValue(contract.fixtures, options, now)),
     Schema.decodeUnknownSync(previewObjectSchema)(
@@ -199,6 +201,20 @@ export function createPreviewHandlers(options: PreviewOptions = {}) {
               operation.operationId,
             );
 
+          if (operation.operationId === "exportActivityLogs") {
+            if (!logsPreview.canReadLogs)
+              return responseFor(failure(operation, 403, "forbidden_error"), operation.operationId);
+            const exported = logsPreview.exportResponse(request);
+            return new HttpResponse(exported.body, {
+              status: exported.status,
+              headers: {
+                "Content-Type": exported.contentType,
+                "Content-Disposition": `attachment; filename="${exported.filename}"`,
+                "X-Preview-Operation": operation.operationId,
+              },
+            });
+          }
+
           let input: PreviewObject = {};
           if (
             !["get", "head"].includes(operation.method) &&
@@ -247,7 +263,16 @@ export function createPreviewHandlers(options: PreviewOptions = {}) {
               operation.operationId,
             );
           }
+          const logsResult =
+            operation.operationId === "listActivityLogs"
+              ? logsPreview.listResponse(request)
+              : operation.operationId === "getActivityLogHistogram"
+                ? logsPreview.histogramResponse(request)
+                : operation.operationId === "getActivityLogTrace"
+                  ? logsPreview.traceResponse(String(params.traceId ?? ""))
+                  : undefined;
           const result =
+            logsResult ??
             analyticsResponse(operation.operationId, request) ??
             uploads.handle(operation, request, params, input) ??
             storedResponse(operation, request, params, input) ??

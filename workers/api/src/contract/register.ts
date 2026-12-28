@@ -183,12 +183,12 @@ function queryInput<Output>(
   schema: z.ZodType<Output>,
   blank: readonly string[] = [],
   allowUnknown = false,
+  multiValue: readonly string[] = [],
 ) {
   const shape = objectShape(schema);
   const allowed = new Set(Object.keys(shape?.shape ?? {}));
-  const unknown = Array.from(new URL(c.req.url).searchParams.keys()).find(
-    (name) => !allowed.has(name),
-  );
+  const searchParams = new URL(c.req.url).searchParams;
+  const unknown = Array.from(searchParams.keys()).find((name) => !allowed.has(name));
   if (!allowUnknown && unknown !== undefined) {
     return {
       success: false as const,
@@ -205,7 +205,8 @@ function queryInput<Output>(
   const value = shape
     ? Object.fromEntries(
         Object.keys(shape.shape).flatMap((name) => {
-          const raw = c.req.query(name);
+          const values = searchParams.getAll(name);
+          const raw = values.length > 1 && multiValue.includes(name) ? values.join(",") : values[0];
           return raw || (raw !== undefined && blank.includes(name)) ? [[name, raw]] : [];
         }),
       )
@@ -253,7 +254,7 @@ export function registerQuery<Params, Success, Query, Failure, R = never>(
     params: Params,
     query: Query,
   ) => Effect.Effect<
-    Success | RedirectTo | VerbatimJson,
+    Success | RedirectTo | VerbatimJson | Response,
     Failure,
     ApiBindingServices | RequestContext | R
   >,
@@ -272,6 +273,7 @@ export function registerQuery<Params, Success, Query, Failure, R = never>(
           operation.query,
           operation.blankQuery,
           operation.allowUnknownQuery,
+          operation.multiValueQuery,
         );
         const value = parsed.success
           ? yield* handle(c, params, parsed.data)
@@ -287,6 +289,9 @@ export function registerQuery<Params, Success, Query, Failure, R = never>(
               );
         if (value instanceof RedirectTo) {
           return Response.redirect(value.location, operation.redirect?.status ?? 302);
+        }
+        if (value instanceof Response) {
+          return value;
         }
         if (value instanceof VerbatimJson) {
           return jsonResponse(value.body, 200, c.get("requestId"), cacheHeaders(operation));

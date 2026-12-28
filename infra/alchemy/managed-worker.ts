@@ -57,6 +57,7 @@ export type ManagedWorkerRuntimeConfig = {
     readonly region: string;
   };
   readonly reportingForcedOff?: boolean;
+  readonly activityLogRetentionDays?: string;
   readonly reportingPosthogHost?: string;
   readonly reportingPosthogProjectToken?: string;
   readonly tiktokMediaUrlPrefix?: string;
@@ -322,6 +323,9 @@ export const managedRuntimePlainVars = (
   MAIL_FROM_ADDRESS: config.mailFromAddress,
   MAIL_FROM_NAME: config.mailFromName,
   REPORTING_FORCED_OFF: String(config.reportingForcedOff ?? false),
+  ...(config.activityLogRetentionDays === undefined
+    ? {}
+    : { ACTIVITY_LOG_RETENTION_DAYS: config.activityLogRetentionDays }),
   FACEBOOK_LIVE_ACCEPTED: String(config.providerAcceptance.facebook),
   INSTAGRAM_ENGAGEMENT_LIVE_ACCEPTED: String(config.providerAcceptance.instagramEngagement),
   INSTAGRAM_LIVE_ACCEPTED: String(config.providerAcceptance.instagram),

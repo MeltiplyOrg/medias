@@ -1,7 +1,9 @@
+import type { Platform } from "@medias/domain";
 import { createProviderServiceLive } from "@medias/providers";
 import { Effect } from "effect";
-import type { Hono } from "hono";
+import type { Context, Hono } from "hono";
 
+import { setApiActivityLogContext } from "../activity-logs";
 import { requireActor } from "../authorization";
 import { endBroadcastEffect, readBroadcastEffect } from "../broadcast-service";
 import * as contract from "../contract/distributions";
@@ -20,6 +22,27 @@ function patch(body: contract.UpdateDistributionInput) {
       : {}),
     ...(body.hashtags !== undefined ? { hashtags: body.hashtags } : {}),
   };
+}
+
+interface DistributionActivityFields {
+  readonly brand_profile_id: string;
+  readonly id: string;
+  readonly platform: Platform;
+  readonly platform_account_id: string | null;
+  readonly post_id: string;
+}
+
+function setDistributionActivityContext(
+  c: Context<ApiWorkerEnvironment>,
+  distribution: DistributionActivityFields,
+): void {
+  setApiActivityLogContext(c, {
+    brandProfileId: distribution.brand_profile_id,
+    distributionId: distribution.id,
+    platform: distribution.platform,
+    platformAccountId: distribution.platform_account_id ?? undefined,
+    postId: distribution.post_id,
+  });
 }
 
 export function registerDistributionRoutes(
@@ -71,7 +94,13 @@ export function registerDistributionRoutes(
   registerQuery(app, contract.getDistribution, (c, { distribution_id: distributionId }) =>
     Effect.gen(function* () {
       const core = yield* fromPromise(services.service);
-      return yield* core.getDistribution(c.env, requireActor(c).claims, distributionId);
+      const distribution = yield* core.getDistribution(
+        c.env,
+        requireActor(c).claims,
+        distributionId,
+      );
+      setDistributionActivityContext(c, distribution);
+      return distribution;
     }),
   );
 
@@ -81,7 +110,7 @@ export function registerDistributionRoutes(
     (c, { body, idempotencyKey, params }) =>
       Effect.gen(function* () {
         const core = yield* fromPromise(services.service);
-        return yield* core.updateDistribution(
+        const result = yield* core.updateDistribution(
           c.env,
           requireActor(c).claims,
           params.distribution_id,
@@ -89,6 +118,8 @@ export function registerDistributionRoutes(
           idempotencyKey,
           c.get("traceparent"),
         );
+        if (!result.replayed) setDistributionActivityContext(c, result.value);
+        return result;
       }),
   );
 
@@ -103,6 +134,7 @@ export function registerDistributionRoutes(
         c.get("requestId"),
         c.get("traceparent"),
       );
+      setApiActivityLogContext(c, { distributionId: params.distribution_id });
       return result.status === 204 ? new NoContentResult(result.replayed) : result;
     }),
   );
@@ -110,7 +142,7 @@ export function registerDistributionRoutes(
   registerMutation(app, contract.retryDistribution, (c, { idempotencyKey, params }) =>
     Effect.gen(function* () {
       const core = yield* fromPromise(services.service);
-      return yield* core.retryDistribution(
+      const result = yield* core.retryDistribution(
         c.env,
         requireActor(c).claims,
         params.distribution_id,
@@ -118,6 +150,8 @@ export function registerDistributionRoutes(
         c.get("requestId"),
         c.get("traceparent"),
       );
+      if (!result.replayed) setDistributionActivityContext(c, result.value);
+      return result;
     }),
   );
 

@@ -16,6 +16,7 @@ export type WorkspaceCapability =
   | "content:read"
   | "content:write"
   | "installation:manage"
+  | "logs:read"
   | "member:assign-admin"
   | "member:assign-editor"
   | "member:assign-viewer"
@@ -26,9 +27,14 @@ export type WorkspaceCapability =
   | "workspace:rename";
 
 const VIEWER: readonly WorkspaceCapability[] = ["channel:read", "content:read"];
-const EDITOR: readonly WorkspaceCapability[] = [...VIEWER, "brand-profile:read", "content:write"];
+const EDITOR_BASE: readonly WorkspaceCapability[] = [
+  ...VIEWER,
+  "brand-profile:read",
+  "content:write",
+];
+const EDITOR: readonly WorkspaceCapability[] = [...EDITOR_BASE, "logs:read"];
 export const API_KEY_PERMISSIONS: readonly WorkspaceCapability[] = [
-  ...EDITOR,
+  ...EDITOR_BASE,
   "audit:read",
   "brand-profile:manage",
   "channel:manage",
@@ -40,6 +46,7 @@ export const API_KEY_PERMISSIONS: readonly WorkspaceCapability[] = [
   "member:read",
   "preferences:manage",
   "workspace:rename",
+  "logs:read",
 ];
 
 const ROLE_CAPABILITIES: Readonly<Record<WorkspaceRole, ReadonlySet<WorkspaceCapability>>> = {

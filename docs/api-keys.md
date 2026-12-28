@@ -28,4 +28,20 @@ Use a live session JWT and select the Workspace with `X-Workspace-ID`. API keys 
 - `POST /api/v1/api-keys` accepts `name` (1–100 characters), an explicit nonempty array of unique `permissions`, `current_password`, and optional future ISO timestamp `expires_at`. A 201 returns `key` metadata and one-time `secret`. No replay. A 409 indicates capacity; on 429 wait before trying again.
 - `DELETE /api/v1/api-keys/{key_id}` returns 204 even if already revoked. Missing and other members' keys both return 404.
 
+## SDK integration
+
+The public [API keys and SDK guide](../frontend/public/content/docs/api-keys.mdx) is the canonical integration walkthrough: permission selection, contract pinning, generated `openapi-fetch` clients, session JWT acquisition, pagination, creation, revocation, error recovery, and rotation. Keep that guide synchronized with `packages/contracts/openapi.yaml` and the route implementation whenever either changes.
+
+Inside this repository, use the typed workspace helper rather than hand-constructing paths:
+
+```ts
+import { createMediasClient } from "@medias/contracts/client";
+
+const client = createMediasClient("https://your-installation.example");
+```
+
+The helper accepts only an HTTP or HTTPS origin and appends `/api/v1` itself. It is a private workspace package, not a published npm SDK. External consumers must pin the OpenAPI source and generate their own types until a protected `contract-v*` release exists.
+
+The management routes require the session JWT in `Authorization`; Workspace API keys cannot manage keys even though they share the same bearer transport. `POST /api/v1/api-keys` intentionally has no idempotency key: a missing response is ambiguous, so operators list and revoke the uncertain key before creating a replacement. `GET /api/auth/*` lives outside the typed client's `/api/v1` base. Although auth operations appear in the contract, `openapi-fetch` does not honor their operation-level server override, so mint or renew session JWTs with plain `fetch` or a separate origin-rooted client.
+
 Operators: apply the expand migration `048_member_api_keys.sql` through the normal database migration sequence **before** rolling out the API and app. It installs the system-only credential table and security revocation triggers. Keep backups protected and never enable request-body or Authorization logging.

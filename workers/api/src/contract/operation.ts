@@ -20,7 +20,11 @@ interface Operation<Params, Success> {
   readonly description?: string;
   readonly params: z.ZodType<Params>;
   readonly requestHeaders?: z.ZodObject;
-  readonly success: { readonly description: string; readonly schema: z.ZodType<Success> };
+  readonly success: {
+    readonly description: string;
+    readonly schema: z.ZodType<Success>;
+    readonly content?: Readonly<Record<string, z.ZodType>>;
+  };
   readonly responseHeaders?: Readonly<Record<string, string | InlineHeader>>;
   readonly noStore?: boolean | "private";
   readonly public?: boolean;
@@ -40,6 +44,7 @@ export interface QueryOperation<
   readonly queryComponents?: Readonly<Record<string, string>>;
   readonly validationOrder?: readonly string[];
   readonly blankQuery?: readonly string[];
+  readonly multiValueQuery?: readonly string[];
   readonly allowUnknownQuery?: boolean;
   readonly conditional?: boolean;
   readonly redirect?: { readonly status: RedirectStatus; readonly description: string };

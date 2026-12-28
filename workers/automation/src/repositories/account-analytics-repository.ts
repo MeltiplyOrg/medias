@@ -6,6 +6,7 @@ import type { AutomationEnv } from "../env";
 
 export interface AccountAnalyticsCandidate extends Record<string, unknown> {
   access_token: string | null;
+  brand_profile_id?: string | null;
   connection_status: string;
   id: string;
   org_id: string;
@@ -67,8 +68,8 @@ export function createPostgresAccountAnalyticsRepository(
              SET account_analytics_attempted_at = now()
              FROM candidates
              WHERE account.id = candidates.id
-             RETURNING account.id, account.org_id, account.platform,
-                       account.platform_user_id, account.access_token,
+             RETURNING account.id, account.org_id, account.brand_profile_id,
+                       account.platform, account.platform_user_id, account.access_token,
                        account.connection_status, account.token_expires_at`,
             [intervalHours, batchSize, platforms],
           ),

@@ -18,12 +18,16 @@ export type NotificationKind = "publication_failed" | "channel_disconnected";
 
 export interface NotificationPayload {
   aggregate_id: string;
+  brand_profile_id?: string | null;
   channel_name?: string | null;
   connection_status?: string;
   delivery_key: string;
+  distribution_id?: string | null;
   kind: NotificationKind;
   platform: string;
   post_id?: string;
+  request_id?: string | null;
+  traceparent?: string | null;
   version: 1;
 }
 
@@ -50,9 +54,16 @@ export interface AssetWorkflowPayload {
 
 export type ProviderSyncWorkload = "analytics" | "comments" | "token_refresh";
 
+export interface MessageCorrelation {
+  readonly requestId?: string | null;
+  readonly traceparent?: string | null;
+}
+
 export interface ProviderSyncMessage {
   event_id: string;
+  request_id?: string | null;
   target_id: string;
+  traceparent?: string | null;
   type: "provider.sync";
   version: 1;
   workload: ProviderSyncWorkload;
@@ -64,17 +75,25 @@ function record(value: unknown): value is Record<string, unknown> {
 
 export function sanitizeNotificationPayload(value: Record<string, unknown>) {
   return {
-    ...(typeof value.delivery_key === "string" ? { delivery_key: value.delivery_key } : {}),
-    ...(typeof value.kind === "string" ? { kind: value.kind } : {}),
-    ...(typeof value.aggregate_id === "string" ? { aggregate_id: value.aggregate_id } : {}),
-    ...(typeof value.channel_name === "string" || value.channel_name === null
+    ...(Predicate.isString(value.delivery_key) ? { delivery_key: value.delivery_key } : {}),
+    ...(Predicate.isString(value.kind) ? { kind: value.kind } : {}),
+    ...(Predicate.isString(value.aggregate_id) ? { aggregate_id: value.aggregate_id } : {}),
+    ...(Predicate.isString(value.brand_profile_id)
+      ? { brand_profile_id: value.brand_profile_id }
+      : {}),
+    ...(Predicate.isString(value.channel_name) || value.channel_name === null
       ? { channel_name: value.channel_name }
       : {}),
-    ...(typeof value.connection_status === "string"
+    ...(Predicate.isString(value.connection_status)
       ? { connection_status: value.connection_status }
       : {}),
-    ...(typeof value.platform === "string" ? { platform: value.platform } : {}),
-    ...(typeof value.post_id === "string" ? { post_id: value.post_id } : {}),
+    ...(Predicate.isString(value.distribution_id)
+      ? { distribution_id: value.distribution_id }
+      : {}),
+    ...(Predicate.isString(value.platform) ? { platform: value.platform } : {}),
+    ...(Predicate.isString(value.post_id) ? { post_id: value.post_id } : {}),
+    ...(Predicate.isString(value.request_id) ? { request_id: value.request_id } : {}),
+    ...(Predicate.isString(value.traceparent) ? { traceparent: value.traceparent } : {}),
     version: 1,
   };
 }
@@ -89,11 +108,11 @@ export function parseNotificationPayload(
   if (
     value.version !== 1 ||
     (kind !== "publication_failed" && kind !== "channel_disconnected") ||
-    typeof deliveryKey !== "string" ||
+    !Predicate.isString(deliveryKey) ||
     deliveryKey.length === 0 ||
     deliveryKey.length > 300 ||
-    typeof aggregateId !== "string" ||
-    typeof platform !== "string"
+    !Predicate.isString(aggregateId) ||
+    !Predicate.isString(platform)
   ) {
     return null;
   }
@@ -167,7 +186,13 @@ export function isProviderSyncMessage(value: unknown): value is ProviderSyncMess
     typeof value.workload === "string" &&
     ["analytics", "comments", "token_refresh"].includes(value.workload) &&
     isUuid(value.event_id) &&
-    isUuid(value.target_id)
+    isUuid(value.target_id) &&
+    (value.request_id === undefined ||
+      value.request_id === null ||
+      Predicate.isString(value.request_id)) &&
+    (value.traceparent === undefined ||
+      value.traceparent === null ||
+      Predicate.isString(value.traceparent))
   );
 }
 
@@ -175,10 +200,15 @@ export function providerSyncMessage(
   workload: ProviderSyncWorkload,
   targetId: string,
   eventId: string,
+  correlation: MessageCorrelation = {},
 ): ProviderSyncMessage {
+  const requestId = correlation.requestId?.trim();
+  const traceparent = correlation.traceparent?.trim();
   return {
     event_id: eventId,
+    ...(requestId ? { request_id: requestId } : {}),
     target_id: targetId,
+    ...(traceparent ? { traceparent } : {}),
     type: "provider.sync",
     version: 1,
     workload,

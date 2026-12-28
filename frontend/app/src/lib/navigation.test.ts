@@ -1,7 +1,8 @@
-import { CalendarClock, ChartColumn, PenSquare, Settings, Share2 } from "lucide-react";
+import { CalendarClock, ChartColumn, PenSquare, ScrollText, Settings, Share2 } from "lucide-react";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  permittedNavItems,
   resolveWorkspaceView,
   sameOriginPath,
   workspaceNavItem,
@@ -23,6 +24,13 @@ const analytics = {
   label: "Analytics",
   icon: ChartColumn,
   placement: "primary",
+};
+const logs = {
+  id: "logs",
+  path: "/logs",
+  label: "Logs",
+  icon: ScrollText,
+  placement: "utility",
 };
 const channels = {
   id: "channels",
@@ -51,9 +59,18 @@ const unsupported = "scheduled-posts" as WorkspaceView;
 describe("workspaceNavItems", () => {
   it.each([
     ["primary", [posts, analytics, channels, queues]],
-    ["utility", [settings]],
+    ["utility", [logs, settings]],
   ] as const)("the %s placement", (placement, items) => {
     expect(workspaceNavItems(placement)).toEqual(items);
+  });
+});
+
+describe("permittedNavItems", () => {
+  it.each([
+    [true, [logs, settings]],
+    [false, [settings]],
+  ])("when reading logs is %j", (canReadLogs, items) => {
+    expect(permittedNavItems(workspaceNavItems("utility"), { canReadLogs })).toEqual(items);
   });
 });
 
@@ -70,6 +87,7 @@ describe("workspaceNavItem", () => {
 describe("workspaceViewPath", () => {
   it.each([
     ["queues", "/queues"],
+    ["logs", "/logs"],
     ["settings", "/settings"],
     [unsupported, "/posts"],
   ] as const)("the %s view", (view, path) => {
@@ -81,6 +99,7 @@ describe("resolveWorkspaceView", () => {
   it.each([
     ["/posts", "posts"],
     ["/analytics", "analytics"],
+    ["/logs", "logs"],
     ["/channels", "channels"],
     ["/queues", "queues"],
     ["/settings", "settings"],

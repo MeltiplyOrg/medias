@@ -23,6 +23,7 @@ export function DevicePermissions({
       : []),
     ...(can(role, installationOwner, "workspace:rename") ? [t("Change Workspace settings.")] : []),
     ...(can(role, installationOwner, "audit:read") ? [t("Read the Workspace audit log.")] : []),
+    ...(can(role, installationOwner, "logs:read") ? [t("Read the Workspace activity logs.")] : []),
     ...(can(role, installationOwner, "installation:manage") ? [t("Manage the installation.")] : []),
     ...(can(role, installationOwner, "member:assign-admin") ? [t("Assign Workspace Admins.")] : []),
   ];

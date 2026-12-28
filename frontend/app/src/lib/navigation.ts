@@ -1,11 +1,11 @@
 import { useCallback, useMemo, type ComponentType } from "react";
-import { CalendarClock, ChartColumn, PenSquare, Settings, Share2 } from "lucide-react";
+import { CalendarClock, ChartColumn, PenSquare, ScrollText, Settings, Share2 } from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
 
 const leadingSlashPattern = /^\//;
 
-export type WorkspaceView = "posts" | "analytics" | "channels" | "queues" | "settings";
+export type WorkspaceView = "posts" | "analytics" | "logs" | "channels" | "queues" | "settings";
 
 export type WorkspaceNavPlacement = "primary" | "utility";
 
@@ -47,6 +47,13 @@ export const WORKSPACE_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     placement: "primary",
   },
   {
+    id: "logs",
+    path: "/logs",
+    label: "Logs",
+    icon: ScrollText,
+    placement: "utility",
+  },
+  {
     id: "settings",
     path: "/settings",
     label: "Settings",
@@ -73,6 +80,13 @@ export const PROFILE_SCOPED_VIEWS: ReadonlySet<WorkspaceView> = new Set([
   "channels",
   "queues",
 ]);
+
+export function permittedNavItems(
+  items: readonly WorkspaceNavItem[],
+  { canReadLogs }: { canReadLogs: boolean },
+): readonly WorkspaceNavItem[] {
+  return items.filter((item) => item.id !== "logs" || canReadLogs);
+}
 
 export function workspaceNavItem(view: WorkspaceView): WorkspaceNavItem {
   return WORKSPACE_NAV_ITEMS.find((item) => item.id === view) ?? WORKSPACE_NAV_ITEMS[0];

@@ -1,7 +1,7 @@
 import { Effect } from "effect";
 import type { JwtIdentity } from "@medias/auth";
 import type { EffectTransactionClient } from "@medias/database";
-import { DatabaseError, RFC4122_UUID_PATTERN } from "@medias/domain";
+import { DatabaseError, RequestContext, RFC4122_UUID_PATTERN } from "@medias/domain";
 
 import type { ResolvedActor } from "./actor-types";
 import { Database, type DatabaseBinding } from "./bindings";
@@ -148,12 +148,18 @@ export function resolvedActor(
   };
 }
 
+export interface ResolveActorTraceContext {
+  readonly traceId?: string;
+  readonly traceparent?: string | null;
+}
+
 export async function resolveActor(
   database: DatabaseBinding,
   identity: JwtIdentity,
   request: Request,
   requestId: string,
   env: DeploymentSettingsEnv,
+  trace?: ResolveActorTraceContext,
 ): Promise<ResolvedActor> {
   const settings = deploymentSettings(env);
   const verified = verifiedIdentity(identity);
@@ -179,6 +185,12 @@ export async function resolveActor(
   return Effect.runPromise(
     resolveActorInTransaction(verified, requested || undefined, requestId, settings).pipe(
       Effect.provideService(Database, database),
+      Effect.provideService(RequestContext, {
+        requestId,
+        session: null,
+        traceId: trace?.traceId ?? requestId,
+        traceparent: trace?.traceparent ?? null,
+      }),
     ),
   );
 }

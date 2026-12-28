@@ -1,0 +1,18 @@
+id: no-snapshotted-span-duration
+language: TypeScript
+severity: error
+message: "Do not store elapsedMilliseconds() in a reusable object: it freezes the duration before the work finishes. Keep startedAt and measure when the span is recorded. Past mistake: distribution publish, cancel and reconcile spans logged 13 ms for a provider call that took seconds."
+rule:
+  kind: pair
+  all:
+    - has:
+        field: key
+        regex: "^(durationMs|duration_ms)$"
+    - has:
+        field: value
+        regex: "elapsedMilliseconds\\("
+    - inside:
+        kind: object
+        inside:
+          kind: variable_declarator
+          field: value

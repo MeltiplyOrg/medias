@@ -7369,10 +7369,16 @@ describeIntegration("Worker core service with PostgreSQL RLS", () => {
 
     await expect(
       runBound(service.disconnectPlatform(env, alpha, accountId, "integration-disconnect")),
-    ).resolves.toEqual({ replayed: false, value: undefined });
+    ).resolves.toEqual({
+      replayed: false,
+      value: { brandProfileId: alphaBrandProfileId, platform: "threads" },
+    });
     await expect(
       runBound(service.disconnectPlatform(env, alpha, accountId, "integration-disconnect")),
-    ).resolves.toEqual({ replayed: true, value: undefined });
+    ).resolves.toEqual({
+      replayed: true,
+      value: { brandProfileId: alphaBrandProfileId, platform: "threads" },
+    });
 
     await systemTransaction((client) =>
       Effect.gen(function* () {

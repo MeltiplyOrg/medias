@@ -327,6 +327,7 @@ describeIntegration("reply container lifecycle with PostgreSQL", () => {
           comment_id: commentId,
           delay_seconds: 60,
           reconciliation: true,
+          request_id: sendEventId,
         },
       },
     ]);

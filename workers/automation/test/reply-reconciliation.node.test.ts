@@ -237,7 +237,12 @@ describe("reply reconciliation delayed triggers", () => {
       "comment",
       commentId,
       `comment-reply-reconcile:${commentId}:1`,
-      JSON.stringify({ comment_id: commentId, delay_seconds: 60, reconciliation: true }),
+      JSON.stringify({
+        comment_id: commentId,
+        delay_seconds: 60,
+        reconciliation: true,
+        request_id: replyMessage.event_id,
+      }),
     ]);
   });
 
@@ -287,6 +292,7 @@ describe("reply reconciliation delayed triggers", () => {
         comment_id: commentId,
         delay_seconds: replyReconciliationCadenceSeconds(3),
         reconciliation: true,
+        request_id: replyMessage.event_id,
       }),
     ]);
   });
@@ -335,6 +341,7 @@ describe("reply reconciliation delayed triggers", () => {
         comment_id: commentId,
         delay_seconds: replyReconciliationCadenceSeconds(1),
         reconciliation: true,
+        request_id: replyMessage.event_id,
       }),
     ]);
   });

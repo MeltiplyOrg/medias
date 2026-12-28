@@ -14,7 +14,7 @@ import {
   CenterDialogDescription,
   CenterDialogTitle,
 } from "@medias/ui/center-dialog";
-import { WORKSPACE_NAV_ITEMS, type WorkspaceView } from "@/lib/navigation";
+import { permittedNavItems, WORKSPACE_NAV_ITEMS, type WorkspaceView } from "@/lib/navigation";
 import { useWorkspace } from "@/context/workspace.context";
 import { useI18n } from "@/lib/i18n";
 
@@ -29,7 +29,7 @@ export function WorkspaceSearch({
   onNavigate: (view: WorkspaceView, options?: { search?: string }) => void;
   fallbackFocusRef?: RefObject<HTMLElement | null>;
 }) {
-  const { brandProfiles, setSelectedBrandProfileId } = useWorkspace();
+  const { brandProfiles, setSelectedBrandProfileId, canReadLogs } = useWorkspace();
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -87,7 +87,7 @@ export function WorkspaceSearch({
             empty={t("No matching pages or Brand Profiles.")}
           >
             <CommandMenuGroup label={t("Workspace")}>
-              {WORKSPACE_NAV_ITEMS.map((item) => {
+              {permittedNavItems(WORKSPACE_NAV_ITEMS, { canReadLogs }).map((item) => {
                 const Icon = item.icon;
                 return (
                   <CommandMenuItem

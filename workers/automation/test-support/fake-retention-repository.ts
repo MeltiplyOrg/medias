@@ -32,6 +32,8 @@ export function createFakeRetentionRepository(store: FakeRetentionStore): Retent
     deleteOldUsageCorrections: () => step("usage_corrections"),
     deleteOldAnalyticsSnapshots: () => step("analytics_snapshots"),
     deleteStaleUsageBuckets: () => step("reporting_publication_daily"),
+    deleteOldActivityLogs: () => step("activity_logs"),
+    deleteOldActivityLogRollups: () => step("activity_log_rollups_hourly"),
     findDueBrandProfiles: () => {
       store.invokedSteps.push("brand_profiles");
       const failure = store.failures.get("brand_profiles");

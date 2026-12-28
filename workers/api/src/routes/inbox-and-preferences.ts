@@ -2,6 +2,7 @@ import { Effect } from "effect";
 import type { Hono } from "hono";
 import { z } from "zod";
 
+import { setApiActivityLogContext } from "../activity-logs";
 import { requireActor } from "../authorization";
 import * as inbox from "../contract/inbox";
 import * as preferences from "../contract/preferences";
@@ -60,7 +61,7 @@ export function registerInboxAndPreferencesRoutes(
   registerMutation(app, inbox.replyToComment, (c, { body, idempotencyKey, params }) =>
     Effect.gen(function* () {
       const core = yield* fromPromise(services.service);
-      return yield* core.replyToComment(
+      const result = yield* core.replyToComment(
         c.env,
         requireActor(c).claims,
         params.comment_id,
@@ -70,6 +71,8 @@ export function registerInboxAndPreferencesRoutes(
         c.get("requestId"),
         c.get("traceparent"),
       );
+      setApiActivityLogContext(c, { brandProfileId: body.brand_profile_id });
+      return result;
     }),
   );
 

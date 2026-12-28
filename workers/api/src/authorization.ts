@@ -28,6 +28,13 @@ function requireInstallationOwnerEffect(
     : Effect.fail(new CoreApiError(403, "installation_owner_required", message));
 }
 
+export function canReadAudit(actor: ResolvedActor): boolean {
+  return (
+    can(actor.role, actor.isInstallationOwner, "audit:read") &&
+    (!actor.apiKey || actor.apiKey.permissions.includes("audit:read"))
+  );
+}
+
 export function requireWorkspaceAdminEffect(
   actor: ResolvedActor,
   message = "The workspace admin role is required.",
@@ -52,7 +59,12 @@ const IMPERSONATION_BLOCKED_PATTERNS = [
   /^\/api\/v1\/installation\//,
 ] as const;
 // A bulk copy of a user's data is not something to hand out while viewing as them.
-const IMPERSONATION_BLOCKED_READ_PATTERNS = [/^\/api\/v1\/workspaces\/[^/]+\/export$/] as const;
+const IMPERSONATION_BLOCKED_READ_PATTERNS = [
+  /^\/api\/v1\/logs\/export$/,
+  /^\/api\/v1\/workspaces\/[^/]+\/export$/,
+] as const;
+
+const LOGS_PATH_PATTERN = /^\/api\/v1\/logs(?:\/|$)/;
 
 function blockedWhileImpersonating(actor: ResolvedActor, path: string, read: boolean): boolean {
   if (!actor.impersonatedBy) return false;
@@ -84,6 +96,33 @@ const BRAND_PROFILE_PREFIX = "/api/v1/brand-profiles";
 const CHANNEL_PREFIXES = ["/api/v1/oauth-selections", "/api/v1/platforms"] as const;
 const CHANNEL_CONNECT_PATTERN = /^\/api\/v1\/platforms\/[^/]+\/connect$/;
 
+function restrictedReadResponse(
+  c: Context<ApiWorkerEnvironment>,
+  actor: ResolvedActor,
+  path: string,
+): Response | null {
+  if (LOGS_PATH_PATTERN.test(path) && !can(actor.role, actor.isInstallationOwner, "logs:read")) {
+    return errorResponse(
+      c.get("requestId"),
+      403,
+      "forbidden_role",
+      "Your workspace role cannot read activity logs.",
+    );
+  }
+  if (
+    CHANNEL_CONNECT_PATTERN.test(path) &&
+    !can(actor.role, actor.isInstallationOwner, "channel:manage")
+  ) {
+    return errorResponse(
+      c.get("requestId"),
+      403,
+      "forbidden_role",
+      "Your workspace role cannot connect channels.",
+    );
+  }
+  return null;
+}
+
 export async function enforceWorkspaceCapabilities(
   c: Context<ApiWorkerEnvironment>,
   next: () => Promise<void>,
@@ -97,17 +136,8 @@ export async function enforceWorkspaceCapabilities(
   if (blockedWhileImpersonating(actor, path, read)) return impersonationRestricted(c);
 
   if (read) {
-    if (
-      CHANNEL_CONNECT_PATTERN.test(path) &&
-      !can(actor.role, actor.isInstallationOwner, "channel:manage")
-    ) {
-      return errorResponse(
-        c.get("requestId"),
-        403,
-        "forbidden_role",
-        "Your workspace role cannot connect channels.",
-      );
-    }
+    const restricted = restrictedReadResponse(c, actor, path);
+    if (restricted) return restricted;
     return next();
   }
 

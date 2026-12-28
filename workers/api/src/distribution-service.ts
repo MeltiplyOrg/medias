@@ -1,4 +1,4 @@
-import { Effect } from "effect";
+import { Effect, Option } from "effect";
 import type { SessionClaims } from "@medias/auth";
 import type { components } from "@medias/contracts/schema";
 import { toWireProviderOptions, type ProviderPublishOptions } from "@medias/providers";
@@ -9,6 +9,7 @@ import {
   isoPeriodKey,
   COMMUNITY_LIMITS,
   maximumDelayedDeliverySeconds,
+  RequestContext,
 } from "@medias/domain";
 
 import { CoreApiError, toCoreApiErrorOrRethrow } from "./api-errors";
@@ -462,6 +463,29 @@ interface CalendarRow extends Record<string, unknown> {
   updated_at: Date | string;
 }
 
+function enqueueRescheduledDistributionEffect(
+  client: EffectTransactionClient,
+  organizationId: string,
+  distributionId: string,
+  scheduledAt: Date,
+  now: Date,
+  traceparent?: string,
+): Effect.Effect<void, DatabaseError> {
+  return Effect.gen(function* () {
+    const requestContext = yield* Effect.serviceOption(RequestContext);
+    const requestId = Option.isSome(requestContext) ? requestContext.value.requestId : undefined;
+    const effectiveTraceparent =
+      traceparent ??
+      (Option.isSome(requestContext) ? (requestContext.value.traceparent ?? undefined) : undefined);
+    yield* insertOutboxBatchEffect(client, organizationId, [distributionId], {
+      now,
+      requestId,
+      scheduledAt,
+      traceparent: effectiveTraceparent,
+    });
+  });
+}
+
 export function createDistributionMethods(
   withTenantTransactionEffectOverride = withTenantTransactionEffect,
 ) {
@@ -656,11 +680,14 @@ export function createDistributionMethods(
               publication_snapshot: yield* frozenPublicationEffect(client, updated.id),
             });
             if (patch.scheduledAt) {
-              yield* insertOutboxBatchEffect(client, organizationId, [value.id], {
+              yield* enqueueRescheduledDistributionEffect(
+                client,
+                organizationId,
+                value.id,
+                patch.scheduledAt,
                 now,
-                scheduledAt: patch.scheduledAt,
                 traceparent,
-              });
+              );
             }
             return value;
           }),

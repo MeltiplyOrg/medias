@@ -15,6 +15,7 @@ import {
   SIDEBAR_SECTIONS,
   workspaceNavItem,
   workspaceNavItems,
+  permittedNavItems,
   type WorkspaceView,
 } from "@/lib/navigation";
 import { WorkspaceSwitcher } from "@/components/layout/workspace-switcher";
@@ -51,8 +52,13 @@ export function SidebarNav({
   onToggleCollapsed,
   onSearch,
 }: SidebarNavProps) {
-  const { workspaces, selectedWorkspaceId, selectWorkspace, setSelectedBrandProfileId } =
-    useWorkspace();
+  const {
+    workspaces,
+    selectedWorkspaceId,
+    selectWorkspace,
+    setSelectedBrandProfileId,
+    canReadLogs,
+  } = useWorkspace();
   const { t } = useI18n();
   const [closedPreference, setClosedPreference] = useFunctionalPreference(CLOSED_SECTIONS_KEY);
   const closed = new Set(closedPreference?.split(",") ?? []);
@@ -204,7 +210,7 @@ export function SidebarNav({
             ))}
           </m.nav>
           <div className="flex shrink-0 flex-col gap-0.5 px-1.5 py-2">
-            {UTILITY_NAV_ITEMS.map((item) => navRow(item.id))}
+            {permittedNavItems(UTILITY_NAV_ITEMS, { canReadLogs }).map((item) => navRow(item.id))}
             <SidebarAccountMenu
               collapsed={collapsed}
               onOpenSettings={() => onNavigate("settings", { search: "section=account" })}

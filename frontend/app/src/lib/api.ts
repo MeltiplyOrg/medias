@@ -3,6 +3,7 @@ import type { components, operations } from "@medias/contracts/schema";
 import { Effect } from "effect";
 
 import type {
+  ActivityLogExportQueryParams,
   AnalyticsDashboardQueryParams,
   AnalyticsPostsQueryParams,
   AuditQueryParams,
@@ -52,7 +53,7 @@ type JsonResponse<Op extends keyof operations> = {
 type HasNoContent<Op extends keyof operations> = 204 extends keyof operations[Op]["responses"]
   ? true
   : false;
-type OperationSuccess<Op extends keyof operations> = [JsonResponse<Op>] extends [never]
+export type OperationSuccess<Op extends keyof operations> = [JsonResponse<Op>] extends [never]
   ? void
   : HasNoContent<Op> extends true
     ? JsonResponse<Op> | undefined
@@ -74,7 +75,7 @@ const runtimeFetch: typeof globalThis.fetch = (input, init) => {
   return globalThis.fetch(input, { ...init, credentials: "same-origin", headers });
 };
 
-function workspaceHeaders(workspaceId: string | null) {
+export function workspaceHeaders(workspaceId: string | null): Record<string, string> {
   const selected = workspaceId?.trim();
   return selected ? { "X-Workspace-ID": selected } : {};
 }
@@ -124,7 +125,7 @@ function isApiSuccess<T>(result: ApiResult<T>): result is ApiResult<T> & { data:
   return result.response.ok;
 }
 
-function unwrapOp<Op extends keyof operations>(
+export function unwrapOp<Op extends keyof operations>(
   execute: (signal: AbortSignal) => Promise<ApiResult<OperationSuccess<Op>>>,
   signal?: AbortSignal,
 ): Effect.Effect<OperationSuccess<Op>, ApiError> {
@@ -154,12 +155,9 @@ function unwrapBinary(
   );
 }
 
-function client() {
+export function client(): MediasClient {
   const baseUrl = getApiBaseUrl();
-  if (cachedClient?.baseUrl === baseUrl) {
-    return cachedClient.value;
-  }
-
+  if (cachedClient?.baseUrl === baseUrl) return cachedClient.value;
   const value = createMediasClient(baseUrl, runtimeFetch);
   cachedClient = { baseUrl, value };
   return value;
@@ -1515,4 +1513,36 @@ export function replayInstallationDeadLetter(
       }),
     options?.signal,
   );
+}
+
+function serializeLogExportQuery(params: ActivityLogExportQueryParams): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null) continue;
+    search.append(key, String(value));
+  }
+  return search.toString();
+}
+
+export function exportActivityLogs(
+  workspaceId: string | null,
+  params: ActivityLogExportQueryParams,
+  options?: ApiRequestOptions,
+): Effect.Effect<Blob, ApiError> {
+  return unwrapBinary(async (signal) => {
+    const search = serializeLogExportQuery(params);
+    const url = `${getApiBaseUrl()}/api/v1/logs/export${search ? `?${search}` : ""}`;
+    const headers = new Headers(workspaceHeaders(workspaceId));
+    applyAuthJwt(headers);
+    headers.set("X-Medias-Language", readActiveLanguage());
+    const response = await globalThis.fetch(url, {
+      credentials: "same-origin",
+      headers,
+      method: "GET",
+      signal,
+    });
+    if (response.ok) return { response, data: await response.blob() };
+    const error: unknown = await response.json().catch(() => null);
+    return { response, error };
+  }, options?.signal);
 }

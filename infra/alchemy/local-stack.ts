@@ -9,6 +9,7 @@ export type LocalEnvironment = Readonly<Record<string, string | undefined>>;
 const forwardedNames = [
   "ACCESS_POLICY_AUD",
   "ACCESS_TEAM_DOMAIN",
+  "ACTIVITY_LOG_RETENTION_DAYS",
   "BETTER_AUTH_JWKS_URL",
   "DATABASE_POOL_MODE",
   "DEPLOYMENT_CATEGORY",

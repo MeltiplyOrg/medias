@@ -76,11 +76,12 @@ export interface OutboxCommandInput {
   readonly onConflict: "nothing" | "rearm";
   readonly orgId: string;
   readonly payload: Readonly<Record<string, unknown>>;
+  readonly requestId?: string | null;
   readonly topic: OutboxCommandTopic;
   readonly traceparent?: string | null;
 }
 
-function propagatedTraceparent(inherited: string | null | undefined): string | null {
+export function propagatedTraceparent(inherited: string | null | undefined): string | null {
   const active = activeNativeTraceContext();
   return active ? traceparentFromNativeContext(active) : (inherited ?? null);
 }
@@ -90,6 +91,7 @@ export function armOutboxCommand(
   command: OutboxCommandInput,
 ): Effect.Effect<number, DatabaseError> {
   const traceparent = propagatedTraceparent(command.traceparent);
+  const requestId = command.requestId?.trim() || null;
   return Effect.map(
     client.query(
       `INSERT INTO outbox_events
@@ -104,6 +106,7 @@ export function armOutboxCommand(
         command.dedupeKey,
         JSON.stringify({
           ...command.payload,
+          ...(requestId ? { request_id: requestId } : {}),
           ...(traceparent ? { traceparent } : {}),
         }),
       ],
@@ -118,6 +121,7 @@ export function armDistributionReconcile(
     readonly completedAttempts: number;
     readonly distributionId: string;
     readonly orgId: string;
+    readonly requestId?: string | null;
     readonly traceparent?: string | null;
   },
 ): Effect.Effect<void, DatabaseError> {
@@ -131,6 +135,7 @@ export function armDistributionReconcile(
     onConflict: "rearm",
     orgId: target.orgId,
     payload: { distribution_id: target.distributionId, version: 1 },
+    requestId: target.requestId,
     topic: "distribution.reconcile.requested",
     traceparent: target.traceparent,
   }).pipe(Effect.asVoid);
