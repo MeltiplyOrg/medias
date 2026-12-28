@@ -10,10 +10,10 @@ export const walkthrough = {
   label: "A walkthrough of Medias: calendar, composer, analytics, queues and channels",
   chapters: [
     { label: "Calendar", start: 0 },
-    { label: "Compose", start: 8.12 },
-    { label: "Analytics", start: 22.04 },
-    { label: "Queues", start: 31.04 },
-    { label: "Channels", start: 36.67 },
+    { label: "Compose", start: 7.98 },
+    { label: "Analytics", start: 21.68 },
+    { label: "Queues", start: 30.66 },
+    { label: "Channels", start: 36.33 },
   ],
 } as const;
 
