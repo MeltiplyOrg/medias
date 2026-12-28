@@ -2,12 +2,8 @@
 import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom/vitest";
 import { Button } from "@medias/ui/button";
-import {
-  DynamicIsland,
-  DynamicIslandContent,
-  DynamicIslandLayer,
-  DynamicIslandMagnet,
-} from "@medias/ui/dynamic-island";
+import { DynamicIsland, DynamicIslandContent, DynamicIslandLayer } from "@medias/ui/dynamic-island";
+import { DynamicIslandMagnet } from "@medias/ui/dynamic-island-magnet";
 import { afterEach, describe, expect, it } from "vite-plus/test";
 
 afterEach(() => {

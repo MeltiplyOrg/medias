@@ -17,6 +17,7 @@
     "./standalone-page": "./src/components/ui/standalone-page.tsx",
     "./center-dialog": "./src/components/ui/center-dialog.tsx",
     "./dynamic-island": "./src/components/ui/dynamic-island.tsx",
+    "./dynamic-island-magnet": "./src/components/ui/dynamic-island-magnet.tsx",
     "./dynamic-island-confirm": "./src/components/ui/dynamic-island-confirm.tsx",
     "./dropdown-menu": "./src/components/ui/dropdown-menu.tsx",
     "./empty": "./src/components/ui/empty.tsx",

@@ -167,6 +167,46 @@ export function installElementWidth(width: number) {
   };
 }
 
+export function installElementRect(rect: DOMRect) {
+  const original = HTMLElement.prototype.getBoundingClientRect;
+  HTMLElement.prototype.getBoundingClientRect = () => rect;
+  return () => {
+    HTMLElement.prototype.getBoundingClientRect = original;
+  };
+}
+
+export function installIntersectionObserver() {
+  const original = window.IntersectionObserver;
+  const observers = new Set<IntersectionObserverCallback>();
+  window.IntersectionObserver = class implements IntersectionObserver {
+    readonly root = null;
+    readonly rootMargin = "0px";
+    readonly scrollMargin = "0px";
+    readonly thresholds = [0];
+    constructor(private readonly report: IntersectionObserverCallback) {}
+    observe() {
+      observers.add(this.report);
+    }
+    unobserve() {}
+    disconnect() {
+      observers.delete(this.report);
+    }
+    takeRecords() {
+      return [];
+    }
+  };
+  return {
+    scrolledIntoView(isIntersecting: boolean) {
+      // SAFETY: consumers read only isIntersecting; jsdom has no layout to build a full entry from.
+      const entries = [{ isIntersecting } as IntersectionObserverEntry];
+      for (const report of observers) report(entries, {} as IntersectionObserver);
+    },
+    restore() {
+      window.IntersectionObserver = original;
+    },
+  };
+}
+
 export function installPendingWebAnimations() {
   const originalAnimate = Element.prototype.animate;
   const originalElementAnimations = Element.prototype.getAnimations;

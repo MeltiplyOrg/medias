@@ -90,11 +90,14 @@ export function useIslandHost(contentRef: RefObject<HTMLElement | null>) {
   const [previewSlot, setPreviewSlot] = useState<HTMLDivElement | null>(null);
   const [confirmSlot, setConfirmSlot] = useState<HTMLDivElement | null>(null);
   const [pageSlot, setPageSlot] = useState<HTMLDivElement | null>(null);
+  const [beforeSlot, setBeforeSlot] = useState<HTMLDivElement | null>(null);
+  const [afterSlot, setAfterSlot] = useState<HTMLDivElement | null>(null);
   const [claims, setClaims] = useState<Record<IslandMode, number>>({
     confirm: 0,
     selection: 0,
     preview: 0,
     page: 0,
+    pager: 0,
   });
   const claim = useCallback((mode: IslandMode) => {
     const change = (step: number) =>
@@ -103,7 +106,10 @@ export function useIslandHost(contentRef: RefObject<HTMLElement | null>) {
     return () => change(-1);
   }, []);
   const mode =
-    (["confirm", "preview", "selection", "page"] as const).find((name) => claims[name] > 0) ?? null;
+    (["confirm", "preview", "selection", "page", "pager"] as const).find(
+      (name) => claims[name] > 0,
+    ) ?? null;
+  const paging = claims.pager > 0;
   const placement = usePlacement(mode === "preview", contentRef);
   const island = useMemo<Island>(
     () => ({
@@ -112,12 +118,26 @@ export function useIslandHost(contentRef: RefObject<HTMLElement | null>) {
         selection: selectionSlot,
         preview: previewSlot,
         page: pageSlot,
+        before: beforeSlot,
+        after: afterSlot,
       },
+      paging,
       previewSize: placement.size,
       mode,
       claim,
     }),
-    [claim, confirmSlot, mode, pageSlot, placement.size, previewSlot, selectionSlot],
+    [
+      afterSlot,
+      beforeSlot,
+      claim,
+      confirmSlot,
+      mode,
+      pageSlot,
+      paging,
+      placement.size,
+      previewSlot,
+      selectionSlot,
+    ],
   );
 
   return {
@@ -128,5 +148,7 @@ export function useIslandHost(contentRef: RefObject<HTMLElement | null>) {
     setSelectionSlot,
     setPreviewSlot,
     setPageSlot,
+    setBeforeSlot,
+    setAfterSlot,
   };
 }

@@ -4,6 +4,7 @@ import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { Empty } from "@medias/ui/empty";
 import type { operations } from "@medias/contracts/schema";
 import { IslandConfirm } from "@/components/layout/island-confirm";
+import { Pager } from "@/components/layout/pager";
 import { useLatchedValue } from "@medias/ui/use-latched-value";
 import { Ban } from "lucide-react";
 import { listApiKeys, revokeApiKey } from "@/lib/api";
@@ -87,33 +88,6 @@ function useApiKeyList(workspaceId: string | null) {
     return () => controller.abort();
   }, [workspaceId, offset, version]);
   return { page, offset, failed, triggerRef, refresh };
-}
-
-function ApiKeyPager({
-  offset,
-  hasMore,
-  refresh,
-}: {
-  offset: number;
-  hasMore: boolean;
-  refresh: (start?: number) => void;
-}) {
-  const { t } = useI18n();
-  if (offset === 0 && !hasMore) return null;
-  return (
-    <div className="flex justify-center gap-2 pt-4">
-      {offset > 0 && (
-        <Button type="button" variant="outline" size="sm" onClick={() => refresh(offset - 20)}>
-          {t("Previous")}
-        </Button>
-      )}
-      {hasMore && (
-        <Button type="button" variant="outline" size="sm" onClick={() => refresh(offset + 20)}>
-          {t("Next")}
-        </Button>
-      )}
-    </div>
-  );
 }
 
 function ApiKeysSample() {
@@ -204,7 +178,17 @@ export function ApiKeys({
         refresh={refresh}
         triggerRef={triggerRef}
       />
-      {!failed && page && <ApiKeyPager offset={offset} hasMore={page.has_more} refresh={refresh} />}
+      {!failed && page && (offset > 0 || page.has_more) && (
+        <Pager
+          label={t("API keys")}
+          page={offset / 20 + 1}
+          hasPrevious={offset > 0}
+          hasNext={page.has_more}
+          busy={false}
+          onPrevious={() => refresh(offset - 20)}
+          onNext={() => refresh(offset + 20)}
+        />
+      )}
       <RevokeApiKeyDialog {...revocation.dialog} />
     </section>
   );

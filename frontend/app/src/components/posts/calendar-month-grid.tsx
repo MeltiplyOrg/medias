@@ -135,7 +135,7 @@ export function CalendarMonthGrid({
     <div
       ref={scrollRef}
       className={cn(
-        "min-h-0 flex-1 overflow-auto overscroll-contain pb-16",
+        "min-h-0 flex-1 overflow-auto overscroll-contain pb-island",
         selectionActive && "pb-32",
       )}
     >

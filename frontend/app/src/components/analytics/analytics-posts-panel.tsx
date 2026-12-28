@@ -89,19 +89,17 @@ export function AnalyticsPostsPanel({
           />
         </div>
       )}
-      <div className="min-h-8">
-        {(index > 0 || more) && (
-          <Pager
-            label={t("Top posts")}
-            page={index + 1}
-            hasPrevious={index > 0}
-            hasNext={more}
-            busy={query.isPlaceholderData}
-            onPrevious={() => turnTo(index - 1)}
-            onNext={() => turnTo(index + 1)}
-          />
-        )}
-      </div>
+      {(index > 0 || more) && (
+        <Pager
+          label={t("Top posts")}
+          page={index + 1}
+          hasPrevious={index > 0}
+          hasNext={more}
+          busy={query.isPlaceholderData}
+          onPrevious={() => turnTo(index - 1)}
+          onNext={() => turnTo(index + 1)}
+        />
+      )}
       <PostsDrawer detail={detail} composer={null} />
     </div>
   );

@@ -81,7 +81,8 @@ test("keeps analytics honest across scope, range, platform, and ranking changes"
     await expect(pager).toContainText(`Page ${turn}`);
     await expect(posts.locator('[aria-busy="true"]')).toHaveCount(0);
     seen.push(...(await ranked.allInnerTexts()));
-    const next = pager.getByRole("button", { name: "Next page" });
+    await pager.scrollIntoViewIfNeeded();
+    const next = page.getByRole("button", { name: "Next page", exact: true });
     more = await next.isEnabled();
     if (more) await next.click();
   }

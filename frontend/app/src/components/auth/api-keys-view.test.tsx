@@ -432,9 +432,9 @@ it("recovers from list failures, renders all key states, paginates, and handles 
   const expiredRow = region.getByText("Old key").closest("tr")!;
   expect(within(expiredRow).queryByRole("button", { name: "Revoke key" })).toBeNull();
 
-  fireEvent.click(region.getByRole("button", { name: "Next" }));
+  fireEvent.click(region.getByRole("button", { name: "Next page" }));
   const pageTwoRow = (await region.findByText("Page two key")).closest("tr")!;
-  expect(region.getByRole("button", { name: "Previous" })).toBeVisible();
+  expect(region.getByRole("button", { name: "Previous page" })).toBeVisible();
 
   fireEvent.click(within(pageTwoRow).getByRole("button", { name: "Revoke key" }));
   const cancelDialog = within(await screen.findByRole("alertdialog"));
@@ -455,7 +455,7 @@ it("recovers from list failures, renders all key states, paginates, and handles 
   expect(within(revokedRow).queryByRole("button", { name: "Revoke key" })).toBeNull();
   expect(requestedOffsets.at(-1)).toBe("20");
 
-  fireEvent.click(region.getByRole("button", { name: "Previous" }));
+  fireEvent.click(region.getByRole("button", { name: "Previous page" }));
   expect(await region.findByText("Downgraded key")).toBeVisible();
   expect(requestedOffsets.at(-1)).toBe("0");
 });

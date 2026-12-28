@@ -9,7 +9,7 @@ export const POST_VIEW_OPTIONS = {
   grid: { label: "Grid", icon: LayoutGrid },
 } as const;
 
-export const GRID_VIEWPORT_CLASS = "min-h-0 flex-1 overflow-y-auto px-4 pb-16 pt-3.5 sm:px-6";
+export const GRID_VIEWPORT_CLASS = "min-h-0 flex-1 overflow-y-auto px-4 pb-island pt-3.5 sm:px-6";
 export const DEFAULT_GRID_COLUMN_CLASS = "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4";
 
 export function postViewLabel(mode: PostCollectionMode, t: (message: string) => string): string {

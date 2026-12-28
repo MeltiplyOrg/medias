@@ -686,9 +686,9 @@ export function PostsView({
   const paged = page > 0 || lastPage > 0 || postsQuery.hasNextPage;
 
   const pagination = !isLoading && viewMode !== "calendar" && (
-    <div className="flex flex-col items-center gap-2 py-4">
+    <>
       {postsQuery.isFetchNextPageError && (
-        <Alert variant="destructive" className="max-w-md items-center justify-between">
+        <Alert variant="destructive" className="mx-auto mt-3 max-w-md items-center justify-between">
           <span>{t("An error has occurred.")}</span>
           <Button size="sm" variant="outline" onClick={() => void nextPage()}>
             {t("Try again")}
@@ -707,7 +707,7 @@ export function PostsView({
           onNext={() => void nextPage()}
         />
       )}
-    </div>
+    </>
   );
 
   const selectedIds = useMemo(() => new Set(selectedPosts.keys()), [selectedPosts]);

@@ -1298,3 +1298,11 @@ test("dashed create cards are the shared CreateSlot", () => {
     .map((file) => relative(repositoryRoot, file));
   assert.deepEqual(handBuilt, [], "use CreateSlot from @medias/ui/create-slot");
 });
+
+test("scroll areas leave the bottom island only the room it takes", () => {
+  const handSet = collectSourceFiles(join(repositoryRoot, "frontend/app/src"))
+    .filter((file) => !file.endsWith("posts-drawer.tsx"))
+    .filter((file) => /\bpb-(16|20|24)\b/.test(readFileSync(file, "utf8")))
+    .map((file) => relative(repositoryRoot, file));
+  assert.deepEqual(handSet, [], "use the pb-island utility");
+});

@@ -194,6 +194,13 @@
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+@utility pb-island {
+  padding-bottom: calc(2.5rem + max(1rem, var(--safe-area-bottom)));
+  @media (pointer: coarse) {
+    padding-bottom: calc(3.5rem + var(--safe-control-bottom));
+  }
+}
+
 @utility content-on-screen {
   content-visibility: auto;
   contain-intrinsic-size: auto 20rem;

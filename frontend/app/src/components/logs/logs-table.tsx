@@ -1,3 +1,4 @@
+import { LoadMore } from "@/components/layout/pager";
 import {
   SortableTableHead,
   Table,
@@ -126,18 +127,8 @@ function LogsTableFooter({
 }: Pick<LogsTableProps, "hasMore" | "loadingMore" | "onLoadMore"> & { count: number }) {
   const { t } = useI18n();
   return (
-    <div className="flex flex-col items-center gap-2 px-4 pt-4 pb-24 text-xs text-ink-3 sm:px-6">
-      {hasMore && (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={loadingMore}
-          onClick={onLoadMore}
-        >
-          {loadingMore ? t("Loading…") : t("Load more")}
-        </Button>
-      )}
+    <div className="flex flex-col items-center gap-2 px-4 pt-4 pb-island text-xs text-ink-3 sm:px-6">
+      {hasMore && <LoadMore loading={loadingMore} onLoadMore={onLoadMore} />}
       <span>
         {hasMore ? t("Showing {count} logs", { count }) : t("All {count} logs loaded", { count })}
       </span>

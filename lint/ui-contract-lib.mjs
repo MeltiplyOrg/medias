@@ -28,6 +28,7 @@ export const CANONICAL_FLAT_OWNERS = Object.freeze({
   centerdialog: "ui",
   dropdownmenu: "ui",
   dynamicisland: "ui",
+  dynamicislandmagnet: "ui",
   dynamicislandconfirm: "ui",
   shaderoutline: "ui",
   createslot: "ui",

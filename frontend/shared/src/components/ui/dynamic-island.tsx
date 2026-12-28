@@ -6,21 +6,13 @@ import {
   type HTMLAttributes,
   type ReactNode,
 } from "react";
-import { animate, AnimatePresence, domAnimation, LazyMotion, m } from "motion/react";
+import { AnimatePresence, domAnimation, LazyMotion, m } from "motion/react";
 import { useReducedMotionPreference } from "@medias/ui/use-reduced-motion";
 import { cn } from "@medias/ui/utils";
 import { useContentSize } from "../primitives/use-content-size";
 
 const WIDTH_SPRING = { type: "spring", stiffness: 380, damping: 32 } as const;
 const HEIGHT_SPRING = { type: "spring", stiffness: 300, damping: 28 } as const;
-const MAGNET_SPRING = {
-  type: "spring",
-  stiffness: 420,
-  damping: 17,
-  restDelta: 0.5,
-  restSpeed: 10,
-} as const;
-const MAGNET_SCALE_SPRING = { ...MAGNET_SPRING, restDelta: 0.003, restSpeed: 0.06 } as const;
 const REVEAL_SPRING = { type: "spring", stiffness: 420, damping: 32 } as const;
 const ENTER_SPRING = { type: "spring", stiffness: 360, damping: 28 } as const;
 const INSTANT = { duration: 0 } as const;
@@ -33,15 +25,6 @@ const GHOST_FRAMES = [
   { opacity: 0, transform: "scale(0.85)", filter: "blur(6px)" },
 ];
 const GHOST_TIMING = { duration: 180, easing: "ease-out", fill: "forwards" } as const;
-
-const LEAN_SPRING = { type: "spring", stiffness: 300, damping: 16 } as const;
-const PULL_RANGE = 280;
-const LEAN_X = 6;
-const LEAN_Y = 3;
-const PULL_X = 64;
-const PULL_Y = 44;
-const GROWTH = 0.2;
-const BEHIND_DIALOG = "[data-dialog-surface], [data-dialog-backdrop], [data-stage-dialog]";
 
 const SHIFT_SPRING = { type: "spring", stiffness: 300, damping: 26 } as const;
 const REST = { x: 0, y: 0 };
@@ -56,8 +39,6 @@ const SIDE_GAP = 8;
 const CENTER_LIFT = -24;
 const SCRIM_FADE_MS = 300;
 const TALL = 80;
-
-const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
 function keepOnScreen(x: number, size: { width: number } | null) {
   return size ? Math.max(x, (size.width - window.innerWidth) / 2 + SIDE_GAP) : x;
@@ -180,110 +161,6 @@ export function DynamicIsland({
         />
       </m.div>
     </LazyMotion>
-  );
-}
-
-function pressLeaningControl(event: MouseEvent) {
-  const { currentTarget, target } = event;
-  if (!(currentTarget instanceof Element) || !(target instanceof Element)) return;
-  if (target.closest("button, a")) return;
-  const control = currentTarget.querySelector<HTMLElement>("button, a");
-  control?.focus({ preventScroll: true });
-  control?.click();
-}
-
-function useRestingPress() {
-  const restingRef = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    const resting = restingRef.current;
-    resting?.addEventListener("click", pressLeaningControl);
-    return () => resting?.removeEventListener("click", pressLeaningControl);
-  }, []);
-
-  return restingRef;
-}
-
-export function DynamicIslandMagnet({ children }: { children: ReactNode }) {
-  const reducedMotion = useReducedMotionPreference();
-  const anchorRef = useRestingPress();
-  const bodyRef = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    const anchor = anchorRef.current;
-    const body = bodyRef.current;
-    if (!anchor || !body || reducedMotion) return;
-    const label = body.querySelector<HTMLElement>("[data-magnet-label]");
-    let pull = { x: 0, y: 0 };
-    let lean = { x: 0, y: 0 };
-    let closeness = 0;
-    let pressed = false;
-    const settle = () => {
-      const grown = 1 + GROWTH * closeness;
-      body.dataset.energy = closeness.toFixed(3);
-      animate(
-        body,
-        { ...pull, scaleX: pressed ? grown * 0.98 : grown, scaleY: pressed ? grown * 0.9 : grown },
-        { ...MAGNET_SPRING, scaleX: MAGNET_SCALE_SPRING, scaleY: MAGNET_SCALE_SPRING },
-      );
-      if (label) animate(label, lean, LEAN_SPRING);
-    };
-    const release = () => {
-      if (!closeness && !pressed) return;
-      pull = { x: 0, y: 0 };
-      lean = { x: 0, y: 0 };
-      closeness = 0;
-      pressed = false;
-      settle();
-    };
-    const follow = (event: PointerEvent) => {
-      if (event.pointerType === "touch") return;
-      if (event.target instanceof Element && event.target.closest(BEHIND_DIALOG)) return release();
-      const box = anchor.getBoundingClientRect();
-      if (!box.width) return;
-      const x = event.clientX - (box.left + box.width / 2);
-      const y = event.clientY - (box.top + box.height / 2);
-      const gap = Math.hypot(
-        Math.max(Math.abs(x) - box.width / 2, 0),
-        Math.max(Math.abs(y) - box.height / 2, 0),
-      );
-      if (gap >= PULL_RANGE) {
-        release();
-        return;
-      }
-      closeness = 1 - gap / PULL_RANGE;
-      const strength = Math.sqrt(closeness);
-      pull = { x: clamp(x * 0.5, PULL_X) * strength, y: clamp(y * 0.6, PULL_Y) * strength };
-      lean = { x: clamp(x * 0.15, LEAN_X) * strength, y: clamp(y * 0.2, LEAN_Y) * strength };
-      settle();
-    };
-    const press = () => {
-      pressed = true;
-      settle();
-    };
-    const lift = () => {
-      if (!pressed) return;
-      pressed = false;
-      settle();
-    };
-    window.addEventListener("pointermove", follow, { passive: true });
-    window.addEventListener("pointerup", lift);
-    anchor.addEventListener("pointerdown", press);
-    document.documentElement.addEventListener("pointerleave", release);
-    return () => {
-      window.removeEventListener("pointermove", follow);
-      window.removeEventListener("pointerup", lift);
-      anchor.removeEventListener("pointerdown", press);
-      document.documentElement.removeEventListener("pointerleave", release);
-    };
-  }, [anchorRef, reducedMotion]);
-
-  return (
-    <span ref={anchorRef} className="flex">
-      <span ref={bodyRef} className="flex">
-        {children}
-      </span>
-    </span>
   );
 }
 

@@ -37,6 +37,7 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
     selectedWorkspaceId,
     selectWorkspace,
     isLoading: workspaceLoading,
+    canWriteContent,
   } = useWorkspace();
   const { t } = useI18n();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -61,8 +62,17 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
   };
   const pageTitle = t(workspaceNavItem(currentView).label);
   const [composeRequests] = useState(createComposeRequests);
-  const { island, mode, placement, setConfirmSlot, setSelectionSlot, setPreviewSlot, setPageSlot } =
-    useIslandHost(mainRef);
+  const {
+    island,
+    mode,
+    placement,
+    setConfirmSlot,
+    setSelectionSlot,
+    setPreviewSlot,
+    setPageSlot,
+    setBeforeSlot,
+    setAfterSlot,
+  } = useIslandHost(mainRef);
   const createPost = () => {
     composeRequests.request();
     if (currentView !== "posts") handleNavClick("posts");
@@ -175,12 +185,16 @@ export function NavigationShell({ currentView, onNavigate, children }: Navigatio
         </main>
       </SidebarSplit>
       <WorkspaceIsland
+        canWriteContent={canWriteContent}
         mode={mode}
         placement={placement}
         confirmSlotRef={setConfirmSlot}
         selectionSlotRef={setSelectionSlot}
         previewSlotRef={setPreviewSlot}
         pageSlotRef={setPageSlot}
+        beforeSlotRef={setBeforeSlot}
+        afterSlotRef={setAfterSlot}
+        paging={island.paging}
         onCreatePost={createPost}
         inert={mobileMenuOpen}
       />

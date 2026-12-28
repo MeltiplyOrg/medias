@@ -264,7 +264,7 @@ export default function QueuesPage() {
       <div
         ref={scrollRef}
         data-yields-to-drawer=""
-        className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pb-20"
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain pb-island"
       >
         <div className="mx-auto w-full max-w-3xl space-y-3 px-4 py-4 sm:px-6">
           {selection.missingLinkedQueue && (

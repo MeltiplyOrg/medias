@@ -92,6 +92,8 @@ Run these while you go through the rest.
   - [ ] Create post leans toward the cursor and grows a little; the black pill stays put
   - [ ] The coloured ring flows around it, and sits still with reduced motion
   - [ ] Press it: a small squash
+  - [ ] Scroll to the end of Posts, Logs or the Analytics ranking: arrows join the pill and leave when you scroll away; Create post stays still meanwhile
+  - [ ] Little empty space is left under the last row, and nothing sits under the pill
   - [ ] Open the composer: the pill springs left and becomes the post preview; close it and it returns
   - Checked: The label follows the page: Create post, Add account, Create Brand Profile, Create Queue, date range.
 - [ ] **Confirm in the pill** · delete any post · `new`

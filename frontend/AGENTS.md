@@ -19,7 +19,7 @@ Applies to every change under `frontend/` (`app/`, `public/`, `shared/`). Read t
 - **Neighbouring popups are one panel.** Toolbar buttons that sit together open a single `@medias/ui/morph-popover`, which reshapes from one to the next instead of closing and reopening (`lint/structural-contracts.test.mjs`).
 - **A post is shown as media, not as a task.** Its state is the `@medias/ui/journey` progress line and its content is `PostMockup` for the selected channel; no label–value list.
 - **A list you can add to ends in an empty card.** `CreateSlot` (dashed; `row` under a list, `tile` in a grid, `pill` after tabs) is the last item, shown only to people who may create, and stands in for a "nothing yet" line (`lint/structural-contracts.test.mjs`).
-- **Page actions live in the bottom island.** `IslandAction` inside `PageIsland`: Create post by default, a page control where the page has a better one (Analytics range), and destructive confirmations.
+- **Page actions live in the bottom island.** `IslandAction` inside `PageIsland`: Create post by default, a page control where the page has a better one (Analytics range), and destructive confirmations. Paging is never drawn under it: `Pager` and `LoadMore` (`components/layout/pager`) add their arrows to the island once the end of the list is in view, the action holds still while they are there, and a scroll area clears the island with `pb-island` and no more (`lint/structural-contracts.test.mjs`).
 
 ## Non-negotiables for every component
 

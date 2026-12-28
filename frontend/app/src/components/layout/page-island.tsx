@@ -7,9 +7,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@medias/ui/dropdown-menu";
-import { DynamicIslandMagnet } from "@medias/ui/dynamic-island";
+import { DynamicIslandMagnet } from "@medias/ui/dynamic-island-magnet";
 import { ShaderOutline } from "@medias/ui/shader-outline";
-import { IslandContext, IslandGroupContext } from "./island-context";
+import { IslandContext, IslandGroupContext, IslandPagingContext } from "./island-context";
 import { IslandPortal } from "./island-portal";
 
 export interface IslandChoice {
@@ -52,6 +52,7 @@ export function IslandAction({
   "onClick" | "disabled" | "ref"
 >) {
   const grouped = useContext(IslandGroupContext);
+  const paging = useContext(IslandPagingContext);
   const button = (
     <Button
       variant="island-solid"
@@ -71,7 +72,7 @@ export function IslandAction({
   );
   if (grouped) return control;
   return (
-    <DynamicIslandMagnet>
+    <DynamicIslandMagnet still={paging}>
       <ShaderOutline>{control}</ShaderOutline>
     </DynamicIslandMagnet>
   );
@@ -82,9 +83,11 @@ export function PageIsland({ children }: { children: ReactNode }) {
   const claim = island?.claim;
   useLayoutEffect(() => claim?.("page"), [claim]);
   const content = (
-    <IslandGroupContext.Provider value={Children.toArray(children).length > 1}>
-      <div className="flex items-center gap-1 px-1.5 py-1">{children}</div>
-    </IslandGroupContext.Provider>
+    <IslandPagingContext.Provider value={island?.paging ?? false}>
+      <IslandGroupContext.Provider value={Children.toArray(children).length > 1}>
+        <div className="flex items-center gap-1 px-1.5 py-1">{children}</div>
+      </IslandGroupContext.Provider>
+    </IslandPagingContext.Provider>
   );
   if (!island) return content;
   return <IslandPortal slot={island.slots.page}>{content}</IslandPortal>;

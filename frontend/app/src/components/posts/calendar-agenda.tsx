@@ -275,7 +275,7 @@ export function CalendarAgenda(props: CalendarAgendaProps) {
     <div
       ref={scrollRef}
       className={cn(
-        "@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-3 pb-24 sm:px-6",
+        "@container min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 pt-3 pb-island sm:px-6",
         props.selectionActive && "pb-40",
       )}
     >

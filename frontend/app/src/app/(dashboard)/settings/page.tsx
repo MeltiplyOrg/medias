@@ -311,7 +311,7 @@ export default function SettingsPage(): React.ReactElement {
 
         <TabsContent
           value="members"
-          className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 @2xl:pr-1"
+          className="mt-0 min-h-0 flex-1 overflow-y-auto pb-island @2xl:pr-1"
         >
           <div className="max-w-2xl space-y-4">
             <SectionCard
@@ -594,7 +594,7 @@ export default function SettingsPage(): React.ReactElement {
 
         <TabsContent
           value="workspace"
-          className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 @2xl:pr-1"
+          className="mt-0 min-h-0 flex-1 overflow-y-auto pb-island @2xl:pr-1"
         >
           <div className="max-w-2xl space-y-4">
             <SectionCard
@@ -690,12 +690,12 @@ export default function SettingsPage(): React.ReactElement {
 
         <TabsContent
           value="runtime"
-          className="mt-0 min-h-0 flex-1 overflow-y-auto pb-16 @2xl:pr-1"
+          className="mt-0 min-h-0 flex-1 overflow-y-auto pb-island @2xl:pr-1"
         >
           <RuntimeSettings enabled={isInstallationOwner} />
         </TabsContent>
 
-        <TabsContent value="audit" className="mt-0 flex min-h-0 flex-1 flex-col gap-3 pb-16">
+        <TabsContent value="audit" className="mt-0 flex min-h-0 flex-1 flex-col gap-3 pb-island">
           <AuditLogTable
             entries={auditQuery.data?.entries ?? []}
             filters={auditFilters}

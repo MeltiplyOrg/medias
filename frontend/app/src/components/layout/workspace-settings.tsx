@@ -350,7 +350,7 @@ export default function WorkspaceSettings() {
           ref={contentRef}
           className={cn(
             "min-h-0 min-w-0 overflow-y-auto px-4 pt-4 @2xl:px-6 @2xl:pt-6",
-            section === "administration" ? "pb-20 @2xl:pb-6" : "pb-20",
+            section === "administration" ? "pb-island @2xl:pb-6" : "pb-island",
           )}
         >
           <div

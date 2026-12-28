@@ -11,7 +11,7 @@ export function ApiKeysView(): React.ReactElement {
   const [guarded, setGuarded] = useState(false);
   const blocker = useDepartureGuard(guarded);
   return (
-    <WorkspaceSurface title={t("API keys")} contentClassName="overflow-y-auto pb-24">
+    <WorkspaceSurface title={t("API keys")} contentClassName="overflow-y-auto pb-island">
       {user && !impersonating && (
         <ApiKeys
           key={JSON.stringify([user.id, workspaceId])}

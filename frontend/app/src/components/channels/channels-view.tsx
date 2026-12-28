@@ -711,7 +711,7 @@ export function ChannelsView() {
           )}
           <div
             ref={accountsScrollRef}
-            className={cn("min-h-0 flex-1 overflow-auto px-4 pb-16 sm:px-6")}
+            className={cn("min-h-0 flex-1 overflow-auto px-4 pb-island sm:px-6")}
           >
             <div className={cn("flex flex-col", isLoading ? "h-full" : "min-h-full")}>
               {isLoading ? (
@@ -782,7 +782,7 @@ export function ChannelsView() {
         <TabsContent
           value="profiles"
           ref={profilesScrollRef}
-          className="mt-0 min-h-0 flex-1 overflow-y-auto px-4 pb-16 pt-3.5 sm:px-6"
+          className="mt-0 min-h-0 flex-1 overflow-y-auto px-4 pb-island pt-3.5 sm:px-6"
         >
           <BrandProfileDirectory
             profiles={brandProfiles}
