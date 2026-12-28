@@ -1297,63 +1297,6 @@
   object-fit: cover;
 }
 
-.tile-glass {
-  position: absolute;
-  inset: 0 0 0 50%;
-  display: flex;
-}
-
-.tile-glass i {
-  position: relative;
-  flex: 1;
-  overflow: hidden;
-}
-
-.tile-glass i::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--color-white) 55%, transparent),
-    color-mix(in srgb, var(--color-white) 6%, transparent) 40%,
-    color-mix(in srgb, var(--color-carbon) 14%, transparent)
-  );
-}
-
-.tile-glass img {
-  position: absolute;
-  top: 0;
-  width: 667%;
-  max-width: none;
-  height: 100%;
-  object-fit: cover;
-}
-
-.tile-glass i:nth-child(1) img {
-  left: -311.1%;
-}
-
-.tile-glass i:nth-child(2) img {
-  left: -366.7%;
-}
-
-.tile-glass i:nth-child(3) img {
-  left: -422.2%;
-}
-
-.tile-glass i:nth-child(4) img {
-  left: -477.8%;
-}
-
-.tile-glass i:nth-child(5) img {
-  left: -533.3%;
-}
-
-.tile-glass i:nth-child(6) img {
-  left: -588.9%;
-}
-
 @keyframes tile-flow {
   from {
     transform: translate3d(-100%, 0, 0);
