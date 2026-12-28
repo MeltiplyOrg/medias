@@ -1,6 +1,7 @@
 import { Outlet } from "@tanstack/react-router";
 
 import { NavigationShell } from "@/components/layout/navigation-shell";
+import { InsideShellContext } from "@/components/layout/shell-context";
 import { resolveWorkspaceView, usePathname, useWorkspaceNavigate } from "@/lib/navigation";
 import { WorkspaceProvider } from "@/context/workspace.context";
 import { OnboardingGate } from "@/components/onboarding/onboarding-gate";
@@ -19,7 +20,7 @@ function WorkspaceShell({ children }: DashboardLayoutProps): React.ReactElement 
 
   return (
     <NavigationShell currentView={currentView} onNavigate={handleNavigate}>
-      {children ?? <Outlet />}
+      <InsideShellContext.Provider value>{children ?? <Outlet />}</InsideShellContext.Provider>
     </NavigationShell>
   );
 }

@@ -1,4 +1,4 @@
-import { useContext, useLayoutEffect, type ComponentProps, type ReactNode } from "react";
+import { Children, useContext, useLayoutEffect, type ComponentProps, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import {
@@ -8,7 +8,8 @@ import {
   DropdownMenuTrigger,
 } from "@medias/ui/dropdown-menu";
 import { DynamicIslandMagnet } from "@medias/ui/dynamic-island";
-import { IslandContext } from "./island-context";
+import { ShaderOutline } from "@medias/ui/shader-outline";
+import { IslandContext, IslandGroupContext } from "./island-context";
 import { IslandPortal } from "./island-portal";
 
 export interface IslandChoice {
@@ -24,8 +25,9 @@ export function IslandAction({
   ...props
 }: { icon: LucideIcon; label: string; choices?: readonly IslandChoice[] } & Pick<
   ComponentProps<typeof Button>,
-  "onClick" | "disabled"
+  "onClick" | "disabled" | "ref"
 >) {
+  const grouped = useContext(IslandGroupContext);
   const button = (
     <Button
       variant="island-solid"
@@ -38,22 +40,24 @@ export function IslandAction({
       </span>
     </Button>
   );
+  const control = choices ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
+      <DropdownMenuContent side="top" align="center">
+        {choices.map((choice) => (
+          <DropdownMenuItem key={choice.id} onSelect={choice.onSelect}>
+            {choice.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  ) : (
+    button
+  );
+  if (grouped) return control;
   return (
     <DynamicIslandMagnet>
-      {choices ? (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
-          <DropdownMenuContent side="top" align="center">
-            {choices.map((choice) => (
-              <DropdownMenuItem key={choice.id} onSelect={choice.onSelect}>
-                {choice.label}
-              </DropdownMenuItem>
-            ))}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      ) : (
-        button
-      )}
+      <ShaderOutline>{control}</ShaderOutline>
     </DynamicIslandMagnet>
   );
 }
@@ -62,7 +66,11 @@ export function PageIsland({ children }: { children: ReactNode }) {
   const island = useContext(IslandContext);
   const claim = island?.claim;
   useLayoutEffect(() => claim?.("page"), [claim]);
-  const content = <div className="flex items-center gap-1 px-1.5 py-1">{children}</div>;
+  const content = (
+    <IslandGroupContext.Provider value={Children.toArray(children).length > 1}>
+      <div className="flex items-center gap-1 px-1.5 py-1">{children}</div>
+    </IslandGroupContext.Provider>
+  );
   if (!island) return content;
   return <IslandPortal slot={island.slots.page}>{content}</IslandPortal>;
 }

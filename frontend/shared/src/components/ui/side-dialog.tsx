@@ -25,7 +25,7 @@ const BLOCKING_OVERLAY_SELECTOR = [
   "#feedback-cursor-styles",
 ].join(", ");
 const OCCUPIED_SELECTOR = [
-  "a, button, input, select, textarea, label, summary, article, tr",
+  "a, button, input, select, textarea, label, summary, article, tbody tr",
   '[role="button"], [role="checkbox"], [role="tab"], [role="menuitem"], [role="option"]',
   '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"]',
   '[data-menu-surface], [data-slot="popover-content"], [data-island], [data-devbox], .tst-viewport',
@@ -43,7 +43,6 @@ export interface SideDialogProps {
   bodyClassName?: string;
   className?: string;
   closeLabel?: string;
-  dismissOnEmptyPress?: boolean;
 }
 
 const WIDTH_PROPERTY = "--side-dialog-width";
@@ -74,7 +73,6 @@ export function SideDialog({
   bodyClassName,
   className,
   closeLabel = "Close",
-  dismissOnEmptyPress = false,
 }: SideDialogProps): React.ReactElement {
   const contentRef = React.useRef<HTMLDivElement | null>(null);
   const [content, setContent] = React.useState<HTMLDivElement | null>(null);
@@ -112,7 +110,7 @@ export function SideDialog({
   }, [open, restoreOpenerFocus]);
 
   React.useEffect(() => {
-    if (!open || !dismissOnEmptyPress) return;
+    if (!open) return;
     let armed = false;
     const arm = (event: PointerEvent) => {
       const target = event.target;
@@ -134,7 +132,7 @@ export function SideDialog({
       window.removeEventListener("pointerdown", arm, true);
       window.removeEventListener("click", dismiss, true);
     };
-  }, [open, dismissOnEmptyPress]);
+  }, [open]);
 
   return (
     <DialogRoot

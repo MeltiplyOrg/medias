@@ -12,4 +12,6 @@ export interface Island {
 
 export const IslandContext = createContext<Island | null>(null);
 
+export const IslandGroupContext = createContext(false);
+
 export const DrawerSectionActiveContext = createContext(true);

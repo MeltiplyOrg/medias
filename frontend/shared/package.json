@@ -40,6 +40,7 @@
     "./segmented-control": "./src/components/atoms/segmented-control.tsx",
     "./status-pill": "./src/components/atoms/status-pill.tsx",
     "./morphing-text": "./src/components/atoms/morphing-text.tsx",
+    "./shader-outline": "./src/components/ui/shader-outline.tsx",
     "./sliding-highlight": "./src/components/primitives/sliding-highlight.tsx",
     "./use-in-view": "./src/components/primitives/use-in-view.ts",
     "./use-reduced-motion": "./src/components/primitives/use-reduced-motion.ts",

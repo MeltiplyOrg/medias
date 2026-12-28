@@ -115,7 +115,6 @@ export function PostsDrawer({ detail, composer }: PostsDrawerProps): React.React
         shown === "composer" ? <div ref={setActionSlot} className="contents" /> : surface.actions
       }
       closeLabel={t("Close")}
-      dismissOnEmptyPress
       className={surface.wide ? "sm:max-w-260" : undefined}
       bodyClassName={
         surface.wide

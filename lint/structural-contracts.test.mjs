@@ -1266,3 +1266,26 @@ test("app and shared stylesheets declare no looping animation", () => {
     "loop with an animate-* utility and its motion-reduce:animate-none variant instead",
   );
 });
+
+test("only a lone island action leans toward the pointer", () => {
+  const leaning = collectSourceFiles(join(repositoryRoot, "frontend/app/src"))
+    .filter((file) => readFileSync(file, "utf8").includes("DynamicIslandMagnet"))
+    .map((file) => relative(repositoryRoot, file));
+  assert.deepEqual(
+    leaning,
+    ["frontend/app/src/components/layout/page-island.tsx"],
+    "use IslandAction, which holds still when it shares the island with other controls",
+  );
+});
+
+test("pages that load inside the workspace shell are marked as inside it", () => {
+  const layout = readFileSync(
+    join(repositoryRoot, "frontend/app/src/app/(dashboard)/layout.tsx"),
+    "utf8",
+  );
+  assert.match(
+    layout,
+    /<InsideShellContext\.Provider value>\{children \?\? <Outlet \/>\}<\/InsideShellContext\.Provider>/,
+    "without it a lazy page draws the full-screen skeleton, a second sidebar, inside itself",
+  );
+});

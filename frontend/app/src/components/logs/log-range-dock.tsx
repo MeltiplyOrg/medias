@@ -1,6 +1,5 @@
 import { CalendarRange } from "lucide-react";
 import { Button } from "@medias/ui/button";
-import { DynamicIslandMagnet } from "@medias/ui/dynamic-island";
 import { SegmentedControl } from "@medias/ui/segmented-control";
 import { cn } from "@medias/ui/utils";
 
@@ -24,7 +23,7 @@ function LiveToggle({
 }) {
   const { t } = useI18n();
   return (
-    <DynamicIslandMagnet>
+    <>
       <Button
         type="button"
         variant={enabled ? "island-tint" : "island"}
@@ -35,7 +34,7 @@ function LiveToggle({
         onClick={onToggle}
         className="h-7 px-3 text-xs font-semibold pointer-coarse:min-h-11"
       >
-        <span data-magnet-label="" className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-1.5">
           <span
             className={cn(
               "size-2 rounded-full transition-colors motion-reduce:transition-none",
@@ -51,7 +50,7 @@ function LiveToggle({
           {t("Live tail paused after inactivity.")}
         </span>
       )}
-    </DynamicIslandMagnet>
+    </>
   );
 }
 

@@ -102,7 +102,7 @@ describe("dialog family on UI SDK behaviors", () => {
     expect(focusSpy).toHaveBeenCalledWith({ preventScroll: true });
   });
 
-  it("keeps SideDialog non-modal with untrapped focus, ignores outside clicks, and restores opener focus", async () => {
+  it("keeps SideDialog non-modal, closes it on an empty press, and restores opener focus", async () => {
     function SideDialogHarness() {
       const [open, setOpen] = React.useState(false);
       return (
@@ -111,6 +111,14 @@ describe("dialog family on UI SDK behaviors", () => {
           <button type="button" onClick={() => setOpen(true)}>
             Open inspector
           </button>
+          <p>Empty workspace space</p>
+          <table>
+            <tbody>
+              <tr>
+                <td>Another entry</td>
+              </tr>
+            </tbody>
+          </table>
           <SideDialog
             open={open}
             onOpenChange={setOpen}
@@ -139,12 +147,22 @@ describe("dialog family on UI SDK behaviors", () => {
 
     background.focus();
     expect(background).toHaveFocus();
-    fireEvent.pointerDown(background, { button: 0 });
-    fireEvent.pointerUp(background, { button: 0 });
-    fireEvent.click(background);
+    const press = (node: Element) => {
+      fireEvent.pointerDown(node, { button: 0 });
+      fireEvent.pointerUp(node, { button: 0 });
+      fireEvent.click(node);
+    };
+    press(background);
+    press(screen.getByText("Another entry"));
     expect(screen.getByRole("dialog", { name: "Post inspector" })).toBeInTheDocument();
 
     await expectAxeClean(container);
+
+    press(screen.getByText("Empty workspace space"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    opener.focus();
+    fireEvent.click(opener);
+    await screen.findByRole("dialog", { name: "Post inspector" });
 
     const inside = screen.getByRole("button", { name: "Inside inspector" });
     inside.focus();
