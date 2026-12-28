@@ -1,0 +1,43 @@
+---
+import riverSkyline from "../assets/stage/river-skyline.webp?url";
+import espressoPour from "../assets/stage/espresso-pour.webp?url";
+import berryBowl from "../assets/stage/berry-bowl.webp?url";
+import stageLights from "../assets/stage/stage-lights.webp?url";
+import coralBlooms from "../assets/stage/coral-blooms.webp?url";
+import fjordRoad from "../assets/stage/fjord-road.webp?url";
+import alliumGarden from "../assets/stage/allium-garden.webp?url";
+import paintPalette from "../assets/stage/paint-palette.webp?url";
+import breakingWave from "../assets/stage/breaking-wave.webp?url";
+import lakeCabin from "../assets/stage/lake-cabin.webp?url";
+
+const tiles = [
+  { src: riverSkyline, glass: true },
+  { src: espressoPour, glass: true },
+  { src: berryBowl, glass: false },
+  { src: stageLights, glass: false },
+  { src: coralBlooms, glass: true },
+  { src: fjordRoad, glass: true },
+  { src: alliumGarden, glass: false },
+  { src: paintPalette, glass: false },
+  { src: breakingWave, glass: false },
+  { src: lakeCabin, glass: false },
+];
+const ribs = Array.from({ length: 6 });
+---
+
+<div class="collage" data-collage aria-hidden="true">
+  {tiles.map(({ src, glass }) => (
+    <span class="tile">
+      <img src={src} alt="" width="240" height="240" loading="lazy" decoding="async" />
+      {glass && (
+        <span class="tile-glass">
+          {ribs.map(() => (
+            <i>
+              <img src={src} alt="" width="240" height="240" loading="lazy" decoding="async" />
+            </i>
+          ))}
+        </span>
+      )}
+    </span>
+  ))}
+</div>

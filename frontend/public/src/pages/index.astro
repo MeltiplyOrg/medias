@@ -10,6 +10,7 @@ import grokbotIcon from "../assets/brand/grokbot.svg?url";
 import opencodeIcon from "../assets/brand/opencode.svg?url";
 import BitBackdrop from "../components/bit-backdrop.astro";
 import FeatureBento from "../components/feature-bento.astro";
+import StageCollage from "../components/stage-collage.astro";
 import FontPreload from "../components/font-preload.astro";
 import GithubIcon from "../components/github-icon.astro";
 import { LandingClip } from "../components/landing-clip";
@@ -145,7 +146,7 @@ const clipSources = (name: string) => ({
             
           </div>
           <div class="hero-film">
-            <canvas class="stage-shader" data-shader aria-hidden="true"></canvas>
+            <StageCollage />
             <LandingClip
               client:load
               {...clipSources(walkthrough.name)}
@@ -279,7 +280,7 @@ const clipSources = (name: string) => ({
     <script>
       import { revealEffect } from "@medias/ui/effects";
       import "../scripts/footer-wordmark";
-      import "../scripts/stage-shader";
+      import "../scripts/stage-drift";
 
       const observer = new IntersectionObserver((entries) => {
         for (const { isIntersecting, target } of entries) {
