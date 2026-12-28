@@ -49,6 +49,7 @@ const mocks = vi.hoisted(() => ({
     setSelectedBrandProfileId: vi.fn(),
     logout: vi.fn(),
     canReadLogs: true,
+    canManageApiKeys: true,
     canReadAudit: true,
   },
 }));
@@ -443,7 +444,8 @@ describe("workspace navigation selection", () => {
     await renderWorkspace();
     const sidebar = () =>
       within(screen.getByRole("complementary", { name: "Workspace navigation" }));
-    fireEvent.click(sidebar().getByRole("button", { name: "Show channels of Beta Brand" }));
+    expect(sidebar().queryByText(/Videos of/)).toBeNull();
+    fireEvent.click(sidebar().getByRole("button", { name: "Show channels of Alpha Brand" }));
 
     fireEvent.click(sidebar().getByRole("button", { name: "Collapse sidebar" }));
     await waitFor(() => expect(sidebar().queryByText(/Videos of/)).toBeNull());
@@ -481,10 +483,14 @@ describe("workspace navigation selection", () => {
     await renderWorkspace();
     const sidebar = within(screen.getByRole("complementary", { name: "Workspace navigation" }));
 
-    expect(sidebar.getByRole("button", { name: "Alpha Videos · YouTube" })).toBeVisible();
+    expect(sidebar.queryByText("Alpha Videos")).toBeNull();
+    const toggle = sidebar.getByRole("button", { name: "Show channels of Alpha Brand" });
+    fireEvent.click(toggle);
+
+    expect(await sidebar.findByRole("button", { name: "Alpha Videos · YouTube" })).toBeVisible();
     expect(sidebar.queryByText("Other Clips")).toBeNull();
 
-    fireEvent.click(sidebar.getByRole("button", { name: "Show channels of Alpha Brand" }));
+    fireEvent.click(toggle);
     await waitFor(() => expect(sidebar.queryByText("Alpha Videos")).toBeNull());
   });
 

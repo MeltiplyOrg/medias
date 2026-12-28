@@ -32,6 +32,19 @@ import {
 
 const UTILITY_NAV_ITEMS = workspaceNavItems("utility");
 const CLOSED_SECTIONS_KEY = "medias.sidebar-closed";
+const OPEN_FOLDERS_KEY = "medias.sidebar-open-folders";
+
+function useStoredIds(key: string) {
+  const [stored, setStored] = useFunctionalPreference(key);
+  const ids = new Set(stored?.split(",") ?? []);
+  const put = (id: string, present: boolean) => {
+    const next = new Set(ids);
+    if (present) next.add(id);
+    else next.delete(id);
+    setStored(next.size > 0 ? [...next].join(",") : null);
+  };
+  return [ids, put] as const;
+}
 
 export interface SidebarNavProps {
   currentView: WorkspaceView;
@@ -58,22 +71,22 @@ export function SidebarNav({
     selectWorkspace,
     setSelectedBrandProfileId,
     canReadLogs,
+    canManageApiKeys,
   } = useWorkspace();
   const { t } = useI18n();
-  const [closedPreference, setClosedPreference] = useFunctionalPreference(CLOSED_SECTIONS_KEY);
-  const closed = new Set(closedPreference?.split(",") ?? []);
+  const [closedSections, setSectionClosed] = useStoredIds(CLOSED_SECTIONS_KEY);
+  const [openFolders, setFolderOpen] = useStoredIds(OPEN_FOLDERS_KEY);
+  const access = { canReadLogs, canManageApiKeys };
+  const sectionLabels = {
+    content: t("Content"),
+    developer: t("Developer"),
+    connections: t("Connections"),
+  };
   const containerRef = useRef<HTMLElement | null>(null);
   const pillId = useId();
   const router = useRouter();
 
   useHotkey(hotkeys.sidebar, () => onToggleCollapsed?.());
-  const setOpen = (id: string, open: boolean) => {
-    const next = new Set(closed);
-    if (open) next.delete(id);
-    else next.add(id);
-    setClosedPreference(next.size > 0 ? [...next].join(",") : null);
-  };
-
   const navigateFromLink = (event: ReactMouseEvent, view: WorkspaceView) => {
     if (
       event.defaultPrevented ||
@@ -183,17 +196,19 @@ export function SidebarNav({
             {SIDEBAR_SECTIONS.map((section) => (
               <SidebarSection
                 key={section.id}
-                label={section.id === "content" ? t("Content") : t("Connections")}
+                label={sectionLabels[section.id]}
                 collapsed={collapsed}
-                open={!closed.has(section.id)}
-                onOpenChange={(open) => setOpen(section.id, open)}
+                open={!closedSections.has(section.id)}
+                onOpenChange={(open) => setSectionClosed(section.id, !open)}
               >
-                {section.views.map(navRow)}
+                {permittedNavItems(section.views.map(workspaceNavItem), access).map((item) =>
+                  navRow(item.id),
+                )}
                 {section.id === "connections" && (
                   <SidebarBrandFolders
                     collapsed={collapsed}
-                    isOpen={(id) => !closed.has(id)}
-                    onOpenChange={setOpen}
+                    isOpen={(id) => openFolders.has(id)}
+                    onOpenChange={setFolderOpen}
                     onSelect={selectProfile}
                     onOpenChannel={(id) => {
                       setSelectedBrandProfileId(id);
@@ -210,7 +225,7 @@ export function SidebarNav({
             ))}
           </m.nav>
           <div className="flex shrink-0 flex-col gap-0.5 px-1.5 py-2">
-            {permittedNavItems(UTILITY_NAV_ITEMS, { canReadLogs }).map((item) => navRow(item.id))}
+            {UTILITY_NAV_ITEMS.map((item) => navRow(item.id))}
             <SidebarAccountMenu
               collapsed={collapsed}
               onOpenSettings={() => onNavigate("settings", { search: "section=account" })}

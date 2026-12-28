@@ -22,7 +22,6 @@
   "Key copied.": "密钥已复制。",
   "Create API key": "创建 API 密钥",
   "Copy this key now. You cannot view it again.": "请立即复制此密钥，以后将无法再次查看。",
-  "Lifetime in days (1–365)": "有效天数（1–365）",
   "Revoked": "已撤销",
   "API keys": "API 密钥",
   "Loading keys…": "正在加载密钥…",
@@ -384,7 +383,6 @@
   "Español": "Español",
   "Everyone": "所有人",
   "Expired": "已过期",
-  "Expires {date}": "将于 {date} 过期",
   "Followers": "粉丝",
   "Home": "首页",
   "Incomplete": "未完成",
@@ -1535,5 +1533,10 @@
   "≥ 500 ms": "≥ 500 毫秒",
   "All categories": "所有类别",
   "All sources": "所有来源",
-  "Custom": "自定义"
+  "Custom": "自定义",
+  "Developer": "开发者",
+  "A channel needs attention": "有频道需要处理",
+  "{count} days": "{count} 天",
+  "1 year": "1 年",
+  "Expires after": "有效期"
 }

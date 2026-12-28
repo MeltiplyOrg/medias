@@ -68,6 +68,10 @@ export function WorkspaceShellSample() {
           {[t("Posts"), t("Analytics"), t("Queues")].map((label) => (
             <SampleNavRow key={label} label={label} />
           ))}
+          <SampleHeading label={t("Developer")} />
+          {[t("API keys"), t("Logs")].map((label) => (
+            <SampleNavRow key={label} label={label} />
+          ))}
           <SampleHeading label={t("Connections")} />
           <SampleNavRow label={t("Channels")} />
           <SampleNavRow label={t("All Brand Profiles")} />

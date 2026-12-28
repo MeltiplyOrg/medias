@@ -22,7 +22,6 @@
   "Key copied.": "Đã sao chép khóa.",
   "Create API key": "Tạo khóa API",
   "Copy this key now. You cannot view it again.": "Sao chép khóa ngay. Bạn sẽ không thể xem lại.",
-  "Lifetime in days (1–365)": "Thời hạn theo ngày (1–365)",
   "Revoked": "Đã thu hồi",
   "API keys": "Khóa API",
   "Loading keys…": "Đang tải khóa…",
@@ -384,7 +383,6 @@
   "Español": "Tiếng Tây Ban Nha",
   "Everyone": "Tất cả mọi người",
   "Expired": "Hết hạn",
-  "Expires {date}": "Hết hạn vào {date}",
   "Followers": "Người theo dõi",
   "Home": "Trang chủ",
   "Incomplete": "Chưa hoàn thành",
@@ -1535,5 +1533,10 @@
   "≥ 500 ms": "≥ 500 mili giây",
   "All categories": "Tất cả danh mục",
   "All sources": "Tất cả nguồn",
-  "Custom": "Tùy chỉnh"
+  "Custom": "Tùy chỉnh",
+  "Developer": "Nhà phát triển",
+  "A channel needs attention": "Có kênh cần xử lý",
+  "{count} days": "{count} ngày",
+  "1 year": "1 năm",
+  "Expires after": "Hết hạn sau"
 }

@@ -1,11 +1,26 @@
 import { useCallback, useMemo, type ComponentType } from "react";
-import { CalendarClock, ChartColumn, PenSquare, ScrollText, Settings, Share2 } from "lucide-react";
+import {
+  CalendarClock,
+  ChartColumn,
+  KeyRound,
+  PenSquare,
+  ScrollText,
+  Settings,
+  Share2,
+} from "lucide-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
 
 const leadingSlashPattern = /^\//;
 
-export type WorkspaceView = "posts" | "analytics" | "logs" | "channels" | "queues" | "settings";
+export type WorkspaceView =
+  | "posts"
+  | "analytics"
+  | "api-keys"
+  | "logs"
+  | "channels"
+  | "queues"
+  | "settings";
 
 export type WorkspaceNavPlacement = "primary" | "utility";
 
@@ -47,11 +62,18 @@ export const WORKSPACE_NAV_ITEMS: readonly WorkspaceNavItem[] = [
     placement: "primary",
   },
   {
+    id: "api-keys",
+    path: "/api-keys",
+    label: "API keys",
+    icon: KeyRound,
+    placement: "primary",
+  },
+  {
     id: "logs",
     path: "/logs",
     label: "Logs",
     icon: ScrollText,
-    placement: "utility",
+    placement: "primary",
   },
   {
     id: "settings",
@@ -67,10 +89,11 @@ export function workspaceNavItems(placement: WorkspaceNavPlacement): readonly Wo
 }
 
 export const SIDEBAR_SECTIONS: readonly {
-  id: "content" | "connections";
+  id: "content" | "developer" | "connections";
   views: readonly WorkspaceView[];
 }[] = [
   { id: "content", views: ["posts", "analytics", "queues"] },
+  { id: "developer", views: ["api-keys", "logs"] },
   { id: "connections", views: ["channels"] },
 ];
 
@@ -83,9 +106,13 @@ export const PROFILE_SCOPED_VIEWS: ReadonlySet<WorkspaceView> = new Set([
 
 export function permittedNavItems(
   items: readonly WorkspaceNavItem[],
-  { canReadLogs }: { canReadLogs: boolean },
+  { canReadLogs, canManageApiKeys }: { canReadLogs: boolean; canManageApiKeys: boolean },
 ): readonly WorkspaceNavItem[] {
-  return items.filter((item) => item.id !== "logs" || canReadLogs);
+  const hidden: Partial<Record<WorkspaceView, boolean>> = {
+    "api-keys": !canManageApiKeys,
+    logs: !canReadLogs,
+  };
+  return items.filter((item) => !hidden[item.id]);
 }
 
 export function workspaceNavItem(view: WorkspaceView): WorkspaceNavItem {

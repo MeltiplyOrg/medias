@@ -10,14 +10,16 @@ import {
   CenterDialogDescription,
   CenterDialogHeader,
   CenterDialogTitle,
-  CenterDialogTrigger,
 } from "@medias/ui/center-dialog";
+import { Check, Copy, KeyRound } from "lucide-react";
 import type { components } from "@medias/contracts/schema";
+import { IslandAction, PageIsland } from "@/components/layout/page-island";
 import { issueApiKey } from "@/lib/api";
 import { runQueryEffect } from "@/lib/effect/runtime";
 import { ApiError } from "@/lib/api-error";
 import { useI18n } from "@/lib/i18n";
 import { PasswordField } from "./password-field";
+import { SegmentedControl } from "@medias/ui/segmented-control";
 
 export type ApiKeyPermission = components["schemas"]["ApiKeyPermission"];
 
@@ -44,6 +46,82 @@ export function usePermissionLabel() {
   return (permission: ApiKeyPermission) => labels[permission];
 }
 
+const PERMISSION_GROUPS = [
+  { id: "content", permissions: ["content:read", "content:write", "content:delete-published"] },
+  { id: "channels", permissions: ["channel:read", "channel:manage"] },
+  { id: "profiles", permissions: ["brand-profile:read", "brand-profile:manage"] },
+  {
+    id: "members",
+    permissions: [
+      "member:read",
+      "member:invite",
+      "member:manage",
+      "member:assign-viewer",
+      "member:assign-editor",
+    ],
+  },
+  { id: "workspace", permissions: ["workspace:rename", "preferences:manage"] },
+  { id: "activity", permissions: ["logs:read", "audit:read"] },
+] as const satisfies readonly { id: string; permissions: readonly ApiKeyPermission[] }[];
+
+const LIFETIMES = ["30", "90", "180", "365"] as const;
+type Lifetime = (typeof LIFETIMES)[number];
+
+function PermissionFields({
+  busy,
+  permissions,
+}: {
+  busy: boolean;
+  permissions: ApiKeyPermission[];
+}) {
+  const { t } = useI18n();
+  const label = usePermissionLabel();
+  const groupLabels = {
+    content: t("Content"),
+    channels: t("Channels"),
+    profiles: t("Brand Profiles"),
+    members: t("Members"),
+    workspace: t("Workspace"),
+    activity: t("Activity"),
+  };
+  const grantable = new Set(permissions);
+  return (
+    <fieldset disabled={busy}>
+      <legend className="pb-1 font-medium text-ink">{t("Permissions")}</legend>
+      <div className="divide-y divide-line-soft">
+        {PERMISSION_GROUPS.map((group) => {
+          const shown = group.permissions.filter((permission) => grantable.has(permission));
+          if (shown.length === 0) return null;
+          return (
+            <div key={group.id} className="grid gap-x-3 py-2 sm:grid-cols-[7rem_minmax(0,1fr)]">
+              <span className="flex min-h-9 items-center text-xs text-ink-3">
+                {groupLabels[group.id]}
+              </span>
+              <div className="flex flex-wrap gap-x-4">
+                {shown.map((permission) => (
+                  <label
+                    key={permission}
+                    className="flex min-h-9 items-center gap-2 pointer-coarse:min-h-11"
+                  >
+                    <Input
+                      className="size-4 shrink-0"
+                      type="checkbox"
+                      name="permission"
+                      value={permission}
+                      defaultChecked={permission.endsWith(":read")}
+                    />
+                    {label(permission)}
+                  </label>
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
+
 function CreateKeyForm({
   busy,
   onPasswordChange,
@@ -58,40 +136,28 @@ function CreateKeyForm({
   permissions: ApiKeyPermission[];
 }) {
   const { t } = useI18n();
-  const label = usePermissionLabel();
+  const [days, setDays] = useState<Lifetime>("90");
   return (
-    <form className="space-y-3 text-sm" onSubmit={onSubmit}>
-      <label className="block">
-        {t("Name")}
+    <form className="space-y-4 text-sm" onSubmit={onSubmit}>
+      <label className="block space-y-1.5 font-medium text-ink">
+        <span>{t("Name")}</span>
         <Input name="name" required maxLength={100} disabled={busy} />
       </label>
-      <label className="block">
-        {t("Lifetime in days (1–365)")}
-        <Input
-          name="days"
-          type="number"
-          defaultValue="90"
-          min={1}
-          max={365}
-          required
-          disabled={busy}
+      <div className="space-y-1.5">
+        <p className="font-medium text-ink">{t("Expires after")}</p>
+        <Input type="hidden" name="days" value={days} />
+        <SegmentedControl<Lifetime>
+          fill
+          options={LIFETIMES}
+          value={days}
+          onChange={setDays}
+          label={t("Expires after")}
+          renderOption={(option) =>
+            option === "365" ? t("1 year") : t("{count} days", { count: Number(option) })
+          }
         />
-      </label>
-      <fieldset disabled={busy} className="grid gap-1 sm:grid-cols-2">
-        <legend className="font-medium">{t("Permissions")}</legend>
-        {permissions.map((p) => (
-          <label key={p} className="flex min-h-9 items-center gap-2">
-            <Input
-              className="size-4 shrink-0"
-              type="checkbox"
-              name="permission"
-              value={p}
-              defaultChecked={p.endsWith(":read")}
-            />
-            {label(p)}
-          </label>
-        ))}
-      </fieldset>
+      </div>
+      <PermissionFields busy={busy} permissions={permissions} />
       <PasswordField
         id="key-password"
         autoComplete="current-password"
@@ -101,7 +167,7 @@ function CreateKeyForm({
         value={password}
         onChange={onPasswordChange}
       />
-      <Button type="submit" disabled={busy}>
+      <Button type="submit" className="w-full" disabled={busy}>
         {t("Create API key")}
       </Button>
     </form>
@@ -109,10 +175,12 @@ function CreateKeyForm({
 }
 
 function CreatedKeySecret({
+  copied,
   onCopy,
   onDone,
   secret,
 }: {
+  copied: boolean;
   onCopy: () => void;
   onDone: () => void;
   secret: string;
@@ -122,17 +190,22 @@ function CreatedKeySecret({
   useEffect(() => {
     copyButton.current?.focus();
   }, [secret]);
+  const Icon = copied ? Check : Copy;
   return (
-    <div className="space-y-3">
-      <code className="block break-all select-all text-sm" dir="ltr">
+    <div className="space-y-4">
+      <code
+        className="block break-all rounded-control bg-inset p-3 font-mono text-xs select-all"
+        dir="ltr"
+      >
         {secret}
       </code>
-      <div className="flex flex-wrap gap-2">
-        <Button ref={copyButton} type="button" onClick={onCopy}>
-          {t("Copy")}
-        </Button>
-        <Button type="button" variant="outline" onClick={onDone}>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onDone}>
           {t("Done")}
+        </Button>
+        <Button ref={copyButton} type="button" onClick={onCopy}>
+          <Icon className="size-4" aria-hidden="true" />
+          {t("Copy")}
         </Button>
       </div>
     </div>
@@ -252,24 +325,28 @@ export function CreateKey({
 }: {
   navigationBlocked?: boolean;
   onDepartureGuardChange?: (blocked: boolean) => void;
-  permissions: ApiKeyPermission[];
+  permissions: ApiKeyPermission[] | undefined;
   workspaceId: string | null;
   refresh: () => void;
   triggerRef: React.RefObject<HTMLButtonElement | null>;
 }) {
   const { t } = useI18n();
-  const state = useCreateKeyState({ permissions, refresh, workspaceId });
+  const state = useCreateKeyState({ permissions: permissions ?? [], refresh, workspaceId });
   useEffect(() => {
     onDepartureGuardChange?.(state.guardDeparture);
     return () => onDepartureGuardChange?.(false);
   }, [state.guardDeparture, onDepartureGuardChange]);
   return (
     <CenterDialog open={state.open} onOpenChange={state.change}>
-      <CenterDialogTrigger asChild>
-        <Button ref={triggerRef} type="button">
-          {t("Create API key")}
-        </Button>
-      </CenterDialogTrigger>
+      <PageIsland>
+        <IslandAction
+          ref={triggerRef}
+          icon={KeyRound}
+          label={t("Create API key")}
+          disabled={!permissions}
+          onClick={() => state.change(true)}
+        />
+      </PageIsland>
       <CenterDialogContent closeLabel={t("Close")}>
         <CenterDialogHeader>
           <CenterDialogTitle>{t("Create API key")}</CenterDialogTitle>
@@ -288,6 +365,7 @@ export function CreateKey({
           {state.secret ? (
             <CreatedKeySecret
               secret={state.secret}
+              copied={state.message === t("Key copied.")}
               onCopy={() => void state.copy()}
               onDone={() => state.change(false)}
             />
@@ -301,7 +379,7 @@ export function CreateKey({
               onPasswordChange={state.setPassword}
               onSubmit={(event) => void state.create(event)}
               password={state.password}
-              permissions={permissions}
+              permissions={permissions ?? []}
             />
           )}
         </CenterDialogBody>

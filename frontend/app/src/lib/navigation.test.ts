@@ -1,4 +1,12 @@
-import { CalendarClock, ChartColumn, PenSquare, ScrollText, Settings, Share2 } from "lucide-react";
+import {
+  CalendarClock,
+  ChartColumn,
+  KeyRound,
+  PenSquare,
+  ScrollText,
+  Settings,
+  Share2,
+} from "lucide-react";
 import { describe, expect, it } from "vite-plus/test";
 
 import {
@@ -25,12 +33,19 @@ const analytics = {
   icon: ChartColumn,
   placement: "primary",
 };
+const apiKeys = {
+  id: "api-keys",
+  path: "/api-keys",
+  label: "API keys",
+  icon: KeyRound,
+  placement: "primary",
+};
 const logs = {
   id: "logs",
   path: "/logs",
   label: "Logs",
   icon: ScrollText,
-  placement: "utility",
+  placement: "primary",
 };
 const channels = {
   id: "channels",
@@ -58,8 +73,8 @@ const unsupported = "scheduled-posts" as WorkspaceView;
 
 describe("workspaceNavItems", () => {
   it.each([
-    ["primary", [posts, analytics, channels, queues]],
-    ["utility", [logs, settings]],
+    ["primary", [posts, analytics, channels, queues, apiKeys, logs]],
+    ["utility", [settings]],
   ] as const)("the %s placement", (placement, items) => {
     expect(workspaceNavItems(placement)).toEqual(items);
   });
@@ -67,10 +82,11 @@ describe("workspaceNavItems", () => {
 
 describe("permittedNavItems", () => {
   it.each([
-    [true, [logs, settings]],
-    [false, [settings]],
-  ])("when reading logs is %j", (canReadLogs, items) => {
-    expect(permittedNavItems(workspaceNavItems("utility"), { canReadLogs })).toEqual(items);
+    [{ canReadLogs: true, canManageApiKeys: true }, [apiKeys, logs]],
+    [{ canReadLogs: false, canManageApiKeys: true }, [apiKeys]],
+    [{ canReadLogs: true, canManageApiKeys: false }, [logs]],
+  ])("with access %j", (access, items) => {
+    expect(permittedNavItems(workspaceNavItems("primary").slice(4), access)).toEqual(items);
   });
 });
 

@@ -35,6 +35,7 @@ export interface WorkspaceContextValue {
   canManageConfiguration: boolean;
   canReadLogs: boolean;
   canReadAudit: boolean;
+  canManageApiKeys: boolean;
   selectedChannelIds: string[];
   isLoading: boolean;
   channelsPending: boolean;
@@ -82,6 +83,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
     setBrandProfileId,
     setWorkspaceId,
     signOut,
+    impersonating,
   } = useMediasAuth();
   const scope = useSessionScope();
   const { workspaceId } = scope;
@@ -159,6 +161,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   const canManageConfiguration = can(role, isInstallationOwner, "brand-profile:manage");
   const canReadLogs = can(role, isInstallationOwner, "logs:read");
   const canReadAudit = can(role, isInstallationOwner, "audit:read");
+  const canManageApiKeys = !impersonating;
 
   const defaultSelectedChannelIds = useMemo(
     () => integrations.filter(channelIsSelectable).map((account) => account.id),
@@ -205,6 +208,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       canManageConfiguration,
       canReadLogs,
       canReadAudit,
+      canManageApiKeys,
       selectedChannelIds: effectiveSelectedChannelIds,
       isLoading,
       channelsPending: platformsQuery.isPending,
@@ -235,6 +239,7 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
       canManageConfiguration,
       canReadLogs,
       canReadAudit,
+      canManageApiKeys,
       effectiveSelectedChannelIds,
       isLoading,
       platformsQuery.isPending,

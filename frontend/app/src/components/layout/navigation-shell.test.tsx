@@ -26,6 +26,7 @@ const workspace = vi.hoisted(() => ({
     setSelectedBrandProfileId: vi.fn(),
     logout: vi.fn(),
     canReadLogs: true,
+    canManageApiKeys: true,
     canReadAudit: true,
   },
 }));

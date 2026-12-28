@@ -22,7 +22,6 @@
   "Key copied.": "Clé copiée.",
   "Create API key": "Créer une clé API",
   "Copy this key now. You cannot view it again.": "Copiez cette clé maintenant. Vous ne pourrez plus l’afficher.",
-  "Lifetime in days (1–365)": "Durée en jours (1–365)",
   "Revoked": "Révoquée",
   "API keys": "Clés API",
   "Loading keys…": "Chargement des clés…",
@@ -384,7 +383,6 @@
   "Español": "Español",
   "Everyone": "Tout le monde",
   "Expired": "Expiré",
-  "Expires {date}": "Expire le {date}",
   "Followers": "Abonnés",
   "Home": "Accueil",
   "Incomplete": "Incomplet",
@@ -1535,5 +1533,10 @@
   "≥ 500 ms": "≥ 0,5 s",
   "All categories": "Toutes les catégories",
   "All sources": "Toutes les sources",
-  "Custom": "Personnalisé"
+  "Custom": "Personnalisé",
+  "Developer": "Développeur",
+  "A channel needs attention": "Un canal demande votre attention",
+  "{count} days": "{count} jours",
+  "1 year": "1 an",
+  "Expires after": "Expire après"
 }

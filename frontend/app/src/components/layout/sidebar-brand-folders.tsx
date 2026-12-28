@@ -104,6 +104,7 @@ function FolderRow({
   collapsed,
   selected,
   open,
+  needsAttention,
   onOpenChange,
   onSelect,
 }: {
@@ -111,6 +112,7 @@ function FolderRow({
   collapsed: boolean;
   selected: boolean;
   open: boolean;
+  needsAttention: boolean;
   onOpenChange: (open: boolean) => void;
   onSelect: () => void;
 }) {
@@ -137,6 +139,18 @@ function FolderRow({
         <SidebarLabel collapsed={collapsed} className="pr-8">
           {name}
         </SidebarLabel>
+        {needsAttention && !open && (
+          <>
+            <TriangleAlert
+              aria-hidden="true"
+              className={cn(
+                "mr-9 size-3.5 shrink-0 text-orange transition-opacity motion-reduce:transition-none",
+                collapsed && "opacity-0",
+              )}
+            />
+            <span className="sr-only">{t("A channel needs attention")}</span>
+          </>
+        )}
       </SidebarRow>
       <CollapsibleTrigger>
         <Button
@@ -230,6 +244,9 @@ function BrandFolder({
         collapsed={collapsed}
         selected={selected}
         open={open}
+        needsAttention={channels.some(
+          (account) => platformAccountUnavailableReason(account) !== null,
+        )}
         onOpenChange={onOpenChange}
         onSelect={onSelect}
       />

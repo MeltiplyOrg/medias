@@ -15,6 +15,12 @@ The most important boundary is the difference between using and managing a key:
 | List, issue, or revoke API keys                    | Live, non-impersonated session JWT plus any required reauthentication |
 | Manage sessions or account security                | Interactive session only; never an API key                            |
 
+## Create and revoke keys in the app
+
+Open **API keys** in the sidebar and choose **Create API key** for an unattended integration. Name the key, set its lifetime (90 days by default, up to 365), and select only the permissions it needs. Only read permissions are selected initially. Confirm with your current password, then copy the key into your application's secret manager. You cannot reveal it again.
+
+The list shows your original grants and the permissions your current Workspace role allows. **Revoke key** stops new requests without signing you out. If you lose the creation response, check the list and revoke the uncertain key before creating a replacement. Signing out does not revoke keys, but changing your password or turning two-factor authentication on or off does. The page is hidden while you are impersonating someone.
+
 ## Quickstart
 
 Copy `packages/contracts/openapi.yaml` from the pinned Medias revision into `medias-openapi.yaml`, then generate a typed client:
@@ -344,6 +350,6 @@ If the creation response is lost, there is no secret recovery. Refresh the list,
 
 ## Related guide
 
-- [Settings](/docs/settings#api-keys) — create and revoke keys in the application interface.
+- [Settings](/docs/settings#security) — password and two-factor changes, which revoke keys.
 - [Workspaces & Brand Profiles](/docs/workspaces) — understand the boundary a key can access.
 - [Troubleshooting](/docs/troubleshooting) — recover from sign-in and Workspace access failures.

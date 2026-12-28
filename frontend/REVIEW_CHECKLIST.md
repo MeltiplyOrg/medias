@@ -65,9 +65,10 @@ Run these while you go through the rest.
   - [ ] Filters and search start clean, so nothing is hidden by surprise
   - Checked: A link that names a view or range wins over the remembered one; withdrawing consent forgets everything.
 - [ ] **Brand Profile folders** · `/posts` · `new`
+  - [ ] Folders start closed; an opened one stays open after a reload
   - [ ] Chevron turns with a little bounce; channels unfold smoothly
   - [ ] Manage and “Show channels” buttons appear on hover
-  - Checked: Choosing a profile filters the page. Choosing a channel opens Channels on its profile; it does not filter the page you are on. Expired channels carry a warning. Tab reaches “Show channels” and the channel rows.
+  - Checked: Choosing a profile filters the page. Choosing a channel opens Channels on its profile; it does not filter the page you are on. Expired channels carry a warning, and a closed folder holding one shows it too. Tab reaches “Show channels” and the channel rows.
 - [ ] **Workspace switcher, Help menu, Account menu** · sidebar and top bar · `new`
   - [ ] Account menu → Theme: Light and System apply at once
   - Checked: All three open from the keyboard, arrows move, Escape closes and returns focus. Dark applies at once.
@@ -85,6 +86,7 @@ Run these while you go through the rest.
   - Checked: All five in both palettes; phone layout; reduced motion only fades.
 - [ ] **Bottom pill** · any page · `new`
   - [ ] Create post leans toward the cursor and grows a little; the black pill stays put
+  - [ ] The coloured ring flows around it, and sits still with reduced motion
   - [ ] Press it: a small squash
   - [ ] Open the composer: the pill springs left and becomes the post preview; close it and it returns
   - Checked: The label follows the page: Create post, Add account, Create Brand Profile, Create Queue, date range.
@@ -360,7 +362,15 @@ Open with Create post.
   - [ ] Trace: bars line up, the selected step opens its summary and error
   - Checked: J and K step through events; copy, copy as cURL (API events) and filter by trace work; the trace tab only shows when there is more than one step.
 
-## 8. Settings
+## 8. API keys
+
+- [ ] **Page** · [/api-keys](https://worker-1.tailc861a9.ts.net:3000/api-keys) · `new`
+  - [ ] Sits with Logs under “Developer” in the sidebar; Create API key is in the bottom pill, inside its moving ring
+  - [ ] The table reads well wide and on a phone; lifetime choices are 30, 90, 180 days and 1 year
+  - [ ] The list does not blink on refresh; the copy button copies
+  - Checked: Moved out of Settings → Security. The secret shows once with a copy button, focus returns to “Create API key”, Revoke asks first, and leaving is blocked while the secret is showing.
+
+## 9. Settings
 
 - [ ] **Section list** · `/settings` · `new`
   - [ ] Highlight glides
@@ -380,9 +390,6 @@ Open with Create post.
 - [ ] **Password and two-factor** · `/settings?section=security` · `inherits`
   - [ ] Disabling two-factor confirms clearly
   - Checked: Mismatched passwords are caught; setting up an authenticator shows backup codes.
-- [ ] **API keys** · Security → API keys · `inherits`
-  - [ ] The list does not blink on refresh; the copy button copies
-  - Checked: The secret shows once with a copy button, focus returns to “Create API key”, Revoke asks first.
 - [ ] **Your data** · `/settings?section=data` · `inherits`
   - [ ] Workspace deletion shows its steps
   - Checked: Export downloads a JSON file; delete stays disabled until you type the workspace name.
@@ -404,7 +411,7 @@ Open with Create post.
   - [ ] Usage against limits reads correctly
   - Checked: The checkout return address /settings/billing opens this same section.
 
-## 9. Outside the workspace
+## 10. Outside the workspace
 
 - [ ] **Sign in** · `/sign-in?previewScenario=signed-out` · `inherits`
   - [ ] The eye button also works on setup, invitation and transfer ownership
@@ -436,7 +443,7 @@ Open with Create post.
   - [ ] No white flash; the skeleton becomes the page without jumping
   - [ ] First visit: headings and buttons do not change shape as the font arrives
 
-## 10. Operator console
+## 11. Operator console
 
 `https://worker-1.tailc861a9.ts.net:8443`
 
@@ -447,7 +454,7 @@ Open with Create post.
 - [ ] **Workspace page** · from a result · `inherits`
   - Checked: Suspend and Freeze ask for a reason and refuse an empty one, and empty overrides are refused; status, plan, platforms and overrides read as words. Audit and failure codes stay raw, as in the workspace audit.
 
-## 11. Public site
+## 12. Public site
 
 - [ ] **Header** · `/` · `new`
   - [ ] Logo, GitHub stars and Get started never wrap on a phone
@@ -516,7 +523,7 @@ Open with Create post.
   - [ ] Dot grid background, one way home
   - Checked: Links home.
 
-## 12. Cannot be opened in the preview
+## 13. Cannot be opened in the preview
 
 - [ ] **Impersonation banner** · needs a real operator session · `untouched`
 - [ ] **Crash screens** · needs a thrown error · `inherits`

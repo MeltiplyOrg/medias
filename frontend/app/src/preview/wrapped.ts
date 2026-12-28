@@ -15,7 +15,9 @@ export function createWrapped(
     if (!isObject(value) || !isIdentified(value)) continue;
     const merged = mergeExample(value, input);
     if (!isObject(merged)) return undefined;
-    const created = { ...merged, id: crypto.randomUUID() };
+    const created: PreviewObject = { ...merged, id: crypto.randomUUID() };
+    if ("effective_permissions" in created && input.permissions !== undefined)
+      created.effective_permissions = input.permissions;
     items.unshift(created);
     return { ...body, [field]: created };
   }

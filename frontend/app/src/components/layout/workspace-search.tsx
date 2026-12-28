@@ -29,7 +29,8 @@ export function WorkspaceSearch({
   onNavigate: (view: WorkspaceView, options?: { search?: string }) => void;
   fallbackFocusRef?: RefObject<HTMLElement | null>;
 }) {
-  const { brandProfiles, setSelectedBrandProfileId, canReadLogs } = useWorkspace();
+  const { brandProfiles, setSelectedBrandProfileId, canReadLogs, canManageApiKeys } =
+    useWorkspace();
   const { t } = useI18n();
   const [query, setQuery] = useState("");
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -87,17 +88,19 @@ export function WorkspaceSearch({
             empty={t("No matching pages or Brand Profiles.")}
           >
             <CommandMenuGroup label={t("Workspace")}>
-              {permittedNavItems(WORKSPACE_NAV_ITEMS, { canReadLogs }).map((item) => {
-                const Icon = item.icon;
-                return (
-                  <CommandMenuItem
-                    key={item.id}
-                    value={item.id}
-                    label={t(item.label)}
-                    icon={<Icon className="size-4" />}
-                  />
-                );
-              })}
+              {permittedNavItems(WORKSPACE_NAV_ITEMS, { canReadLogs, canManageApiKeys }).map(
+                (item) => {
+                  const Icon = item.icon;
+                  return (
+                    <CommandMenuItem
+                      key={item.id}
+                      value={item.id}
+                      label={t(item.label)}
+                      icon={<Icon className="size-4" />}
+                    />
+                  );
+                },
+              )}
             </CommandMenuGroup>
             <CommandMenuGroup label={t("Brand Profiles")}>
               {brandProfiles.map((profile) => (

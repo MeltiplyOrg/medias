@@ -25,7 +25,7 @@ describe("translate", () => {
   });
 
   it.each([
-    ["a text value", "es", "Expires {date}", { date: "mañana" }, "Caduca el mañana"],
+    ["a text value", "es", "Posts for {date}", { date: "mañana" }, "Publicaciones del mañana"],
     ["a numeric value", "en", "Week {week}", { week: 42 }, "Week 42"],
   ] as const)("%s", (_example, language, message, values, translated) => {
     expect(translate(language, message, values)).toEqual(translated);

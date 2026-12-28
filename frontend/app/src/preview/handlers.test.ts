@@ -252,7 +252,7 @@ describe("contract-driven UI preview HTTP boundary", () => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name: "Preview review",
-        permissions: ["content:read"],
+        permissions: ["content:read", "channel:read"],
         current_password: "example-only",
         expires_at: "2030-01-01T00:00:00Z",
       }),
@@ -263,7 +263,8 @@ describe("contract-driven UI preview HTTP boundary", () => {
 
     expect(listed.items.find((item) => item.id === issued.key.id)).toMatchObject({
       name: "Preview review",
-      permissions: ["content:read"],
+      permissions: ["content:read", "channel:read"],
+      effective_permissions: ["content:read", "channel:read"],
     });
   });
 

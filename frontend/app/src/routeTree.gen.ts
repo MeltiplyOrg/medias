@@ -19,6 +19,7 @@ import { Route as SignInRouteImport } from "./routes/sign-in";
 import { Route as SignUpRouteImport } from "./routes/sign-up";
 import { Route as WelcomeRouteImport } from "./routes/welcome";
 import { Route as AuthenticatedAnalyticsRouteImport } from "./routes/_authenticated.analytics";
+import { Route as AuthenticatedApiKeysRouteImport } from "./routes/_authenticated.api-keys";
 import { Route as AuthenticatedChannelsRouteImport } from "./routes/_authenticated.channels";
 import { Route as AuthenticatedLogsRouteImport } from "./routes/_authenticated.logs";
 import { Route as AuthenticatedPostsRouteImport } from "./routes/_authenticated.posts";
@@ -81,6 +82,11 @@ const WelcomeRoute = WelcomeRouteImport.update({
 const AuthenticatedAnalyticsRoute = AuthenticatedAnalyticsRouteImport.update({
   id: "/analytics",
   path: "/analytics",
+  getParentRoute: () => AuthenticatedRoute,
+} as any);
+const AuthenticatedApiKeysRoute = AuthenticatedApiKeysRouteImport.update({
+  id: "/api-keys",
+  path: "/api-keys",
   getParentRoute: () => AuthenticatedRoute,
 } as any);
 const AuthenticatedChannelsRoute = AuthenticatedChannelsRouteImport.update({
@@ -167,6 +173,7 @@ export interface FileRoutesByFullPath {
   "/sign-up": typeof SignUpRoute;
   "/welcome": typeof WelcomeRoute;
   "/analytics": typeof AuthenticatedAnalyticsRoute;
+  "/api-keys": typeof AuthenticatedApiKeysRoute;
   "/channels": typeof AuthenticatedChannelsRoute;
   "/logs": typeof AuthenticatedLogsRoute;
   "/posts": typeof AuthenticatedPostsRoute;
@@ -190,6 +197,7 @@ export interface FileRoutesByTo {
   "/sign-up": typeof SignUpRoute;
   "/welcome": typeof WelcomeRoute;
   "/analytics": typeof AuthenticatedAnalyticsRoute;
+  "/api-keys": typeof AuthenticatedApiKeysRoute;
   "/channels": typeof AuthenticatedChannelsRoute;
   "/logs": typeof AuthenticatedLogsRoute;
   "/posts": typeof AuthenticatedPostsRoute;
@@ -217,6 +225,7 @@ export interface FileRoutesById {
   "/sign-up": typeof SignUpRoute;
   "/welcome": typeof WelcomeRoute;
   "/_authenticated/analytics": typeof AuthenticatedAnalyticsRoute;
+  "/_authenticated/api-keys": typeof AuthenticatedApiKeysRoute;
   "/_authenticated/channels": typeof AuthenticatedChannelsRoute;
   "/_authenticated/logs": typeof AuthenticatedLogsRoute;
   "/_authenticated/posts": typeof AuthenticatedPostsRoute;
@@ -244,6 +253,7 @@ export interface FileRouteTypes {
     | "/sign-up"
     | "/welcome"
     | "/analytics"
+    | "/api-keys"
     | "/channels"
     | "/logs"
     | "/posts"
@@ -267,6 +277,7 @@ export interface FileRouteTypes {
     | "/sign-up"
     | "/welcome"
     | "/analytics"
+    | "/api-keys"
     | "/channels"
     | "/logs"
     | "/posts"
@@ -293,6 +304,7 @@ export interface FileRouteTypes {
     | "/sign-up"
     | "/welcome"
     | "/_authenticated/analytics"
+    | "/_authenticated/api-keys"
     | "/_authenticated/channels"
     | "/_authenticated/logs"
     | "/_authenticated/posts"
@@ -393,6 +405,13 @@ declare module "@tanstack/react-router" {
       path: "/analytics";
       fullPath: "/analytics";
       preLoaderRoute: typeof AuthenticatedAnalyticsRouteImport;
+      parentRoute: typeof AuthenticatedRoute;
+    };
+    "/_authenticated/api-keys": {
+      id: "/_authenticated/api-keys";
+      path: "/api-keys";
+      fullPath: "/api-keys";
+      preLoaderRoute: typeof AuthenticatedApiKeysRouteImport;
       parentRoute: typeof AuthenticatedRoute;
     };
     "/_authenticated/channels": {
@@ -511,6 +530,7 @@ const AuthenticatedSettingsRouteWithChildren =
 
 interface AuthenticatedRouteChildren {
   AuthenticatedAnalyticsRoute: typeof AuthenticatedAnalyticsRoute;
+  AuthenticatedApiKeysRoute: typeof AuthenticatedApiKeysRoute;
   AuthenticatedChannelsRoute: typeof AuthenticatedChannelsRoute;
   AuthenticatedLogsRoute: typeof AuthenticatedLogsRoute;
   AuthenticatedPostsRoute: typeof AuthenticatedPostsRoute;
@@ -521,6 +541,7 @@ interface AuthenticatedRouteChildren {
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAnalyticsRoute: AuthenticatedAnalyticsRoute,
+  AuthenticatedApiKeysRoute: AuthenticatedApiKeysRoute,
   AuthenticatedChannelsRoute: AuthenticatedChannelsRoute,
   AuthenticatedLogsRoute: AuthenticatedLogsRoute,
   AuthenticatedPostsRoute: AuthenticatedPostsRoute,

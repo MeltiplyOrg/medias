@@ -48,9 +48,9 @@ async function exerciseApiKeys(page, origin, password) {
     [390, true],
   ]) {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto(`${origin}/settings?section=security`);
+    await page.goto(`${origin}/api-keys`);
     const region = page.getByRole("region", { name: "API keys", exact: true });
-    const start = region.getByRole("button", { name: "Create API key" });
+    const start = page.getByRole("button", { name: "Create API key" });
     await start.focus();
     await page.evaluate((mode) => document.documentElement.classList.toggle("dark", mode), dark);
     await page.keyboard.press("Enter");
@@ -89,7 +89,7 @@ async function exerciseApiKeys(page, origin, password) {
     } else {
       await page.keyboard.press("Escape");
     }
-    const row = region.getByRole("article").filter({ hasText: label });
+    const row = region.getByRole("row").filter({ hasText: label });
     await expect(row).toBeVisible();
     if (!dark) await expect(start).toBeFocused();
     await expect(page.getByText(/^mlt_key_/)).toHaveCount(0);
