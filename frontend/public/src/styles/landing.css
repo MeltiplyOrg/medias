@@ -1212,124 +1212,89 @@
   position: absolute;
   inset: 0;
   z-index: -1;
+  container-type: inline-size;
   pointer-events: none;
+}
+
+.flow-row {
+  position: absolute;
+  inset-inline: 0;
+}
+
+.flow-row:nth-child(1) {
+  top: 2%;
+  --duration: 64s;
+  --offset: 0.02;
+}
+
+.flow-row:nth-child(2) {
+  top: 29%;
+  --duration: 48s;
+  --offset: 0.15;
+}
+
+.flow-row:nth-child(3) {
+  top: 57%;
+  --duration: 56s;
+  --offset: 0.06;
+}
+
+.flow-row:nth-child(4) {
+  top: 83%;
+  --duration: 42s;
+  --offset: 0.19;
 }
 
 .tile {
   position: absolute;
+  top: 0;
+  left: 0;
+  width: clamp(72px, 9vw, 168px);
+  aspect-ratio: 4 / 3;
   overflow: hidden;
   border-radius: 6px;
-  translate: calc(var(--drift-x, 0) * var(--depth)) calc(var(--drift-y, 0) * var(--depth));
-  animation: tile-float var(--float) ease-in-out infinite alternate;
-  transition: translate 900ms var(--ease-spring);
+  animation: tile-flow var(--duration) linear infinite;
+  animation-delay: calc(var(--duration) * -1 * (var(--slot) + var(--offset)));
+  will-change: transform;
+}
+
+.tile:nth-child(1) {
+  --slot: 0;
+}
+
+.tile:nth-child(2) {
+  top: 36px;
+  --slot: 0.25;
+}
+
+.tile:nth-child(3) {
+  --slot: 0.5;
+}
+
+.tile:nth-child(4) {
+  top: 52px;
+  --slot: 0.75;
+}
+
+.tile[data-size="s"] {
+  width: clamp(56px, 6.5vw, 120px);
+  aspect-ratio: 1;
+}
+
+.tile[data-size="l"] {
+  width: clamp(96px, 12vw, 224px);
+  aspect-ratio: 16 / 11;
+}
+
+.tile[data-far="true"] {
+  filter: blur(4px);
+  opacity: 0.6;
 }
 
 .tile > img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.tile:nth-child(1) {
-  top: 13%;
-  left: 4%;
-  width: clamp(56px, 7vw, 124px);
-  aspect-ratio: 1;
-  --depth: 14px;
-  --float: 8.7s;
-  filter: blur(5px);
-  opacity: 0.6;
-}
-
-.tile:nth-child(2) {
-  top: 36%;
-  left: 5.5%;
-  width: clamp(84px, 11vw, 200px);
-  aspect-ratio: 4 / 3;
-  --depth: 30px;
-  --float: 10.4s;
-}
-
-.tile:nth-child(3) {
-  top: 68%;
-  left: 2.5%;
-  width: clamp(70px, 9vw, 160px);
-  aspect-ratio: 3 / 4;
-  --depth: 20px;
-  --float: 7.1s;
-  filter: blur(2px);
-  opacity: 0.6;
-}
-
-.tile:nth-child(4) {
-  top: 0.5%;
-  left: 17%;
-  width: clamp(96px, 13vw, 240px);
-  aspect-ratio: 16 / 10;
-  --depth: 24px;
-  --float: 8.8s;
-}
-
-.tile:nth-child(5) {
-  top: 3%;
-  left: 86%;
-  width: clamp(64px, 8vw, 150px);
-  aspect-ratio: 1;
-  --depth: 16px;
-  --float: 10.5s;
-  filter: blur(3px);
-  opacity: 0.6;
-}
-
-.tile:nth-child(6) {
-  top: 25%;
-  left: 83.5%;
-  width: clamp(90px, 12vw, 220px);
-  aspect-ratio: 3 / 4;
-  --depth: 34px;
-  --float: 7.2s;
-}
-
-.tile:nth-child(7) {
-  top: 64%;
-  left: 87%;
-  width: clamp(80px, 11vw, 200px);
-  aspect-ratio: 1;
-  --depth: 26px;
-  --float: 8.9s;
-}
-
-.tile:nth-child(8) {
-  top: 86%;
-  left: 72%;
-  width: clamp(90px, 10vw, 180px);
-  aspect-ratio: 16 / 10;
-  --depth: 18px;
-  --float: 10.6s;
-  filter: blur(4px);
-  opacity: 0.6;
-}
-
-.tile:nth-child(9) {
-  top: 87%;
-  left: 12%;
-  width: clamp(70px, 8vw, 140px);
-  aspect-ratio: 4 / 3;
-  --depth: 22px;
-  --float: 7.3s;
-  filter: blur(3px);
-  opacity: 0.6;
-}
-
-.tile:nth-child(10) {
-  top: 1.5%;
-  left: 63%;
-  width: clamp(52px, 6vw, 104px);
-  aspect-ratio: 1;
-  --depth: 10px;
-  --float: 9s;
-  filter: blur(6px);
-  opacity: 0.6;
 }
 
 .tile-glass {
@@ -1389,13 +1354,13 @@
   left: -588.9%;
 }
 
-@keyframes tile-float {
+@keyframes tile-flow {
   from {
-    transform: translateY(-7px);
+    transform: translate3d(-100%, 0, 0);
   }
 
   to {
-    transform: translateY(7px);
+    transform: translate3d(100cqw, 0, 0);
   }
 }
 
@@ -1405,21 +1370,26 @@
     padding: 56px 12px;
   }
 
-  .tile:nth-child(2),
-  .tile:nth-child(6) {
-    display: none;
+  .flow-row:nth-child(1),
+  .flow-row:nth-child(3) {
+    --duration: 30s;
   }
 
-  .tile:nth-child(8),
-  .tile:nth-child(9) {
-    top: 90%;
+  .flow-row:nth-child(2),
+  .flow-row:nth-child(4) {
+    --duration: 24s;
+  }
+
+  .tile:nth-child(2),
+  .tile:nth-child(4) {
+    top: 12px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tile {
-    transition: none;
     animation: none;
+    transform: translate3d(calc((var(--slot) + var(--offset)) * 100cqw), 0, 0);
   }
 }
 

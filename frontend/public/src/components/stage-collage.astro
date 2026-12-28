@@ -10,34 +10,52 @@ import paintPalette from "../assets/stage/paint-palette.webp?url";
 import breakingWave from "../assets/stage/breaking-wave.webp?url";
 import lakeCabin from "../assets/stage/lake-cabin.webp?url";
 
-const tiles = [
-  { src: riverSkyline, glass: true },
-  { src: espressoPour, glass: true },
-  { src: berryBowl, glass: false },
-  { src: stageLights, glass: false },
-  { src: coralBlooms, glass: true },
-  { src: fjordRoad, glass: true },
-  { src: alliumGarden, glass: false },
-  { src: paintPalette, glass: false },
-  { src: breakingWave, glass: false },
-  { src: lakeCabin, glass: false },
+const rows = [
+  [
+    { src: stageLights, size: "l", far: false, glass: false },
+    { src: alliumGarden, size: "s", far: true, glass: false },
+    { src: coralBlooms, size: "m", far: false, glass: true },
+    { src: lakeCabin, size: "s", far: true, glass: false },
+  ],
+  [
+    { src: espressoPour, size: "l", far: false, glass: true },
+    { src: riverSkyline, size: "s", far: true, glass: false },
+    { src: paintPalette, size: "m", far: false, glass: false },
+    { src: breakingWave, size: "s", far: true, glass: false },
+  ],
+  [
+    { src: fjordRoad, size: "l", far: false, glass: true },
+    { src: berryBowl, size: "m", far: true, glass: false },
+    { src: coralBlooms, size: "s", far: false, glass: false },
+    { src: stageLights, size: "s", far: true, glass: false },
+  ],
+  [
+    { src: berryBowl, size: "m", far: false, glass: false },
+    { src: paintPalette, size: "s", far: true, glass: false },
+    { src: riverSkyline, size: "l", far: false, glass: true },
+    { src: alliumGarden, size: "m", far: true, glass: false },
+  ],
 ];
 const ribs = Array.from({ length: 6 });
 ---
 
-<div class="collage" data-collage aria-hidden="true">
-  {tiles.map(({ src, glass }) => (
-    <span class="tile">
-      <img src={src} alt="" width="240" height="240" loading="lazy" decoding="async" />
-      {glass && (
-        <span class="tile-glass">
-          {ribs.map(() => (
-            <i>
-              <img src={src} alt="" width="240" height="240" loading="lazy" decoding="async" />
-            </i>
-          ))}
+<div class="collage" aria-hidden="true">
+  {rows.map((tiles) => (
+    <div class="flow-row">
+      {tiles.map(({ src, size, far, glass }) => (
+        <span class="tile" data-size={size} data-far={far}>
+          <img src={src} alt="" width="240" height="240" decoding="async" />
+          {glass && (
+            <span class="tile-glass">
+              {ribs.map(() => (
+                <i>
+                  <img src={src} alt="" width="240" height="240" decoding="async" />
+                </i>
+              ))}
+            </span>
+          )}
         </span>
-      )}
-    </span>
+      ))}
+    </div>
   ))}
 </div>
