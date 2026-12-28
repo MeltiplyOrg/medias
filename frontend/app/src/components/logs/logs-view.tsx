@@ -1,14 +1,14 @@
-import { ScrollText } from "lucide-react";
-import { Empty, EmptyDescription, EmptyIcon, EmptyTitle } from "@medias/ui/empty";
+import { Empty, EmptyDescription, EmptyTitle } from "@medias/ui/empty";
 
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
 import {
   LogsDialogSection,
+  LogsDockSection,
   LogsSummarySection,
   LogsTableSection,
   LogsToolbarSection,
 } from "./logs-sections";
-import { LogsTableSkeleton } from "./logs-table-parts";
+import { LogsTableSkeleton } from "./logs-table";
 import { useLogsPage } from "./use-logs-page";
 
 export function LogsView() {
@@ -16,7 +16,7 @@ export function LogsView() {
   if (page.workspace.isLoading) {
     return (
       <WorkspaceSurface title={page.t("Logs")}>
-        <div className="px-4 py-3 sm:px-6">
+        <div className="py-3">
           <LogsTableSkeleton />
         </div>
       </WorkspaceSurface>
@@ -26,9 +26,6 @@ export function LogsView() {
     return (
       <WorkspaceSurface title={page.t("Logs")}>
         <Empty>
-          <EmptyIcon>
-            <ScrollText className="size-5" aria-hidden="true" />
-          </EmptyIcon>
           <EmptyTitle>{page.t("You do not have permission to view logs")}</EmptyTitle>
           <EmptyDescription>
             {page.t("Ask a workspace admin to grant the logs:read permission for this workspace.")}
@@ -41,11 +38,10 @@ export function LogsView() {
     <WorkspaceSurface title={page.t("Logs")}>
       <LogsToolbarSection page={page} />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-lenis-prevent>
-        <div className="flex flex-col gap-3 px-4 py-3 sm:px-6">
-          <LogsSummarySection page={page} />
-          <LogsTableSection page={page} />
-        </div>
+        <LogsSummarySection page={page} />
+        <LogsTableSection page={page} />
       </div>
+      <LogsDockSection page={page} />
       <LogsDialogSection page={page} />
     </WorkspaceSurface>
   );

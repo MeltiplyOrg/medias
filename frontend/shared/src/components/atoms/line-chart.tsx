@@ -19,24 +19,28 @@ const STROKE = {
   deep: "stroke-series-deep",
   soft: "stroke-series-soft",
   context: "stroke-ink-3",
+  red: "stroke-red",
 } as const;
 const FILL = {
   accent: "fill-accent",
   deep: "fill-series-deep",
   soft: "fill-series-soft",
   context: "fill-ink-3",
+  red: "fill-red",
 } as const;
 const RULE = {
   accent: "border-accent",
   deep: "border-series-deep",
   soft: "border-series-soft",
   context: "border-ink-3",
+  red: "border-red",
 } as const;
 const DOT = {
   accent: "bg-accent",
   deep: "bg-series-deep",
   soft: "bg-series-soft",
   context: "bg-ink-3",
+  red: "bg-red",
 } as const;
 
 export interface LinePoint {
@@ -174,18 +178,22 @@ function layout(series: readonly LineSeries[], count: number, logarithmic: boole
 const Targets = memo(function Targets({
   points,
   onActiveChange,
+  onSelect,
 }: {
   points: readonly LinePoint[];
   onActiveChange: (index: number | null) => void;
+  onSelect?: (index: number) => void;
 }) {
   return (
     <div className="absolute inset-0 flex">
       {points.map((point, index) => (
         <span
           key={point.key}
-          className="min-w-0 flex-1"
+          data-point={index}
+          className={cn("min-w-0 flex-1", onSelect && "cursor-pointer")}
           onPointerEnter={() => onActiveChange(index)}
           onPointerDown={() => onActiveChange(index)}
+          onClick={onSelect && (() => onSelect(index))}
         />
       ))}
     </div>
@@ -271,6 +279,7 @@ export function LineChart({
   series,
   active,
   onActiveChange,
+  onSelect,
   label,
   format,
   logarithmic = false,
@@ -282,6 +291,7 @@ export function LineChart({
   series: readonly LineSeries[];
   active: number | null;
   onActiveChange: (index: number | null) => void;
+  onSelect?: (index: number) => void;
   label: string;
   format?: (value: number) => string;
   logarithmic?: boolean;
@@ -295,6 +305,10 @@ export function LineChart({
   );
   const note: MarkStyle = { left: "0%", top: `${ceiling}%` };
   const stepTo = (key: string) => {
+    if (key === "Enter" && onSelect && active !== null) {
+      onSelect(active);
+      return true;
+    }
     const move = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
     if (!move) return false;
     const from = active ?? (move > 0 ? -1 : 0);
@@ -320,7 +334,7 @@ export function LineChart({
           {[format?.(peak), ceilingNote].filter(Boolean).join(" · ")}
         </span>
         <Marks traces={traces} focus={focus} index={active ?? points.length - 1} />
-        <Targets points={points} onActiveChange={onActiveChange} />
+        <Targets points={points} onActiveChange={onActiveChange} onSelect={onSelect} />
       </div>
       <DateAxis points={points} active={active} />
     </ScrubGroup>

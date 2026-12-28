@@ -3,7 +3,7 @@ import { useState } from "react";
 import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { useI18n } from "@/lib/i18n";
 import type { ActivityLogTraceResponse } from "@/types";
-import { SelectedSpanCard, SpanRow, TraceHeader } from "./trace-waterfall-parts";
+import { SpanRow, TraceHeader } from "./trace-waterfall-parts";
 
 export interface TraceWaterfallProps {
   trace: ActivityLogTraceResponse;
@@ -41,7 +41,7 @@ export function TraceWaterfall({ trace, initialSpanId = null }: TraceWaterfallPr
       {trace.spans.length === 0 ? (
         <p className="text-sm text-ink-3">{t("No spans were returned for this trace.")}</p>
       ) : (
-        <div role="list" aria-label={t("Trace waterfall")} className="space-y-2">
+        <div role="list" aria-label={t("Trace waterfall")} className="space-y-0.5">
           {trace.spans.map((span) => (
             <div role="listitem" key={span.id}>
               <SpanRow
@@ -57,7 +57,6 @@ export function TraceWaterfall({ trace, initialSpanId = null }: TraceWaterfallPr
           ))}
         </div>
       )}
-      {selectedSpan && <SelectedSpanCard span={selectedSpan} />}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useParentLayout } from "@/hooks/use-parent-layout";
 
 export type PostTableLayout = "full" | "compact" | "stacked";
 
@@ -28,15 +28,5 @@ export function postTableLayout(width: number): PostTableLayout {
 }
 
 export function usePostTableLayout() {
-  const [layout, setLayout] = useState<PostTableLayout>("full");
-  const ref = useCallback((table: HTMLTableElement | null) => {
-    const frame = table?.parentElement;
-    if (!frame || typeof ResizeObserver === "undefined") return;
-    const measure = () => setLayout(postTableLayout(frame.clientWidth));
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(frame);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, layout] as const;
+  return useParentLayout(postTableLayout);
 }

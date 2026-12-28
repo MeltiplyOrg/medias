@@ -50,7 +50,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 export const HTTP_STATUS_PATTERN = /^(?:[1-5]\d{2}|[2-5]xx)$/;
 const TRACE_ID_PATTERN = /^\S{8,128}$/;
 
-export function isLogRangePreset(value: string | null | undefined): value is LogRangePreset {
+function isLogRangePreset(value: string | null | undefined): value is LogRangePreset {
   return LOG_RANGES.some((range) => range.id === value);
 }
 

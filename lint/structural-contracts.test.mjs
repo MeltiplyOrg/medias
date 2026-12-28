@@ -1251,3 +1251,18 @@ test("copyable API requests target the API origin, not the page origin", () => {
     );
   }
 });
+
+test("app and shared stylesheets declare no looping animation", () => {
+  const stylesheets = (root) =>
+    readdirSync(join(repositoryRoot, root), { recursive: true })
+      .filter((entry) => entry.endsWith(".css") && !entry.split("/").includes("node_modules"))
+      .map((entry) => join(root, entry));
+  const looping = [...stylesheets("frontend/app/src"), ...stylesheets("frontend/shared")].filter(
+    (path) => /animation[^;]*\binfinite\b/.test(readFileSync(join(repositoryRoot, path), "utf8")),
+  );
+  assert.deepEqual(
+    looping,
+    [],
+    "loop with an animate-* utility and its motion-reduce:animate-none variant instead",
+  );
+});

@@ -1,7 +1,7 @@
 import { Schema } from "effect";
 import { http, HttpResponse } from "msw/http";
 import contract from "virtual:preview-contract";
-import { filterDashboard, filterPosts, previewAnalytics } from "./analytics-filters";
+import { previewAnalyticsResponse } from "./analytics-response";
 import type { OnboardingProgress } from "@/types";
 import {
   previewObjectSchema,
@@ -106,25 +106,6 @@ export function createPreviewHandlers(options: PreviewOptions = {}) {
         body: fixtures[fixture] ?? fixtures.invalid_request_error ?? null,
       }
     );
-  }
-
-  const seededBody = (operationId: string) =>
-    structuredClone(
-      operations.find((operation) => operation.operationId === operationId)?.success.body,
-    );
-  function analyticsResponse(operationId: string, request: Request): PreviewResponse | undefined {
-    if (operationId !== "getAnalyticsDashboard" && operationId !== "getAnalyticsPosts")
-      return undefined;
-    const data = previewAnalytics(seededBody);
-    const query = new URL(request.url).searchParams;
-    const body =
-      operationId === "getAnalyticsDashboard"
-        ? filterDashboard(data, query)
-        : filterPosts(data, query);
-    return {
-      status: 200,
-      body: Schema.decodeUnknownSync(previewObjectSchema)(structuredClone(body)),
-    };
   }
 
   const generated = [...operations]
@@ -273,7 +254,7 @@ export function createPreviewHandlers(options: PreviewOptions = {}) {
                   : undefined;
           const result =
             logsResult ??
-            analyticsResponse(operation.operationId, request) ??
+            previewAnalyticsResponse(operations, operation.operationId, request) ??
             uploads.handle(operation, request, params, input) ??
             storedResponse(operation, request, params, input) ??
             operation.success;

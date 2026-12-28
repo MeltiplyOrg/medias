@@ -335,7 +335,31 @@ Open with Create post.
 - [ ] **Empty** · `/queues?previewScenario=empty` · `inherits`
   - [ ] Says how to start
 
-## 7. Settings
+## 7. Logs
+
+- [ ] **Page** · [/logs](https://worker-1.tailc861a9.ts.net:3000/logs) · `new`
+  - [ ] Reads at a glance: totals, one line chart, the list
+  - [ ] Phone width: each event is one tap target, nothing pans sideways
+  - Checked: Came from master and was rebuilt here. No sideways scroll at 320, 390, 900 and 1440 px, light and dark. Logs sits above Settings and hides without `logs:read`.
+- [ ] **Chart** · top of the page · `new`
+  - [ ] Pointing along the line reads each period; clicking one zooms into it
+  - Checked: Arrows and Enter zoom too; the zoomed window shows as a pill in the search box, and removing it zooms back out.
+- [ ] **Range and Live** · the bottom pill · `new`
+  - [ ] The selection glides between ranges; on a phone the range is a menu
+  - [ ] The Live dot turns green only while live, orange once paused
+  - Checked: Sorting by duration disables Live. The preview data never changes, so arriving events were only covered by tests.
+- [ ] **Search and filter** · toolbar · `new`
+  - [ ] `status:failed` then Enter becomes a pill
+  - [ ] The filter popup fits your screen
+  - Checked: Every field narrows the list without a skeleton flash; Reset clears all. All fields visible at 1280×620 and 390×844.
+- [ ] **Export and API** · toolbar · `new`
+  - Checked: CSV downloads; Logs API shows the request with placeholder credentials and copies it.
+- [ ] **Event** · press a row · `new`
+  - [ ] The drawer says each thing once
+  - [ ] Trace: bars line up, the selected step opens its summary and error
+  - Checked: J and K step through events; copy, copy as cURL (API events) and filter by trace work; the trace tab only shows when there is more than one step.
+
+## 8. Settings
 
 - [ ] **Section list** · `/settings` · `new`
   - [ ] Highlight glides
@@ -379,7 +403,7 @@ Open with Create post.
   - [ ] Usage against limits reads correctly
   - Checked: The checkout return address /settings/billing opens this same section.
 
-## 8. Outside the workspace
+## 9. Outside the workspace
 
 - [ ] **Sign in** · `/sign-in?previewScenario=signed-out` · `inherits`
   - [ ] The eye button also works on setup, invitation and transfer ownership
@@ -411,7 +435,7 @@ Open with Create post.
   - [ ] No white flash; the skeleton becomes the page without jumping
   - [ ] First visit: headings and buttons do not change shape as the font arrives
 
-## 9. Operator console
+## 10. Operator console
 
 `https://worker-1.tailc861a9.ts.net:8443`
 
@@ -422,7 +446,7 @@ Open with Create post.
 - [ ] **Workspace page** · from a result · `inherits`
   - Checked: Suspend and Freeze ask for a reason and refuse an empty one, and empty overrides are refused; status, plan, platforms and overrides read as words. Audit and failure codes stay raw, as in the workspace audit.
 
-## 10. Public site
+## 11. Public site
 
 - [ ] **Header** · `/` · `new`
   - [ ] Logo, GitHub stars and Get started never wrap on a phone
@@ -448,14 +472,17 @@ Open with Create post.
   - [ ] The ASCII “Medias” assembles when you reach the footer, scatters from the pointer and springs back
   - Checked: With reduced motion it is a still word; no console errors or sideways overflow.
   - Checked: Two columns on phones; no broken link across 17 public pages.
-- [ ] **Docs home** · `/docs` · `inherits`
+- [ ] **Docs home** · `/docs` · `new`
   - [ ] Cards read well
   - Checked: Links resolve.
-- [ ] **Docs chrome** · any guide · `inherits`
+- [ ] **Docs chrome** · any guide · `new`
   - [ ] Page transition is smooth
-  - Checked: Search opens, navigates and closes; the contents rail follows scrolling; a heading copies its link; theme switch and sidebar collapse work.
-- [ ] **Docs on a phone** · any guide · `inherits`
-  - Checked: Menu and contents open and close. No guide has a code block.
+  - Checked: Search opens, navigates and closes; the contents rail follows scrolling; a heading copies its link; the theme switch works.
+- [ ] **Docs on a phone** · any guide · `new`
+  - Checked: Menu and contents open and close; no guide scrolls sideways at 320 px.
+- [ ] **API keys and SDK** · `/docs/api-keys` · `new`
+  - [ ] Reads well; names match the app
+  - [ ] Code blocks scroll inside themselves and Copy copies
 - [ ] **Getting started** · `/docs/getting-started` · `inherits`
   - [ ] Reads well; names match the app
 - [ ] **Publishing posts** · `/docs/publishing` · `inherits`
@@ -488,7 +515,7 @@ Open with Create post.
   - [ ] Dot grid background, one way home
   - Checked: Links home.
 
-## 11. Cannot be opened in the preview
+## 12. Cannot be opened in the preview
 
 - [ ] **Impersonation banner** · needs a real operator session · `untouched`
 - [ ] **Crash screens** · needs a thrown error · `inherits`

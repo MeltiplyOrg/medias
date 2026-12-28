@@ -76,6 +76,7 @@ export function TopToolbarFilters({
   label,
   options,
   beside,
+  columns = 1,
 }: {
   activeCount: number;
   fields: readonly CollectionFilterField[];
@@ -84,6 +85,7 @@ export function TopToolbarFilters({
   label?: string;
   options?: ReactNode;
   beside?: MorphPanel;
+  columns?: 1 | 2;
 }) {
   const { t } = useI18n();
   const triggerLabel = label ?? t("Filter");
@@ -92,7 +94,10 @@ export function TopToolbarFilters({
     label: triggerLabel,
     frameClassName: activeCount > 0 ? "bg-hover" : undefined,
     adornment: <TopToolbarReset hasActiveFilters={activeCount > 0} onReset={onClearAll} />,
-    className: "flex w-96 max-w-[calc(100vw-2rem)] flex-col short:md:w-160",
+    className: cn(
+      "flex w-96 max-w-[calc(100vw-2rem)] flex-col short:md:w-160",
+      columns === 2 && "md:w-160",
+    ),
     trigger: (
       <Button
         variant="ghost"
@@ -114,6 +119,7 @@ export function TopToolbarFilters({
     content: () => (
       <>
         <TopToolbarSection
+          columns={columns}
           title={t("Filter")}
           action={
             <Button
@@ -129,7 +135,7 @@ export function TopToolbarFilters({
           }
         >
           {fields.map((field) => (
-            <TopToolbarOption key={field.id} label={field.label}>
+            <TopToolbarOption key={field.id} label={field.label} narrow={columns === 2}>
               {field.control}
             </TopToolbarOption>
           ))}
@@ -144,17 +150,22 @@ export function TopToolbarFilters({
 function TopToolbarSection({
   title,
   action,
+  columns = 1,
   children,
 }: {
   title: string;
   action?: ReactNode;
+  columns?: 1 | 2;
   children: ReactNode;
 }) {
   const titleId = useId();
   return (
     <section
       aria-labelledby={titleId}
-      className="flex flex-col gap-3 border-t border-line px-4 pb-4 pt-3 first:border-t-0 short:md:grid short:md:grid-cols-2"
+      className={cn(
+        "flex flex-col gap-3 border-t border-line px-4 pb-4 pt-3 first:border-t-0 short:md:grid short:md:grid-cols-2",
+        columns === 2 && "grid grid-cols-2",
+      )}
     >
       <div className="col-span-full flex min-h-7 items-center justify-between gap-2">
         <h2 id={titleId} className="text-(length:--font-size-ui) font-semibold text-ink">
@@ -167,16 +178,32 @@ function TopToolbarSection({
   );
 }
 
-export function TopToolbarOption({ label, children }: { label: string; children: ReactNode }) {
+export function TopToolbarOption({
+  label,
+  narrow = false,
+  children,
+}: {
+  label: string;
+  narrow?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div
       role="group"
       aria-label={label}
-      className="grid content-start items-start gap-1 sm:grid-cols-[96px_minmax(0,1fr)] sm:gap-3 short:md:grid-cols-1 short:md:gap-1"
+      className={cn(
+        "grid content-start items-start gap-1 short:md:grid-cols-1 short:md:gap-1",
+        narrow
+          ? "md:grid-cols-[96px_minmax(0,1fr)] md:gap-3"
+          : "sm:grid-cols-[96px_minmax(0,1fr)] sm:gap-3",
+      )}
     >
       <span
         aria-hidden="true"
-        className="flex items-center text-xs text-ink-2 sm:min-h-control-sm short:md:min-h-0"
+        className={cn(
+          "flex items-center text-xs text-ink-2 short:md:min-h-0",
+          narrow ? "md:min-h-control-sm" : "sm:min-h-control-sm",
+        )}
       >
         {label}
       </span>

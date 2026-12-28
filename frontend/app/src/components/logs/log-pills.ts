@@ -5,6 +5,7 @@ export interface FilterPill {
   key: string;
   label: string;
   title?: string;
+  removeLabel?: string;
   remove: () => void;
 }
 

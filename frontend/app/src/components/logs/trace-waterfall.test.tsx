@@ -147,12 +147,10 @@ describe("TraceWaterfall", () => {
     expect(provider).toHaveAttribute("data-selected", "true");
     expect(within(rows[2]).getByText("Attempt 2")).toBeInTheDocument();
 
-    const inspector = screen.getByRole("region", { name: "Selected span" });
+    const inspector = within(rows[2]).getByRole("region", { name: "Selected span" });
     expect(inspector).toHaveTextContent("provider.publish");
-    expect(inspector).toHaveTextContent("1.8s");
     expect(inspector).toHaveTextContent("provider_upload_timeout");
     expect(inspector).toHaveTextContent("TikTok rejected the upload: processing timed out.");
-    expect(within(inspector).getByText("2")).toBeInTheDocument();
   });
 
   it("aligns span bars from trace start and highlights a clicked sibling span", () => {
@@ -182,7 +180,7 @@ describe("TraceWaterfall", () => {
     const apiBar = apiButton.querySelector<HTMLElement>("[data-span-bar]");
     if (!apiBar) throw new Error("missing api bar");
     expect(Number.parseFloat(apiBar.style.getPropertyValue("--span-left"))).toBeCloseTo(0, 2);
-    expect(apiBar).toHaveClass("bg-green");
+    expect(apiBar).toHaveClass("bg-ink-3");
     expect(screen.getByRole("region", { name: "Selected span" })).toHaveTextContent(
       "POST /api/v1/posts/{post_id}/schedule",
     );
@@ -192,7 +190,7 @@ describe("TraceWaterfall", () => {
     expect(screen.getByRole("region", { name: "Selected span" })).toHaveTextContent(
       "distribution.publish",
     );
-    expect(screen.getByRole("region", { name: "Selected span" })).toHaveTextContent("Automation");
+    expect(automationButton).toHaveTextContent("Automation");
   });
 
   it("defaults to the first span and supports keyboard activation", () => {

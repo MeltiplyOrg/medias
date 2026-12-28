@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Schema } from "effect";
+import { Field, FieldList } from "@medias/ui/section-card";
 import { cn } from "@medias/ui/utils";
 
 import { PlatformIcon } from "@/components/primitives/platform-icon";
@@ -10,132 +11,93 @@ import { brandProfileColorClass, type ActivityLogEntry } from "@/types";
 import { CopyButton } from "./log-copy-button";
 import {
   formatLogDuration,
-  formatLogTimestamp,
   logCategoryLabel,
   logServiceLabel,
   logSourceLabel,
   shortId,
 } from "./log-filters";
 
-function MetaItem({
-  label,
-  children,
-  className,
-  valueClassName,
-  title,
-}: {
-  label: string;
-  children: ReactNode;
-  className?: string;
-  valueClassName?: string;
-  title?: string;
-}) {
+function Copyable({ value, label }: { value: string; label: string }) {
   return (
-    <div className={className}>
-      <dt className="text-[11px] font-medium uppercase tracking-wide text-ink-3">{label}</dt>
-      <dd className={cn("text-xs text-ink", valueClassName)} title={title}>
-        {children}
-      </dd>
-    </div>
+    <span className="flex items-center gap-1">
+      <span className="min-w-0 break-all font-mono text-xs">{value}</span>
+      <CopyButton value={value} label={label} />
+    </span>
   );
 }
 
-function PrimaryMetadata({
-  entry,
-  language,
-  timeZone,
-  occurredLabel,
-}: {
-  entry: ActivityLogEntry;
-  language: string;
-  timeZone: string;
-  occurredLabel: string;
-}) {
+function EventFields({ entry, occurredLabel }: { entry: ActivityLogEntry; occurredLabel: string }) {
   const { t } = useI18n();
   return (
     <>
-      <MetaItem label={t("Time")} title={entry.occurred_at}>
-        {occurredLabel}
-        <span className="block font-mono text-[11px] text-ink-3">
-          {formatLogTimestamp(entry.occurred_at, language, timeZone)} {timeZone}
-        </span>
-      </MetaItem>
-      <MetaItem label={t("Duration")} valueClassName="font-mono tabular-nums">
-        {formatLogDuration(entry.duration_ms)}
-      </MetaItem>
-      <MetaItem label={t("Category")}>{logCategoryLabel(entry.category, t)}</MetaItem>
-      <MetaItem label={t("Source")}>{logSourceLabel(entry.source, t)}</MetaItem>
-      <MetaItem label={t("Service")} valueClassName="font-mono">
-        {logServiceLabel(entry.service, t)}
-      </MetaItem>
-      <MetaItem label={t("Status code")} valueClassName="font-mono">
-        {entry.http_status ?? "—"}
-      </MetaItem>
-      <MetaItem label={t("Route / Action")} className="sm:col-span-2" valueClassName="space-y-0.5">
-        <div className="break-all font-mono">{entry.route ?? entry.action}</div>
-        {entry.route && entry.action && (
-          <div className="break-all font-mono text-[11px] text-ink-3">{entry.action}</div>
-        )}
-      </MetaItem>
+      <Field label={t("Time")}>
+        <time dateTime={entry.occurred_at} title={entry.occurred_at}>
+          {occurredLabel}
+        </time>
+      </Field>
+      <Field label={t("Duration")}>
+        <span className="font-mono tabular-nums">{formatLogDuration(entry.duration_ms)}</span>
+      </Field>
+      <Field label={t("Category")}>{logCategoryLabel(entry.category, t)}</Field>
+      <Field label={t("Source")}>
+        {logSourceLabel(entry.source, t)} · {logServiceLabel(entry.service, t)}
+      </Field>
+      {entry.route && entry.action && (
+        <Field label={t("Action")}>
+          <span className="break-all font-mono text-xs">{entry.action}</span>
+        </Field>
+      )}
     </>
   );
 }
 
-function ContextMetadata({ entry }: { entry: ActivityLogEntry }) {
+function ContextFields({ entry }: { entry: ActivityLogEntry }) {
   const { t } = useI18n();
   return (
     <>
-      <MetaItem label={t("Request ID")} valueClassName="flex items-center gap-1">
-        <span className="min-w-0 break-all font-mono">{entry.request_id ?? "—"}</span>
-        {entry.request_id && <CopyButton value={entry.request_id} label={t("Request ID")} />}
-      </MetaItem>
-      <MetaItem label={t("Trace ID")} valueClassName="flex items-center gap-1">
-        <span className="min-w-0 break-all font-mono">{entry.trace_id}</span>
-        <CopyButton value={entry.trace_id} label={t("Trace ID")} />
-      </MetaItem>
-      <MetaItem label={t("Brand Profile")} valueClassName="flex items-center gap-1.5">
-        {entry.brand_profile ? (
-          <>
+      {entry.brand_profile && (
+        <Field label={t("Brand Profile")}>
+          <span className="flex items-center gap-1.5">
             <span
               className={cn(
-                "size-2.5 shrink-0 rounded-full",
+                "size-2 shrink-0 rounded-full",
                 brandProfileColorClass(entry.brand_profile.color),
               )}
               aria-hidden="true"
             />
             <span className="truncate">{entry.brand_profile.name}</span>
-          </>
-        ) : (
-          <span className="text-ink-3">—</span>
-        )}
-      </MetaItem>
-      <MetaItem label={t("Channel")} valueClassName="flex min-w-0 items-center gap-1.5">
-        {entry.channel ? (
-          <>
+          </span>
+        </Field>
+      )}
+      {entry.channel && (
+        <Field label={t("Channel")}>
+          <span className="flex min-w-0 items-center gap-1.5">
             <PlatformIcon provider={entry.channel.platform} className="size-3.5" />
             <span className="truncate">
               {formatUsername(entry.channel.username) ??
                 entry.channel.display_name ??
                 entry.channel.id.slice(0, 8)}
             </span>
-          </>
-        ) : (
-          <span className="text-ink-3">—</span>
-        )}
-      </MetaItem>
-      <MetaItem label={t("API Key")}>{entry.api_key?.name ?? "—"}</MetaItem>
-      <MetaItem label={t("Actor")} valueClassName="min-w-0">
-        {entry.actor ? (
-          <>
-            <span className="block truncate">{entry.actor.display_name ?? entry.actor.email}</span>
-            {entry.actor.display_name && (
-              <span className="block truncate text-[11px] text-ink-3">{entry.actor.email}</span>
-            )}
-          </>
-        ) : (
-          <span className="text-ink-3">—</span>
-        )}
-      </MetaItem>
+          </span>
+        </Field>
+      )}
+      {entry.api_key && <Field label={t("API Key")}>{entry.api_key.name}</Field>}
+      {entry.actor && (
+        <Field label={t("Actor")}>
+          <span className="block truncate">{entry.actor.display_name ?? entry.actor.email}</span>
+          {entry.actor.display_name && (
+            <span className="block truncate text-xs text-ink-3">{entry.actor.email}</span>
+          )}
+        </Field>
+      )}
+      {entry.request_id && (
+        <Field label={t("Request ID")}>
+          <Copyable value={entry.request_id} label={t("Request ID")} />
+        </Field>
+      )}
+      <Field label={t("Trace ID")}>
+        <Copyable value={entry.trace_id} label={t("Trace ID")} />
+      </Field>
     </>
   );
 }
@@ -175,52 +137,31 @@ function DetailLink({
   );
 }
 
-function LogLinkedRecords({
-  entry,
-  onNavigate,
-}: {
-  entry: ActivityLogEntry;
-  onNavigate: () => void;
-}) {
+function LinkedFields({ entry, onNavigate }: { entry: ActivityLogEntry; onNavigate: () => void }) {
   const { t } = useI18n();
-  if (!entry.post_id && !entry.distribution_id && !entry.asset_id) return null;
   const postPrefix = entry.post_id ? `editPostId=${entry.post_id}&` : "";
-  return (
-    <section aria-label={t("Linked records")} className="mt-4 space-y-1.5">
-      <h3 className="text-xs font-semibold text-ink">{t("Linked records")}</h3>
-      <ul className="space-y-1 text-xs">
-        {entry.post_id && (
-          <li className="flex items-center gap-2">
-            <span className="w-24 shrink-0 text-ink-3">{t("Post")}</span>
-            <DetailLink href={`/posts?editPostId=${entry.post_id}`} onNavigate={onNavigate}>
-              {shortId(entry.post_id, 12)}
-            </DetailLink>
-          </li>
-        )}
-        {entry.distribution_id && (
-          <li className="flex items-center gap-2">
-            <span className="w-24 shrink-0 text-ink-3">{t("Distribution")}</span>
-            <DetailLink
-              href={`/posts?${postPrefix}distributionId=${entry.distribution_id}`}
-              onNavigate={onNavigate}
-            >
-              {shortId(entry.distribution_id, 12)}
-            </DetailLink>
-          </li>
-        )}
-        {entry.asset_id && (
-          <li className="flex items-center gap-2">
-            <span className="w-24 shrink-0 text-ink-3">{t("Asset")}</span>
-            <DetailLink
-              href={`/posts?${postPrefix || "view=composer&"}assetId=${entry.asset_id}`}
-              onNavigate={onNavigate}
-            >
-              {shortId(entry.asset_id, 12)}
-            </DetailLink>
-          </li>
-        )}
-      </ul>
-    </section>
+  const records = [
+    { label: t("Post"), id: entry.post_id, href: `/posts?editPostId=${entry.post_id}` },
+    {
+      label: t("Distribution"),
+      id: entry.distribution_id,
+      href: `/posts?${postPrefix}distributionId=${entry.distribution_id}`,
+    },
+    {
+      label: t("Asset"),
+      id: entry.asset_id,
+      href: `/posts?${postPrefix || "view=composer&"}assetId=${entry.asset_id}`,
+    },
+  ];
+  return records.map(
+    ({ label, id, href }) =>
+      id && (
+        <Field key={label} label={label}>
+          <DetailLink href={href} onNavigate={onNavigate}>
+            {shortId(id, 12)}
+          </DetailLink>
+        </Field>
+      ),
   );
 }
 
@@ -233,7 +174,7 @@ function DetailValue({ value }: { value: ActivityLogEntry["details"][string] }) 
     return <span className="font-mono">{String(value)}</span>;
   }
   return (
-    <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-all rounded-control bg-inset p-2 font-mono text-[11px] leading-relaxed text-ink-2">
+    <pre className="max-h-52 overflow-auto whitespace-pre-wrap break-all rounded-control bg-inset p-2 font-mono text-xs leading-relaxed text-ink-2">
       {JSON.stringify(value, null, 2)}
     </pre>
   );
@@ -242,26 +183,17 @@ function DetailValue({ value }: { value: ActivityLogEntry["details"][string] }) 
 function LogDetailsList({ entry }: { entry: ActivityLogEntry }) {
   const { t } = useI18n();
   const entries = Object.entries(entry.details);
+  if (entries.length === 0) return null;
   return (
-    <section aria-label={t("Details")} className="mt-5">
-      <h3 className="mb-1.5 text-xs font-semibold text-ink">{t("Details")}</h3>
-      {entries.length === 0 ? (
-        <p className="text-xs text-ink-3">{t("No additional details.")}</p>
-      ) : (
-        <dl className="divide-y divide-line-soft rounded-card border border-line">
-          {entries.map(([key, value]) => (
-            <div
-              key={key}
-              className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-2 px-2.5 py-2 text-xs"
-            >
-              <dt className="break-all font-mono text-[11px] text-ink-3">{key}</dt>
-              <dd className="min-w-0 text-ink-2">
-                <DetailValue value={value} />
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
+    <section aria-label={t("Details")} className="border-t border-line pt-4">
+      <h3 className="mb-3 text-(length:--font-size-ui) font-semibold text-ink">{t("Details")}</h3>
+      <FieldList>
+        {entries.map(([key, value]) => (
+          <Field key={key} label={<span className="break-all font-mono text-xs">{key}</span>}>
+            <DetailValue value={value} />
+          </Field>
+        ))}
+      </FieldList>
     </section>
   );
 }
@@ -282,18 +214,13 @@ export function LogDrawerOverview({
     timeZone,
   });
   return (
-    <>
-      <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
-        <PrimaryMetadata
-          entry={entry}
-          language={language}
-          timeZone={timeZone}
-          occurredLabel={occurredLabel}
-        />
-        <ContextMetadata entry={entry} />
-      </dl>
-      <LogLinkedRecords entry={entry} onNavigate={onNavigate} />
+    <div className="space-y-4">
+      <FieldList>
+        <EventFields entry={entry} occurredLabel={occurredLabel} />
+        <ContextFields entry={entry} />
+        <LinkedFields entry={entry} onNavigate={onNavigate} />
+      </FieldList>
       <LogDetailsList entry={entry} />
-    </>
+    </div>
   );
 }

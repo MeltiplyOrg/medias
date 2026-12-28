@@ -1,257 +1,129 @@
-import { useMemo } from "react";
-import { ChevronDown, Code2, Download, Loader2, RotateCw, X } from "lucide-react";
+import { Code2, Download, FileDown, Loader2, RotateCw } from "lucide-react";
 import { Button } from "@medias/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@medias/ui/dropdown-menu";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@medias/ui/select";
+import type { MorphPanel } from "@medias/ui/morph-popover";
 import { cn } from "@medias/ui/utils";
 
+import { TopToolbar, TopToolbarFilters } from "@/components/layout/top-toolbar";
 import { usePublishingTimeZone } from "@/context/publishing-timezone.context";
 import { useI18n } from "@/lib/i18n";
-import type { ActivityLogExportFormat, BrandProfile, PlatformAccount } from "@/types";
-import {
-  formatLogTimestamp,
-  isLogRangePreset,
-  LOG_RANGES,
-  logRangeLabel,
-  type LogFilters,
-  type LogTimeWindow,
-} from "./log-filters";
-import { LogFilterPopover } from "./log-filter-popover";
-import { buildFilterPills } from "./log-pills";
+import type { ActivityLogExportFormat } from "@/types";
+import { useLogFilterFields, type LogFilterFieldsInput } from "./log-filter-fields";
+import { activeLogFilterCount, formatLogTimestamp, type LogTimeWindow } from "./log-filters";
+import { buildFilterPills, type FilterPill } from "./log-pills";
 import { applyLogSearchDraft } from "./log-search-apply";
 import { LogsSearchField } from "./logs-search-field";
 
-export interface LogsToolbarProps {
-  filters: LogFilters;
+export interface LogsToolbarProps extends LogFilterFieldsInput {
   timeWindow: LogTimeWindow;
-  brandProfiles: readonly BrandProfile[];
-  channels: readonly PlatformAccount[];
-  apiKeys: readonly { id: string; name: string }[];
-  apiKeysLoading: boolean;
-  canReadAudit: boolean;
-  liveEnabled: boolean;
-  livePaused: boolean;
   exporting: ActivityLogExportFormat | null;
   refreshing: boolean;
-  onChange: (next: LogFilters) => void;
   onReset: () => void;
   onResetZoom: () => void;
   onOpenApi: () => void;
-  onToggleLive: () => void;
   onRefresh: () => void;
   onExport: (format: ActivityLogExportFormat) => void;
   onInvalidSearchTokens: (tokens: string[]) => void;
 }
 
-function TimeRangeControl({
-  filters,
-  timeWindow,
-  onChange,
-  onResetZoom,
-}: {
-  filters: LogFilters;
-  timeWindow: LogTimeWindow;
-  onChange: (next: LogFilters) => void;
-  onResetZoom: () => void;
-}) {
-  const { t, language } = useI18n();
-  const timeZone = usePublishingTimeZone();
-  return (
-    <>
-      <Select
-        value={filters.range}
-        onValueChange={(value) => {
-          if (isLogRangePreset(value)) onChange({ ...filters, range: value, from: null, to: null });
-        }}
-      >
-        <SelectTrigger className="h-control-sm w-34 text-xs" aria-label={t("Time range")}>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent aria-label={t("Time range")}>
-          {LOG_RANGES.map((range) => (
-            <SelectItem key={range.id} value={range.id}>
-              {logRangeLabel(range.id, t)}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      {timeWindow.zoomed && (
-        <span className="inline-flex items-center gap-1 rounded-chip border border-accent/30 bg-accent-tint py-1 pl-2 pr-1 text-[11px] text-accent-ink">
-          <span className="max-w-52 truncate">
-            {t("Zoomed: {range}", {
-              range: `${formatLogTimestamp(timeWindow.from, language, timeZone)} – ${formatLogTimestamp(timeWindow.to, language, timeZone)}`,
-            })}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("Reset zoom")}
-            title={t("Reset zoom")}
-            onClick={onResetZoom}
-            className="size-4 rounded-full p-0 text-accent-ink hover:bg-accent/20"
-          >
-            <X className="size-3" aria-hidden="true" />
-          </Button>
-        </span>
-      )}
-    </>
-  );
-}
+const EXPORT_FORMATS = ["csv", "json", "ndjson"] as const;
 
-function ExportMenu({
+function useExportPanel({
   exporting,
   onExport,
-}: {
-  exporting: ActivityLogExportFormat | null;
-  onExport: (format: ActivityLogExportFormat) => void;
-}) {
+  onOpenApi,
+}: Pick<LogsToolbarProps, "exporting" | "onExport" | "onOpenApi">): MorphPanel {
   const { t } = useI18n();
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+  const labels: Record<ActivityLogExportFormat, string> = {
+    csv: t("Export as CSV"),
+    json: t("Export as JSON"),
+    ndjson: t("Export as NDJSON"),
+  };
+  const row = "w-full justify-start gap-2 text-xs font-normal pointer-coarse:min-h-11";
+  return {
+    id: "export",
+    label: t("Export logs"),
+    trigger: (
+      <Button
+        variant="ghost"
+        size="sm"
+        aria-label={t("Export logs")}
+        className="gap-1.5 text-xs font-normal text-ink-2 data-popup-open:bg-hover pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+      >
+        {exporting ? (
+          <Loader2
+            className="size-3.5 animate-spin motion-reduce:animate-none"
+            aria-hidden="true"
+          />
+        ) : (
+          <Download className="size-3.5" aria-hidden="true" />
+        )}
+        <span className="@max-2xl/toolbar:sr-only">{t("Export")}</span>
+      </Button>
+    ),
+    content: (close) => (
+      <div className="flex flex-col p-1">
+        {EXPORT_FORMATS.map((format) => (
+          <Button
+            key={format}
+            type="button"
+            variant="ghost"
+            size="sm"
+            className={row}
+            disabled={exporting !== null}
+            onClick={() => {
+              close();
+              onExport(format);
+            }}
+          >
+            <FileDown className="size-3.5" aria-hidden="true" />
+            {labels[format]}
+          </Button>
+        ))}
+        <span className="my-1 h-px bg-line-soft" aria-hidden="true" />
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           size="sm"
-          disabled={exporting !== null}
-          aria-label={t("Export logs")}
+          className={row}
+          onClick={() => {
+            close();
+            onOpenApi();
+          }}
         >
-          {exporting ? (
-            <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
-          ) : (
-            <Download className="size-3.5" aria-hidden="true" />
-          )}
-          <span className="hidden sm:inline">{t("Export")}</span>
-          <ChevronDown className="size-3" aria-hidden="true" />
+          <Code2 className="size-3.5" aria-hidden="true" />
+          {t("Logs API")}
         </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" aria-label={t("Export logs")}>
-        <DropdownMenuItem onSelect={() => onExport("ndjson")}>
-          {t("Export as NDJSON")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onExport("csv")}>{t("Export as CSV")}</DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => onExport("json")}>{t("Export as JSON")}</DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
-
-function LiveControls({
-  liveEnabled,
-  livePaused,
-  durationSorted,
-  onToggleLive,
-}: {
-  liveEnabled: boolean;
-  livePaused: boolean;
-  durationSorted: boolean;
-  onToggleLive: () => void;
-}) {
-  const { t } = useI18n();
-  return (
-    <>
-      <Button
-        type="button"
-        variant={liveEnabled ? "default" : "outline"}
-        size="sm"
-        aria-pressed={liveEnabled}
-        disabled={durationSorted}
-        title={durationSorted ? t("Live tail is unavailable when sorted by duration.") : undefined}
-        onClick={onToggleLive}
-      >
-        <span
-          className={cn(
-            "size-2 rounded-full",
-            liveEnabled ? "live-tail-beat bg-green" : "bg-ink-3",
-          )}
-          aria-hidden="true"
-        />
-        {t("Live")}
-      </Button>
-      {livePaused && (
-        <span role="status" className="text-[11px] text-orange">
-          {t("Live tail paused after inactivity.")}
-        </span>
-      )}
-    </>
-  );
-}
-
-function ToolbarActions(props: LogsToolbarProps) {
-  const { t } = useI18n();
-  return (
-    <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-      <TimeRangeControl
-        filters={props.filters}
-        timeWindow={props.timeWindow}
-        onChange={props.onChange}
-        onResetZoom={props.onResetZoom}
-      />
-      <LogFilterPopover
-        filters={props.filters}
-        canReadAudit={props.canReadAudit}
-        brandProfiles={props.brandProfiles}
-        channels={props.channels}
-        apiKeys={props.apiKeys}
-        apiKeysLoading={props.apiKeysLoading}
-        onChange={props.onChange}
-        onReset={props.onReset}
-      />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={props.onOpenApi}
-        aria-label={t("Logs API")}
-      >
-        <Code2 className="size-3.5" aria-hidden="true" />
-        {t("API")}
-      </Button>
-      <LiveControls
-        liveEnabled={props.liveEnabled}
-        livePaused={props.livePaused}
-        durationSorted={props.filters.sort === "duration_desc"}
-        onToggleLive={props.onToggleLive}
-      />
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        onClick={props.onRefresh}
-        disabled={props.refreshing}
-        aria-label={t("Refresh")}
-      >
-        <RotateCw
-          className={cn("size-3.5", props.refreshing && "animate-spin")}
-          aria-hidden="true"
-        />
-        <span className="hidden sm:inline">{t("Refresh")}</span>
-      </Button>
-      <ExportMenu exporting={props.exporting} onExport={props.onExport} />
-    </div>
-  );
+      </div>
+    ),
+  };
 }
 
 export function LogsToolbar(props: LogsToolbarProps) {
-  const { t } = useI18n();
-  const { filters, onChange } = props;
-  const pills = useMemo(
-    () =>
-      buildFilterPills({
-        filters,
-        brandProfiles: props.brandProfiles,
-        channels: props.channels,
-        apiKeys: props.apiKeys,
-        onChange,
-      }),
-    [filters, onChange, props.apiKeys, props.brandProfiles, props.channels],
-  );
+  const { t, language } = useI18n();
+  const timeZone = usePublishingTimeZone();
+  const { filters, onChange, timeWindow } = props;
+  const fields = useLogFilterFields(props);
+  const exportPanel = useExportPanel(props);
+  const zoom: FilterPill[] = timeWindow.zoomed
+    ? [
+        {
+          key: "zoom",
+          label: `${formatLogTimestamp(timeWindow.from, language, timeZone)} – ${formatLogTimestamp(timeWindow.to, language, timeZone)}`,
+          removeLabel: t("Reset zoom"),
+          remove: props.onResetZoom,
+        },
+      ]
+    : [];
+  const pills = [
+    ...zoom,
+    ...buildFilterPills({
+      filters,
+      brandProfiles: props.brandProfiles,
+      channels: props.channels,
+      apiKeys: props.apiKeys,
+      onChange,
+    }),
+  ];
   const applyDraft = (draft: string): string => {
     const result = applyLogSearchDraft(draft, {
       filters,
@@ -265,11 +137,7 @@ export function LogsToolbar(props: LogsToolbarProps) {
     return result.draft;
   };
   return (
-    <div
-      role="toolbar"
-      aria-label={t("Log controls")}
-      className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line px-4 py-2.5 sm:px-6"
-    >
+    <TopToolbar>
       <LogsSearchField
         key={filters.q}
         initialDraft={filters.q}
@@ -280,7 +148,33 @@ export function LogsToolbar(props: LogsToolbarProps) {
           if (filters.q) onChange({ ...filters, q: "" });
         }}
       />
-      <ToolbarActions {...props} />
-    </div>
+      <div className="ml-auto flex items-center gap-1">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t("Refresh")}
+          title={t("Refresh")}
+          disabled={props.refreshing}
+          onClick={props.onRefresh}
+          className="size-(--control-height-sm) text-ink-2 pointer-coarse:size-11"
+        >
+          <RotateCw
+            className={cn(
+              "size-3.5",
+              props.refreshing && "animate-spin motion-reduce:animate-none",
+            )}
+            aria-hidden="true"
+          />
+        </Button>
+        <TopToolbarFilters
+          columns={2}
+          activeCount={activeLogFilterCount(filters)}
+          onClearAll={props.onReset}
+          fields={fields}
+          beside={exportPanel}
+        />
+      </div>
+    </TopToolbar>
   );
 }

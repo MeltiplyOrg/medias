@@ -67,7 +67,7 @@ export function useLogsData(
     apiKeys,
     baseEntries,
     newestCursor,
-    liveBaselineReady: logsQuery.isSuccess,
+    liveBaselineReady: logsQuery.isSuccess && !logsQuery.isPlaceholderData,
     baseKey,
   };
 }

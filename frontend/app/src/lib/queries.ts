@@ -1793,6 +1793,7 @@ export function useActivityLogs(
     getNextPageParam: (lastPage) =>
       lastPage.has_more && lastPage.next_cursor ? lastPage.next_cursor : undefined,
     enabled: scope.isSignedIn && enabled,
+    placeholderData: keepPreviousData,
     gcTime: privateCacheRetentionMs,
     staleTime: 15_000,
   });

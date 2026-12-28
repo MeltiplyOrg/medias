@@ -2,9 +2,9 @@ import { Copy } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import {
   CenterDialog,
+  CenterDialogBody,
   CenterDialogContent,
   CenterDialogDescription,
-  CenterDialogFooter,
   CenterDialogHeader,
   CenterDialogTitle,
 } from "@medias/ui/center-dialog";
@@ -51,7 +51,7 @@ function ApiSnippetSection({
           {t("Copy")}
         </Button>
       </div>
-      <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-control border border-line bg-inset p-2.5 font-mono text-xs text-ink-2">
+      <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-control bg-inset p-2.5 font-mono text-xs text-ink-2">
         <code>{display}</code>
       </pre>
     </section>
@@ -85,7 +85,7 @@ export function LogsApiDialog({
             )}
           </CenterDialogDescription>
         </CenterDialogHeader>
-        <div className="space-y-4">
+        <CenterDialogBody className="space-y-4">
           <ApiSnippetSection
             heading={t("Request URL")}
             copyLabel={t("Copy REST URL")}
@@ -98,12 +98,7 @@ export function LogsApiDialog({
             value={curlCommand}
             display={curlCommand}
           />
-        </div>
-        <CenterDialogFooter>
-          <Button type="button" onClick={() => onOpenChange(false)}>
-            {t("Close")}
-          </Button>
-        </CenterDialogFooter>
+        </CenterDialogBody>
       </CenterDialogContent>
     </CenterDialog>
   );

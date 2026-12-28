@@ -530,6 +530,19 @@ function locationSearch(router: { state: { location: { searchStr: string } } }) 
   return new URLSearchParams(router.state.location.searchStr);
 }
 
+async function openFilters() {
+  fireEvent.click(screen.getByRole("button", { name: /^Filter( ?\d+)?$/ }));
+  return screen.findByRole("dialog", { name: "Filter" });
+}
+
+async function check(dialog: HTMLElement, field: string, option: string) {
+  fireEvent.click(within(dialog).getByRole("button", { name: field }));
+  const item = await screen.findByRole("menuitemcheckbox", { name: option });
+  fireEvent.click(item);
+  fireEvent.keyDown(item, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByRole("menu")).not.toBeInTheDocument());
+}
+
 function requestsTo(path: string, prefix = false) {
   const target = `/api/v1${path}`;
   return requests.filter((url) =>
@@ -615,10 +628,13 @@ describe("LogsView", () => {
     const firstList = requestsTo("/logs")[0];
     expect(firstList.searchParams.getAll("category")).toEqual(["publishing"]);
 
-    fireEvent.click(screen.getByRole("button", { name: /^Filter( \(\d+\))?$/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Log filters" });
-    expect(within(dialog).queryByRole("checkbox", { name: "Audit" })).not.toBeInTheDocument();
-    expect(within(dialog).getByRole("checkbox", { name: "Publishing" })).toBeChecked();
+    const dialog = await openFilters();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Category" }));
+    expect(await screen.findByRole("menuitemcheckbox", { name: "Publishing" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    expect(screen.queryByRole("menuitemcheckbox", { name: "Audit" })).not.toBeInTheDocument();
     await waitFor(() => expect(locationSearch(router).get("category")).toBe("publishing"));
     expect(locationSearch(router).toString()).toBe("category=publishing");
   });
@@ -678,12 +694,13 @@ describe("LogsView", () => {
     const { router } = await renderLogs();
     await screen.findByRole("button", { name: /provider\.publish/ });
 
-    fireEvent.click(screen.getByRole("button", { name: /^Filter( \(\d+\))?$/ }));
-    const dialog = await screen.findByRole("dialog", { name: "Log filters" });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Acme" }));
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: "Publishing" }));
-    fireEvent.click(within(dialog).getByRole("checkbox", { name: "Failed" }));
-    fireEvent.click(within(dialog).getByRole("button", { name: "≥ 500 ms" }));
+    const dialog = await openFilters();
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "All Brand Profiles" }));
+    fireEvent.click(await screen.findByRole("option", { name: "Acme" }));
+    await check(dialog, "Category", "Publishing");
+    await check(dialog, "Status", "Failed");
+    fireEvent.click(within(dialog).getByRole("combobox", { name: "Minimum Duration" }));
+    fireEvent.click(await screen.findByRole("option", { name: "≥ 500 ms" }));
 
     await waitFor(() => expect(locationSearch(router).get("brand_profile_id")).toBe(PROFILE_ID));
     const next = locationSearch(router);
@@ -700,19 +717,19 @@ describe("LogsView", () => {
       expect(last.searchParams.get("min_duration_ms")).toBe("500");
     });
 
-    fireEvent.click(within(dialog).getByRole("button", { name: "Reset filters" }));
+    fireEvent.click(within(dialog).getByRole("button", { name: "Reset" }));
     await waitFor(() => expect(locationSearch(router).toString()).toBe(""));
     expect(screen.queryByText("brand:Acme")).not.toBeInTheDocument();
   });
 
-  it("zooms into a histogram bar, shows the custom window pill, and resets zoom", async () => {
+  it("zooms into a chart bucket, shows the custom window pill, and resets zoom", async () => {
     const data = installDefaultHandlers();
     const { router } = await renderLogs();
     await screen.findByText("3 events");
 
-    const bars = document.querySelectorAll<HTMLButtonElement>("[data-bucket-index]");
-    expect(bars).toHaveLength(3);
-    fireEvent.click(bars[0]);
+    const points = document.querySelectorAll<HTMLElement>("[data-point]");
+    expect(points).toHaveLength(3);
+    fireEvent.click(points[0]);
 
     await waitFor(() => expect(locationSearch(router).get("from")).toBe(data.buckets[0].start));
     expect(locationSearch(router).get("to")).toBe(data.buckets[0].end);
@@ -856,7 +873,7 @@ describe("LogsView", () => {
     await renderLogs();
     expect(await screen.findByText("Showing 2 logs")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Load more" }));
-    expect(await screen.findByRole("button", { name: /Rejected WebP image/ })).toBeInTheDocument();
+    expect(await screen.findByText("Rejected WebP image")).toBeInTheDocument();
     expect(screen.getByText("All 3 logs loaded")).toBeInTheDocument();
     const paged = requestsTo("/logs").find((url) => url.searchParams.get("cursor") === "cursor-2");
     expect(paged).toBeDefined();
@@ -865,7 +882,8 @@ describe("LogsView", () => {
   it("shows the API modal with placeholder credentials and copies the REST URL", async () => {
     await renderLogs();
     await screen.findByRole("button", { name: /provider\.publish/ });
-    fireEvent.click(screen.getByRole("button", { name: "Logs API" }));
+    fireEvent.click(screen.getByRole("button", { name: "Export logs" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Logs API" }));
     const dialog = await screen.findByRole("dialog", { name: "Logs API" });
     expect(dialog).toHaveTextContent("GET /api/v1/logs?");
     expect(dialog).toHaveTextContent("brand_profile_id=all");
@@ -891,7 +909,7 @@ describe("LogsView", () => {
     await screen.findByRole("button", { name: /provider\.publish/ });
 
     fireEvent.click(screen.getByRole("button", { name: "Export logs" }));
-    fireEvent.click(await screen.findByRole("menuitem", { name: "Export as CSV" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Export as CSV" }));
 
     await waitFor(() => expect(requestsTo("/logs/export")).toHaveLength(1));
     const exported = requestsTo("/logs/export")[0];
