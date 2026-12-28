@@ -147,6 +147,12 @@
   [data-cookie-btn] {
     min-height: 44px;
   }
+
+  [data-cookie-policy-link] {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+  }
 }
 
 @keyframes cookie-enter {
