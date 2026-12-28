@@ -63,7 +63,7 @@ While a security request is running, or setup/recovery codes still need completi
 
 ### API keys
 
-Under **Security → API keys**, choose **Create API key** for an unattended integration. Name the key, set its lifetime (90 days by default, up to 365), and select only the permissions it needs. Only read permissions are selected initially. Confirm with your current password, then copy the key into your application's secret manager. You cannot reveal it again.
+Under **Security → API keys**, choose **Create API key** for an unattended integration. Name the key, set its lifetime (90 days by default, up to 365), and select only the permissions it needs. Only read permissions are selected initially. Confirm with your current password, then copy the key into your application's secret manager. You cannot reveal it again. Use the [API keys and SDK guide](/docs/api-keys) for typed-client examples, permission selection, rotation, and recovery.
 
 The list shows your original grants and the permissions your current Workspace role allows. **Revoke key** stops new requests without signing you out. If you lose the creation response, check the list and revoke the uncertain key before creating a replacement. Signing out does not revoke keys, but changing your password or turning two-factor authentication on or off does.
 

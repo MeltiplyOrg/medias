@@ -213,6 +213,13 @@ function scrollGuideToTop(signal: AbortSignal, maxMs: number): Promise<void> {
   return promise;
 }
 
+function scrollGuideForDestination(
+  event: DocumentEventMap["astro:before-preparation"],
+  maxMs: number,
+): Promise<void> {
+  return event.to.hash ? Promise.resolve() : scrollGuideToTop(event.signal, maxMs);
+}
+
 function createContentsTransition(marker: HTMLElement): ContentsTransition {
   const loadingPlane = createLoadingPlane(marker);
   let pending: ContentsCycle | null = null;
@@ -274,7 +281,7 @@ function createContentsTransition(marker: HTMLElement): ContentsTransition {
     if (!rail || !list || rail.getClientRects().length === 0 || prefersReducedMotion()) {
       const loader = event.loader;
       event.loader = async () => {
-        await Promise.all([loader(), scrollGuideToTop(event.signal, scrollBudgetMs)]);
+        await Promise.all([loader(), scrollGuideForDestination(event, scrollBudgetMs)]);
       };
       return;
     }
@@ -300,7 +307,7 @@ function createContentsTransition(marker: HTMLElement): ContentsTransition {
         restoring = loadingPlane.restore();
       };
       try {
-        const scrolling = scrollGuideToTop(event.signal, scrollBudgetMs);
+        const scrolling = scrollGuideForDestination(event, scrollBudgetMs);
         await Promise.all([
           loading.then(startRestore),
           scrolling,
