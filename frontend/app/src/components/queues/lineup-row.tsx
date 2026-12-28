@@ -1,7 +1,7 @@
-import { Plus } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import type { StatusPillTone } from "@medias/ui/status-pill";
 import { cn } from "@medias/ui/utils";
+import { CreateSlot } from "@medias/ui/create-slot";
 import { PostArt } from "@/components/posts/calendar-post-card";
 import {
   normalizePostStatus,
@@ -85,17 +85,7 @@ function OpenSlot({ onAdd }: { onAdd?: () => void }) {
         {t("Open slot")}
       </span>
     );
-  return (
-    <Button
-      variant="bare"
-      data-slot-state="next-free"
-      onClick={onAdd}
-      className="flex h-12 w-full justify-start gap-2 rounded-card border border-dashed border-line-strong px-3 text-sm font-medium text-ink-2 transition duration-200 hover:border-ink-3 hover:text-ink"
-    >
-      <Plus className="size-4" aria-hidden="true" />
-      {t("Add post")}
-    </Button>
-  );
+  return <CreateSlot data-slot-state="next-free" label={t("Add post")} onClick={onAdd} />;
 }
 
 export function LineupRow({

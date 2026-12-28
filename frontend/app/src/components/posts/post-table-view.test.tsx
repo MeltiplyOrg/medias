@@ -179,6 +179,31 @@ describe("PostTableView loading", () => {
   });
 });
 
+describe("PostTableView create card", () => {
+  function renderTable(onCreate?: () => void) {
+    render(
+      <I18nProvider>
+        <PostTableView {...tableProps()} isLoading={false} posts={[row]} onCreate={onCreate} />
+      </I18nProvider>,
+    );
+  }
+
+  it("ends the list with a card that starts a new post", () => {
+    const onCreate = vi.fn();
+    renderTable(onCreate);
+
+    fireEvent.click(screen.getByRole("button", { name: "Create new post" }));
+
+    expect(onCreate).toHaveBeenCalledOnce();
+  });
+
+  it("offers no card to someone who cannot write", () => {
+    renderTable();
+
+    expect(screen.queryByRole("button", { name: "Create new post" })).toBeNull();
+  });
+});
+
 describe("PostTableView analytics", () => {
   it("formats metric cells in the active language", async () => {
     render(

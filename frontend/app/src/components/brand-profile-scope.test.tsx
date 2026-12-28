@@ -1360,7 +1360,7 @@ describe("Posts surfaces", () => {
         <PostsView initialViewMode="grid" />
       </TestMemoryRouter>,
     );
-    expect(screen.getByText("No posts yet")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Create new post" })).toBeVisible();
     expect(screen.queryByRole("textbox", { name: "Search posts..." })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Filter & Sort" })).not.toBeInTheDocument();
   });

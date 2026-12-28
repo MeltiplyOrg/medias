@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@medias/ui/button";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
-import { Empty, EmptyTitle } from "@medias/ui/empty";
+import { Empty } from "@medias/ui/empty";
 import type { operations } from "@medias/contracts/schema";
 import { IslandConfirm } from "@/components/layout/island-confirm";
 import { useLatchedValue } from "@medias/ui/use-latched-value";
@@ -89,42 +89,30 @@ function useApiKeyList(workspaceId: string | null) {
   return { page, offset, failed, triggerRef, refresh };
 }
 
-function ApiKeyListBody({
+function ApiKeyPager({
   offset,
-  onRevoke,
-  page,
+  hasMore,
   refresh,
 }: {
   offset: number;
-  onRevoke: (key: KeyInfo) => void;
-  page: Page;
+  hasMore: boolean;
   refresh: (start?: number) => void;
 }) {
   const { t } = useI18n();
+  if (offset === 0 && !hasMore) return null;
   return (
-    <>
-      {page.items.length === 0 ? (
-        <Empty>
-          <EmptyTitle>{t("No API keys yet.")}</EmptyTitle>
-        </Empty>
-      ) : (
-        <ApiKeysTable items={page.items} onRevoke={onRevoke} />
+    <div className="flex justify-center gap-2 pt-4">
+      {offset > 0 && (
+        <Button type="button" variant="outline" size="sm" onClick={() => refresh(offset - 20)}>
+          {t("Previous")}
+        </Button>
       )}
-      {(offset > 0 || page.has_more) && (
-        <div className="flex justify-center gap-2 pt-4">
-          {offset > 0 && (
-            <Button type="button" variant="outline" size="sm" onClick={() => refresh(offset - 20)}>
-              {t("Previous")}
-            </Button>
-          )}
-          {page.has_more && (
-            <Button type="button" variant="outline" size="sm" onClick={() => refresh(offset + 20)}>
-              {t("Next")}
-            </Button>
-          )}
-        </div>
+      {hasMore && (
+        <Button type="button" variant="outline" size="sm" onClick={() => refresh(offset + 20)}>
+          {t("Next")}
+        </Button>
       )}
-    </>
+    </div>
   );
 }
 
@@ -197,14 +185,6 @@ export function ApiKeys({
   const revocation = useApiKeyRevocation(workspaceId, offset, refresh);
   return (
     <section aria-label={t("API keys")}>
-      <CreateKey
-        navigationBlocked={navigationBlocked}
-        onDepartureGuardChange={onDepartureGuardChange}
-        permissions={failed ? undefined : page?.grantable_permissions}
-        workspaceId={workspaceId}
-        refresh={refresh}
-        triggerRef={triggerRef}
-      />
       {failed ? (
         <Empty>
           <Button ref={triggerRef} type="button" variant="outline" onClick={() => refresh(offset)}>
@@ -214,13 +194,17 @@ export function ApiKeys({
       ) : !page ? (
         <MeasuredSkeleton label={t("Loading keys…")} sample={<ApiKeysSample />} />
       ) : (
-        <ApiKeyListBody
-          offset={offset}
-          page={page}
-          refresh={refresh}
-          onRevoke={revocation.request}
-        />
+        page.items.length > 0 && <ApiKeysTable items={page.items} onRevoke={revocation.request} />
       )}
+      <CreateKey
+        navigationBlocked={navigationBlocked}
+        onDepartureGuardChange={onDepartureGuardChange}
+        permissions={failed ? undefined : page?.grantable_permissions}
+        workspaceId={workspaceId}
+        refresh={refresh}
+        triggerRef={triggerRef}
+      />
+      {!failed && page && <ApiKeyPager offset={offset} hasMore={page.has_more} refresh={refresh} />}
       <RevokeApiKeyDialog {...revocation.dialog} />
     </section>
   );

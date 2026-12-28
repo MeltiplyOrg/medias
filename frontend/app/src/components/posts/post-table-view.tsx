@@ -4,6 +4,7 @@ import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { Table, TableBody, TableRow, TableCell } from "@medias/ui/table";
+import { CreateSlot } from "@medias/ui/create-slot";
 import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
 import { StatusBadge } from "./status-badge";
 import { useI18n } from "@/lib/i18n";
@@ -30,6 +31,7 @@ export interface PostTableViewProps extends PostSelectionProps {
   posts: PostRow[];
   isLoading: boolean;
   footer: React.ReactNode;
+  onCreate?: () => void;
   emptyState: React.ReactNode;
   sortKey: PostSortKey;
   brandProfiles: BrandProfile[];
@@ -44,6 +46,7 @@ export const PostTableView = React.memo(function PostTableView({
   posts,
   isLoading,
   footer,
+  onCreate,
   emptyState,
   sortKey,
   brandProfiles,
@@ -266,7 +269,14 @@ export const PostTableView = React.memo(function PostTableView({
       {!isLoading && posts.length === 0 && (
         <div className="sticky left-0 flex w-full px-4">{emptyState}</div>
       )}
-      {!isLoading && <div className="sticky left-0 w-full px-4">{footer}</div>}
+      {!isLoading && (
+        <div className="sticky left-0 w-full px-4 sm:px-6">
+          {onCreate && (
+            <CreateSlot className="mt-3" label={t("Create new post")} onClick={onCreate} />
+          )}
+          {footer}
+        </div>
+      )}
     </div>
   );
 });

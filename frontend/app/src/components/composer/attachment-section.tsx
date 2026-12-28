@@ -1,7 +1,8 @@
 import type React from "react";
 import { useRef, useState } from "react";
-import { Image as ImageIcon, Plus } from "lucide-react";
+import { Image as ImageIcon } from "lucide-react";
 import { Button } from "@medias/ui/button";
+import { CreateSlot } from "@medias/ui/create-slot";
 import { Input } from "@medias/ui/input";
 import { toast } from "@medias/ui/toast";
 import { useSessionScope } from "@/hooks/use-session-scope";
@@ -40,16 +41,13 @@ function AttachmentGrid({
           onReplace={() => onPick(attachment.key)}
         />
       ))}
-      <Button
-        type="button"
-        variant="outline"
+      <CreateSlot
+        layout="tile"
         onClick={() => onPick(null)}
         disabled={!hasOwner || !isSignedIn}
-        className="aspect-square h-auto w-full pointer-coarse:aspect-video flex-col gap-1.5 rounded-control border-dashed font-normal text-ink-3 hover:text-ink"
-      >
-        <Plus className="size-4" />
-        <span className="text-(length:--font-size-micro)">{t("Add Media")}</span>
-      </Button>
+        className="aspect-square h-auto min-h-0 rounded-control text-(length:--font-size-micro) pointer-coarse:aspect-video"
+        label={t("Add Media")}
+      />
     </div>
   );
 }

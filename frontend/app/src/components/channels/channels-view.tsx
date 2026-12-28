@@ -43,6 +43,7 @@ import { Button } from "@medias/ui/button";
 import { Card } from "@medias/ui/card";
 
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { CreateSlot } from "@medias/ui/create-slot";
 import { Alert } from "@medias/ui/alert";
 import { toast } from "@medias/ui/toast";
 import { FilterSelect } from "@medias/ui/select";
@@ -759,6 +760,22 @@ export function ChannelsView() {
                   onDisconnect={isAdmin ? setDisconnectTarget : undefined}
                 />
               )}
+              {isAdmin &&
+                !isLoading &&
+                !workspaceLoading &&
+                (brandProfiles.length === 0 ? (
+                  <CreateSlot
+                    className="mt-3 shrink-0"
+                    label={t("Create new Brand Profile")}
+                    onClick={() => openProfileEditor()}
+                  />
+                ) : (
+                  <CreateSlot
+                    className="mt-3 shrink-0"
+                    label={t("Add new account")}
+                    onClick={() => setAddAccountOpen(true)}
+                  />
+                ))}
             </div>
           </div>
         </TabsContent>
@@ -775,6 +792,7 @@ export function ChannelsView() {
               selectDirectoryTab("accounts");
             }}
             onEdit={isAdmin ? openProfileEditor : undefined}
+            onCreate={isAdmin && !workspaceLoading ? () => openProfileEditor() : undefined}
           />
         </TabsContent>
       </Tabs>

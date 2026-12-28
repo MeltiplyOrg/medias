@@ -30,6 +30,7 @@ export const CANONICAL_FLAT_OWNERS = Object.freeze({
   dynamicisland: "ui",
   dynamicislandconfirm: "ui",
   shaderoutline: "ui",
+  createslot: "ui",
   empty: "ui",
   input: "ui",
   measuredskeleton: "ui",

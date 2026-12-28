@@ -3,6 +3,7 @@ import { Alert } from "@medias/ui/alert";
 import { copyText } from "@medias/ui/copy-text";
 import { Button } from "@medias/ui/button";
 import { Input } from "@medias/ui/input";
+import { CreateSlot } from "@medias/ui/create-slot";
 import {
   CenterDialog,
   CenterDialogBody,
@@ -347,6 +348,11 @@ export function CreateKey({
           onClick={() => state.change(true)}
         />
       </PageIsland>
+      {permissions && (
+        <div className="px-4 pt-3 sm:px-6">
+          <CreateSlot label={t("Create new API key")} onClick={() => state.change(true)} />
+        </div>
+      )}
       <CenterDialogContent closeLabel={t("Close")}>
         <CenterDialogHeader>
           <CenterDialogTitle>{t("Create API key")}</CenterDialogTitle>

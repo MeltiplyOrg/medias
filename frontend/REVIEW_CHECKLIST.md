@@ -34,6 +34,10 @@ Run these while you go through the rest.
   - [ ] Dialogs and drawers share one look, buttons are pills, one accent, nothing repeats itself
   - [ ] Colour means something: red for sign out, disconnect and delete, green and red for follower changes and publication status, grey everywhere else
   - Checked: Every app screen, including empty, loading, error and read-only, in light and dark at 1280 and 390 px: no sideways overflow, nothing under the pill, no console errors. 15 screens at 200% zoom: no overflow. Focus rings show on page controls. Escape closes menus and popovers and returns focus.
+- [ ] **“Create new” cards** · end of Posts (table and grid), Accounts, Brand Profiles, Queue tabs, API keys, signatures and recipients · `new`
+  - [ ] The dashed card opens the same dialog or adds the same row as the button it stands for
+  - [ ] The plus turns and grows under the pointer; the card does not shift
+  - Checked: Each one opens or adds on click; none shows to a read-only member; no sideways scroll at 320 px.
 - [ ] **On your own phone** · any screen · `new`
   - [ ] Dialogs rise from the bottom and the main action sits under your thumb
   - [ ] Calendar: picking a day lists its posts; week reads day by day

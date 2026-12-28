@@ -675,7 +675,8 @@ export function PostsView({
     !queryError &&
     !postsQuery.isPlaceholderData &&
     posts.length === 0;
-  const emptyState = !queryError && (
+  const createPost = canWriteContent ? handleCreatePost : undefined;
+  const emptyState = !queryError && (filtered || !createPost) && (
     <PostsEmpty
       icon={viewMode === "table" ? Rows3 : LayoutGrid}
       filtered={filtered}
@@ -851,6 +852,7 @@ export function PostsView({
         page={page}
         footer={pagination}
         emptyState={emptyState}
+        onCreate={createPost}
         brandProfiles={brandProfiles}
         canMutate={canWriteContent}
         canDelete={canDeletePost}
@@ -870,6 +872,7 @@ export function PostsView({
         isLoading={isLoading}
         footer={pagination}
         emptyState={emptyState}
+        onCreate={createPost}
         sortKey={sortKey}
         brandProfiles={brandProfiles}
         groupBy={groupBy}

@@ -8,6 +8,7 @@ import React, {
   useState,
 } from "react";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { CreateSlot } from "@medias/ui/create-slot";
 import { cn } from "@medias/ui/utils";
 import { useI18n } from "@/lib/i18n";
 import { GRID_VIEWPORT_CLASS } from "./post-view-options";
@@ -23,6 +24,7 @@ export interface PostGridCardViewProps extends PostSelectionProps {
   page: number;
   footer: React.ReactNode;
   emptyState: React.ReactNode;
+  onCreate?: () => void;
   brandProfiles: BrandProfile[];
   canMutate: boolean;
   canDelete: (post: PostRow) => boolean;
@@ -52,6 +54,7 @@ export const PostGridCardView = React.memo(function PostGridCardView({
   page,
   footer,
   emptyState,
+  onCreate,
   brandProfiles,
   canMutate,
   canDelete,
@@ -110,7 +113,7 @@ export const PostGridCardView = React.memo(function PostGridCardView({
         />
       </div>
     );
-  if (posts.length === 0)
+  if (posts.length === 0 && !onCreate)
     return (
       <div ref={attachViewport} className={GRID_VIEWPORT_CLASS}>
         {emptyState}
@@ -119,6 +122,7 @@ export const PostGridCardView = React.memo(function PostGridCardView({
     );
   return (
     <div ref={attachViewport} className={GRID_VIEWPORT_CLASS}>
+      {posts.length === 0 && emptyState}
       <div className={cn("grid gap-3", gridColumnClass)}>
         {posts.slice(0, mounted).map((post, index) => {
           const profile = profiles.get(post.brandProfileId);
@@ -141,6 +145,14 @@ export const PostGridCardView = React.memo(function PostGridCardView({
             />
           );
         })}
+        {onCreate && mounted >= posts.length && (
+          <CreateSlot
+            layout="tile"
+            className="min-h-80"
+            label={t("Create new post")}
+            onClick={onCreate}
+          />
+        )}
       </div>
       {footer}
     </div>

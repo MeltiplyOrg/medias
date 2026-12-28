@@ -2,6 +2,7 @@ import { Pencil } from "lucide-react";
 import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { Card } from "@medias/ui/card";
+import { CreateSlot } from "@medias/ui/create-slot";
 import { Empty, EmptyDescription } from "@medias/ui/empty";
 import { cn } from "@medias/ui/utils";
 import { Trans, useI18n } from "@/lib/i18n";
@@ -71,14 +72,16 @@ export function BrandProfileDirectory({
   channelCounts,
   onViewChannels,
   onEdit,
+  onCreate,
 }: {
   profiles: readonly BrandProfile[];
   channelCounts: ReadonlyMap<string, number>;
   onViewChannels: (id: string) => void;
   onEdit?: (profile: BrandProfile) => void;
+  onCreate?: () => void;
 }) {
   const { t } = useI18n();
-  if (profiles.length === 0)
+  if (profiles.length === 0 && !onCreate)
     return (
       <Empty className="border-0">
         <EmptyDescription>
@@ -98,6 +101,14 @@ export function BrandProfileDirectory({
             onEdit={onEdit}
           />
         ))}
+        {onCreate && (
+          <CreateSlot
+            layout="tile"
+            className="min-h-24"
+            label={t("Create new Brand Profile")}
+            onClick={onCreate}
+          />
+        )}
       </div>
     </div>
   );

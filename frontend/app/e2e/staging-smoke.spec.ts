@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const authenticatedRoutes = [
-  ["/posts", "textbox", "Search posts...", "No posts yet"],
+  ["/posts", "textbox", "Search posts...", "Create new post"],
   ["/channels", "textbox", "Search accounts", "No channels connected yet"],
 ] as const;
 

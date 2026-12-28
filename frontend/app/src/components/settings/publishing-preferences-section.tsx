@@ -1,7 +1,7 @@
 import { errorMessage } from "@medias/domain";
 import { isMailSenderAddress } from "@medias/domain/mail-content";
 import React, { useMemo, useState } from "react";
-import { ArrowDown, ArrowUp, Plus, Trash2 } from "lucide-react";
+import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 
 import { useSessionScope } from "@/hooks/use-session-scope";
 import { useI18n, type TranslationValues } from "@/lib/i18n";
@@ -24,6 +24,7 @@ import { Alert } from "@medias/ui/alert";
 import { Button } from "@medias/ui/button";
 import { MorphingText } from "@medias/ui/morphing-text";
 import { SectionCard, SettingList, SettingRow } from "@medias/ui/section-card";
+import { CreateSlot } from "@medias/ui/create-slot";
 import { Input } from "@medias/ui/input";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
 import { Switch } from "@medias/ui/switch";
@@ -342,19 +343,14 @@ function EmailNotificationField({
             </p>
           )}
           <RecipientNormalizationNote />
-          <Button
+          <CreateSlot
             id="email-add-recipient"
-            type="button"
-            variant="outline"
             aria-invalid={recipientsError ? true : undefined}
             aria-describedby={recipientsError ? "email-recipients-error" : undefined}
-            size="sm"
             disabled={saving || email.recipients.length >= 20}
+            label={t("Add recipient")}
             onClick={onAddRecipient}
-          >
-            <Plus className="size-4" />
-            {t("Add recipient")}
-          </Button>
+          />
         </div>
       )}
     </SettingRow>
@@ -828,22 +824,8 @@ export function PublishingPreferencesSection(): React.ReactElement {
         description={t(
           "Signatures are appended to new Posts. Use {brand_profile}, {platform}, and {channel} placeholders; saved Posts keep the signature they stored.",
         )}
-        actions={
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={saving || draft.signature_templates.length >= MAX_TEMPLATES}
-            onClick={addTemplate}
-          >
-            <Plus className="size-4" />
-            {t("Add signature")}
-          </Button>
-        }
       >
-        {draft.signature_templates.length === 0 ? (
-          <p className="text-sm text-ink-3">{t("No signatures configured.")}</p>
-        ) : (
+        {draft.signature_templates.length > 0 && (
           <ol className="space-y-4">
             {draft.signature_templates.map((template, index) => (
               <li
@@ -969,6 +951,11 @@ export function PublishingPreferencesSection(): React.ReactElement {
             ))}
           </ol>
         )}
+        <CreateSlot
+          disabled={saving || draft.signature_templates.length >= MAX_TEMPLATES}
+          label={t("Add signature")}
+          onClick={addTemplate}
+        />
       </SectionCard>
 
       <SectionCard

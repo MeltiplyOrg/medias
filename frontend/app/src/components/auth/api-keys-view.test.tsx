@@ -61,7 +61,7 @@ afterAll(() => {
   server.close();
 });
 
-async function renderKeys() {
+async function renderKeys({ loads = true } = {}) {
   const rendered = await renderTestRoutes(
     [
       { component: ApiKeysRoute, path: "/api-keys" },
@@ -70,6 +70,7 @@ async function renderKeys() {
     ["/api-keys"],
   );
   await waitFor(() => expect(screen.getByRole("region", { name: "API keys" })).toBeVisible());
+  if (loads) await screen.findByRole("button", { name: "Create new API key" });
   return rendered;
 }
 
@@ -419,7 +420,7 @@ it("recovers from list failures, renders all key states, paginates, and handles 
     }),
   );
 
-  await renderKeys();
+  await renderKeys({ loads: false });
   const region = within(screen.getByRole("region", { name: "API keys" }));
   fireEvent.click(await region.findByRole("button", { name: "Try again" }));
 

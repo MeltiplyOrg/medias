@@ -4,7 +4,7 @@ Applies to every change under `frontend/` (`app/`, `public/`, `shared/`). Read t
 
 ## Design direction
 
-- **Minimal.** One entry point per action, a few clicks to anything, and no text or button that repeats what the breadcrumb, sidebar, or toolbar already says. When a change adds UI, say what it replaces.
+- **Minimal.** One entry point per action (plus the dashed `@medias/ui/create-slot` that ends a list or grid the user can add to), a few clicks to anything, and no text or button that repeats what the breadcrumb, sidebar, or toolbar already says. When a change adds UI, say what it replaces.
 - **Consistent across routes.** A layout or interaction change asked for on one page applies to every page that shares the pattern.
 - **Phones are a designed view.** Follow the [responsive strategy](https://www.itsbatu.com/skills/responsive-strategy/): breakpoints come from content, components ask their container, nothing scrolls sideways at 320 px, touch targets are 44 px, hover styles sit inside `(hover: hover)` (`lint/public-homepage.test.mjs`), and reshaping never hides what people came for.
 - **Decoration is rare.** A page gets one ambient showpiece, placed where there is no content to compete with (the landing footer wordmark); no textures or text effects behind or over content. The landing walkthrough is the one staged exception: picture tiles sit around its frame, never over it.
@@ -18,6 +18,7 @@ Applies to every change under `frontend/` (`app/`, `public/`, `shared/`). Read t
 - **One dialog shape.** A centre dialog is one surface: fields sit in `CenterDialogBody` with no card inside the panel, over a light scrim without blur, and it grows out of the control that opened it (CSS transitions, `lint/popup-motion.test.mjs`). A searchable list of choices is `@medias/ui/command` in a `placement="top"` dialog so the field never moves. A screen outside the workspace takes its panel from `StandalonePanel`, never its own (`lint/shared-panels.test.mjs`).
 - **Neighbouring popups are one panel.** Toolbar buttons that sit together open a single `@medias/ui/morph-popover`, which reshapes from one to the next instead of closing and reopening (`lint/structural-contracts.test.mjs`).
 - **A post is shown as media, not as a task.** Its state is the `@medias/ui/journey` progress line and its content is `PostMockup` for the selected channel; no label–value list.
+- **A list you can add to ends in an empty card.** `CreateSlot` (dashed; `row` under a list, `tile` in a grid, `pill` after tabs) is the last item, shown only to people who may create, and stands in for a "nothing yet" line (`lint/structural-contracts.test.mjs`).
 - **Page actions live in the bottom island.** `IslandAction` inside `PageIsland`: Create post by default, a page control where the page has a better one (Analytics range), and destructive confirmations.
 
 ## Non-negotiables for every component

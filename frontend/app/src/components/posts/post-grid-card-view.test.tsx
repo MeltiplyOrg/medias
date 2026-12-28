@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
@@ -53,5 +53,30 @@ describe("PostGridCardView loading", () => {
     expect(view.container.querySelector("[data-measured-skeleton]")).toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByText("Nothing here")).toBeInTheDocument();
+  });
+});
+
+describe("PostGridCardView create card", () => {
+  function renderGrid(onCreate?: () => void) {
+    render(
+      <I18nProvider>
+        <PostGridCardView {...props} isLoading={false} onCreate={onCreate} />
+      </I18nProvider>,
+    );
+  }
+
+  it("ends the grid with a card that starts a new post", () => {
+    const onCreate = vi.fn();
+    renderGrid(onCreate);
+
+    fireEvent.click(screen.getByRole("button", { name: "Create new post" }));
+
+    expect(onCreate).toHaveBeenCalledOnce();
+  });
+
+  it("offers no card to someone who cannot write", () => {
+    renderGrid();
+
+    expect(screen.queryByRole("button")).toBeNull();
   });
 });

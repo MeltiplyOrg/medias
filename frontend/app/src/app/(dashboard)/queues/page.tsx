@@ -6,9 +6,15 @@ import { Button } from "@medias/ui/button";
 import { DynamicIslandSwap } from "@medias/ui/dynamic-island";
 import { Empty, EmptyDescription, EmptyIcon } from "@medias/ui/empty";
 import { MeasuredSkeleton } from "@medias/ui/measured-skeleton";
+import { CreateSlot } from "@medias/ui/create-slot";
 import { Tabs, TabsContent } from "@medias/ui/tabs";
 import { LoadError } from "@/components/layout/load-error";
-import { IslandAction, PageIsland } from "@/components/layout/page-island";
+import {
+  ChoiceMenu,
+  IslandAction,
+  PageIsland,
+  type IslandChoice,
+} from "@/components/layout/page-island";
 import { useSmoothScrollContainer } from "@/components/layout/smooth-scroll";
 import { WorkspaceSurface } from "@/components/layout/workspace-surface";
 import { QueueConfirm, type QueueConfirmation } from "@/components/queues/queue-confirm";
@@ -93,16 +99,32 @@ function useQueueDialogs(selection: Selection) {
   return { openEditor, ask, elements };
 }
 
+interface CreateQueue {
+  onClick?: () => void;
+  choices?: readonly IslandChoice[];
+}
+
+function CreateQueueSlot({ layout, create }: { layout: "row" | "pill"; create: CreateQueue }) {
+  const { t } = useI18n();
+  return (
+    <ChoiceMenu choices={create.choices} side="bottom">
+      <CreateSlot layout={layout} label={t("Create new Queue")} onClick={create.onClick} />
+    </ChoiceMenu>
+  );
+}
+
 function QueueWorkspace({
   selection,
   selected,
   onEdit,
   onAsk,
+  create,
 }: {
   selection: Selection;
   selected: PublishingQueue;
   onEdit?: (queue: PublishingQueue) => void;
   onAsk: (confirmation: QueueConfirmation) => void;
+  create?: CreateQueue;
 }) {
   const { t } = useI18n();
   const { brandProfiles, setSelectedBrandProfileId } = useWorkspace();
@@ -113,6 +135,7 @@ function QueueWorkspace({
     <Tabs value={selected.id} onValueChange={(queueId) => selection.select(queueId)}>
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         <QueueTabs queues={selection.queues} showProfile={selection.overview} />
+        {create && <CreateQueueSlot layout="pill" create={create} />}
         {selection.groups
           .filter((group) => group.truncated)
           .map((group) => (
@@ -159,10 +182,12 @@ function QueueContent({
   selection,
   onEdit,
   onAsk,
+  create,
 }: {
   selection: Selection;
   onEdit?: (queue: PublishingQueue) => void;
   onAsk: (confirmation: QueueConfirmation) => void;
+  create?: CreateQueue;
 }) {
   const { t, language } = useI18n();
   const { canManageConfiguration, isLoading } = useWorkspace();
@@ -188,7 +213,9 @@ function QueueContent({
       />
     );
   if (!selection.selected)
-    return (
+    return create ? (
+      <CreateQueueSlot layout="row" create={create} />
+    ) : (
       <Empty>
         <EmptyIcon>
           <CalendarClock className="size-5" aria-hidden="true" />
@@ -202,6 +229,7 @@ function QueueContent({
       selected={selection.selected}
       onEdit={onEdit}
       onAsk={onAsk}
+      create={create}
     />
   );
 }
@@ -213,24 +241,24 @@ export default function QueuesPage() {
   const selection = useQueueSelection();
   const dialogs = useQueueDialogs(selection);
   const { activeProfileId, overview } = selection;
+  const create: CreateQueue | undefined =
+    canManageConfiguration && (activeProfileId || overview)
+      ? {
+          onClick: activeProfileId ? () => dialogs.openEditor(null, activeProfileId) : undefined,
+          choices: overview
+            ? brandProfiles.map((profile) => ({
+                id: profile.id,
+                label: profile.name,
+                onSelect: () => dialogs.openEditor(null, profile.id),
+              }))
+            : undefined,
+        }
+      : undefined;
   return (
     <WorkspaceSurface title={t("Queues")}>
-      {canManageConfiguration && (activeProfileId || overview) && (
+      {create && (
         <PageIsland>
-          <IslandAction
-            icon={Plus}
-            label={t("Create Queue")}
-            onClick={activeProfileId ? () => dialogs.openEditor(null, activeProfileId) : undefined}
-            choices={
-              overview
-                ? brandProfiles.map((profile) => ({
-                    id: profile.id,
-                    label: profile.name,
-                    onSelect: () => dialogs.openEditor(null, profile.id),
-                  }))
-                : undefined
-            }
-          />
+          <IslandAction icon={Plus} label={t("Create Queue")} {...create} />
         </PageIsland>
       )}
       <div
@@ -252,6 +280,7 @@ export default function QueuesPage() {
                 : undefined
             }
             onAsk={dialogs.ask}
+            create={create}
           />
         </div>
       </div>

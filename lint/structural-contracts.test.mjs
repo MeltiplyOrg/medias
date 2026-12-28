@@ -1289,3 +1289,12 @@ test("pages that load inside the workspace shell are marked as inside it", () =>
     "without it a lazy page draws the full-screen skeleton, a second sidebar, inside itself",
   );
 });
+
+test("dashed create cards are the shared CreateSlot", () => {
+  const handBuilt = collectSourceFiles(join(repositoryRoot, "frontend/app/src"))
+    .filter((file) =>
+      /<Button\b(?:(?!<\/?Button\b)[\s\S]){0,600}?border-dashed/.test(readFileSync(file, "utf8")),
+    )
+    .map((file) => relative(repositoryRoot, file));
+  assert.deepEqual(handBuilt, [], "use CreateSlot from @medias/ui/create-slot");
+});

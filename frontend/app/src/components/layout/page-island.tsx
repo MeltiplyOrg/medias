@@ -18,6 +18,30 @@ export interface IslandChoice {
   onSelect: () => void;
 }
 
+export function ChoiceMenu({
+  choices,
+  side,
+  children,
+}: {
+  choices?: readonly IslandChoice[];
+  side: "top" | "bottom";
+  children: ReactNode;
+}) {
+  if (!choices) return children;
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>{children}</DropdownMenuTrigger>
+      <DropdownMenuContent side={side} align="center">
+        {choices.map((choice) => (
+          <DropdownMenuItem key={choice.id} onSelect={choice.onSelect}>
+            {choice.label}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export function IslandAction({
   icon: Icon,
   label,
@@ -40,19 +64,10 @@ export function IslandAction({
       </span>
     </Button>
   );
-  const control = choices ? (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>{button}</DropdownMenuTrigger>
-      <DropdownMenuContent side="top" align="center">
-        {choices.map((choice) => (
-          <DropdownMenuItem key={choice.id} onSelect={choice.onSelect}>
-            {choice.label}
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  ) : (
-    button
+  const control = (
+    <ChoiceMenu choices={choices} side="top">
+      {button}
+    </ChoiceMenu>
   );
   if (grouped) return control;
   return (
