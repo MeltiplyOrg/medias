@@ -23,14 +23,14 @@
     "@medias/secrets": "workspace:*",
     "@medias/storage": "workspace:*",
     "alchemy": "2.0.0-beta.88",
-    "effect": "4.2.0",
+    "effect": "4.2.2",
     "hono": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
     "@cloudflare/vitest-plugin": "catalog:",
     "@cloudflare/workers-types": "catalog:",
-    "@hono/zod-openapi": "1.6.4",
+    "@hono/zod-openapi": "1.7.0",
     "@types/node": "catalog:",
     "@vitest/coverage-istanbul": "catalog:",
     "better-auth": "catalog:",
