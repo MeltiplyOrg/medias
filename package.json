@@ -180,7 +180,7 @@
     "fast-uri": "3.1.9",
     "hono": "catalog:",
     "ip-address": "10.7.4",
-    "js-yaml": "4.3.2",
+    "js-yaml": "4.3.3",
     "jsdom": {
       "undici": "8.14.0"
     },
